@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.neurotracee.pdfmask.BuildConfig
+import com.neurotracee.pdfmask.AppPrefs
 import com.neurotracee.pdfmask.LogStore
 import com.neurotracee.pdfmask.tr
 import kotlinx.coroutines.Dispatchers
@@ -222,7 +223,7 @@ fun LogPanel(onClose: () -> Unit) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        T("上次运行异常退出", "Last run ended unexpectedly"),
+                        T("上次运行崩溃了", "The last run crashed"),
                         fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = warnInk
                     )
                     Spacer(Modifier.height(2.dp))
@@ -236,6 +237,8 @@ fun LogPanel(onClose: () -> Unit) {
                     fontSize = 12.sp, fontWeight = FontWeight.Medium, color = warnInk,
                     modifier = Modifier
                         .clickable {
+                            // 看过就等于提示过了：记下来，免得下次启动再弹一遍
+                            AppPrefs.markCrashSeen(LogStore.prevSession)
                             LogStore.dismissCrash(); crashed = false
                             tab = 0
                             scope.launch { sessionText = withContext(Dispatchers.IO) { LogStore.sessionLines() } }

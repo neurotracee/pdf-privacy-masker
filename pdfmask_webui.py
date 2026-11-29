@@ -2397,14 +2397,21 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
   $('aboutMask').hidden = true; logOpen();
 });
 
-/* 上次异常结束：首次加载时提示去关于页看日志 */
+/* 上次异常结束：首次加载时提示去关于页看日志
+   只认「日志里真的写了未捕获异常」那种崩溃；关窗口、被系统杀掉不算，
+   同一个崩溃也只提示一次（看完/关掉都记一笔，刷新页面不再弹）。 */
 (async function checkPrevCrash(){
   try{
     const m = await api('/api/logs/meta');
     if(m && m.prevCrashed){
       setTimeout(()=>{
-        if(confirm(T('上次运行似乎没有正常关闭，可能崩溃过。\n要去「关于 → 查看运行日志」看看吗？',
-                     'Last session may have crashed.\nOpen About → View logs?'))){
+        const go = confirm(T('上次运行似乎崩溃了（日志里有未捕获的异常）。\n要去「关于 → 查看运行日志」看看吗？',
+                             'The last session crashed (an uncaught error was logged).\nOpen About → View logs?'));
+        if(m.prevSession){
+          api('/api/logs/crash_seen', {method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({session: m.prevSession})}).catch(()=>{});
+        }
+        if(go){
           $('aboutMask').hidden = false; logOpen();
         }
       }, 800);

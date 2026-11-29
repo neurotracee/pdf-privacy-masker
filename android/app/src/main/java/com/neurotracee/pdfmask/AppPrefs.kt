@@ -90,6 +90,7 @@ object AppPrefs {
         keepLastEdit = p.getBoolean("keepLastEdit", false)
         updateSource = p.getString("updateSource", "auto")
             ?.takeIf { it == "gitee" || it == "github" || it == "auto" } ?: "auto"
+        seenCrashSession = p.getString("seenCrashSession", "") ?: ""
     }
 
     fun updateLang(v: String) {
@@ -143,6 +144,22 @@ object AppPrefs {
     fun markAsked() {
         askedSaveOnce = true
         sp?.edit()?.putBoolean("askedSaveOnce", true)?.apply()
+    }
+
+    /**
+     * 已经提示过的崩溃会话 id。
+     *
+     * 同一个崩溃只提醒一次：用户点了「看日志」或「以后再说」都算看到过了，
+     * 之后从后台切回来、转屏重建界面，都不该再弹一遍。
+     */
+    var seenCrashSession: String = ""
+        private set
+
+    fun markCrashSeen(session: String) {
+        if (session.isEmpty()) return
+        seenCrashSession = session
+        // 用 commit 而不是 apply：这个标记就是为了「别再弹」，写丢了就白记一笔
+        sp?.edit()?.putString("seenCrashSession", session)?.commit()
     }
 
     /** 是否该弹「保存位置」对话框 */

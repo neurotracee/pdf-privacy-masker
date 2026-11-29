@@ -509,6 +509,19 @@ def main():
     if not ok:
         print((r.stdout or "")[-800:])
 
+    print("\n[20] 崩溃提示不能过敏（正常退出 / 被强杀都不算崩溃）")
+    # 以前的判据是「上次最后一行不是『程序正常退出』就算崩溃」：关控制台、任务管理器
+    # 结束进程、关机全被当成崩溃，下次一开就弹「上次好像崩溃过」。现在只认 FATAL，
+    # 并且同一个崩溃只提示一次。
+    r = subprocess.run([sys.executable, os.path.join(HERE, "test_crash_detect.py")],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       env=ENV)
+    ok = r.returncode == 0
+    fails = [ln for ln in (r.stdout or "").splitlines() if ln.startswith(("FAIL:", "ERROR:"))]
+    check("正常退出/被强杀不判崩溃，只有未捕获异常才算", ok, "；".join(fails[:3]))
+    if not ok:
+        print((r.stdout or "")[-900:])
+
     print("\n" + "=" * 72)
     print("产物目录:", OUT_DIR, "（不在仓库内，git 工作区保持干净）")
     print("自检结论:", "全部通过" if ok_all else "存在未通过项")
