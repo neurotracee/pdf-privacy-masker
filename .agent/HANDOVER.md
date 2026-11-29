@@ -19,6 +19,14 @@
 
 ---
 
+## 2026-11-29 · 崩溃提示过敏：正常退出被误报成崩溃
+- 做了什么：桌面端判据原本是「上次会话最后一行不是『程序正常退出』就判崩溃」，于是关控制台窗口、任务管理器结束进程、关机、系统清后台全被当成崩溃，下次一开就弹「去看日志」。改成「上一会话日志里真的写了 FATAL 才算崩溃」（与安卓一致），ERROR / 被强杀都不算；另外同一个崩溃只提示一次（桌面 `crashSeen` 设置 + `/api/logs/crash_seen`，安卓 `seenCrashSession`），转屏 / 刷新页面 / 切回前台不再重复弹。
+- 改了哪些文件：`pdfmask_log.py`（`_detect_prev_crash`）、`pdfmask.py`（`crashSeen` 设置 + 接口 + meta）、`pdfmask_webui.py`、`android/.../App.kt`、`AppPrefs.kt`、`ui/LogDialog.kt`；新增 `dev/test_crash_detect.py`、`android/.../AppPrefsCrashTest.kt`，`dev/selfcheck.py` 加第 20 项。
+- 怎么验证的：`test_crash_detect.py` 6 项全过（正常退出 / 被强杀 / ERROR / 只有最后会话算数 / 提示一次）；selfcheck 20 项全绿；安卓单测 136 个全过。
+- 本次未做，留待下次：没升版本、没出包（用户明确说先别动），改动只在仓库里。
+
+---
+
 ## 2026-11-29 · 日常排查：修「检查更新查不到新版」
 - 做了什么：发现并修掉更新检查只看第一页的 bug——Gitee 的 releases 是旧→新排的、接口写死 `per_page=20`，仓库有 26 个版本时程序认定最新是 1.4.8.0，用户点「检查更新」永远「已是最新」（不报错、不弹窗）。两端同时改成「取满一页才翻页、最多 5 页，翻页失败不判死」。
 - 改了哪些文件：`pdfmask_update.py`、`android/.../Updater.kt`、`dev/test_update_paging.py`（新增）、`dev/selfcheck.py`（第 19 项）、`android/.../UpdaterTest.kt`；顺带修 `UiShotTest.kt`（少 `onShowLogs`，安卓单测整体编译不过）、`pdfmask_ocr.py`（1 像素高页面刷 numpy 警告）。
@@ -60,9 +68,3 @@
 - 改了哪些文件：`version_info.txt`、`dev/make_readme_shots.py`、`dev/shot_note.py`（新增）、`docs/img/**`、`README.md`。
 - 怎么验证的：`python dev/make_readme_shots.py --frames` 目视检查；三处版本号一致（见 STATE）。
 - 本次未做，留待下次：已发布的 v1.4.10.0 exe 二进制里仍是 1.4.9.1，随下个版本自然生效，不为此重发。
-
-## 2026-11-27 · 1.4.10.0 发版
-- 做了什么：日志页重写（仿 GitHub 网络自检 APK 的日志页，卡片式、可查历史区间）、Wheel 时间选择器、`LogStore.readRange`；三端同步发版。
-- 改了哪些文件：`android/.../ui/LogDialog.kt`、`LogStore.kt`、`ui/WheelTimePicker.kt`、`pdfmask.py`、`pdfmask_webui.py`、`version_info.txt`。
-- 怎么验证的：真机安装试用；`dev/selfcheck.py`；两端 Release 六附件核对齐全。
-- 本次未做，留待下次：AppImage 从这一版起由 `dev/fetch_appimage_accel.py` 自动搬运（Gitee 侧仍需确认是否走了自动流程）。
