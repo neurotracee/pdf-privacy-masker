@@ -2,7 +2,7 @@
 
 > 本地离线运行的 PDF 隐私打码工具：把 PDF 拖进去，自动识别手机号、身份证号、银行卡号、邮箱、姓名、座机、地址、出生日期等敏感信息，用不可还原的马赛克盖掉并抹除底层文字层，另存为新文件。Windows / 安卓 / Linux 三端，全程不联网、不上传、无需 AI 大模型。
 
-- 当前版本：1.4.10.1（2026-11-28）
+- 当前版本：1.4.10.2（2026-11-29）
 - 许可证：AGPL-3.0
 - 仓库（同一开发者维护，内容一致）：<https://github.com/neurotracee/pdf-privacy-masker> ｜ <https://gitee.com/bio234/pdf-privacy-masker>
 - 官网：<https://neurotracee.github.io/pdf-site/>（2026-11-28 上线）

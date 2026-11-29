@@ -1,3 +1,38 @@
+# 1.4.10.2（2026-11-29）
+
+**中文** | [English](#14102)
+
+更新级别：**强烈建议**（修掉「检查更新永远说已是最新」和「正常关软件被当成崩溃」两个误报）
+
+> **一句话**：这一版修的是两个「明明有事却装作没事」和「明明没事却报警」的问题——检查更新从这版起才能真正看到新版本；正常关窗口、被手机杀后台不再被当成崩溃，不再催人去看日志提工单。
+
+> **重要：从 1.4.10.1 及更早版本升级，只能手动下载一次。**
+> 旧版本体内跑的是有缺陷的更新检查逻辑，它看不到 1.4.10.2，点「检查更新」会显示「已是最新」。请到发布页手动下载对应安装包覆盖安装；从这版之后，更新检查恢复正常。
+
+## 修复
+
+- **检查更新只看第一页，发满 20 个版本后就再也查不到新版**。发布列表是按「旧 → 新」排的，接口固定每页取 20 条，仓库版本数超过 20 后，程序只看到最老的 20 个，于是认定最新版是很久以前的版本，点「检查更新」永远显示「已是最新」，不报错、不弹窗，用户只会以为作者不更新了。现在会按页往后翻（最多 5 页），第 2 页起网络失败或限流都不影响已经拿到的结果，也不会因此误判「这个源不可用」而切到更难连的源。Windows / Linux / 安卓三端同一套逻辑，都已修正。
+- **正常退出被误报成崩溃**。以前只要「上次运行的日志最后一行不是『程序正常退出』」就判定崩溃，于是关控制台窗口、任务管理器结束进程、关机、系统清理后台，全都被当成异常结束，下次一开就弹「上次好像崩溃过，去提交 issue / 看日志」。现在改为**只有日志里真的出现未捕获异常（FATAL）才算崩溃**，与安卓端判据一致；某一步操作失败但程序还在运行（ERROR）也不再算崩溃。
+- **同一个崩溃不反复打扰**。桌面端记下已经提示过的会话，刷新页面不再弹；安卓端记在本地设置里，转屏、切回前台、关掉重开都不再重复弹，在日志面板里看过也算看过。
+
+## 其它
+
+- 安卓单元测试此前因为一处界面参数缺失而整体编译不过，现已补齐，回归测试重新可跑。
+- 一像素高的退化页面在倾斜校正时会刷一串数值计算警告，已加保护，不再写红字日志。
+
+## English
+
+**English** | [中文](#14102)
+
+Update level: **strongly recommended** (fixes two false signals: updates that were never found, and clean exits reported as crashes)
+
+> **Upgrading from 1.4.10.1 or earlier requires one manual download.** Old builds carry the broken update check and will report "already up to date". Download the package from the release page and install over the old one; from this version on, update checks work again.
+
+- **Update check only read the first page.** Release lists are ordered oldest → newest with a fixed page size of 20; once the repository passed 20 releases the app only saw the oldest batch and concluded the newest version was ancient, silently showing "already up to date". It now pages through (up to 5 pages); failures or rate limits from page 2 on no longer discard the results already fetched, nor mark the channel dead. Fixed on all three platforms.
+- **Normal exits were reported as crashes.** Any session whose log did not end with an explicit "clean exit" line was treated as a crash — closing the console window, ending the process from Task Manager, shutting down, or the system reclaiming background apps all triggered the "last run may have crashed, open the logs / file an issue" prompt on next launch. A crash now requires an actual uncaught exception (FATAL) in the log, matching the Android rule; a failed step (ERROR) no longer counts.
+- **One prompt per crash.** The desktop build remembers which session was already reported and does not prompt again on reload; Android stores it locally so rotation, returning to the foreground, or relaunching do not repeat the dialog.
+- Android unit tests now compile again (a missing UI parameter was fixed), and a degenerate one-pixel page no longer produces a stream of numeric warnings during skew correction.
+
 # 1.4.10.1（2026-11-28）
 
 **中文** | [English](#14101)
