@@ -284,4 +284,33 @@ class UpdaterTest {
         assertTrue("第 1 页应是 1.4.6.3 的说明：" + texts[0], texts[0].contains("第三版"))
         assertTrue("第 2 页应是 1.4.6.4 的说明：" + texts[1], texts[1].contains("第四版"))
     }
+
+    // ---- 翻页：Gitee 的列表是旧→新，只看第一页会停在几个月前的版本 ----
+
+    @Test
+    fun page_url_appends_page_but_keeps_first() {
+        val api = Updater.GITEE.api
+        assertEquals(api, Updater.pageUrl(api, 1))
+        assertTrue(Updater.pageUrl(api, 3).contains("per_page=20"))
+        assertTrue(Updater.pageUrl(api, 3).endsWith("&page=3"))
+        // 没有查询串的地址也要拼对
+        assertEquals("https://x/y?page=2", Updater.pageUrl("https://x/y", 2))
+    }
+
+    @Test
+    fun merge_pages_keeps_order_and_dedupes() {
+        val p1 = "[" + apkRel("1.4.0") + "," + apkRel("1.4.1") + "]"
+        val p2 = "[" + apkRel("1.4.1") + "," + apkRel("1.4.10.1") + "]"
+        val merged = org.json.JSONArray(Updater.mergePages(listOf(p1, p2)))
+        assertEquals(3, merged.length())
+        // 拼完要能照常解析出最新的那一版
+        assertEquals("1.4.10.1", parseReleasesForTest(merged.toString(), "1.4.9.1").latest)
+    }
+
+    @Test
+    fun merge_pages_skips_broken_page() {
+        val p1 = "[" + apkRel("1.4.0") + "]"
+        val merged = org.json.JSONArray(Updater.mergePages(listOf(p1, "not json")))
+        assertEquals(1, merged.length())
+    }
 }

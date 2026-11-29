@@ -58,6 +58,17 @@ object Updater {
     private const val TRIES_FALLBACK = 2        // 备用通道：够了，别让用户干等
     private const val RETRY_PAUSE_MS = 600L     // 轮与轮之间歇多久（乘上轮次）
 
+    /**
+     * 翻页参数：一次只取一页会漏掉最新版。
+     *
+     * Gitee 的 releases 列表是**旧→新**排的，接口写死 per_page=20，发满 20 个版本
+     * 以后第一页只能看到最老的那 20 个——用户看到的「最新版」会停在几个月前，
+     * 点「检查更新」永远说已是最新（2026-11 实际踩到：26 个版本只查到 1.4.8.0）。
+     * 现在第一页取满就继续翻，最多 5 页（100 个版本）。
+     */
+    private const val API_PER_PAGE = 20
+    private const val API_MAX_PAGES = 5
+
     val GITHUB = Channel(
         "github", "GitHub",
         "https://api.github.com/repos/$GITHUB_REPO/releases?per_page=20", RELEASES_PAGE
@@ -174,7 +185,7 @@ object Updater {
             // 首选通道多给几轮机会；备用通道少一点，别让用户干等
             val tries = if (ch.label == wanted.label) TRIES_PREFERRED else TRIES_FALLBACK
             val text = try {
-                fetchWithRetry(ch, tries)
+                fetchReleases(ch, tries)
             } catch (e: RateLimited) {
                 // 限流 ≠ 连不上：不重试（越试锁得越久），如实记一笔再换通道
                 errors.add(
@@ -410,6 +421,69 @@ object Updater {
             }
         }
         throw last ?: RuntimeException("unreachable")
+    }
+
+    /** 带查询串的地址后面追加 `&page=N`（第 1 页就是原地址）。 */
+    internal fun pageUrl(api: String, page: Int): String =
+        if (page <= 1) api
+        else api + (if (api.contains("?")) "&" else "?") + "page=" + page
+
+    /** 把多页 releases 数组拼成一个；同一个 tag 只留一次，免得弹窗里重复列。 */
+    internal fun mergePages(pages: List<String>): String {
+        val all = JSONArray()
+        val seen = HashSet<String>()
+        for (text in pages) {
+            val arr = try {
+                JSONArray(text)
+            } catch (e: Exception) {
+                continue
+            }
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val key = (obj.optString("tag_name") + "|" + obj.optString("html_url")).trim()
+                if (key != "|" && !seen.add(key)) continue
+                all.put(obj)
+            }
+        }
+        return all.toString()
+    }
+
+    /**
+     * 取一个通道的 releases（必要时翻页）。
+     *
+     * 第一页仍走 [fetchWithRetry]：它失败就等于这个通道失败，交回上层换人。
+     * 第 2 页往后是**尽力而为**——翻不动就用已经拿到的数据，绝不能让「翻页失败」
+     * 把本来查得好好的通道判成连不上（那会把用户送去 GitHub，国内往往更连不上）。
+     */
+    private fun fetchReleases(ch: Channel, tries: Int): String {
+        val first = fetchWithRetry(ch, tries)
+        val arr = try {
+            JSONArray(first)
+        } catch (e: Exception) {
+            return first
+        }
+        if (arr.length() < API_PER_PAGE) return first
+        val pages = arrayListOf(first)
+        var page = 2
+        while (page <= API_MAX_PAGES) {
+            val more = try {
+                fetch(pageUrl(ch.api, page))
+            } catch (e: RateLimited) {
+                break                      // 限流：别再要了，手上这些够用
+            } catch (e: Exception) {
+                break                      // 翻页失败不能把通道判死
+            }
+            val moreArr = try {
+                JSONArray(more)
+            } catch (e: Exception) {
+                break
+            }
+            if (moreArr.length() == 0) break
+            pages.add(more)
+            if (moreArr.length() < API_PER_PAGE) break
+            page++
+        }
+        return if (pages.size == 1) first else mergePages(pages)
     }
 
     /**
