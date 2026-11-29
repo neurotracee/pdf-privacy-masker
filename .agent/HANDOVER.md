@@ -19,6 +19,14 @@
 
 ---
 
+## 2026-11-29 · 日常排查：修「检查更新查不到新版」
+- 做了什么：发现并修掉更新检查只看第一页的 bug——Gitee 的 releases 是旧→新排的、接口写死 `per_page=20`，仓库有 26 个版本时程序认定最新是 1.4.8.0，用户点「检查更新」永远「已是最新」（不报错、不弹窗）。两端同时改成「取满一页才翻页、最多 5 页，翻页失败不判死」。
+- 改了哪些文件：`pdfmask_update.py`、`android/.../Updater.kt`、`dev/test_update_paging.py`（新增）、`dev/selfcheck.py`（第 19 项）、`android/.../UpdaterTest.kt`；顺带修 `UiShotTest.kt`（少 `onShowLogs`，安卓单测整体编译不过）、`pdfmask_ocr.py`（1 像素高页面刷 numpy 警告）。
+- 怎么验证的：`selfcheck` 全绿（含新第 19 项）；安卓单测 135 个全过（需 `-Dorg.gradle.jvmargs=-Xmx2048m`，默认堆会崩）；真实调用 Gitee 已能查到 1.4.10.1（`hasUpdate=true`）。
+- 本次未做，留待下次：未升版本、未出包——**旧版客户端各自跑着旧代码，看不到任何新版本**，这版修复必须靠手动下载一次才能到达用户，发版时正文要写清楚。
+
+---
+
 ## 2026-11-28 · 新增 llms.txt
 - 做了什么：按 llmstxt.org 约定加 `llms.txt`（61 行）：一句话定位、适用场景、可直接引用的事实（离线/无需大模型/不可还原/三端同规则/原文件只读/AGPL-3.0）、三端安装方式、文档索引、常见问题简答、英文摘要。
 - 怎么验证的：GitHub contents API 取到 6213 字节；Gitee raw 302 正常跳转。
