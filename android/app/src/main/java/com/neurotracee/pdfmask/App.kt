@@ -87,13 +87,24 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     var showAbout by remember { mutableStateOf(false) }
     var showLogs by remember { mutableStateOf(false) }
     // 上次运行疑似崩溃：首次进入时提示去看日志
+    // 只认「日志里真有未捕获异常」的崩溃（见 LogStore.detectPrevCrash），
+    // 正常退出、切后台、被系统或用户杀掉都不算；同一个崩溃也只提示一次。
     var showCrashAsk by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (LogStore.prevCrashed) showCrashAsk = true
+        if (LogStore.prevCrashed && LogStore.prevSession != AppPrefs.seenCrashSession) {
+            showCrashAsk = true
+        }
     }
     var showSaveAsk by remember { mutableStateOf(false) }
     // 手里还有文件时按返回：先问一句，别直接退出应用
     var showLeaveAsk by remember { mutableStateOf(false) }
+
+    /** 关掉「上次崩溃」提示：记下这个会话，转屏 / 切回前台都别再弹一遍 */
+    fun markCrashAskSeen() {
+        showCrashAsk = false
+        AppPrefs.markCrashSeen(LogStore.prevSession)
+        LogStore.dismissCrash()
+    }
     // 「保存后离开」：保存成功后再回主页，用这个标记告诉回调该收尾了
     var leaveAfterSave by remember { mutableStateOf(false) }
     // 这些文案要在 onClick 里用，而 T() 只能在 Composable 上下文调用，先算好
@@ -253,19 +264,19 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
 
     if (showCrashAsk) {
         AlertDialog(
-            onDismissRequest = { showCrashAsk = false },
-            title = { Text(T("上次运行可能崩溃过", "Last run may have crashed")) },
+            onDismissRequest = { markCrashAskSeen() },
+            title = { Text(T("上次运行崩溃了", "The last session crashed")) },
             text = {
-                Text(T("检测到上次没有正常结束，日志里留有现场。要现在去看看吗？",
-                       "The last session ended abnormally. Open the logs to check?"))
+                Text(T("上次运行时遇到了没有处理的错误，日志里留了现场。要现在去看看吗？",
+                       "An unhandled error ended the last session. Open the logs to check?"))
             },
             confirmButton = {
-                TextButton(onClick = { showCrashAsk = false; showLogs = true }) {
+                TextButton(onClick = { markCrashAskSeen(); showLogs = true }) {
                     Text(T("查看日志", "View logs"))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showCrashAsk = false }) { Text(T("以后再说", "Later")) }
+                TextButton(onClick = { markCrashAskSeen() }) { Text(T("以后再说", "Later")) }
             }
         )
     }

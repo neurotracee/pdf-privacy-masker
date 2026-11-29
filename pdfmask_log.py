@@ -203,14 +203,24 @@ def init(app_name="App", version="0", base_dir=None):
 
 
 def _detect_prev_crash():
-    """启动前扫一遍上一个会话：若它没以「程序正常退出」收尾，判定为异常结束。"""
+    """启动前扫一遍上一个会话：**只有真的写了 FATAL（未捕获异常）才算崩溃**。
+
+    以前是反过来的：只要上次最后一行不是「程序正常退出」就判成崩溃。于是所有
+    「不是自己写正常退出」的离开方式全中招——关掉控制台窗口、任务管理器结束进程、
+    关机、系统清理后台，用户下次一打开就收到「上次好像崩溃过，去看日志吧」。
+    这些都不是崩溃，是用户正常离开；天天弹只会让人以为软件坏了。
+
+    现在还跟安卓端同一套口径：崩溃 = 上一会话里真的出现了 FATAL。
+    代价是「静默死掉」（被强杀、断电）不再提示——那本来也不需要用户去看日志。
+    """
     global _PREV_CRASHED, _PREV_SESSION
     try:
         path = _log_path()
         if not os.path.isfile(path):
             return
         last_session = None
-        last_line = ""
+        has_fatal = False
+        cur = None
         # 行格式：[2026-11-23 18:49:37.215] [dbf650f7] [INFO] ...
         import re
         pat = re.compile(r"^\[[^\]]+\]\s+\[([0-9a-f]{8})\]\s+\[(INFO|WARN|ERROR|FATAL)\]\s?(.*)$")
@@ -219,13 +229,16 @@ def _detect_prev_crash():
                 m = pat.match(line.rstrip("\n"))
                 if not m:
                     continue
-                last_session = m.group(1)
-                last_line = m.group(3)
+                sid = m.group(1)
+                if sid != cur:          # 换会话了，从头算这一会话有没有 FATAL
+                    cur, has_fatal = sid, False
+                if m.group(2) == "FATAL":
+                    has_fatal = True
+                last_session = sid
         if not last_session:
             return
         _PREV_SESSION = last_session
-        # 正常收尾会写「程序正常退出」；被强杀 / 崩溃则不会。
-        _PREV_CRASHED = "正常退出" not in last_line
+        _PREV_CRASHED = has_fatal
     except Exception:
         pass
 

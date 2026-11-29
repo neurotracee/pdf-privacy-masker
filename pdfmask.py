@@ -126,6 +126,8 @@ DEFAULT_SETTINGS = {
     "autoCheck": True,
     # 更新源："auto" 跟随环境（简中 → Gitee，其他 → GitHub，判断不出来 → Gitee）
     "updateSource": "auto",
+    # 已经提示过的崩溃会话 id：同一个崩溃只提醒一次，刷新页面 / 重开程序都不再弹
+    "crashSeen": "",
 }
 UPDATE_SOURCES = ("auto", "gitee", "github")
 
@@ -2554,6 +2556,8 @@ def _load_settings():
             out["autoCheck"] = bool(raw.get("autoCheck", True))
             src = raw.get("updateSource")
             out["updateSource"] = src if src in UPDATE_SOURCES else "auto"
+            seen = raw.get("crashSeen")
+            out["crashSeen"] = seen.strip() if isinstance(seen, str) else ""
     except Exception:
         pass
     return out
@@ -3114,6 +3118,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/logs/meta":
             if not self._authed():
                 return
+            # 同一个崩溃只提示一次：提示过后把会话 id 记进设置，刷新页面也不再弹
+            prev_sid = _log.prev_session()
+            seen = (_get_settings().get("crashSeen") or "")
             return self._json({
                 "session": _log.session_id(),
                 "days": _log.list_days(),
@@ -3121,8 +3128,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 "keepDays": _log.KEEP_DAYS,
                 "sizeKB": round(_log.total_size() / 1024.0, 1),
                 "version": VERSION,
-                "prevCrashed": _log.prev_crashed(),
-                "prevSession": _log.prev_session(),
+                "prevCrashed": bool(_log.prev_crashed() and prev_sid and prev_sid != seen),
+                "prevSession": prev_sid,
             })
         if u.path == "/api/logs/session":
             if not self._authed():
@@ -3313,6 +3320,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._json({"ok": True, "url": link})
 
             # ---- 运行日志：写操作 ----
+            if u.path == "/api/logs/crash_seen":
+                # 界面提示过「上次崩溃」之后调一次，免得同一个崩溃反复打扰
+                data = json.loads(self._body() or b"{}")
+                sid = (data.get("session") or "").strip()
+                if not re.fullmatch(r"[0-9a-f]{8}", sid):
+                    return self._err("参数无效")
+                _update_settings(crashSeen=sid)
+                return self._json({"ok": True})
             if u.path == "/api/logs/export":
                 data = json.loads(self._body() or b"{}")
                 text = data.get("text") or ""
