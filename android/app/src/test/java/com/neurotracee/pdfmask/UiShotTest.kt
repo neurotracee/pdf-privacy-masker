@@ -585,7 +585,7 @@ class UiShotTest {
     @Test
     @Config(qualifiers = "w360dp-h800dp-xxhdpi")
     fun settings_panel_zh() = shootPanel("16-settings-zh") {
-        SettingsPanel(onClose = {}, onPickSaveDir = {}, onShowAbout = {})
+        SettingsPanel(onClose = {}, onPickSaveDir = {}, onShowAbout = {}, onShowLogs = {})
     }
 
     /** 设置面板（英文） */
@@ -598,7 +598,7 @@ class UiShotTest {
         com.neurotracee.pdfmask.AppPrefs.updateLang("en")
         try {
             shootPanel("17-settings-en") {
-                SettingsPanel(onClose = {}, onPickSaveDir = {}, onShowAbout = {})
+                SettingsPanel(onClose = {}, onPickSaveDir = {}, onShowAbout = {}, onShowLogs = {})
             }
         } finally {
             com.neurotracee.pdfmask.AppPrefs.updateLang("zh")
@@ -609,7 +609,7 @@ class UiShotTest {
     @Test
     @Config(qualifiers = "w360dp-h800dp-xxhdpi")
     fun settings_panel_dark() = shootPanel("18-settings-dark", dark = true) {
-        SettingsPanel(onClose = {}, onPickSaveDir = {}, onShowAbout = {})
+        SettingsPanel(onClose = {}, onPickSaveDir = {}, onShowAbout = {}, onShowLogs = {})
     }
 
     /** 首次导出时的保存位置对话框（两个问题） */

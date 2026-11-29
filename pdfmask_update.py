@@ -75,6 +75,13 @@ CHANNEL_TRIES_FALLBACK = 2  # 备用通道：够了，别让用户干等
 RETRY_PAUSE = (0.5, 1.2)    # 轮与轮之间歇多久（秒）；用完就取最后一个
 CHANNEL_BUDGET = 24.0       # 单个通道累计最多花多久（秒）
 
+# 翻页：一次只取一页会漏掉最新版。Gitee 的 releases 列表是**旧→新**排的，
+# 发满 20 个版本以后，per_page=20 的第一页末尾只到第 20 个版本——用户看到的
+# 「最新版」会停在几个月前，永远等不到更新提示（2026-11 实际踩到：有 26 个
+# 版本，却只查到 1.4.8.0）。GitHub 是新的在前，第一页就够，但多翻一页也无妨。
+API_PER_PAGE = 20           # 与上面 API 地址里的 per_page 保持一致
+API_MAX_PAGES = 5           # 最多翻 5 页（100 个版本）；再往上不会更慢了
+
 # 允许的下载域名：GitHub 的发布资产走 objects./release-assets. 两个 CDN，
 # Gitee 的附件走 gitee.com 自身。其余域名一律不接受。
 ALLOWED_HOSTS = (
@@ -547,6 +554,45 @@ def _fetch_with_retry(ch, user_agent, tries):
     raise last or RuntimeError("unreachable")
 
 
+def _page_url(api, page):
+    """给带查询串的 API 地址追加 ``&page=N``（第 1 页就是原地址）。"""
+    if page <= 1:
+        return api
+    return "%s%spage=%d" % (api, "&" if "?" in api else "?", page)
+
+
+def _fetch_releases(ch, user_agent, tries):
+    """把一个通道的 releases 列表取全（必要时翻页）。
+
+    第一页仍走 ``_fetch_with_retry``：它失败就等于这个通道失败，交回上层换人。
+    第 2 页往后是**尽力而为**——能翻就翻，翻不动就用已经拿到的那些数据；
+    绝不能让「翻页失败」把本来查得好好的通道判成连不上（那会把用户送去
+    GitHub，而国内 GitHub 往往更连不上）。遇到限流也立刻收手，但保留结果。
+    """
+    data = _fetch_with_retry(ch, user_agent, tries)
+    if not isinstance(data, list) or len(data) < API_PER_PAGE:
+        return data
+    out = list(data)
+    for page in range(2, API_MAX_PAGES + 1):
+        more = None
+        for bypass in (False, True):
+            try:
+                more = _fetch(_page_url(ch["api"], page), user_agent,
+                              bypass_proxy=bypass, timeout=UPDATE_TIMEOUT)
+                break
+            except RateLimited:
+                # 限流了就别再要了：手上这页已经够判断，后面下次再说
+                return out
+            except Exception:                    # noqa: BLE001
+                continue
+        if not isinstance(more, list) or not more:
+            break
+        out.extend(more)
+        if len(more) < API_PER_PAGE:
+            break
+    return out
+
+
 def gitee_asset_url(tag, asset_name):
     """按版本 tag + 文件名拼 Gitee 的下载地址；参数不全时返回空串。"""
     if not tag or not asset_name:
@@ -657,7 +703,7 @@ def check_update(current, suffix, t, ui_lang=None, source=None, order=None):
         # 首选通道多给几轮机会；备用通道少一点，别让用户干等
         tries = CHANNEL_TRIES if label == wanted_label else CHANNEL_TRIES_FALLBACK
         try:
-            data = _fetch_with_retry(ch, ua, tries)
+            data = _fetch_releases(ch, ua, tries)
         except RateLimited as e:
             # 限流 ≠ 连不上：如实说清是「接口次数用完了」，别让人以为是网络坏了
             errors.append("%s: %s" % (label, t(

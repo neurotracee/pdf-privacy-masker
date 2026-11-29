@@ -240,7 +240,13 @@ def _skew_score(gray, angle):
     b = np.asarray(Image.fromarray(gray).rotate(angle, resample=Image.BILINEAR,
                                                fillcolor=255)) < 165
     prof = b.sum(1).astype(np.float32)
-    return float(np.var(np.diff(prof)))
+    d = np.diff(prof)
+    # 极端小的页面（几像素高）取不到相邻行，方差无意义，直接当 0 分：
+    # 否则 numpy 会打一串 "Degrees of freedom <= 0 / invalid value" 警告，
+    # 用户看到日志里刷红字会以为是出错。
+    if d.size < 2:
+        return 0.0
+    return float(np.var(d))
 
 
 def estimate_skew(gray, limit=SKEW_MAX):

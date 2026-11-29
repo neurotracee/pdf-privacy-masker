@@ -496,6 +496,19 @@ def main():
     notes_kt = _read("android/app/src/main/java/com/neurotracee/pdfmask/ui/UpdateNotes.kt")
     check("安卓更新弹窗带安装提示", "InstallHint" in notes_kt and "已知悉应用风险" in notes_kt)
 
+    print("\n[19] 更新列表翻页（版本发满 20 个后仍能查到最新版）")
+    # Gitee 的 releases 是旧→新排的，接口写死 per_page=20，于是第 21 个版本以后
+    # 永远看不到：仓库有 26 个版本时程序却认为最新是 1.4.8.0，用户点「检查更新」
+    # 只会得到「已是最新」。这种 bug 不报错不弹窗，最容易一直躺着。
+    r = subprocess.run([sys.executable, os.path.join(HERE, "test_update_paging.py")],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       env=ENV)
+    ok = r.returncode == 0
+    fails = [ln for ln in (r.stdout or "").splitlines() if ln.startswith("FAIL:")]
+    check("翻页策略：取满一页才翻、翻页失败不判死", ok, "；".join(fails[:3]))
+    if not ok:
+        print((r.stdout or "")[-800:])
+
     print("\n" + "=" * 72)
     print("产物目录:", OUT_DIR, "（不在仓库内，git 工作区保持干净）")
     print("自检结论:", "全部通过" if ok_all else "存在未通过项")
