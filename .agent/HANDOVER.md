@@ -19,6 +19,14 @@
 
 ---
 
+## 2026-11-29 · 发版 v1.4.10.2（更新检查翻页 + 崩溃误报）
+- 做了什么：把上一轮两个误报修复正式发出——`1.4.10.2` 三端出包，GitHub Release 3 包 + 2 校验（CI 自动出 AppImage），Gitee 同步 5 个附件；本机副本与本机手机均已覆盖升级。发布正文写明「从 1.4.10.1 及更早版本升级必须手动下载一次」。
+- 改了哪些文件：`pdfmask.py`、`android/app/build.gradle.kts`、`version_info.txt`（三处 1.4.10.2）、`llms.txt`、`CHANGELOG.md`、新增 `release/v1.4.10.2/RELEASE-NOTES.md`。
+- 怎么验证的：exe 属性 1.4.10.2 / SHA256 与本机副本一致，冒烟 263 项打码无残留；手机 `versionCode 1041001→1041002` 覆盖安装成功、`firstInstallTime` 未变（数据保留）、无 crash 日志；Gitee 三附件字节数与本地完全一致（49244591 / 92563960 / 78141838）；新逻辑实测能从 1.4.10.1 查到 1.4.10.2。
+- 本次未做，留待下次：旧版客户端仍看不到本版（第一页只到 v1.4.8.0，必须手动下一次），这是设计使然，不是新问题。
+
+---
+
 ## 2026-11-29 · 崩溃提示过敏：正常退出被误报成崩溃
 - 做了什么：桌面端判据原本是「上次会话最后一行不是『程序正常退出』就判崩溃」，于是关控制台窗口、任务管理器结束进程、关机、系统清后台全被当成崩溃，下次一开就弹「去看日志」。改成「上一会话日志里真的写了 FATAL 才算崩溃」（与安卓一致），ERROR / 被强杀都不算；另外同一个崩溃只提示一次（桌面 `crashSeen` 设置 + `/api/logs/crash_seen`，安卓 `seenCrashSession`），转屏 / 刷新页面 / 切回前台不再重复弹。
 - 改了哪些文件：`pdfmask_log.py`（`_detect_prev_crash`）、`pdfmask.py`（`crashSeen` 设置 + 接口 + meta）、`pdfmask_webui.py`、`android/.../App.kt`、`AppPrefs.kt`、`ui/LogDialog.kt`；新增 `dev/test_crash_detect.py`、`android/.../AppPrefsCrashTest.kt`，`dev/selfcheck.py` 加第 20 项。
@@ -62,9 +70,3 @@
 - 改了哪些文件：`AGENTS.md`（新增第 0 节「谁负责」）、`.agent/CONTEXT.md`、`.agent/HANDOVER.md`、`CLAUDE.md`、`.github/copilot-instructions.md`、工作区 `AGENTS.md`、工作区 `MEMORY.md`。
 - 怎么验证的：搜「B 线 / 移交 / 两条线」无残留；第 0 节与第 1 节读顺序一致。
 - 本次未做，留待下次：无。
-
-## 2026-11-28 · 文档与配图收尾（非功能）
-- 做了什么：`version_info.txt` 固定版本号改齐 1.4.10.0；Windows 截图外壳从「假窗口」换成浏览器壳；26 张配图压了统一小字说明。
-- 改了哪些文件：`version_info.txt`、`dev/make_readme_shots.py`、`dev/shot_note.py`（新增）、`docs/img/**`、`README.md`。
-- 怎么验证的：`python dev/make_readme_shots.py --frames` 目视检查；三处版本号一致（见 STATE）。
-- 本次未做，留待下次：已发布的 v1.4.10.0 exe 二进制里仍是 1.4.9.1，随下个版本自然生效，不为此重发。
