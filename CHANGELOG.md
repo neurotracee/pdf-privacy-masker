@@ -43,7 +43,7 @@ Update level: **strongly recommended** (fixes two false signals: updates that we
 
 ## 新增
 
-- **三端官网入口**。官网 <https://neurotracee.github.io/pdf-site/>（2026-11-28 上线）接进界面：Windows / Linux「关于」窗与首页页脚、安卓「关于」面板各一行，点击开浏览器，失败退回复制。地址集中为 `SITE_URL` 一个常量。
+- **三端官网入口**。官网 <https://neurotracee.github.io/pdf-privacy-masker/>（2026-11-28 上线）接进界面：Windows / Linux「关于」窗与首页页脚、安卓「关于」面板各一行，点击开浏览器，失败退回复制。地址集中为 `SITE_URL` 一个常量。
 
 ## 修正
 
