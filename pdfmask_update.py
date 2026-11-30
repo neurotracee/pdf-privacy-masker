@@ -186,6 +186,17 @@ _CONFIG_RE = re.compile(r"^(?:更新级别|更新说明|版本(?:说明)?|update
 # 结果「Fixed: Android downloads arrived as .apk.zip」这种正经修复条目被整条丢掉。
 _SKIP_TITLE = re.compile(
     r"^(?:下载|校验|目录|附件|(?:downloads?|checksums?|contents)\b)", re.I)
+# 升级提示类章节：讲的是「怎么升级 / 要不要手动下载」，不是这一版改了什么。
+# 不能只看「标题里有下载」——那会把「修复：下载回来的包是 .zip」这种正经条目吞掉，
+# 所以再要求「不含变更动词」才跳过。
+_HINT_TITLE = re.compile(r"(?:手动下载|manual\s+download|升级|upgrad)", re.I)
+_CHANGE_VERB = re.compile(
+    r"(?:修复|新增|调整|优化|改进|移除|删除|变更|重写|fix|add|chang|improv|remov)", re.I)
+
+
+def _is_hint_title(title):
+    """升级/下载提示章节：含提示词、又不含任何变更动词。"""
+    return bool(_HINT_TITLE.search(title)) and not _CHANGE_VERB.search(title)
 
 MAX_BRIEF_ZH = 100        # 用户要求：一行摘要控制在 100 字以内
 MAX_BRIEF_EN = 150        # 英文同样长度会更长，给 150 字符，读起来才不至于半句
@@ -352,7 +363,7 @@ def _items(section, limit_items=MAX_ITEMS):
             if plat:
                 title = _PLAT_TAIL.sub("", title).strip()
             title = re.sub(r"^\d+\s*[.、)]\s*", "", title).strip()
-            if not title or _SKIP_TITLE.match(title):
+            if not title or _SKIP_TITLE.match(title) or _is_hint_title(title):
                 cur = None
                 buf = []
                 continue

@@ -59,6 +59,18 @@ object ReleaseDigest {
         "^(?:下载|校验|目录|附件|(?:downloads?|checksums?|contents)\\b)",
         RegexOption.IGNORE_CASE
     )
+    // 升级提示类章节：讲的是「怎么升级 / 要不要手动下载」，不是这一版改了什么。
+    // 同样不能只看「标题里有下载」——「修复：下载回来的包是 .zip」是真条目，
+    // 所以再要求「不含变更动词」才跳过。
+    private val HINT_TITLE = Regex("""(?:手动下载|manual\s+download|升级|upgrad)""",
+        RegexOption.IGNORE_CASE)
+    private val CHANGE_VERB = Regex(
+        """(?:修复|新增|调整|优化|改进|移除|删除|变更|重写|fix|add|chang|improv|remov)""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private fun isHintTitle(t: String): Boolean =
+        HINT_TITLE.containsMatchIn(t) && !CHANGE_VERB.containsMatchIn(t)
     private val LIST_MARK = Regex("""^\s*[-*+]\s+""")
     private val QUOTE_MARK = Regex("""^\s*(?:>\s*)+""")
 
@@ -207,7 +219,7 @@ object ReleaseDigest {
                 val p = platform(t)
                 if (p.isNotEmpty()) t = PLAT_TAIL.replace(t, "").trim()
                 t = Regex("""^\d+\s*[.、)]\s*""").replace(t, "").trim()
-                if (t.isEmpty() || SKIP_TITLE.containsMatchIn(t)) {
+                if (t.isEmpty() || SKIP_TITLE.containsMatchIn(t) || isHintTitle(t)) {
                     title = null; plat = "both"; buf = ArrayList()
                 } else {
                     title = t
