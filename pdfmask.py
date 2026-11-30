@@ -86,7 +86,7 @@ DEVELOPER_NOTE = "说明：常用、惯用、主要是 DeepSeek-V4.1-Flash——
 LICENSE_NAME = "AGPL-3.0-or-later"
 PROJECT_URL = "https://github.com/neurotracee/pdf-privacy-masker"
 # 官网（GitHub Pages，纯静态介绍页）：界面「关于」与页脚都给这个地址
-SITE_URL = "https://neurotracee.github.io/pdf-site"
+SITE_URL = "https://neurotracee.github.io/pdf-privacy-masker"
 
 # ---- 检查更新（只读一个版本号，不上传任何本地内容） ----
 # 通道顺序与证书校验在 pdfmask_update.py：简体中文环境优先 Gitee、其次 GitHub。
