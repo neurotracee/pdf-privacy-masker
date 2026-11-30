@@ -75,7 +75,7 @@ fun AppInfoDialog(onClose: () -> Unit, onShowLogs: () -> Unit = {}) {
 }
 
 /** 官网（GitHub Pages 静态介绍页） */
-private const val OFFICIAL_SITE = "https://neurotracee.github.io/pdf-site"
+private const val OFFICIAL_SITE = "https://neurotracee.github.io/pdf-privacy-masker"
 
 /** 关于面板本体（不含 Dialog 外壳，方便单独渲染与截图） */
 @Composable
@@ -157,7 +157,7 @@ fun AboutPanel(
         InfoRow(T("镜像地址", "Mirror"), "gitee.com/bio234/pdf-privacy-masker")
         InfoRow(
             T("官方网站", "Official site"),
-            "neurotracee.github.io/pdf-site",
+            "neurotracee.github.io/pdf-privacy-masker",
             onClick = { openOfficialSite() }
         )
 

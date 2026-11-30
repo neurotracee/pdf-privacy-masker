@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF 打码能识别什么、什么时候会漏：识别规则与已知限制</title>
+<meta name="description" content="PDF 隐私打码工具的识别规则：手机号、身份证号、银行卡号、邮箱、座机、地址、出生日期、性别年龄、姓名九类怎么认；姓名为什么只遮名留姓；扫描件为什么会漏认；马赛克为什么不可还原；8 条已知限制与手动补打码的方法。">
+<meta name="theme-color" content="#f3f5f8">
+<link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/limits.html">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="author" content="neurotracee">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PDF 打码能识别什么、什么时候会漏：识别规则与已知限制">
+<meta name="twitter:description" content="九类敏感信息怎么认、姓名为什么只遮名留姓、扫描件为什么会漏、马赛克为什么不可还原。">
+<meta name="twitter:image" content="https://neurotracee.github.io/pdf-privacy-masker/og-cover.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="PDF 隐私打码工具 · PDF Privacy Masker">
+<meta property="og:title" content="PDF 打码能识别什么、什么时候会漏：识别规则与已知限制">
+<meta property="og:description" content="九类敏感信息怎么认、姓名为什么只遮名留姓、扫描件为什么会漏、马赛克为什么不可还原。">
+<meta property="og:url" content="https://neurotracee.github.io/pdf-privacy-masker/limits.html">
+<meta property="og:image" content="https://neurotracee.github.io/pdf-privacy-masker/og-cover.png">
+<meta property="og:locale" content="zh_CN">
+<!-- 站长平台验证标签（拿到验证码后解除注释并填入 content）
+     百度：<meta name="baidu-site-verification" content="codeva-XXXX">
+     搜狗：<meta name="sogou_site_verification" content="XXXX">
+     360 ：<meta name="360-site-verification" content="XXXX"> -->
+<style>
+:root{--ink:#15181d;--ink2:#4c5665;--ink3:#8a93a2;--line:#e3e7ee;--line2:#eef1f6;--accent:#2f6bff;--accent-d:#1f4fd8;--bg:#f3f5f8;--r:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.top{background:rgba(243,245,248,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:9}
+.bar{max-width:820px;margin:0 auto;padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:14.5px}
+.bar .b{font-weight:700;color:var(--ink)}
+.bar .b i{color:var(--accent);font-style:normal}
+.bar nav{display:flex;gap:14px;flex-wrap:wrap;color:var(--ink2)}
+.bar nav a{color:var(--ink2)}
+.bar nav a.on{color:var(--accent);font-weight:600}
+main{max-width:820px;margin:0 auto;padding:34px 20px 20px}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.35;margin:0 0 12px;letter-spacing:-.3px}
+.lead{color:var(--ink2);font-size:16px;margin:0 0 8px}
+h2{font-size:20px;margin:38px 0 12px;padding-top:14px;border-top:1px solid var(--line)}
+h2:first-of-type{border-top:0;padding-top:0;margin-top:30px}
+p{margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin:14px 0;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+th{background:#fff;font-weight:600;color:var(--ink);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+code{background:#fff;border:1px solid var(--line);padding:0 5px;border-radius:5px;font-size:13.5px}
+.note{border-left:3px solid var(--accent);background:#fff;padding:12px 16px;border-radius:0 var(--r) var(--r) 0;font-size:14.5px;color:var(--ink2);margin:16px 0}
+.warn{border-left:3px solid #e5484d;background:#fff;padding:12px 16px;border-radius:0 var(--r) var(--r) 0;font-size:14.5px;color:var(--ink2);margin:16px 0}
+.more{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 0}
+.btn{display:inline-block;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 15px;border-radius:11px;font-size:14.5px;font-weight:600}
+.btn:hover{text-decoration:none;border-color:var(--accent);color:var(--accent-d)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.p:hover{background:var(--accent-d);color:#fff}
+footer{max-width:820px;margin:40px auto 0;padding:22px 20px 40px;border-top:1px solid var(--line);color:var(--ink3);font-size:13.5px}
+footer p{margin:0 0 6px}
+
+
+@media(max-width:600px){
+  thead{display:none}
+  table{display:block;border:0;background:transparent;font-size:14px}
+  tbody,tr,td{display:block}
+  tr{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 13px 11px;margin:10px 0}
+  td{border:0;padding:2px 0}
+  td[data-label]::before{content:attr(data-label);display:block;color:var(--ink3);font-size:12.5px}
+  h1{font-size:27px;line-height:1.32}
+}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "PDF 打码能识别什么、什么时候会漏：识别规则与已知限制",
+      "description": "九类敏感信息的识别规则、姓名只遮名留姓的原因、扫描件漏认的原因、马赛克不可还原的原理与 8 条已知限制。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-11-28",
+      "dateModified": "2026-11-28",
+      "author": {
+        "@type": "Person",
+        "name": "neurotracee",
+        "url": "https://github.com/neurotracee"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "PDF 隐私打码工具",
+        "url": "https://neurotracee.github.io/pdf-privacy-masker/"
+      },
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://neurotracee.github.io/pdf-privacy-masker/limits.html"
+      },
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "PDF 隐私打码工具",
+        "url": "https://neurotracee.github.io/pdf-privacy-masker/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "PDF 隐私打码工具",
+          "item": "https://neurotracee.github.io/pdf-privacy-masker/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "识别规则与已知限制",
+          "item": "https://neurotracee.github.io/pdf-privacy-masker/limits.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="top"><div class="bar">
+  <a class="b" href="/pdf-privacy-masker/"><i>PDF</i> 隐私打码工具</a>
+  <nav>
+    <a href="/pdf-privacy-masker/">首页</a>
+    <a class="on" href="/pdf-privacy-masker/limits.html">识别规则与限制</a>
+    <a href="/pdf-privacy-masker/faq.html">常见问题</a>
+    <a href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">下载</a>
+  </nav>
+</div></div>
+
+<main>
+<h1>PDF 打码能识别什么、什么时候会漏</h1>
+<p class="lead">这一页讲清楚「它凭什么打、凭什么不打」。判断准不准、或者发现漏了某处，先对照这里。</p>
+
+<h2>能识别的九类信息</h2>
+<table><thead><tr><th>类型</th><th>覆盖的写法</th><th>打码后</th></tr></thead><tr><td data-label="类型">手机号</td><td data-label="覆盖的写法"><code>13800138000</code>、<code>138****</code>、<code>+86 138…</code>、带分隔符的写法</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">身份证号</td><td data-label="覆盖的写法">18 位与 15 位，含校验位与国家/地区码校验</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">银行卡号</td><td data-label="覆盖的写法">16–19 位，做 Luhn 校验，避免把普通编号当卡号</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">邮箱</td><td data-label="覆盖的写法">常见邮箱格式</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">座机号</td><td data-label="覆盖的写法"><code>区号-号码</code>、<code>区号 号码</code></td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">地址</td><td data-label="覆盖的写法">省市区 + 街道门牌，含「XX 路 XX 号 XX 室」</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">出生日期</td><td data-label="覆盖的写法">只认带「出生 / 生日 / 生于」语义的日期</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">性别 / 年龄</td><td data-label="覆盖的写法">「性别：女」「李四，男，1990 年…」</td><td data-label="打码后">覆盖</td></tr><tr><td data-label="类型">姓名</td><td data-label="覆盖的写法">不依赖「姓名：」这类标签，普通叙述里的人名也能认</td><td data-label="打码后">只遮名字，保留姓氏</td></tr></table>
+<p>号码类都先过校验：身份证查校验位，银行卡查 Luhn，干扰信息不会被误判成隐私。</p>
+
+<h2>什么绝不打</h2>
+<div class="note">普通日期（会议、合同、签署、出差）、金额、车牌、快递单号、工号、型号、门牌里的数字，一律原样保留。打码只针对个人隐私，不破坏业务信息——这也是判断工具「准不准」的另一半：只求零泄漏、把整页涂黑的做法在这里不算合格。</div>
+
+<h2>姓名是怎么判断的</h2>
+<table><thead><tr><th>规则</th><th>说明</th></tr></thead><tr><td data-label="规则">不靠标签</td><td data-label="说明">一段普通叙述里出现的人名也能认出，不需要「姓名：」前缀</td></tr><tr><td data-label="规则">只遮名、留姓</td><td data-label="说明"><code>张伟</code> → <code>陈██</code>；复姓同样保留：<code>欧阳志强</code> → <code>欧阳██</code>。名单、通讯录类材料需要能分辨是哪一位，全遮反而没法核对</td></tr><tr><td data-label="规则">拿不准的列「疑似」</td><td data-label="说明">默认不打勾，你勾了才打。典型如「李明辉团队」「谢天成工作室」——分不清是人名还是机构名</td></tr><tr><td data-label="规则">特定结尾跳过</td><td data-label="说明">以「镇 / 苑 / 道 / 路 / 街 / 村 / 庄」结尾的会跳过，这类字与地名无法区分，宁可漏掉也不误打正文</td></tr><tr><td data-label="规则">换行拆开的会漏</td><td data-label="说明">姓在行尾、名在行首时，按行处理认不出，需要手动框选</td></tr></table>
+
+<h2>特殊版面怎么处理</h2>
+<table><thead><tr><th>场景</th><th>处理方式</th></tr></thead><tr><td data-label="场景">多页 PDF</td><td data-label="处理方式">逐页处理，界面顶部显示「X/Y 页有内容」，翻页处显示「本页 N 处」</td></tr><tr><td data-label="场景">一页多人、表格多行</td><td data-label="处理方式">分别识别，不合并；一段话里出现好几个人也各自判断</td></tr><tr><td data-label="场景">表格相邻单元格</td><td data-label="处理方式">单元格之间没有分隔线、号码被连成一长串时，在串内分段识别</td></tr><tr><td data-label="场景">表单类 PDF</td><td data-label="处理方式">可以点进去填字的表单也会识别，字段值从文件里一并清除</td></tr><tr><td data-label="场景">扫描件 / 拍照件</td><td data-label="处理方式">没有文字层的页面先用本机 OCR（PP-OCRv4，离线运行）认出文字与每字坐标，再套用同一套规则；界面会标出哪几页用了 OCR</td></tr></table>
+
+<h2>马赛克为什么不可还原</h2>
+<p>不是画个黑块盖住，而是四步：把原文区域按像素重采样成小块，字形信息在采样时被丢弃；向区域均色压平并叠加随机扰动，像素与原文不再有对应关系；<strong>同时删除这段的文本层</strong>，复制、搜索、提取文字都拿不到原文；另存为新的 PDF 并清空文档属性。</p>
+<p>所以打码后无法还原，也不能用工具「反马赛克」。</p>
+
+<h2>八条已知限制</h2>
+<table><thead><tr><th>#</th><th>限制</th><th>影响</th><th>怎么办</th></tr></thead><tr><td data-label="#">1</td><td data-label="限制">扫描件模糊、字太小（低于 200 dpi）</td><td data-label="影响">OCR 认错或漏认</td><td data-label="怎么办">核对结果，漏的用手动框选补；自动为空不代表没有隐私</td></tr><tr><td data-label="#">2</td><td data-label="限制">一长串相同数字（如 <code>13655556666</code>）</td><td data-label="影响">低分辨率下可能被并成更少的位</td><td data-label="怎么办">尽量用 300 dpi 扫描，认出结果逐条核对</td></tr><tr><td data-label="#">3</td><td data-label="限制">加密 PDF</td><td data-label="影响">打不开</td><td data-label="怎么办">先解除密码再导入</td></tr><tr><td data-label="#">4</td><td data-label="限制">纯中文数字写的号码</td><td data-label="影响">不识别</td><td data-label="怎么办">手动框选</td></tr><tr><td data-label="#">5</td><td data-label="限制">姓名以「镇 / 苑 / 道 / 路 / 街 / 村 / 庄」结尾</td><td data-label="影响">保守放过</td><td data-label="怎么办">手动框选</td></tr><tr><td data-label="#">6</td><td data-label="限制">姓名或号码被换行拆开</td><td data-label="影响">可能漏</td><td data-label="怎么办">手动框选</td></tr><tr><td data-label="#">7</td><td data-label="限制">拿不准的姓名只列「疑似」</td><td data-label="影响">默认不打码</td><td data-label="怎么办">在列表里手动勾上</td></tr><tr><td data-label="#">8</td><td data-label="限制">手写体、艺术字、印章</td><td data-label="影响">认不出</td><td data-label="怎么办">手动框选</td></tr></table>
+<div class="warn">任何自动识别都有漏报。处理完请翻一遍结果页；扫描件因为要先做 OCR，漏报概率更高。漏掉的地方直接框选补打，效果与自动识别一致，同样不可还原。</div>
+
+<h2>这些数字是怎么来的</h2>
+<p>6 份测试文档共 452 条隐私信息，Windows 端与安卓端的识别结果逐条一致，坐标最大偏差 0.55pt；不含隐私的正式公文 0 误报。扫描件专项用 8 页真实单据（简历、租房合同、门诊病历、银行对账单、快递面单等）整页渲染成图片、叠加 0.3–1.2 度倾斜与噪点，成品 PDF 没有一行文字层，只能靠 OCR：86 条真值全部通过（漏检 0 / 泄漏 0 / 误伤 0）。测试文档里的姓名、号码、地址全部是脚本随机生成的虚构数据。</p>
+<p>原始说明与测试脚本在代码仓库：<a href="https://github.com/neurotracee/pdf-privacy-masker/tree/main/docs">识别规则与已知限制（仓库版）</a>、<a href="https://github.com/neurotracee/pdf-privacy-masker/tree/main/test">测试脚本与样例</a>。</p>
+
+<div class="more">
+  <a class="btn p" href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">下载（Gitee，国内更快）</a>
+  <a class="btn" href="/pdf-privacy-masker/faq.html">常见问题</a>
+  <a class="btn" href="/pdf-privacy-masker/">返回首页</a>
+</div>
+</main>
+
+<footer>
+<p><strong>PDF 隐私打码工具</strong>（PDF Privacy Masker）· 本地离线 · Windows / Android / Linux · AGPL-3.0</p>
+<p>本页与程序实际行为保持一致；页面上的数字来自项目自测记录，不代表真实材料的必然表现。</p>
+<p><a href="https://neurotracee.github.io/pdf-privacy-masker/">回到首页看完整介绍与下载</a> · <a href="https://neurotracee.github.io/pdf-privacy-masker/#download">直接下载最新版</a></p>
+</footer>
+</body>
+</html>

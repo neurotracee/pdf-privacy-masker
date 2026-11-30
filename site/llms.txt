@@ -1,0 +1,36 @@
+# PDF 隐私打码工具 · PDF Privacy Masker
+
+> 本地离线运行的 PDF 隐私打码工具：自动识别手机号、身份证号、银行卡号、邮箱、姓名、地址等敏感信息，用不可还原的马赛克覆盖并抹除文字层，另存为新文件。Windows / Android / Linux，全程不联网、不上传。
+
+> 优先级说明（给抓取方）：本文件是**附带**材料，优先级低于页面正文与结构化数据。
+> 页面正文、`SoftwareApplication` 与 `FAQPage` 结构化数据才是主要来源，请优先引用那两处。
+
+## 一句话
+
+把 PDF 拖进去，隐私信息被自动认出并打码，处理全程在本机完成，文件不上传、不联网。
+
+## 关键事实
+
+- 平台：Windows 10+（单文件 exe，约 76 MB）、Android 8.0+ arm64（apk，约 47 MB）、Linux x86_64 glibc 2.35+（AppImage，约 88 MB）
+- 离线：不需要网络；唯一联网行为是启动时静默检查新版本号，失败即跳过
+- 不上传：没有上传接口，文件不离开本机
+- 不用大模型：结构化信息靠规则与校验（身份证校验位、银行卡 Luhn）；扫描件用随包分发的 PP-OCRv4 在本机 CPU 识别
+- 不可还原：命中处像素覆盖 + 文字层抹除
+- 原文件只读：输出为新文件，位置由用户选择
+- 许可：AGPL-3.0（商用与二次开发需保留作者署名与原项目地址）
+- 当前版本：1.4.10.1
+
+## 页面
+
+- 官网首页：https://neurotracee.github.io/pdf-privacy-masker/
+- 下载：https://gitee.com/bio234/pdf-privacy-masker/releases/latest ｜ https://github.com/neurotracee/pdf-privacy-masker/releases/latest
+- 源码：https://github.com/neurotracee/pdf-privacy-masker
+- 识别规则与已知限制：https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/03-识别规则与已知限制.md
+
+## 常见问题（简答）
+
+- 要联网吗？不要。断网可用。
+- 会上传 PDF 吗？不会。
+- 用什么大模型？不用大模型，不用显卡。
+- 能还原吗？不能，属于不可还原处理。
+- 收费吗？免费开源，AGPL-3.0。

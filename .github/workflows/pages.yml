@@ -1,0 +1,58 @@
+# 官网发布：把 site/ 目录部署到 GitHub Pages
+#
+# 为什么不用「Deploy from a branch」：那个方式只允许源目录是仓库根 `/` 或 `/docs`，
+# 而本仓库的 docs/ 已经被中文使用说明占用了，站点文件只能放在 site/ 下。
+# 用 Actions 部署既能指定子目录，对外地址也仍然是 https://neurotracee.github.io/pdf-privacy-masker/
+# （目录名不会出现在 URL 里）。
+#
+# 站点原来在独立仓库 neurotracee/pdf-site，2026-11-30 并入本仓库，地址随之迁移，
+# 旧地址由 pdf-site 仓库保留一个跳转页兜底。详见 site/SITE-SEO.md。
+
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间只允许一个部署，但不取消进行中的那次（半路取消可能留下不完整的站点）
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 校验并打包
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 校验 canonical / sitemap / robots 三处一致
+        # 地址写错是最容易发生又最不容易被发现的问题，放在部署前拦住
+        run: python3 site/seo.py --check
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          # 只上传站点目录，仓库里的程序源码和文档不会进站点
+          path: site
+
+  deploy:
+    name: 发布
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

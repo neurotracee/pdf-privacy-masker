@@ -1,0 +1,54 @@
+# robots.txt — PDF 隐私打码工具官网
+# 全部内容都是公开的介绍页，没有需要屏蔽的目录，所有爬虫一律放行。
+# 下面把主要搜索引擎与 AI 爬虫逐个写出来，是为了在站长平台的「抓取诊断 / robots 检测」
+# 里能被识别成「显式允许」，而不是靠 `User-agent: *` 的兜底——两者对抓取没有区别，
+# 但显式列出便于排查「为什么没收录」时快速排除 robots 这一项。
+
+# ---- 国内搜索引擎（优先级最高） ----
+User-agent: Baiduspider
+Allow: /
+
+User-agent: Baiduspider-render
+Allow: /
+
+User-agent: Sogou web spider
+Allow: /
+
+User-agent: Sogou inst spider
+Allow: /
+
+User-agent: Sogou spider
+Allow: /
+
+User-agent: 360Spider
+Allow: /
+
+User-agent: HaosouSpider
+Allow: /
+
+# 头条 / 抖音站内搜索（豆包背后的真人可见索引）
+User-agent: Bytespider
+Allow: /
+
+# 夸克 / UC / 神马
+User-agent: YisouSpider
+Allow: /
+
+# ---- AI 助手与检索型爬虫 ----
+User-agent: DeepSeekBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+# ---- 其他 ----
+User-agent: *
+Allow: /
+
+Sitemap: https://neurotracee.github.io/pdf-privacy-masker/sitemap.xml

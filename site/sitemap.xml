@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  站点地图。格式遵循 sitemaps.org 0.9，百度、360、搜狗、头条（Bytespider）都按这个协议解析，
+  所以一份文件可以同时提交给四家，不需要各自单独的格式。
+
+  三页：首页（总览）、识别规则与已知限制（长尾：扫描件漏认、姓名规则、不可还原）、
+  常见问题（长尾：装不上、开发者未验证、要不要联网、存哪里）。
+
+  改域名请跑 seo.py 切换权威地址（见 SITE-SEO.md），不要手改 loc。
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://neurotracee.github.io/pdf-privacy-masker/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://neurotracee.github.io/pdf-privacy-masker/limits.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://neurotracee.github.io/pdf-privacy-masker/faq.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+</urlset>
