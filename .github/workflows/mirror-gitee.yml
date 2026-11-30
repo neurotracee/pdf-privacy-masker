@@ -55,6 +55,8 @@ jobs:
 
           git push "$REMOTE" "HEAD:refs/heads/main"
 
-          # tag 是 Gitee Releases 的锚点，缺了国内就下不到包；
-          # 没有新 tag 时这条会以「Everything up-to-date」正常结束
-          git push "$REMOTE" --tags
+          # tag 是 Gitee Releases 的锚点，缺了国内就下不到包。
+          # 必须带 --force：Gitee 侧多数 tag 早就存在，普通推送会整条被拒
+          # （already exists），而且这里要的正是「镜像与 GitHub 完全一致」，
+          # 万一某个 tag 在两边指向不同提交，也应该以 GitHub 为准。
+          git push "$REMOTE" --tags --force
