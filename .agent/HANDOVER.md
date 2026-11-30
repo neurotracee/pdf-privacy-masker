@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-11-30 · 发版 v1.4.10.3（官网地址统一 + 更新弹窗去噪）
+- 做了什么：三端出包发 1.4.10.3。内容是官网换地址后的收尾（程序内 `SITE_URL` 与安卓常量已在上一提交改好）加一个更新弹窗修复——发布正文里「升级需手动下载」的段落不再被当成更新条目列出来。
+- 改了哪些文件：`pdfmask_update.py` + `ReleaseDigest.kt`（同改跳过规则：含升级/手动下载 **且不含变更动词** 才跳）、两端各加 2 条回归测试、三处版本号、`CHANGELOG.md`、`llms.txt`、`site/index.html`（16 处版本与下载链接）、`site/llms.txt`。`RELEASE-NOTES.md` 在 `release/` 下，按惯例不入库。
+- 怎么验证的：自检 20 项全绿（第 13 项转绿）；安卓单测通过；exe 属性 1.4.10.3 且 SHA256 与本机副本一致、冒烟 263 项无残留；本机页面实测官网显示新地址、被强杀后 `prevCrashed=false`；GitHub 5 个附件齐全（含 CI 的 AppImage 88.28MB），Gitee 三端 ✅。
+- 踩到的坑：Gitee **附件总配额 1GB**，发版时 exe 传不上去（已占 630MB）。跑 `sync_gitee_releases.py --prune-old-assets` 清掉 v1.4.9.1/1.4.10.0/1.4.10.1 的附件（正文保留并自动补「去 GitHub 下载」说明）后重跑发布即成功，现占用 345MB。以后每次大版本前先看一眼配额。
+- 本次未做，留待下次：手机（无线调试端口 39963 已失效、mdns 也发现不到）尚未装 1.4.10.3，等用户开无线调试给新端口。
+
 ## 2026-11-30 · 官网地址统一到 /pdf-privacy-masker/
 - 做了什么：GitHub Pages 已从 `/pdf-site/` 迁到主仓库 `/pdf-privacy-masker/`（远端已有 `site/` 与 pages.yml）。把代码与文档里残留的旧地址全部换新，共 13 处：`pdfmask.py` 的 `SITE_URL`、安卓 `OFFICIAL_SITE` 与关于面板显示文本、README 中英双语链接 + shields 徽章（文案改 `pdf--privacy--masker`）、`docs/01`、`docs/02`、`llms.txt`、CHANGELOG、本文件。
 - 未改：`site/` 里描述「本站原在独立仓库 pdf-site」的 3 处历史沿革（改了反而是错的）；`release/` 里旧版发布正文（历史存档）。
@@ -66,8 +73,3 @@
 - 怎么验证的：从 exe 内解出 `pdfmask_webui` 模块常量，含 2 个 `__SITE__`、`aboutSite`、`footSite`、「官方网站」；文件属性 FileVersion / ProductVersion 均为 1.4.10.0。
 - 注意：本机原先那份是 1.4.9.1，这次顺带把 `version_info.txt` 的固定版本号修对了。
 - 本次未做，留待下次：Linux AppImage 仍为 11-24 旧包（本机无 Linux/WSL/Docker，只能在 CI 打），需下次发版或补丁版重出。
-## 2026-11-28 · 加入官网入口（README + 三端界面）
-- 做了什么：官网 `https://neurotracee.github.io/pdf-privacy-masker` 写进 README 顶部（中英双语 badge + 文字链接）、Windows/Linux 的「关于」窗与首页页脚、安卓关于面板（可点击开浏览器，失败退回复制）。
-- 改了哪些文件：`README.md`、`pdfmask.py`（`SITE_URL` + `__SITE__`/`__SITE_SHORT__` 占位符）、`pdfmask_webui.py`、`android/.../ui/AppInfoDialog.kt`、`docs/01`、`docs/02`。
-- 怎么验证的：`dev/selfcheck.py` 全通过；`gradle assembleRelease` 通过；用 Edge headless 渲染「关于」窗截图确认排版对齐。
-- 本次未做，留待下次：本地 exe / apk 未重新打包安装（要出新包应随下次发版，避免和已发布的 1.4.10.0 混淆）。
