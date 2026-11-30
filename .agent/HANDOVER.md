@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-11-30 · 官网地址统一到 /pdf-privacy-masker/
+- 做了什么：GitHub Pages 已从 `/pdf-site/` 迁到主仓库 `/pdf-privacy-masker/`（远端已有 `site/` 与 pages.yml）。把代码与文档里残留的旧地址全部换新，共 13 处：`pdfmask.py` 的 `SITE_URL`、安卓 `OFFICIAL_SITE` 与关于面板显示文本、README 中英双语链接 + shields 徽章（文案改 `pdf--privacy--masker`）、`docs/01`、`docs/02`、`llms.txt`、CHANGELOG、本文件。
+- 未改：`site/` 里描述「本站原在独立仓库 pdf-site」的 3 处历史沿革（改了反而是错的）；`release/` 里旧版发布正文（历史存档）。
+- 验证：全仓库已无可点击的旧链接；安卓 `compileDebugKotlin` 通过；GitHub/Gitee 远端 HEAD 均 `f1c8b0c`。
+- 本次未做，留待下次：程序内 `SITE_URL` 已改但**未出包**，已装的 1.4.10.2 仍指旧地址（会跳转，不影响使用），下次发版自然带上。
+- 顺带发现（未修）：`dev/selfcheck.py` 第 13 项红——1.4.10.2 正文里「需要手动下载这一次」标题含「下载」，被 `parse_digest` 当成更新条目列进弹窗，需让解析跳过下载/校验章节。
+
 ## 2026-11-29 · 发版 v1.4.10.2（更新检查翻页 + 崩溃误报）
 - 做了什么：把上一轮两个误报修复正式发出——`1.4.10.2` 三端出包，GitHub Release 3 包 + 2 校验（CI 自动出 AppImage），Gitee 同步 5 个附件；本机副本与本机手机均已覆盖升级。发布正文写明「从 1.4.10.1 及更早版本升级必须手动下载一次」。
 - 改了哪些文件：`pdfmask.py`、`android/app/build.gradle.kts`、`version_info.txt`（三处 1.4.10.2）、`llms.txt`、`CHANGELOG.md`、新增 `release/v1.4.10.2/RELEASE-NOTES.md`。
@@ -64,9 +71,3 @@
 - 改了哪些文件：`README.md`、`pdfmask.py`（`SITE_URL` + `__SITE__`/`__SITE_SHORT__` 占位符）、`pdfmask_webui.py`、`android/.../ui/AppInfoDialog.kt`、`docs/01`、`docs/02`。
 - 怎么验证的：`dev/selfcheck.py` 全通过；`gradle assembleRelease` 通过；用 Edge headless 渲染「关于」窗截图确认排版对齐。
 - 本次未做，留待下次：本地 exe / apk 未重新打包安装（要出新包应随下次发版，避免和已发布的 1.4.10.0 混淆）。
-
-## 2026-11-28 · 确定责任人：主对话全包，其他会话一律不处理
-- 做了什么：删掉「A 线 / B 线分属两条会话」的设定。改为：全部工作（功能、bug、README / 配图、Release / 版本号 / 发版）由**用户主对话**负责；**其他 Agent 对话一律不处理**（不是只处理某一部分）；不确定自己是不是主对话就按"不是"处理，只读不改。
-- 改了哪些文件：`AGENTS.md`（新增第 0 节「谁负责」）、`.agent/CONTEXT.md`、`.agent/HANDOVER.md`、`CLAUDE.md`、`.github/copilot-instructions.md`、工作区 `AGENTS.md`、工作区 `MEMORY.md`。
-- 怎么验证的：搜「B 线 / 移交 / 两条线」无残留；第 0 节与第 1 节读顺序一致。
-- 本次未做，留待下次：无。
