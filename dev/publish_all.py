@@ -11,8 +11,10 @@
   2. 等 GitHub Actions 把 AppImage 挂到该 Release，再用 dev/fetch_appimage_accel.py
      从加速站（github.akams.cn 的公益节点）自动测速、多节点分段取回本机，
      并用 Release 的 SHA256SUMS-linux.txt 校验；
-  3. 三端包一起传到 Gitee Release（校验字节数、清旧版附件）；
-  4. 结束时核对 Gitee 上三端安装包是否齐全。
+  3. 先清理 Gitee 上第 3 个及更早版本的附件（1 GB 总额度是所有版本累计的，
+     不先腾地方，配额满时新包传不上去）；
+  4. 三端包一起传到 Gitee Release（校验字节数、清旧版附件）；
+  5. 结束时核对 Gitee 上三端安装包是否齐全。
 
 为什么 AppImage 要经本机一次：Linux 包只能在 Linux 上构建，而实测
 GitHub Actions（美国）直传 Gitee 的 88 MB 附件会 30 分钟超时、收到 0 字节。
@@ -77,6 +79,12 @@ def main():
     # 等 CI 出包 → 走加速节点取回（约 40 秒）→ 落到 release/<tag>/，
     # 这样后面的同步脚本直接从本地传，不必再从 GitHub 拉一遍。
     run("fetch_appimage_accel.py", "--tag", tag, "--wait-ci", "30", "--out", rel_dir)
+    # 先腾配额再上传：Gitee 附件总额度只有 1 GB，是**所有历史版本累计**的。
+    # 清理（只留最新两版）如果放在上传之后，配额已满时新包根本传不上去，
+    # 清理那一步也就轮不到执行——2026-11-30 的 v1.4.10.3 就是这么卡住的
+    # （exe 76 MB 传不上去，报「文件大小已超出仓库附件配额」）。
+    # 这一步幂等：已清理过的版本只会被重写同样的「去 GitHub 下载」说明。
+    run("sync_gitee_releases.py", "--prune-old-assets")
     run("sync_gitee_releases.py", "--tag", tag, "--no-prune", "--with-appimage")
     return check_gitee(tag)
 
