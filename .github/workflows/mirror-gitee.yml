@@ -1,0 +1,60 @@
+# 把主仓库同步到 Gitee 镜像 bio234/pdf-privacy-masker
+#
+# 为什么需要：Gitee 是国内的下载与访问入口（页面里的下载链接一半指向 Gitee Releases），
+# 两边内容必须一致，否则国内用户看到的是旧 README、旧文档、旧官网地址。
+#
+# 依赖 secret：GITEE_TOKEN —— Gitee 私人令牌，需要有该仓库的 projects 权限。
+# 没配置时这个任务会跳过并打印提示，不会让 CI 变红。
+#
+# 注意：这里用普通 push 而不是 --force。万一哪天 Gitee 侧出现了本地提交（分叉），
+# 宁可让任务失败提醒人看一眼，也不要静默覆盖掉对方的东西。
+
+name: mirror-gitee
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-gitee
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    name: 同步到 Gitee
+    runs-on: ubuntu-latest
+    env:
+      GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+      GITEE_REPO: bio234/pdf-privacy-masker
+    steps:
+      - name: 检查是否配置了令牌
+        id: gate
+        run: |
+          if [ -z "$GITEE_TOKEN" ]; then
+            echo "::notice::未配置 GITEE_TOKEN，本次跳过同步。在 Settings → Secrets and variables → Actions 里加上即可。"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip == 'false'
+        with:
+          # 需要完整历史才能把 tag 一起带过去
+          fetch-depth: 0
+
+      - name: 推送 main 与 tag
+        if: steps.gate.outputs.skip == 'false'
+        run: |
+          set -e
+          REMOTE="https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git"
+
+          git push "$REMOTE" "HEAD:refs/heads/main"
+
+          # tag 是 Gitee Releases 的锚点，缺了国内就下不到包；
+          # 没有新 tag 时这条会以「Everything up-to-date」正常结束
+          git push "$REMOTE" --tags
