@@ -91,6 +91,29 @@ class ReleaseDigestTest {
     }
 
     @Test
+    fun upgrade_hint_section_is_not_an_item() {
+        // 标题里夹着「需要手动下载」的升级提示，是说明不是变更，不该占弹窗
+        val d = ReleaseDigest.of(
+            "# v9.9.9\n\n> **一句话**：这是一段足够长的摘要文字，用来验证解析。\n\n" +
+                "## ⚠️ 从 1.4.10.1 及更早版本升级，需要手动下载这一次\n\n旧版看不到新版。\n\n" +
+                "## 修复（Windows）\n\n- 某个按钮点不动。"
+        )
+        assertTrue(d.zh!!.items.none { it.title.contains("下载") })
+        assertTrue(d.zh!!.items.isNotEmpty())
+    }
+
+    @Test
+    fun real_fix_mentioning_download_is_kept() {
+        // 但「修复：下载…」是真条目，不能因为含「下载」就丢（历史上退回过一次）
+        val d = ReleaseDigest.of(
+            "# v9.9.9\n\n> **一句话**：这是一段足够长的摘要文字，用来验证解析。\n\n" +
+                "## 修复：下载回来的包是 .zip\n\n- 安卓下载地址后缀错了。"
+        )
+        assertEquals(1, d.zh!!.items.size)
+        assertTrue(d.zh!!.items[0].title.contains("下载"))
+    }
+
+    @Test
     fun empty_body_gives_nothing() {
         val d = ReleaseDigest.of("")
         assertTrue(d.zh!!.brief.isEmpty())

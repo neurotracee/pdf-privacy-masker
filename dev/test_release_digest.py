@@ -218,6 +218,22 @@ def main():
     check("打码示例的星号没被吃掉（0512****1234 / 赵**）",
           "0512****1234" in s_join and "赵**" in s_join, s_join[:80])
     check("下载章节不重复列进弹窗", not any("下载" in it["t"] for it in items))
+    # 升级提示章节（标题里夹着「需要手动下载」）也不该当成更新条目
+    hint = U.parse_digest(
+        "# v9.9.9\n\n> **一句话**：这是一段足够长的摘要文字，用来验证解析。\n\n"
+        "## ⚠️ 从 1.4.10.1 及更早版本升级，需要手动下载这一次\n\n"
+        "旧版看不到新版，请到发布页下载。\n\n"
+        "## 修复（Windows）\n\n- 某个按钮点不动。\n")
+    check("升级提示章节不进弹窗",
+          not any("下载" in it["t"] for it in hint["notes"]["zh"]),
+          str([it["t"] for it in hint["notes"]["zh"]]))
+    # 但「修复：下载…」这种正经条目必须保留（历史上退回过一次）
+    keep = U.parse_digest(
+        "# v9.9.9\n\n> **一句话**：这是一段足够长的摘要文字，用来验证解析。\n\n"
+        "## 修复：下载回来的包是 .zip\n\n- 安卓下载地址后缀错了。\n")
+    check("含下载二字的修复条目要保留",
+          len(keep["notes"]["zh"]) == 1 and "下载" in keep["notes"]["zh"][0]["t"],
+          str([it["t"] for it in keep["notes"]["zh"]]))
     check("英文条目也解析出来了", len(d["notes"]["en"]) >= 3)
 
     # --- 兜底：发布页写得随意 ---
