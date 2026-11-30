@@ -1,3 +1,45 @@
+# 1.4.10.3（2026-11-30）
+
+**中文** | [English](#14103)
+
+更新级别：建议（官网换到新地址，程序里的链接要对上；顺带清掉更新弹窗里的一条噪音）
+
+> **一句话**：官网搬进主仓库后地址变了，这一版把三端程序与文档里的旧链接全部换新，并清掉更新弹窗里那条本不该出现的升级提示。
+
+## 调整
+
+- **官网地址统一**。官网原在独立仓库（`…/pdf-site/`），现已并入主仓库，新地址是 <https://neurotracee.github.io/pdf-privacy-masker/>，旧地址只保留一个跳转页兜底。三端程序与文档里的旧链接全部换新：桌面端首页页脚与「关于」窗、安卓「关于」面板、README（中英双语文字链接与徽章）、两份使用说明、`llms.txt`、CHANGELOG。
+
+## 修复
+
+- **更新弹窗里多出一条「升级提示」**。发布正文里那段「从旧版升级需要手动下载一次」本来是给用户看的说明，却被当成一条更新内容列进弹窗，混在真正的修复条目里。现在解析时会跳过只讲「怎么升级 / 要不要手动下载」的章节；而「修复：下载回来的包是 .zip」这类真正的变更仍然保留——这一条两端都有回归测试盯着，不会改回去。
+
+## 其它
+
+- 官网首页的版本号、JSON-LD 里的 `softwareVersion`、四个下载按钮指向的文件名，一并更新到 1.4.10.3。
+
+## English
+
+**English** | [中文](#14103)
+
+Update level: recommended (the official site moved, so the links inside the apps need to match; also clears one stray line from the update dialog)
+
+> **One line**: the official site moved into the main repository. This release points every link in the apps and docs at the new address, and removes an upgrade note that had leaked into the update dialog.
+
+### Changed
+
+- **Official site address unified.** The site used to live in a separate repository (`…/pdf-site/`) and now lives in the main one at <https://neurotracee.github.io/pdf-privacy-masker/>; the old address keeps only a redirect page. All old links in the three apps and the docs were replaced: desktop footer and About window, Android About panel, README (both languages, text links and badges), both user guides, `llms.txt` and the changelog.
+
+### Fixed
+
+- **An upgrade note showed up as an update item.** The paragraph explaining "upgrading from an older build needs one manual download" was being parsed as a changelog entry and listed next to real fixes. Sections that only explain how to upgrade are now skipped, while real entries such as "Fixed: downloaded package arrived as .zip" are kept — both platforms have regression tests for exactly this.
+
+### Other
+
+- The site's version label, the `softwareVersion` in its JSON-LD, and the file names behind the four download buttons were bumped to 1.4.10.3.
+
+
+
 # 1.4.10.2（2026-11-29）
 
 **中文** | [English](#14102)
