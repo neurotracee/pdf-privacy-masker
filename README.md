@@ -431,6 +431,7 @@ by the Free Software Foundation, either version 3 of the License, or
 
 安卓端没有单独的 README：两端的能力、许可、署名共用一套说法，写两份必然一头改了一头忘。
 
+> 另一个项目：[AutoSwipe · 自动滑屏器](https://neurotracee.github.io/auto-swipe/)——安卓无障碍自动上滑，同样免 root、本地运行、不上传。
 
 ## 维护节奏与反馈
 
@@ -858,6 +859,8 @@ by the Free Software Foundation, either version 3 of the License, or
 | Contribute, report bugs, add rules | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 The Android app has no separate README on purpose: both platforms share one set of capabilities, licence and attribution, and two copies always drift apart.
+
+> Another project by the same author: [AutoSwipe](https://neurotracee.github.io/auto-swipe/en/) — Android auto-scroll over accessibility, local-only, nothing uploaded.
 
 ## Maintenance & feedback
 
