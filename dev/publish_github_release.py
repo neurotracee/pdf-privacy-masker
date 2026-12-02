@@ -24,6 +24,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from release_stamp import stamp_body
+
 GH_OWNER, GH_REPO = "neurotracee", "pdf-privacy-masker"
 API = "https://api.github.com/repos/%s/%s" % (GH_OWNER, GH_REPO)
 UPLOADS = "https://uploads.github.com/repos/%s/%s" % (GH_OWNER, GH_REPO)
@@ -157,6 +160,10 @@ def main():
         return 1
     body = io.open(notes, encoding="utf-8").read()
     title = a.title or a.tag
+    # 正文统一带发布时间标注（日/时/分按同日、同小时发版数决定）；
+    # 更新已有 Release 时沿用线上旧标注，不会把发布时间刷成今天。
+    code0, releases = api(API + "/releases?per_page=100", tok=token())
+    body = stamp_body(body, a.tag, releases if code0 == 200 else [])
     # 校验和文件也一起挂上去：用户能自己核对下载到的包有没有被替换
     files = sorted(os.path.join(d, f) for f in os.listdir(d)
                    if f.lower().endswith((".exe", ".apk", ".txt")) and f != "RELEASE-NOTES.md")
@@ -184,6 +191,8 @@ def main():
     if code == 200:
         print("已存在 release id=%s，更新标题与正文" % rel.get("id"))
         if not a.dry_run:
+            body = stamp_body(body, a.tag, releases if code0 == 200 else [],
+                              existing_body=rel.get("body"))
             c, rel = api(API + "/releases/%s" % rel["id"], "PATCH",
                          {"name": title, "body": body}, tok)
             print("  PATCH -> HTTP %s" % c)

@@ -641,8 +641,17 @@ def audit(tok):
 
 
 def history_note_body(body, tag):
-    """把旧版正文开头的「附件已移除」提示统一成同一段文字，其余一个字不动。"""
+    """把旧版正文开头的「附件已移除」提示统一成同一段文字，其余一个字不动。
+
+    发布时间标注（若有）始终留在最顶部：它是判断版本新旧的依据，
+    不能被历史提示挤到下面去。
+    """
     note = HISTORY_NOTE_TEMPLATE.format(tag=tag)
+    stamp = ""
+    sm = re.match(r"^(\*\*发布时间：[^\n]+\*\*[ ｜|]*\n?)", body)
+    if sm:
+        stamp = sm.group(1).strip() + "\n\n"
+        body = body[sm.end():]
     m = re.search(r"^## ", body, flags=re.M)
     head_end = m.start() if m else 0
     head = body[:head_end]
@@ -654,7 +663,7 @@ def history_note_body(body, tag):
                    flags=re.S | re.M)
     if m2:
         body = body[:m2.start()] + body[m2.end():]
-    return note + body
+    return stamp + note + body
 
 
 def prune_old_assets(tok, dry=False):
