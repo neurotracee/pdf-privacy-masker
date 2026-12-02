@@ -6,7 +6,11 @@
 
 <p align="center">
   <b>官方网站：<a href="https://neurotracee.github.io/pdf-privacy-masker/">neurotracee.github.io/pdf-privacy-masker</a></b><br>
-  <sub>该站于 2026 年 11 月 28 日上线</sub>
+  <sub>托管网站于 2026/11/28 正式启用</sub>
+</p>
+
+<p align="center">
+  <sub>仓库创建：GitHub 2026/11/1 · Gitee 2026/11/6</sub>
 </p>
 
 <p align="center">  
@@ -21,7 +25,7 @@
 </p>
 
 <p align="center">  
-  <a href="https://neurotracee.github.io/pdf-privacy-masker/" title="官网，2026 年 11 月 28 日上线"><img alt="官方网站" src="https://img.shields.io/badge/%E5%AE%98%E6%96%B9%E7%BD%91%E7%AB%99-pdf--privacy--masker-2563EB?style=flat-square&labelColor=1E293B"></a>  
+  <a href="https://neurotracee.github.io/pdf-privacy-masker/" title="官网，2026/11/28 正式启用"><img alt="官方网站" src="https://img.shields.io/badge/%E5%AE%98%E6%96%B9%E7%BD%91%E7%AB%99-pdf--privacy--masker-2563EB?style=flat-square&labelColor=1E293B"></a>  
   <a href="https://github.com/neurotracee/pdf-privacy-masker/blob/main/LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-2563EB?style=flat-square\&labelColor=1E293B"></a>  
   <a href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/neurotracee/pdf-privacy-masker?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC\&color=2563EB\&labelColor=1E293B\&style=flat-square"></a>  
   <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="总下载量" src="https://img.shields.io/github/downloads/neurotracee/pdf-privacy-masker/total?label=%E4%B8%8B%E8%BD%BD\&color=2563EB\&labelColor=1E293B\&style=flat-square"></a>  
@@ -34,9 +38,9 @@
   
 
 
-> **本项目此前已在 GitHub 发布，后于 2026 年 11 月 7 日首次同步至国内开源平台 Gitee（<https://gitee.com/bio234/pdf-privacy-masker）>**
+> **本项目先在 GitHub 发布，后于 2026/11/7 首次同步至国内开源平台 Gitee（<https://gitee.com/bio234/pdf-privacy-masker>）。**
 >
-> 注：GitHub 和 Gitee 这两个仓库都由同一名开发者维护，GitHub 建得更早。写这句是为了避免有人误以为其中一个是抄来的副本。
+> 注：两个仓库由同一名开发者维护，GitHub 建得更早。写这句是为了避免有人误以为其中一个是抄来的副本。
 
 ---
 
@@ -452,7 +456,11 @@ by the Free Software Foundation, either version 3 of the License, or
 
 <p align="center">
   <b>Official site: <a href="https://neurotracee.github.io/pdf-privacy-masker/">neurotracee.github.io/pdf-privacy-masker</a></b><br>
-  <sub>The site went live on 28 November 2026</sub>
+  <sub>Hosted site officially launched on 2026/11/28</sub>
+</p>
+
+<p align="center">
+  <sub>Repositories created: GitHub 2026/11/1 · Gitee 2026/11/6</sub>
 </p>
 
 <p align="center">
@@ -467,7 +475,7 @@ by the Free Software Foundation, either version 3 of the License, or
 </p>
 
 <p align="center">
-  <a href="https://neurotracee.github.io/pdf-privacy-masker/" title="Official site, launched 28 November 2026"><img alt="Official site" src="https://img.shields.io/badge/Official%20site-pdf--privacy--masker-2563EB?style=flat-square&labelColor=1E293B"></a>
+  <a href="https://neurotracee.github.io/pdf-privacy-masker/" title="Official site, launched 2026/11/28"><img alt="Official site" src="https://img.shields.io/badge/Official%20site-pdf--privacy--masker-2563EB?style=flat-square&labelColor=1E293B"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/blob/main/LICENSE"><img alt="License AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-2563EB?style=flat-square&labelColor=1E293B"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/neurotracee/pdf-privacy-masker?label=latest&color=2563EB&labelColor=1E293B&style=flat-square"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/neurotracee/pdf-privacy-masker/total?label=downloads&color=2563EB&labelColor=1E293B&style=flat-square"></a>
@@ -479,9 +487,9 @@ by the Free Software Foundation, either version 3 of the License, or
 
 <br>
 
-> **This project was originally published on GitHub, and was first mirrored to Gitee (https://gitee.com/bio234/pdf-privacy-masker), the domestic open-source platform, on 7 November 2026.**
+> **This project was first published on GitHub, then mirrored to Gitee (https://gitee.com/bio234/pdf-privacy-masker), the domestic open-source platform, on 2026/11/7.**
 >
-> Note: this GitHub repository and the Gitee repository above are owned by the same developer. The GitHub repository was created earlier — stating this here so nobody mistakes one for a copy of the other.
+> Note: both repositories are owned by the same developer, and GitHub was created first — stated here so nobody mistakes one for a copy of the other.
 
 ---
 
