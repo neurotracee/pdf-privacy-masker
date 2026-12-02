@@ -19,6 +19,14 @@
 
 ---
 
+## 2026-12-02 · Release 双语补全 + 发布时间标注规则
+- 做了什么：两端各 28 条 Release 全部补「发布时间」标注（日/时/分三级精度，按北京时间），顶部统一 `**发布时间：…** ｜ **中文** ｜ [English](#锚点)`；补写 GitHub/Gitee 的 v1.4.1、v1.4.0、v1.3.0 与 Gitee v1.4.7.1 的 English 段，修正失效锚点。
+- 改了哪些文件：新增 `dev/release_stamp.py`（发版时自动算时间标注、更新旧版保留原日期）+ `dev/test_release_stamp.py`（6 例全绿）；`dev/publish_github_release.py` 与 `dev/sync_gitee_releases.py` 接入；`docs/06-发布Release操作指南.md` 写清精度规则。
+- 怎么验证的：56 条 English 锚点校验全部可跳转；6 项时间戳测试全绿；GitHub 28 条 API 复核已全带标注。
+- 本次未做，留待下次：无。
+
+---
+
 ## 2026-11-30 · 发版 v1.4.10.3（官网地址统一 + 更新弹窗去噪）
 - 做了什么：三端出包发 1.4.10.3。内容是官网换地址后的收尾（程序内 `SITE_URL` 与安卓常量已在上一提交改好）加一个更新弹窗修复——发布正文里「升级需手动下载」的段落不再被当成更新条目列出来。
 - 改了哪些文件：`pdfmask_update.py` + `ReleaseDigest.kt`（同改跳过规则：含升级/手动下载 **且不含变更动词** 才跳）、两端各加 2 条回归测试、三处版本号、`CHANGELOG.md`、`llms.txt`、`site/index.html`（16 处版本与下载链接）、`site/llms.txt`。`RELEASE-NOTES.md` 在 `release/` 下，按惯例不入库。
@@ -56,20 +64,3 @@
 - 本次未做，留待下次：未升版本、未出包——**旧版客户端各自跑着旧代码，看不到任何新版本**，这版修复必须靠手动下载一次才能到达用户，发版时正文要写清楚。
 
 ---
-
-## 2026-11-28 · 新增 llms.txt
-- 做了什么：按 llmstxt.org 约定加 `llms.txt`（61 行）：一句话定位、适用场景、可直接引用的事实（离线/无需大模型/不可还原/三端同规则/原文件只读/AGPL-3.0）、三端安装方式、文档索引、常见问题简答、英文摘要。
-- 怎么验证的：GitHub contents API 取到 6213 字节；Gitee raw 302 正常跳转。
-- 本次未做，留待下次：README 未加指向 llms.txt 的链接（避免动首页排版），需要时再说。
-
-## 2026-11-28 · 发版 v1.4.10.1（三端官网入口）
-- 做了什么：补丁版 1.4.10.1 三端出包并发布：GitHub Release 3 包 + 2 校验文件；CI 出 AppImage 后经 akams 加速站分段取回（44 秒 / 校验通过）→ 上传 Gitee，Gitee 三端附件核对 ✅。
-- 改了哪些文件：`pdfmask.py`、`android/app/build.gradle.kts`、`version_info.txt`（三处 1.4.10.1）、`CHANGELOG.md`、`release/v1.4.10.1/RELEASE-NOTES.md`（gitignore 外的产物不入库）。
-- 怎么验证的：本机 exe 属性 1.4.10.1/1.4.10.1；手机 versionName=1.4.10.1；两处 Release 附件齐全。
-- 本次未做，留待下次：无（本机 exe 与手机 apk 均已装入 1.4.10.1）。
-
-## 2026-11-28 · 重打 Windows 包并替换本机副本
-- 做了什么：按当前源码重打 `dist/PDF隐私打码工具.exe`（含官网入口），同步到 `C://Users//YB//PDF隐私打码工具//PDF隐私打码工具.exe`，旧版存 `_old\PDF隐私打码工具-1.4.9.1.exe`。
-- 怎么验证的：从 exe 内解出 `pdfmask_webui` 模块常量，含 2 个 `__SITE__`、`aboutSite`、`footSite`、「官方网站」；文件属性 FileVersion / ProductVersion 均为 1.4.10.0。
-- 注意：本机原先那份是 1.4.9.1，这次顺带把 `version_info.txt` 的固定版本号修对了。
-- 本次未做，留待下次：Linux AppImage 仍为 11-24 旧包（本机无 Linux/WSL/Docker，只能在 CI 打），需下次发版或补丁版重出。
