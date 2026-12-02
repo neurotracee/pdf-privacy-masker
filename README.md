@@ -4,6 +4,11 @@
   <b>简体中文</b> · <a href="#pdf-privacy-masker">English</a>  
 </p>
 
+<p align="center">
+  <b>官方网站：<a href="https://neurotracee.github.io/pdf-privacy-masker/">neurotracee.github.io/pdf-privacy-masker</a></b><br>
+  <sub>该站于 2026 年 11 月 28 日上线</sub>
+</p>
+
 <p align="center">  
   <picture>  
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/hero-zh-dark.webp">  
@@ -13,11 +18,6 @@
 
 <p align="center">  
   本地离线运行的 PDF 隐私打码工具。把 PDF 拖进去，自动认出手机号、身份证号、银行卡、姓名等敏感信息，用不可还原的马赛克盖掉；三端用同一套识别规则，全程不联网、不上传。  
-</p>
-
-<p align="center">
-  <b>官方网站：<a href="https://neurotracee.github.io/pdf-privacy-masker/">neurotracee.github.io/pdf-privacy-masker</a></b><br>
-  <sub>该站于 2026 年 11 月 28 日上线</sub>
 </p>
 
 <p align="center">  
@@ -451,6 +451,11 @@ by the Free Software Foundation, either version 3 of the License, or
 </p>
 
 <p align="center">
+  <b>Official site: <a href="https://neurotracee.github.io/pdf-privacy-masker/">neurotracee.github.io/pdf-privacy-masker</a></b><br>
+  <sub>The site went live on 28 November 2026</sub>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/hero-en-dark.webp">
     <img src="docs/img/shot/hero-en-light.webp" width="100%" alt="PDF Privacy Masker: drop a PDF in and it masks itself">
@@ -459,11 +464,6 @@ by the Free Software Foundation, either version 3 of the License, or
 
 <p align="center">
   A fully offline PDF redaction tool. Drop a PDF in and it detects phone numbers, ID numbers, bank cards, names and more, covering them with irreversible mosaic. All three platforms apply the same detection rules — nothing is uploaded, ever.
-</p>
-
-<p align="center">
-  <b>Official site: <a href="https://neurotracee.github.io/pdf-privacy-masker/">neurotracee.github.io/pdf-privacy-masker</a></b><br>
-  <sub>The site went live on 28 November 2026</sub>
 </p>
 
 <p align="center">
