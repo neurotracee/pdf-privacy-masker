@@ -2,7 +2,7 @@
 IndexNow 提交脚本：内容更新后跑一次，让 Bing / Yandex / Seznam 立刻来抓。
 
 用法：
-    python indexnow.py            # 提交首页与两内容页
+    python indexnow.py            # 提交首页、英文首页与两内容页
     python indexnow.py 全部        # 同上（占位参数，方便记）
 
 说明：
@@ -20,7 +20,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).parent
 HOST = 'neurotracee.github.io'
 BASE = f'https://{HOST}/pdf-privacy-masker/'
-PAGES = [BASE, BASE + 'limits.html', BASE + 'faq.html']
+PAGES = [BASE, BASE + 'en/', BASE + 'limits.html', BASE + 'faq.html']
 
 ENDPOINTS = ['https://api.indexnow.org/indexnow', 'https://www.bing.com/indexnow']
 
