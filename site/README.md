@@ -14,13 +14,15 @@ PDF 隐私打码工具的官方网站源文件。**这是站点的唯一源码�
 | --- | --- | --- |
 | `index.html` | 首页（总览、能力边界、下载），中文版，地址 `/` | 不能 |
 | `en/index.html` | 英文首页，地址 `/en/`。**由 `build_en.py` 生成，不要手改** | 不能 |
-| `build_en.py` | 从 `index.html` 的 en 字典生成英文页 | 不能 |
+| `en/limits.html` / `en/faq.html` | 英文详情页。**由 `build_en_pages.py` 生成，不要手改** | 不能 |
+| `en_texts.py` | 两篇英文详情页的译文（唯一文案来源） | 不能 |
+| `build_en.py` / `build_en_pages.py` | 从中文源生成三张英文页 | 不能 |
 | `assets/*-en.*` | 英文版界面截图与示例文档（英文页专用） | 不能 |
 | `assets/og-cover-en.png` | 英文分享封面（`dev/make_og_cover.py` 生成） | 不能 |
 | `limits.html` | 识别规则与已知限制 | 不能 |
 | `faq.html` | 常见问题（16 条，带 FAQPage 结构化数据） | 不能 |
 | `og-cover.png` | 1200×630 分享封面 | 不能 |
-| `sitemap.xml` | 站点地图（四条 loc，含中英 hreflang 互标注） | 不能 |
+| `sitemap.xml` | 站点地图（六条 loc，含中英 hreflang 互标注） | 不能 |
 | `robots.txt` | 放行各搜索引擎与 AI 爬虫 + Sitemap 声明 | 不能 |
 | `llms.txt` | 给 AI 的摘要 | 不能 |
 | `BingSiteAuth.xml` | 必应站点验证文件 | **不能删**，删了验证会掉 |
@@ -34,6 +36,7 @@ PDF 隐私打码工具的官方网站源文件。**这是站点的唯一源码�
 ```bash
 # 改了中文页文案后，重建英文页（英文正文写死在 HTML 里，爬虫才抓得到）
 python site/build_en.py
+python site/build_en_pages.py
 
 # 改完站点后，确认各页的 canonical、sitemap、robots 指向同一地址
 python site/seo.py --check
@@ -45,8 +48,16 @@ python site/seo.py --base https://新地址/
 python site/indexnow.py
 ```
 
-`seo.py --check` 与 `build_en.py --check` 都已接进 `pages.yml`：地址不一致、或改了中文页忘了
-重建英文页，都会直接让部署失败，不会把错的站点发出去。
+`seo.py --check`、两个 `build_en*.py --check` 都已接进 `pages.yml`：地址不一致、改了中文页忘了
+重建英文页、或新增内容忘了写译文（英文页会露出中文），都会直接让部署失败。
+
+## 中英详情页
+
+- `limits.html` / `faq.html` 的中文页是唯一结构来源；译文集中在 `en_texts.py`。
+  中文页改了内容，跑 `python site/build_en_pages.py` 重新生成；漏译会在 `--check` 里报出来。
+- 每页头部都有语言按钮：中文页去 `/en/limits.html`、`/en/faq.html`，英文页点「中文」回来。
+- 两页的 JSON-LD（Article / FAQPage / BreadcrumbList）也由生成器按英文文案重建，
+  不会出现「正文英文、结构化数据中文」的错位。
 
 ## 中英双语
 

@@ -8,8 +8,8 @@
 
     只保留 **一个** 权威地址（canonical），所有部署、sitemap、robots 都指向它。
 
-站点是 **三页**（index / limits / faq），所以切地址时必须三页一起改——只改首页会
-让另两页的 canonical 还指着旧域名，那比不改更糟。
+站点是 **六页**（中英首页各一、中英详情页各两），所以切地址时必须一起改——只改首页会
+让其余页的 canonical 还指着旧域名，那比不改更糟。
 
 用法：
     python seo.py                       # 查看当前权威地址与各处是否一致
@@ -17,9 +17,9 @@
     python seo.py --check               # 只检查，不一致返回码 1（可放进 CI）
 
 覆盖范围（一次改全，不再逐处手改）：
-    1. 三页 HTML 里所有「旧权威地址」字样（canonical / og:url / og:image /
+    1. 六页 HTML 里所有「旧权威地址」字样（canonical / og:url / og:image /
        twitter:image / JSON-LD 的 url、@id、item）
-    2. 三页 HTML 里的根相对导航链接（href="/pdf-privacy-masker/limits.html" 这类）
+    2. 六页 HTML 里的根相对导航链接（href="/pdf-privacy-masker/limits.html" 这类）
     3. sitemap.xml 每条 <loc>（各页保留自己的路径，不会三条写成同一个地址）
     4. robots.txt 末尾的 Sitemap 行
 """
@@ -42,7 +42,8 @@ ROBOTS = os.path.join(ROOT, "robots.txt")
 # 站点全部页面：(文件名, 相对权威地址的路径)。第一项必须是首页（canonical 基准从这里读）。
 # en/index.html 是 build_en.py 生成的静态英文页，地址为 /en/。
 PAGES = [("index.html", ""), ("en/index.html", "en/"),
-         ("limits.html", "limits.html"), ("faq.html", "faq.html")]
+         ("limits.html", "limits.html"), ("faq.html", "faq.html"),
+         ("en/limits.html", "en/limits.html"), ("en/faq.html", "en/faq.html")]
 
 DEFAULT_BASE = "https://neurotracee.github.io/pdf-privacy-masker/"
 
@@ -132,7 +133,7 @@ def check() -> int:
     for page, rel in PAGES:
         path = os.path.join(ROOT, page)
         if not os.path.exists(path):
-            problems.append("缺少页面 %s（英文页请运行 python site/build_en.py）" % page)
+            problems.append("缺少页面 %s（英文页请运行 python site/build_en.py 与 build_en_pages.py）" % page)
             continue
         html = read(path)
         want = page_url(base, rel)

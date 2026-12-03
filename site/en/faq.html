@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF redaction FAQ: install, detection, saving, updates, licence — PDF Privacy Masker</title>
+<meta name="description" content="Common questions about PDF Privacy Masker: Windows SmartScreen and Android unverified-developer warnings, slow or missed scans, where redacted files go, offline behaviour and update checks, and commercial or fork licensing.">
+<meta name="theme-color" content="#f3f5f8">
+<link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/en/faq.html">
+<link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/faq.html">
+<link rel="alternate" hreflang="en" href="https://neurotracee.github.io/pdf-privacy-masker/en/faq.html">
+<link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/faq.html">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="author" content="neurotracee">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PDF redaction FAQ: install, detection, saving, updates, licence — PDF Privacy Masker">
+<meta name="twitter:description" content="20 questions in the order people ask them: install, detection, saving, networking and licensing.">
+<meta name="twitter:image" content="https://neurotracee.github.io/pdf-privacy-masker/assets/og-cover-en.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="PDF Privacy Masker">
+<meta property="og:title" content="PDF redaction FAQ: install, detection, saving, updates, licence — PDF Privacy Masker">
+<meta property="og:description" content="20 questions in the order people ask them: install, detection, saving, networking and licensing.">
+<meta property="og:url" content="https://neurotracee.github.io/pdf-privacy-masker/en/faq.html">
+<meta property="og:image" content="https://neurotracee.github.io/pdf-privacy-masker/assets/og-cover-en.png">
+<meta property="og:locale" content="en_US">
+<!-- 站长平台验证标签（拿到验证码后解除注释并填入 content）
+     百度：<meta name="baidu-site-verification" content="codeva-XXXX">
+     搜狗：<meta name="sogou_site_verification" content="XXXX">
+     360 ：<meta name="360-site-verification" content="XXXX"> -->
+<style>
+:root{--ink:#15181d;--ink2:#4c5665;--ink3:#8a93a2;--line:#e3e7ee;--line2:#eef1f6;--accent:#2f6bff;--accent-d:#1f4fd8;--bg:#f3f5f8;--r:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.top{background:rgba(243,245,248,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:9}
+.bar{max-width:820px;margin:0 auto;padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:14.5px}
+.bar .b{font-weight:700;color:var(--ink)}
+.bar .b i{color:var(--accent);font-style:normal}
+.bar nav{display:flex;gap:14px;flex-wrap:wrap}
+.bar nav a{color:var(--ink2)}
+.bar nav a.on{color:var(--accent);font-weight:600}
+.bar nav a.lang{padding:1px 7px;border:1px solid var(--line);border-radius:7px;color:var(--accent);font-weight:600}
+main{max-width:820px;margin:0 auto;padding:34px 20px 20px}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.35;margin:0 0 12px;letter-spacing:-.3px}
+.lead{color:var(--ink2);margin:0 0 6px}
+h2{font-size:19px;margin:34px 0 6px;padding-top:14px;border-top:1px solid var(--line);color:var(--accent-d)}
+h3{font-size:15.5px;margin:18px 0 4px;font-weight:600}
+p{margin:0 0 8px;color:var(--ink2);font-size:15px}
+code{background:#fff;border:1px solid var(--line);padding:0 5px;border-radius:5px;font-size:13.5px}
+.note{border-left:3px solid var(--accent);background:#fff;padding:12px 16px;border-radius:0 var(--r) var(--r) 0;font-size:14.5px;color:var(--ink2);margin:16px 0}
+.more{display:flex;gap:12px;flex-wrap:wrap;margin:30px 0 0}
+.btn{display:inline-block;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 15px;border-radius:11px;font-size:14.5px;font-weight:600}
+.btn:hover{text-decoration:none;border-color:var(--accent);color:var(--accent-d)}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.p:hover{background:var(--accent-d);color:#fff}
+footer{max-width:820px;margin:40px auto 0;padding:22px 20px 40px;border-top:1px solid var(--line);color:var(--ink3);font-size:13.5px}
+footer p{margin:0 0 6px;color:var(--ink3)}
+
+
+@media(max-width:600px){
+  thead{display:none}
+  table{display:block;border:0;background:transparent;font-size:14px}
+  tbody,tr,td{display:block}
+  tr{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 13px 11px;margin:10px 0}
+  td{border:0;padding:2px 0}
+  td[data-label]::before{content:attr(data-label);display:block;color:var(--ink3);font-size:12.5px}
+  h1{font-size:27px;line-height:1.32}
+}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Windows says \"Windows protected your PC\". Can I still use it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The program has no paid code-signing certificate; click \"More info → Run anyway\". No feature is affected."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Double-clicking the exe does nothing?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The interface opens in a browser rather than a separate window. Check your browser tabs in the taskbar; the address should start with 127.0.0.1. If the browser did not open, paste that address into a browser yourself. First launch takes 1–2 seconds because the single-file build must unpack into a temporary directory."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Android says \"Developer identity unverified\" and the Install button is grey?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee and GitHub and is not listed in Chinese app stores, so \"unverified\" is expected. A grey button almost always means the \"I am aware of the risks\" box above is unchecked — tick it and the button lights up, then tap \"Install anyway\"."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Nothing was detected on a scanned page?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "First check whether the page really has no text layer (scans, photos and full-page images do not). Such pages are automatically processed with local OCR first, and the UI marks \"OCR recognised\". If there is still nothing, the scan is usually too blurry, badly skewed, unevenly lit or too small — select the area manually. Manual redaction is just as irreversible."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does OCR need an internet connection? Will my file be uploaded?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The OCR model ships with the program and runs locally on your computer or phone, fully offline. The only thing that ever connects is the update check."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I copy the original text after redaction? Can it be \"de-mosaiced\"?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Neither. The text layer of that area is deleted during redaction and pixels are resampled, so there is no correspondence with the original."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where are redacted files saved? Is the original changed?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The original is always read-only. Output is always a new file, with a number appended to duplicate names. The save location is decided in order: the directory chosen in the dialog → the default in Settings → the system default."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is only the given name masked and the surname kept?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "By design: lists and contact books need to tell people apart, and masking everything makes checking impossible. The rule is 张伟 → 陈██."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "The update check fails?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Check in order: whether security software or parental controls block the browser, whether a system proxy is on, whether the firewall blocks the program. If none applies, copy the link and open it in a browser manually."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will it hang or throw errors when offline?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Automatic checks are silently skipped when offline, on timeout or when blocked: no dialog, no error, no retry — the main program just starts and every local feature works as normal."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I turn off automatic update checks? Will it connect secretly?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Settings has a \"Check mode\" you can switch to manual; after that it only connects when you click \"Check for updates\". The connection only reads a public version number — nothing is uploaded. To be completely offline, deny the program network access in your system; it will treat that as unreachable and skip silently."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I use it commercially or fork it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, free and without asking. But you must keep the author's credit, show the original project URL in the program, mark modified versions as \"not released by the original author\", and publish your source under AGPL-3.0. Closed-source commercial use additionally requires a commercial licence from Artifex, the PyMuPDF copyright holder."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "PDF Privacy Masker",
+          "item": "https://neurotracee.github.io/pdf-privacy-masker/en/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "FAQ",
+          "item": "https://neurotracee.github.io/pdf-privacy-masker/en/faq.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="top"><div class="bar">
+  <a class="b" href="/pdf-privacy-masker/en/"><i>PDF</i> Privacy Masker</a>
+  <nav>
+    <a href="/pdf-privacy-masker/en/">Home</a>
+    <a href="/pdf-privacy-masker/en/limits.html">Detection rules & limits</a>
+    <a class="on" href="/pdf-privacy-masker/en/faq.html">FAQ</a>
+    <a href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">Download</a>
+    <a class="lang" data-lang-switch href="https://neurotracee.github.io/pdf-privacy-masker/faq.html" title="Chinese version">中文</a>
+  </nav>
+</div></div>
+
+<main>
+<h1>FAQ</h1>
+<p class="lead">Ordered as people actually ask: first install problems, then detection, then where files go, whether it connects to the internet, and whether commercial use is allowed. For anything beyond the questions, see <a href="/pdf-privacy-masker/en/limits.html">Detection rules & limits</a>。</p>
+
+<h2>1. Installation and startup</h2>
+
+<h3>Windows says "Windows protected your PC". Can I still use it?</h3>
+<p>Yes. The program has no paid code-signing certificate; click "More info → Run anyway". No feature is affected.</p>
+
+<h3>Double-clicking the exe does nothing?</h3>
+<p>The interface opens in a browser rather than a separate window. Check your browser tabs in the taskbar; the address should start with  <code>127.0.0.1</code> . If the browser did not open, paste that address into a browser yourself. First launch takes 1–2 seconds because the single-file build must unpack into a temporary directory.</p>
+
+<h3>Android refuses to install and says "App not installed"?</h3>
+<p>Only arm64-v8a devices are supported — nearly all recent phones. Older 32-bit devices cannot install it; the package is not corrupt.</p>
+
+<h3>Android says "Developer identity unverified" and the Install button is grey?</h3>
+<p>Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee and GitHub and is not listed in Chinese app stores, so "unverified" is expected. A grey button almost always means the "I am aware of the risks" box above is unchecked — tick it and the button lights up, then tap "Install anyway". Some systems ask for your lock-screen password or fingerprint once more; that is normal confirmation. You will see the prompt again on every new version.</p>
+
+<h3>Android warns "This app may collect your information"?</h3>
+<p>That is the stock installer's generic wording for any package from outside an app store. It has nothing to do with this program and cannot be changed from inside it. No third-party SDKs: no analytics, no telemetry, no ads, no crash reporting, no login.</p>
+
+<h2>2. Detection accuracy</h2>
+
+<h3>Nothing was detected on a scanned page?</h3>
+<p>First check whether the page really has no text layer (scans, photos and full-page images do not). Such pages are automatically processed with local OCR first, and the UI marks "OCR recognised". If there is still nothing, the scan is usually too blurry, badly skewed, unevenly lit or too small — select the area manually. Manual redaction is just as irreversible.</p>
+
+<h3>Does OCR need an internet connection? Will my file be uploaded?</h3>
+<p>No. The OCR model ships with the program and runs locally on your computer or phone, fully offline. The only thing that ever connects is the update check.</p>
+
+<h3>Why are scans slower than normal PDFs?</h3>
+<p>A normal PDF is read from its text layer almost instantly; a scan must be rendered first, then run through text detection and recognition. About 1 second per page on a computer, 2–5 seconds on a phone depending on the device. Only pages without a text layer take this route.</p>
+
+<h3>Something was missed, or something was redacted that should not be?</h3>
+<p>Select missed areas manually; for wrong ones, untick them in the list or <strong>double-click the box on the page</strong> to cancel it immediately. Every automatic detector misses things — review the results when you finish.</p>
+
+<h3>Why are "possible" items unticked by default?</h3>
+<p>Candidates that "look like names but lack evidence" are left alone by default to avoid redacting ordinary nouns in body text. Tick them if you confirm they are names.</p>
+
+<h3>Why is only the given name masked and the surname kept?</h3>
+<p>By design: lists and contact books need to tell people apart, and masking everything makes checking impossible. The rule is  <code>张伟 → 陈██</code>。</p>
+
+<h2>3. Saving and files</h2>
+
+<h3>Where are redacted files saved? Is the original changed?</h3>
+<p>The original is always read-only. Output is always a new file, with a number appended to duplicate names. The save location is decided in order: the directory chosen in the dialog → the default in Settings → the system default (Windows: drag-and-drop goes to Downloads, double-click goes beside the original).</p>
+
+<h3>Android asks for a directory every time — annoying?</h3>
+<p>Settings → Save location, authorise a directory and tick "Don't ask again"; after that it writes silently. Same on Windows.</p>
+
+<h3>Can I copy the original text after redaction? Can it be "de-mosaiced"?</h3>
+<p>Neither. The text layer of that area is deleted during redaction and pixels are resampled, so there is no correspondence with the original.</p>
+
+<h2>4. Update checks and networking</h2>
+
+<h3>The update check fails?</h3>
+<p>Check in order: whether security software or parental controls block the browser, whether a system proxy is on, whether the firewall blocks the program. If none applies, click "Copy link" and open it in a browser manually.</p>
+
+<h3>Will it hang or throw errors when offline?</h3>
+<p>No. Automatic checks are silently skipped when offline, on timeout or when blocked: no dialog, no error, no retry — the main program just starts and every local feature works as normal. Timeout is 10 seconds per attempt, 20 seconds total.</p>
+
+<h3>Can I turn off automatic update checks? Will it connect secretly?</h3>
+<p>Yes. Settings has a "Check mode" you can switch to manual; after that it only connects when you click "Check for updates". The connection only reads a public version number — nothing is uploaded. To be completely offline, deny the program network access in your system; it will treat that as unreachable and skip silently.</p>
+
+<h3>The downloaded file has an extra .zip and will not install?</h3>
+<p>The file is fine — the attachment CDN labels the APK as an archive, so the browser appended the suffix. Remove the trailing  <code>.zip</code>  and it installs. Newer versions download from inside the app, so this no longer happens.</p>
+
+<h2>5. Licence and derivative works</h2>
+
+<h3>Can I use it commercially or fork it?</h3>
+<p>Yes, free and without asking. But you must keep the author's credit, show the original project URL in the program, mark modified versions as "not released by the original author", and publish your source under AGPL-3.0. See ADDITIONAL-TERMS in the repository.</p>
+
+<h3>What about closed-source commercial use?</h3>
+<p>You need <strong>both</strong> the author's exemption and a commercial licence from Artifex, the PyMuPDF copyright holder; neither alone is enough.</p>
+
+<div class="note">Anything not covered here is explained on the <a href="/pdf-privacy-masker/en/limits.html">Detection rules & limits</a> page: how the nine categories are recognised, the five name rules, why scans are missed and why the mosaic cannot be reversed.</div>
+
+<div class="more">
+  <a class="btn p" href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">Download (Gitee — faster in China)</a>
+  <a class="btn" href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest">GitHub Releases</a>
+  <a class="btn" href="/pdf-privacy-masker/en/">Back to home</a>
+</div>
+</main>
+
+<footer>
+<p><strong>PDF Privacy Masker</strong>· local and offline · Windows / Android / Linux · AGPL-3.0</p>
+<p>This page matches the program's actual behaviour; for anything not covered, open an issue in the repository.</p>
+<p><a href="https://neurotracee.github.io/pdf-privacy-masker/en/">Back to home for the full introduction and download</a> · <a href="https://neurotracee.github.io/pdf-privacy-masker/en/#download">Download the latest version</a></p>
+</footer>
+</body>
+</html>
