@@ -9,8 +9,8 @@
 
 | 平台 | 作用 | 我做到哪一步 | 还需你做什么 |
 |---|---|---|---|
-| **winget**（Windows） | 用户敲 `winget install` 就能装 | 清单已生成，`winget validate` **通过、无警告** | 二选一：一条命令自动提交 / 网页手工提交 |
-| **Scoop**（Windows） | 技术用户装命令行工具的地方 | 清单已生成 | 建一个自己的 bucket 仓库（10 分钟，一次搞定） |
+| **winget**（Windows） | 用户敲 `winget install` 就能装 | 清单已生成并通过官方校验；**PR 已提交 → microsoft/winget-pkgs#495843** | 只需签一次微软 CLA，其余等机器人跑完 |
+| **Scoop**（Windows） | 技术用户装命令行工具的地方 | **bucket 仓库已建好并上线** `neurotracee/scoop-bucket` | 无，用户现在就能装 |
 | **F-Droid**（Android） | 只收开源应用的商店 | RFP 正文已写好，并已写明 ONNX 预编译问题 | 用 GitLab 账号发一个 issue |
 | **酷安**（Android） | 国内安卓用户找工具的主力 | 上架文案、截图清单已写好 | 实名账号提交，等审核 |
 | **AlternativeTo**（海外） | 别人搜「XX 替代品」时找到你 | 英文条目、要勾选的替代品清单已写好 | 登录提交 |
@@ -20,58 +20,60 @@
 
 ---
 
-## 一、winget（优先做，收益最大）
+## 一、winget —— 已提交 PR，只差签 CLA
 
 清单位置：`dev/distribution/winget/`
-已通过官方校验：`winget validate --manifest dev/distribution/winget` → **清单验证成功**
+已通过官方校验：`winget validate --manifest dev/distribution/winget` → **清单验证成功（无警告）**
 
-收录后用户可以：
-```
-winget install Neurotracee.PDFPrivacyMasker
-winget search pdfmask
-```
+**PR 已提交：<https://github.com/microsoft/winget-pkgs/pull/495843>**
 
-### 方式 A：一条命令自动提交（推荐）
+现在 PR 状态是 `blocked`，卡在**微软 CLA（贡献者协议）**上。这是每个首次向微软仓库提交的人都要签一次的，只签一次，以后不用再签。
 
-1. 下载 wingetcreate（微软官方工具，单文件 exe）：
-   <https://github.com/microsoft/winget-create/releases/latest>
-2. 把清单按这个目录结构放好（wingetcreate 要求）：
-   ```
-   manifests\n\Neurotracee\PDFPrivacyMasker\1.4.10.3\
-       Neurotracee.PDFPrivacyMasker.yaml
-       Neurotracee.PDFPrivacyMasker.installer.yaml
-       Neurotracee.PDFPrivacyMasker.locale.zh-CN.yaml
-       Neurotracee.PDFPrivacyMasker.locale.en-US.yaml
-   ```
-3. 在该目录的上一级执行：
-   ```
-   wingetcreate submit --token <你的GitHub Token> manifests\n\Neurotracee\PDFPrivacyMasker\1.4.10.3
-   ```
-   它会自动 fork `microsoft/winget-pkgs`、提交 PR，并返回 PR 链接。
-4. 微软机器人会自动跑校验，一般 1–3 天合并。合并后所有 Windows 用户都能搜到。
+### 你需要做的（约 1 分钟）
 
-> 注意：fork `winget-pkgs` 体积很大（数 GB），首次会比较慢，属正常现象。
+1. 打开 PR 页面：<https://github.com/microsoft/winget-pkgs/pull/495843>
+2. 页面里会有一条 CLA 机器人的提示，点 **Sign in to CLA** / **Agree**
+3. 用 GitHub 账号登录并同意即可（免费、一次性）
 
-### 方式 B：网页手工提交
+签完后机器人会自动重跑校验。
 
-清单内容只有几十行，也可以在 GitHub 网页上直接新建文件提交 PR。四个文件内容照抄 `dev/distribution/winget/` 里的即可。
+### 之后会怎样
+
+- 微软的校验机器人会检查清单格式、链接可访问、哈希正确（这些我已经在本地验证过）
+- 一般 1–3 天合并
+- 合并后所有 Windows 用户都能：
+  ```
+  winget install Neurotracee.PDFPrivacyMasker
+  ```
+
+### 如果 PR 被关闭或过期
+
+清单还留在 `dev/distribution/winget/`，按下面任一方式重新提交即可：
+
+- **方式 A**：下载 wingetcreate 后执行
+  `wingetcreate submit --token <GitHub Token> <清单目录>`
+- **方式 B**：在 GitHub 网页上按 `manifests/n/Neurotracee/PDFPrivacyMasker/1.4.10.3/` 路径手工建文件并提 PR
+
+> 注：`winget-pkgs` 的默认分支是 `master`，不是 `main`。
 
 ---
 
-## 二、Scoop（建自己的 bucket，最省事）
+## 二、Scoop —— 已完成，可直接使用
 
-清单：`dev/distribution/scoop/pdf-privacy-masker.json`
+仓库已建好并上线：<https://github.com/neurotracee/scoop-bucket>
+里面已放好 `bucket/pdf-privacy-masker.json` 和 README。
 
-**为什么建议自建 bucket 而不是提 PR 到 Extras**：Extras 审核要求严格（要求安装器规范、有时要求有官方安装包），自建 bucket 完全自主，用户一条命令就能装。
+用户这样装：
 
-1. 在 GitHub 新建仓库，名字必须是 `scoop-bucket`
-2. 里面建 `bucket/` 目录，把 `pdf-privacy-masker.json` 放进去
-3. 用户这样装：
-   ```
-   scoop bucket add neurotracee https://github.com/neurotracee/scoop-bucket
-   scoop install pdf-privacy-masker
-   ```
-4. 以后每次发版只改 `version`、`url`、`hash` 三个字段（`checkver` 会自动检测新版）
+```
+scoop bucket add neurotracee https://github.com/neurotracee/scoop-bucket
+scoop install pdf-privacy-masker
+```
+
+以后每次发版，只需要改仓库里 `bucket/pdf-privacy-masker.json` 的 **`version`、`url`、`hash`** 三个字段
+（`checkver` 会自动检测到新版并提示）。
+
+> 没有提 PR 到官方 Extras，是因为 Extras 要求"官方安装包"规范，我们是便携式单文件 exe，自建 bucket 更稳、也完全自主。
 
 ---
 
