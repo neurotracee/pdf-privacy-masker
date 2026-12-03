@@ -1,0 +1,57 @@
+# AlternativeTo 提交资料
+
+提交地址：<https://alternativeto.net/manage/new-app/>（需登录账号）
+
+---
+
+## Name
+PDF Privacy Masker
+
+## Tagline / Short description
+Fully offline PDF redaction — masks phone numbers, ID numbers and bank cards locally, with no uploads.
+
+## Description
+```
+PDF Privacy Masker redacts personal information inside PDF files entirely on your own machine.
+
+Drop a PDF in and it automatically detects phone numbers, national ID numbers, bank card numbers, names, addresses and dates of birth, then covers them with irreversible mosaic and strips the underlying text layer — so the masked text can't be copied back out.
+
+Everything runs locally: no network connection, no uploads, no account. The source code is open (AGPL-3.0-or-later), so anyone can verify that nothing is sent anywhere.
+
+Available for Windows, Android and Linux. All three platforms share the same detection rules.
+
+Typical use: redacting a resume before applying, sending a copy of an ID card to a landlord or bank, sharing contracts, payslips or medical records.
+```
+
+## License
+Open Source (AGPL-3.0-or-later)
+
+## Platforms
+- Windows
+- Android
+- Linux
+
+## Categories / Tags
+PDF, Privacy, Security, Redaction, Offline, Open Source, Document Management
+
+## Official website
+https://neurotracee.github.io/pdf-privacy-masker/
+
+## Source code
+https://github.com/neurotracee/pdf-privacy-masker
+
+## 建议填写的 "Alternative to"（关键：决定能否被别人搜到）
+勾选这些同类软件，用户搜它们的替代品时才会看到你：
+- Adobe Acrobat Pro
+- PDF24 Creator
+- Sejda PDF
+- PDF Escape
+- Redact PDF（同类小工具）
+
+## 图标与截图
+- 图标：项目 `docs/img/` 下的应用图标（512×512 PNG）
+- 截图：3 张，打码前后对比 + 主界面，全部用假数据
+
+## 注意事项
+- AlternativeTo 会人工审核，**必须选至少一个 "alternative to" 条目**，否则不会进入搜索索引。
+- 描述里不要写 "free" 当卖点，写 "open source & offline" 更符合该站用户偏好。
