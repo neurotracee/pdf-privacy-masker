@@ -19,6 +19,18 @@
 
 ---
 
+## 2026-12-03 · 首页 CSS/JS 外链（Bing 125KB 警告）
+- 背景：必应站长后台报首页 HTML 超过 125KB 软限制，建议把代码与样式移到单独文件。首页实测 157.6KB（样式 26.5KB + 主脚本 36.5KB + 下载脚本 3.2KB + 正文 86KB）。
+- 做法：样式内联块 -> `site/assets/site.css`；两段脚本 -> `site/assets/site.js`（含 I18N 字典）与 `site/assets/dl.js`；HTML 改外链引用。正文与链接仍全部内嵌 HTML，结构化数据保持内联（爬虫要读）。
+- `build_en.py` 的 `load_en_dict()` 改从 `assets/site.js` 读字典（原来从 index.html 读），英文件外链路径经 Translator 自动变 `../assets/`。详情页走独立 `en_texts.py`，不受影响。
+- 效果：中文 / 与英文 /en/ 均从约 158KB 降到 92KB；线上实测 93.7KB / 94.6KB，三个外链资源全 200。
+- 验证：`build_en --check`、`build_en_pages --check`、`seo --check` 全过；实渲染 DOM 确认语言按钮（EN/中文）、下载链接解析（dl.js 降级到 GitHub）都正常；1440 与 500 宽中英截图目视样式无丢失；提交 `1d4e827` 的 pages / selfcheck / mirror-gitee 三条流水线 success，Gitee 同步到同一 SHA；IndexNow 6 条 URL 两个端点均 200。
+- 经验：只推 GitHub 让 mirror 自动同步 Gitee，避免本地推 Gitee 与 mirror 并发撞车（见上一条踩坑 2）。
+
+---
+
+---
+
 ## 2026-12-03 · 详情页也出英文版（六页中英一一对应）
 - 做了什么：`limits.html` 与 `faq.html` 各有静态英文页 `/en/limits.html`、`/en/faq.html`。中文页仍是唯一结构来源，译文集中在 `site/en_texts.py`，生成器 `build_en_pages.py` 换文本/属性/站内链接/JSON-LD，不重写结构；中文页新增 EN 按钮与 hreflang，英文页按钮点「中文」回来。
 - 改了哪些文件：`site/en_texts.py`(新)、`site/build_en_pages.py`(新)、`site/en/limits.html`(新)、`site/en/faq.html`(新)、`site/limits.html`、`site/faq.html`、`site/index.html`、`site/en/index.html`、`site/build_en.py`、`site/seo.py`、`site/sitemap.xml`、`site/indexnow.py`、`site/README.md`、`site/SITE-SEO.md`、`.github/workflows/pages.yml`。
