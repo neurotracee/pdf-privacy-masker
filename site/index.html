@@ -203,6 +203,15 @@
         <span class="eyebrow"><i class="dot"></i><span data-i18n="hero.badge">本地离线 · 不上传 · 开源 AGPL-3.0</span></span>
         <h1 data-i18n="hero.h1">把 PDF 里的隐私，<br><span class="grad">留在本地。</span></h1>
         <p class="lead" data-i18n="hero.lead">把 PDF 拖进去，手机号、身份证号、银行卡号、姓名、地址自动认出，用<b>不可还原的马赛克</b>盖掉，并把底层文字层一并抹除。全程在你自己的电脑上跑，原文件一个字节都不动。</p>
+        <div class="offline-band" role="note">
+          <p class="ob-t" data-i18n="ob.title"><b>全程离线</b>，文件不离开你的电脑</p>
+          <p class="ob-s" data-i18n="ob.desc">打开、识别、打码、保存都在本机完成。断网照常使用，敏感材料不必上传到任何在线网站或 AI 服务。</p>
+          <div class="ob-tags">
+            <span class="ob-tag" data-i18n="ob.t1">不联网 · 不上传</span>
+            <span class="ob-tag" data-i18n="ob.t2">轻量免安装</span>
+            <span class="ob-tag" data-i18n="ob.t3">低配置可跑</span>
+          </div>
+        </div>
                 <div class="cta">
           <a class="btn primary" id="ctaWin" href="https://gitee.com/bio234/pdf-privacy-masker/releases/download/v1.4.10.3/PDFPrivacyMasker-1.4.10.3.exe" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
@@ -304,6 +313,36 @@
         <p data-i18n="why.p2">所以做了这个工具：识别和打码全程在本机完成，不联网、不上传，只把遮好的新文件拿出去用，原件一直留在自己手里。</p>
         <p style="margin-top:14px;font-size:13px;color:var(--ink3)" data-i18n="why.sign">—— 开发者 neurotracee</p>
       </div>
+    </section>
+  </div>
+
+  <!-- 三大特色：离线优先 / 轻量 / 低配置 -->
+  <div class="wrap">
+    <section class="sec rv" id="edge">
+      <div class="sec-head">
+        <span class="kicker" data-i18n="edge.kicker">THREE STRENGTHS</span>
+        <h2 data-i18n="edge.h2">离线优先，轻量不挑配置</h2>
+        <p data-i18n="edge.lead">给重视隐私、需要离线处理、又不想折腾环境的人：下载即用，普通电脑就能跑。</p>
+      </div>
+      <div class="edge-grid">
+        <div class="mcard primary">
+          <span class="lead-tag" data-i18n="edge.t1">核心特色</span>
+          <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3l8 3.5v5c0 5-3.4 8.2-8 9.5-4.6-1.3-8-4.5-8-9.5v-5L12 3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <h3 data-i18n="edge.c1t">完全离线</h3>
+          <p data-i18n="edge.c1d">识别、打码、生成文件都在你自己电脑上完成，文件不联网、不上传、不经过在线服务。断网也能正常工作。适合合同、判决书、病历、身份证件等敏感材料，以及内网、涉密或飞行途中等无网环境。</p>
+        </div>
+        <div class="mcard">
+          <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg></span>
+          <h3 data-i18n="edge.c2t">轻量部署</h3>
+          <p data-i18n="edge.c2d">Windows 单文件 exe、Linux AppImage、安卓 apk，下载即用。免安装、不装 Python、不配环境、不部署服务端；临时在别人电脑上用、U 盘随身携带都方便。</p>
+        </div>
+        <div class="mcard">
+          <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 10h10"/></svg></span>
+          <h3 data-i18n="edge.c3t">低配置可跑</h3>
+          <p data-i18n="edge.c3d">本地 CPU 即可运行，无需独立显卡、无需在线大模型。Windows 10/11 64 位、Ubuntu 22.04 及以上、安卓 arm64；老旧办公机、无显卡轻薄本、手机端都能用。</p>
+        </div>
+      </div>
+      <p class="pnote" data-i18n="edge.note">说明：这里说的「轻量」指部署与使用方式——下载即用、不装环境；安装包已把识别与本地 OCR 能力一并打包。</p>
     </section>
   </div>
 

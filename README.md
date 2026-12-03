@@ -20,8 +20,15 @@
   </picture>  
 </p>
 
+<h3 align="center">全程离线 · 不联网 · 不上传</h3>
+
+<p align="center">
+  <b>核心特色：完全离线运行。</b> 从打开 PDF 到生成打码文件，每一步都在你自己的电脑上完成——文件不联网、不上传、不经过任何在线服务，断网也能正常工作。<br>
+  <b>轻量、不挑配置。</b> Windows 单文件 exe、Linux AppImage、安卓 apk，下载即用，免安装、不装 Python、不用显卡；普通办公电脑就能跑。
+</p>
+
 <p align="center">  
-  本地离线运行的 PDF 隐私打码工具。把 PDF 拖进去，自动认出手机号、身份证号、银行卡、姓名等敏感信息，用不可还原的马赛克盖掉；三端用同一套识别规则，全程不联网、不上传。  
+  把 PDF 拖进去，自动认出手机号、身份证号、银行卡、姓名等敏感信息，用不可还原的马赛克盖掉；三端用同一套识别规则，全程不联网、不上传。  
 </p>
 
 <p align="center">  
@@ -159,7 +166,19 @@
 
 **扫描件 / 拍照件 / 整页图片的 PDF 也支持。** 没有文字层的页面会先用本机 OCR 认出文字与每个字的坐标，再套用上面同一套规则——不是另做一套降级逻辑。识别受拍摄清晰度、倾斜、光照影响，重要文件建议核对一遍结果。
 
-**普通日期（会议、合同、签署）、金额、车牌、快递单号、工号、型号等不会被误打。** 号码类都做了校验，干扰信息会原样保留。
+**普通日期（会议、合同、签署）、金额、车牌、快递单号、工号、型号等不会被误打。** 号码类都做了校验，干扰信息会原样保留。以上识别、OCR 与打码**全程离线**完成，不需要把文档发到任何服务器。
+
+## 三大特色：离线优先 · 轻量部署 · 低配置可跑
+
+> **离线是本项目的第一原则。** 程序默认不联网：识别、打码、生成文件都在本机内存与临时目录里完成，退出即清理。唯一的网络访问是**可选的更新检查**（启动时静默读一次公开版本号，可在设置里改成只手动查），断网就静默跳过，**不影响任何打码功能**。没有第三方 SDK，不统计、不埋点、不上传文档内容。
+
+| 特色 | 对你的意义 | 适用场景 |
+| --- | --- | --- |
+| **完全离线** | 文件从头到尾留在自己电脑里，不经过在线网站或 AI 服务；断网可用 | 处理合同、判决书、病历、身份证件等敏感材料；单位内网、涉密或飞行途中等无网环境 |
+| **轻量部署** | 单文件 exe / AppImage / apk，下载即用；免安装、不装 Python、不配环境、不部署服务 | 不想折腾环境、临时在别人电脑上用、U 盘随身携带 |
+| **低配置可跑** | 本地 CPU 即可运行，无需独立显卡、无需在线大模型；Windows 10/11 64 位、Ubuntu 22.04+、安卓 arm64 | 老旧办公机、无显卡的轻薄本、国产系统与手机端 |
+
+> 一句话：**把敏感文件交给自己电脑，而不是上传到别人的服务器。** 重视隐私、需要离线处理、希望开箱即用的人，就是这个工具的目标用户。
 
 ## 自动之外，还能手动作
 
@@ -470,8 +489,15 @@ by the Free Software Foundation, either version 3 of the License, or
   </picture>
 </p>
 
+<h3 align="center">Fully offline · no network · no upload</h3>
+
 <p align="center">
-  A fully offline PDF redaction tool. Drop a PDF in and it detects phone numbers, ID numbers, bank cards, names and more, covering them with irreversible mosaic. All three platforms apply the same detection rules — nothing is uploaded, ever.
+  <b>Core feature: it runs completely offline.</b> From opening the PDF to saving the redacted file, every step happens on your own computer — no network, no upload, no online service, and it works with the internet unplugged.<br>
+  <b>Lightweight and undemanding.</b> A single-file Windows exe, a Linux AppImage, and an Android apk — download and run, with no installation, no Python setup and no GPU required. An ordinary office PC is enough.
+</p>
+
+<p align="center">
+  Drop a PDF in and it detects phone numbers, ID numbers, bank cards, names and more, covering them with irreversible mosaic. All three platforms apply the same detection rules — nothing is uploaded, ever.
 </p>
 
 <p align="center">
@@ -598,7 +624,19 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 | Gender / age | `Gender: female`, `, female,`, `30 years old` patterns | Covered |
 | Names | Keep surname, redact given name: `张伟` → `陈██` | Surname kept |
 
-**Ordinary dates (meetings, contracts, signing), amounts, license plates, tracking numbers, employee IDs, model numbers are NOT redacted.** Number types are validated, so noise info is preserved.
+**Ordinary dates (meetings, contracts, signing), amounts, license plates, tracking numbers, employee IDs, model numbers are NOT redacted.** Number types are validated, so noise info is preserved. Detection, OCR and redaction all run **fully offline** — your document is never sent to any server.
+
+## Three strengths: offline first · lightweight · low-spec
+
+> **Offline is the first principle of this project.** The app is offline by default: detection, redaction and file generation all happen in local memory and a temporary folder, cleaned up on exit. The only network access is an **optional update check** (one silent read of a public version number at launch, switchable to manual-only in Settings); with no connection it is silently skipped and **redaction never depends on the network**. No third-party SDKs — no analytics, no tracking, no document uploads.
+
+| Strength | What it means for you | Best for |
+| --- | --- | --- |
+| **Fully offline** | Your file stays on your machine from start to finish, never passing through an online site or AI service; works without internet | Contracts, court rulings, medical records, ID documents; corporate intranets, air-gapped or offline environments such as flights |
+| **Lightweight deployment** | Single-file exe / AppImage / apk, ready to run; no installation, no Python, no environment setup, no server | People who don't want to fuss with setup, occasional use on someone else's PC, carrying it on a USB stick |
+| **Runs on low specs** | Local CPU is enough — no discrete GPU, no online AI model; Windows 10/11 64-bit, Ubuntu 22.04+, Android arm64 | Older office machines, thin laptops without a GPU, domestic OS and mobile users |
+
+> In short: **hand your sensitive files to your own computer, not to someone else's server.** If you care about privacy, need offline processing, and want something that just works out of the box, this tool is for you.
 
 ## Beyond auto-detection, manual tools
 
