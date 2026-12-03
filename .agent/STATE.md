@@ -1,6 +1,6 @@
 # STATE.md — 当前事实快照
 
-> **自动生成，勿手改**：`python dev/agent_state.py`（2026-12-03 14:52）。
+> **自动生成，勿手改**：`python dev/agent_state.py`（2026-12-03 15:21）。
 > 想要长期有效的信息写 `.agent/CONTEXT.md`，一次性的经过写 `.agent/HANDOVER.md`。
 
 ## 版本
@@ -22,11 +22,11 @@
 ## 最近 5 次提交
 
 ```
+1d4e827  2026-12-03  perf(site): 首页 CSS/JS 外链，HTML 从 158KB 降到 92KB
+691edc8  2026-12-03  ci(mirror): Gitee 偶发连接重置时自动重试三次
+b50c2fc  2026-12-03  docs(agent): 记录镜像推送并发踩坑，触发 mirror 重跑
 df8cbc9  2026-12-03  docs(agent): 交接记录补详情页英文版与六页站点
 7035c45  2026-12-03  feat(site): limits.html 与 faq.html 出静态英文版，六页中英一一对应
-510e054  2026-12-03  docs(agent): 交接记录补英文页图片本地化
-8f571a4  2026-12-03  feat(site): 英文页换用英文界面截图与英文示例文档，分享封面也分语言
-db4d942  2026-12-03  chore(site): IndexNow 提交列表加入 /en/
 ```
 
 ## CI
