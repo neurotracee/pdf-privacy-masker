@@ -53,10 +53,21 @@ jobs:
           set -e
           REMOTE="https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git"
 
-          git push "$REMOTE" "HEAD:refs/heads/main"
+          # Gitee 偶发连接重置 / 5xx（exit 128），重试几次；仍失败才让任务变红。
+          push_retry() {
+            local i
+            for i in 1 2 3; do
+              if git push "$@"; then return 0; fi
+              echo "第 $i 次推送失败，10 秒后重试：${*:2}"
+              sleep 10
+            done
+            return 1
+          }
+
+          push_retry "$REMOTE" "HEAD:refs/heads/main"
 
           # tag 是 Gitee Releases 的锚点，缺了国内就下不到包。
           # 必须带 --force：Gitee 侧多数 tag 早就存在，普通推送会整条被拒
           # （already exists），而且这里要的正是「镜像与 GitHub 完全一致」，
           # 万一某个 tag 在两边指向不同提交，也应该以 GitHub 为准。
-          git push "$REMOTE" --tags --force
+          push_retry "$REMOTE" --tags --force
