@@ -9,7 +9,8 @@
     英文正文直接写进 HTML，无脚本也能读。
 
 做法：
-    1. 从 index.html 里取出 I18N 的 en 字典（唯一的内容来源，避免中英两套文案分叉）；
+    1. 从 assets/site.js 里取出 I18N 的 en 字典（唯一的内容来源，避免中英两套文案分叉；
+       字典随脚本外链后已不在 index.html 里）；
     2. 把每个带 data-i18n 的元素的内部内容替换成对应英文；
     3. 头部标题 / description / og / twitter / canonical / hreflang 换成英文版；
     4. 相对资源路径 assets/ 改为 ../assets/（英文页在子目录里）；
@@ -32,6 +33,7 @@ from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 INDEX = os.path.join(ROOT, "index.html")
+SITE_JS = os.path.join(ROOT, "assets", "site.js")  # I18N 字典随脚本外链后的位置
 OUT_DIR = os.path.join(ROOT, "en")
 OUT = os.path.join(OUT_DIR, "index.html")
 
@@ -81,11 +83,16 @@ def write(path, text):
     io.open(path, "w", encoding="utf-8", newline="\n").write(text)
 
 
-def load_en_dict(html: str) -> dict:
-    """从页面里的 I18N 对象取出 en 部分。对象本身是 JS 字面量，补上键名引号即可当 JSON 读。"""
-    m = re.search(r"const I18N = \{([\s\S]*?)\n\};", html)
+def load_en_dict() -> dict:
+    """从 assets/site.js 里的 I18N 对象取出 en 部分。
+
+    字典随脚本外链（Bing 要求 HTML 瘦身），不再内嵌在 index.html。
+    对象本身是 JS 字面量，补上键名引号即可当 JSON 读。
+    """
+    js = read(SITE_JS)
+    m = re.search(r"const I18N = \{([\s\S]*?)\n\};", js)
     if not m:
-        raise SystemExit("找不到 I18N 字典，index.html 结构可能变了")
+        raise SystemExit("找不到 I18N 字典，assets/site.js 结构可能变了")
     body = m.group(1)
     body = re.sub(r"(?m)^  (zh|en): \{", r'"\1": {', body)  # zh:/en: 加引号
     body = re.sub(r",\s*$", "", body.strip())               # 去掉结尾多余逗号
@@ -279,7 +286,7 @@ class Translator(HTMLParser):
 
 def build() -> str:
     html = read(INDEX)
-    table = load_en_dict(html)
+    table = load_en_dict()
     html = rewrite_head(html)
     html = rewrite_jsonld(html, table)
     p = Translator(table)
