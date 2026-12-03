@@ -19,6 +19,16 @@
 
 ---
 
+## 2026-12-03 · 英文页换成英文截图
+- 做了什么：英文页 `/en/` 的界面截图、打码前后示例、分享封面全部换成英文版；`build_en.py` 增加资源映射（`assets/x` → `../assets/x-en`），图片 `alt` 改由 `data-i18n-alt` 提供并随语言切换。
+- 新增资产：`hero-app-en.webp`、`platform-windows-en.webp`、`platform-android-en.webp`、`wipe-before/after-en.jpg`、`demo-doc-en.png`、`og-cover-en.png`（复用 `docs/img/shot/*-en-light.webp` 与 `docs/img/对比_打码*_en.png`、`comparison-en.png`）。
+- 新增 `dev/make_og_cover.py`：无头 Edge 渲染 1200×630 分享封面，中英各一张，顺手修掉旧封面上的过期域名 pdf-site。
+- 改了哪些文件：`site/index.html`、`site/en/index.html`、`site/build_en.py`、`site/README.md`、`site/og-cover.png`、`site/assets/*-en.*`、`dev/make_og_cover.py`。
+- 怎么验证的：`build_en --check` / `seo --check` 通过；1440 宽分段实渲染目视（首屏主视觉、SCREENS、RESULT、下半部分全英文）；线上 `/en/` 及 4 个 `-en` 资产均 200，og:image 指向 `og-cover-en.png`；pages/selfcheck/mirror-gitee 全 success，邮箱无失败通知；IndexNow 4 条 200。
+- 本次未做，留待下次：微信赞赏码仍是中文图（微信支付场景，判定保留）；`limits.html` / `faq.html` 仍只有中文。
+
+---
+
 ## 2026-12-03 · 官网中英双 URL + 英文静态页
 - 做了什么：英文正文从 JS 字典里搬进静态 HTML——新增 `site/build_en.py` 从 `I18N.en` 生成 `site/en/index.html`；语言按钮改为跳转 `/` 与 `/en/`；两页互标 hreflang，sitemap 增 `/en/` 并用 xhtml:link 互标；`seo.py` 覆盖英文页，`pages.yml` 增加英文页同步检查。
 - 同时修掉了语言混用：Support 与「详细说明」两块补 `data-i18n`，中文页不再出现英文句子，英文页也不再出现中文段落；修正 en 字典里残留的中文样例（性别年龄、命名示例）。
