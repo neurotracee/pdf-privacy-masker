@@ -1,0 +1,393 @@
+const I18N = {
+  zh: {
+    "brand.name":"PDF 隐私打码工具",
+    "ai.note":"网页为 AI 生成，仅供创意参考，具体以实际为准。",
+    "nav.detect":"能认出什么","nav.privacy":"隐私","nav.platforms":"界面","nav.effect":"效果","nav.faq":"常见问题","nav.download":"下载",
+    "hero.badge":"本地离线 · 不上传 · 开源 AGPL-3.0",
+    "hero.h1":"把 PDF 里的隐私，<br><span class=\"grad\">留在 PDF 里。</span>",
+    "hero.lead":"把 PDF 拖进去，手机号、身份证号、银行卡号、姓名、地址自动认出，用<b>不可还原的马赛克</b>盖掉，并把底层文字层一并抹除。全程在你自己的电脑上跑，原文件一个字节都不动。",
+    "hero.ctaGitee":"Gitee 免费下载","hero.ctaGiteeNote":"国内推荐 · 更快更稳","hero.ctaGithub":"GitHub 下载",
+    "hero.meta":"Windows · Android · Linux 三端 · 免安装 · v1.4.10.3",
+    "hero.before":"原始 PDF","hero.after":"打码后","hero.wipeHint":"拖动中间的分割线",
+    "hero.note":"界面为程序真实运行截图；浏览器/手机外壳与示例文档为合成示意，具体以实际为准。",
+    "effect.kicker":"RESULT","effect.h2":"打码前后，拖一拖看",
+    "effect.lead":"左边拖动分割线，对比同一页打码前后；右边是完整对照。普通日期、金额、车牌原样保留，只抹敏感信息。",
+    "effect.note":"示例为虚构演练文档，不含任何真实个人信息。",
+
+    "steps.kicker":"HOW IT WORKS","steps.h2":"三步，从打开到拿到新文件",
+    "steps.s1t":"拖进去","steps.s1d":"拖入或双击打开 PDF。扫描件、拍照件也直接丢进来，不用先转成文字版。",
+    "steps.s2t":"核对","steps.s2d":"每条结果都能取消勾选；认不出的地方，框选一下手动打码。",
+    "steps.s3t":"生成","steps.s3d":"问你要存到哪，另存为新文件。原文件只读，同名自动加序号。",
+    "hero.ctaWin":"Windows 下载","hero.ctaWinNote":".exe · 免安装",
+    "hero.ctaAndroid":"Android 下载","hero.ctaAndroidNote":".apk · 手机",
+    "hero.ctaHint":"不确定？Windows 用户选 .exe，手机用户选 .apk",
+    "why.kicker":"WHY","why.h2":"为什么做这个",
+    "why.p1":"父亲处理劳动纠纷时，手里那几份判决书上写着手机号、身份证号和家庭住址。材料要给别人看，却不敢直接上传——在线打码网站要传文件，发给 AI 助手也一样，文件先离开了自己的电脑。",
+    "why.p2":"所以做了这个工具：识别和打码全程在本机完成，不联网、不上传，只把遮好的新文件拿出去用，原件一直留在自己手里。",
+    "why.sign":"—— 开发者 neurotracee",
+
+    "detect.kicker":"DETECTION","detect.h2":"自动认出这 9 类",
+    "detect.lead":"号码类都带校验（身份证校验位、银行卡 Luhn）。拿不准的一律放过，宁可少打，也不乱打正文。",
+    "detect.n1":"手机号","detect.d1":"138****、+86 138 等写法",
+    "detect.n2":"身份证号","detect.d2":"18 位与 15 位，含校验位",
+    "detect.n3":"银行卡号","detect.d3":"16–19 位，Luhn 校验防误判",
+    "detect.n4":"邮箱","detect.d4":"常见邮箱格式，整段覆盖",
+    "detect.n5":"座机号","detect.d5":"区号-号码、区号 号码",
+    "detect.n6":"地址","detect.d6":"省市区 + 街道门牌 + 室",
+    "detect.n7":"出生日期","detect.d7":"只在「出生 / 生日 / 生于」语境下打码",
+    "detect.n8":"性别 · 年龄","detect.d8":"性别：女、今年 30 岁",
+    "detect.n9":"姓名","detect.d9":"保留姓氏，只遮名字：陈嘉豪 → 陈██",
+    "detect.negTitle":"这些不会被误打","detect.neg1":"普通日期","detect.neg2":"金额","detect.neg3":"车牌",
+    "detect.neg4":"快递单号","detect.neg5":"工号","detect.neg6":"型号",
+    "detect.ocrTitle":"扫描件、拍照件也能认",
+    "detect.ocr":"没有文字层的页面，先用随程序分发的 PP-OCRv4 在本机 CPU 上认出文字与坐标，再套完全同一套规则——不是降级逻辑，运行时不联网、不上传。",
+
+    "manual.kicker":"BEYOND AUTO","manual.h2":"自动之外，还有手动",
+    "manual.lead":"自动识别不是万能的。所以每一条结果都能被你改写，而不是只能全信或全不信。",
+    "manual.c1t":"框选就打","manual.c1d":"按住鼠标拉一个框，松手即成。安卓端手指右上方会浮出 2.8 倍放大镜，虚线框一起放大。",
+    "manual.c2t":"双击取消","manual.c2d":"双击任意一个方框，这一处立刻取消、框变灰；再双击恢复。自动的、手画的都算。",
+    "manual.c3t":"逐条确认","manual.c3d":"每条结果都有勾选框，点一条会跳到对应页面并高亮，改完再生成。",
+
+    "privacy.kicker":"PRIVACY","privacy.h2":"隐私不靠承诺，靠架构",
+    "privacy.lead":"你不需要相信任何一句话，只需要看它跑在哪里。",
+    "privacy.i1t":"只监听 127.0.0.1","privacy.i1d":"界面开在本机回环地址的随机端口，不对外暴露，同一局域网的其他设备碰不到。",
+    "privacy.i2t":"处理过程零上传","privacy.i2d":"打码在本机内存与临时目录完成，退出即清理。唯一联网的是「检查更新」，只读一个公开版本号，断网静默跳过。",
+    "privacy.i3t":"输出清空元数据","privacy.i3d":"新 PDF 不写工具名、不写时间戳；命中处的文字层一并抹除，不只是盖一层色块。",
+    "privacy.i4t":"OCR 也在本地","privacy.i4d":"PP-OCRv4 模型约 15 MB，随程序分发，CPU 推理，不调用任何在线服务，也不上传图片。",
+    "privacy.note":"偏好文件只记「默认保存路径、两个勾选、界面语言、更新设置」五项，不含任何文档内容，删掉即恢复默认。",
+
+    "platforms.kicker":"SCREENS","platforms.h2":"界面长这样",
+    "platforms.lead":"三端共用同一套识别规则、同一个版本号。界面为程序真实运行截图，外壳与示例为合成示意。",
+    "platforms.tagWin":"推荐","platforms.tagAnd":"移动端",
+    "platforms.wd":"左边逐条列出识别结果，右边预览马赛克效果，不想涂的取消勾选即可。单文件 exe 免安装，打码后仍可搜索、复制。",
+    "platforms.ad":"首页选文件、工作区框选与橡皮擦、设置切换语言主题，三屏一次看全。输出为图片型 PDF，文字层彻底不可恢复。",
+    "platforms.linux":"Linux：AppImage 单文件（Ubuntu 22.04 及以上），在同一发布页下载，识别规则与另外两端完全一致。",
+
+    "shots.c1":"左：原始文档。右：打码后。普通日期、金额、车牌原样保留。",
+    "shots.c2":"保存位置、更新源、界面语言都在设置里，勾选即可。",
+
+    "oss.kicker":"OPEN SOURCE","oss.h2":"开源，所以可核验",
+    "oss.lead":"代码全公开，两个平台指向同一提交。选 AGPL-3.0 不是口号——核心库 PyMuPDF 就是 AGPL，打包分发就必须开源整个应用。",
+    "oss.s1l":"附加条款要求保留署名与原地址","oss.s2l":"项端到端自检，每次推送都跑",
+    "oss.s3l":"个仓库：GitHub 主仓 + Gitee 镜像","oss.s4l":"次处理过程的外部请求",
+
+    "faq.kicker":"FAQ","faq.h2":"常见问题",
+    "faq.q1":"Windows 提示「已保护你的电脑」怎么办？",
+    "faq.a1":"点「更多信息 → 仍要运行」。程序没有购买数字签名证书，这不影响任何功能。",
+    "faq.q2":"扫描件打得准吗？",
+    "faq.a2":"取决于拍摄质量。文字层 PDF 的坐标是精确的；扫描件靠 OCR 反推，模糊、倾斜、字太小都可能漏认。程序会标出哪几页用了 OCR，重要文件请核对，漏掉的地方用框选补上。",
+    "faq.q3":"加密 PDF 能用吗？","faq.a3":"需要先解除密码再处理。",
+    "faq.q4":"打码后还能搜索、复制文字吗？",
+    "faq.a4":"Windows 版可以，只抹掉命中处的文字层；安卓版输出整页图片，不能搜索——这是为了彻底抹除文字层有意做的取舍。",
+    "faq.q5":"可以商用或二次开发吗？",
+    "faq.a5":"可以，不用付钱，也不用申请。但必须在程序里保留作者署名和原项目地址，改过的版本要说明改过——这是 AGPL-3.0 附加条款的硬要求。",
+    "faq.q6":"安卓安装时提示风险、「信息将被第三方收集」？",
+    "faq.a6":"2026 年 11 月起部分品牌商店要求开发者实名校验，作者未成年暂无法完成，安装时勾「已知悉应用风险」→「仍然安装」即可，只是提醒、不是拦截。「信息将被第三方收集」是系统模板文案：本程序没有任何第三方 SDK，不收集任何信息。",
+
+    "download.kicker":"GET IT","download.h2":"拿去用",
+    "download.lead":"Windows exe、安卓 apk、Linux AppImage 都在发布页，文件名带版本号。Gitee 与 GitHub 是同一份文件，任选其一。",
+    "download.gitee":"Gitee 发布页","download.giteeNote":"国内推荐 · 更快更稳",
+    "download.github":"GitHub Releases","download.githubNote":"同一份文件","download.src":"源码与 Issues",
+    "download.note":"更新检查默认走 Gitee（中国大陆更快），连不上会自动换 GitHub。",
+
+    "foot.about":"关于这个项目","foot.links":"原项目地址","foot.license":"许可",
+    "foot.credit1":"<b>指导作者：</b>项目创作时为初中生。需求、识别规则、验收测试全部由本人完成。",
+    "foot.credit2":"<b>软件本体：</b>腾讯 WorkBuddy × DeepSeek V4.1 Flash 1017 版，个别环节辅以 Hy4 Flash、GLM-5.3 Flash 等模型。",
+    "foot.credit3":"<b>本页面：</b>豆包工作 × Qwen 4 Max 完成，少量细节由 DeepSeek V4.1 Flash 1017 版补充。",
+    "foot.lic2":"个人业余时间维护，代码全部公开，欢迎 fork 自行改进。",
+    "foot.copy":"点一下即可复制地址",
+    "foot.lic":"GNU AGPL-3.0-or-later。附加条款见仓库中的 ADDITIONAL-TERMS.md：二次开发或商用须保留作者署名与原项目地址，修改版须注明已修改。",
+    "foot.bottom1":"本页是项目主页，下载与源码都在上面的仓库里。",
+    "foot.bottom2":"本地离线处理 · 不收集任何数据",
+    "toast":"已复制",
+    "img.hero":"PDF 隐私打码工具主界面：Windows 工作区自动标出敏感信息，安卓端选文件与框选打码",
+    "img.win":"Windows 工作区：左侧识别结果列表，右侧文档预览与马赛克",
+    "img.android":"安卓端三屏带壳截图：首页选文件、工作区框选打码、设置切换语言主题",
+    "img.wipeBefore":"原始 PDF：姓名、手机号、身份证号、银行卡号清晰可见",
+    "img.wipeAfter":"打码后的 PDF：号码与姓名被马赛克覆盖",
+    "img.demoDoc":"打码前后完整对照：左侧原始文档，右侧打码结果",
+    "img.wechat":"微信赞赏码：用微信扫一扫可自愿赞赏作者，金额随意，不影响任何功能",
+    "deep.h2":"要更细的说明，看这两页",
+    "deep.lead":"常见问题按安装、识别、保存、更新、许可的顺序排；识别规则页讲九类信息怎么认、姓名为什么只遮名留姓、扫描件为什么会漏，以及八条已知限制。",
+    "deep.limits":"识别规则与已知限制","deep.faq":"常见问题（20 条）",
+    "sup.h2":"觉得有用，就给个项目点个 Star",
+    "sup.lead":"Star 是开源项目最直接的曝光方式——关注的人越多，搜这个工具的人越容易看见它。两个平台是同一份代码，点哪个都算。",
+    "sup.gh":"在 GitHub 点 Star","sup.gitee":"在 Gitee 点 Star",
+    "sup.qr":"微信扫一扫<br>自愿赞赏",
+    "sup.note":"如果你觉得这个工具帮着省了点事，在 GitHub 或 Gitee 点个 Star，就是让更多人找到它最简单的办法。上方的微信赞赏码完全自愿、金额随意，不会解锁或影响任何功能。",
+    "compat.kicker":"COMPATIBILITY","compat.h2":"兼容性与系统要求",
+    "compat.lead":"三个平台都是下载即用：Windows 是单文件 exe，安卓是 apk，Linux 是 AppImage，都不需要先装运行环境。",
+    "compat.cap":"体积为 v1.4.10.3 的实际大小，随版本略有增减。",
+    "compat.th1":"平台","compat.th2":"系统要求","compat.th3":"安装包","compat.th4":"大小","compat.th5":"注意事项",
+    "compat.portable":"免安装",
+    "compat.win1":"Windows 10 及以上（64 位）","compat.win2":"约 76 MB",
+    "compat.win3":"首次运行若提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」。",
+    "compat.and1":"Android 8.0 及以上，arm64","compat.and2":"约 47 MB",
+    "compat.and3":"未上架应用商店；部分品牌会提示「开发者身份未验证」或「信息将被第三方收集」，均为系统模板提示，不影响使用。",
+    "compat.lin1":"x86_64，glibc 2.35 及以上（Ubuntu 22.04+、Debian 12+ 等）","compat.lin2":"约 88 MB",
+    "compat.lin3":"下载后 <code>chmod +x</code> 直接运行，不需要装依赖。",
+    "compat.note":"文字版 PDF 对硬件要求很低，几年前的老笔记本、老手机都能跑；只有扫描件会启用 OCR，CPU 推理，比文字版慢几倍，不需要显卡。",
+    "bounds.kicker":"SCOPE","bounds.h2":"能做什么，不能做什么",
+    "bounds.lead":"自动识别不是万能的：它会漏，也可能认错。写清楚边界，比承诺「一键搞定」更有用。",
+    "bounds.okT":"能做的事","bounds.noT":"做不到的事",
+    "bounds.ok1":"文字版 PDF：按坐标精确识别并打码，手机号、身份证号、银行卡号、邮箱、座机、地址、出生日期、性别年龄、姓名（保留姓氏）。",
+    "bounds.ok2":"扫描件、拍照件、整页图片的 PDF：先用本机 PP-OCRv4 识别文字，再走同一套打码规则。",
+    "bounds.ok3":"手动框选补打，逐条勾选或取消，打之前可以先看效果。",
+    "bounds.ok4":"输出为新文件，原文件只读；命中处的文字层与文档元数据一并清除。",
+    "bounds.ok5":"断网可用，全程不上传；唯一联网的是「检查更新」，只读一个公开版本号。",
+    "bounds.no1":"加密 PDF：需要先用密码打开、解除加密后再处理。",
+    "bounds.no2":"手写体、模糊、严重倾斜、字号过小的扫描内容，OCR 可能漏认——重要文件请逐页核对，漏的地方用框选补。",
+    "bounds.no3":"打码不可还原：马赛克是像素覆盖且文字层已抹除，处理后无法恢复，请保留原件。",
+    "bounds.no4":"安卓版输出图片型 PDF，打码后不能再搜索、复制文字（这是为彻底抹除文字层做的取舍）。",
+    "bounds.no5":"识别规则以中文语境为主，纯外文材料的准确率没有专门验证过；也没有在线版、不做云端处理。",
+    "faq.q7":"要不要联网？会上传我的 PDF 吗？",
+    "faq.a7":"不需要联网，也不会上传。识别与打码全部在本机完成，程序没有上传接口，文件不会离开你的电脑。唯一的联网行为是启动时静默查一次新版本号，断网就直接跳过，打码功能完全不受影响。",
+    "faq.q8":"低配电脑或旧手机能用吗？",
+    "faq.a8":"文字版 PDF 处理很轻，几年前的笔记本、1 GB 内存级别的老机器都能跑。扫描件要额外做 OCR，CPU 推理，速度会慢几倍，但不需要独立显卡。安卓端建议 Android 8.0 以上、arm64 机型。",
+    "faq.q9":"和「涂黑」「加水印」有什么区别？",
+    "faq.a9":"不少在线工具只是盖一层色块或加个水印，底下的文字层还在，复制粘贴或提取文本就能读到原内容。这里是把命中处的像素覆盖、文字层一并抹除，另存为新文件，属于不可还原的处理。",
+    "faq.q10":"识别会漏吗？漏了怎么办？",
+    "faq.a10":"会。任何自动识别都有漏报，扫描件因为要先做 OCR，漏报概率更高（模糊、倾斜、字小都可能导致）。处理完请翻一遍结果，漏掉的地方直接框选补打；程序也会标出哪几页用了 OCR，提醒你重点看。",
+    "meta.title":"PDF 隐私打码工具 — 本地离线，不上传",
+    "meta.desc":"本地离线运行的 PDF 隐私信息打码工具。手机号、身份证号、银行卡号、姓名、地址自动识别，不可还原的马赛克覆盖并抹除文字层。Windows / Android / Linux 三端，开源 AGPL-3.0。"
+  },
+  en: {
+    "brand.name":"PDF Privacy Masker",
+    "ai.note":"This page is AI-generated, for creative reference only; the actual product prevails.",
+    "nav.detect":"Detection","nav.privacy":"Privacy","nav.platforms":"Screens","nav.effect":"Result","nav.faq":"FAQ","nav.download":"Download",
+    "hero.badge":"Offline · No upload · AGPL-3.0 open source",
+    "hero.h1":"Your PDF's secrets,<br><span class=\"grad\">stay in the PDF.</span>",
+    "hero.lead":"Drop a PDF in. Phone numbers, ID numbers, bank cards, names and addresses are detected automatically, covered with <b>irreversible mosaic</b>, and the text layer underneath is erased. Everything runs on your own machine — the original file is never touched.",
+    "hero.ctaGitee":"Download on Gitee","hero.ctaGiteeNote":"Faster in mainland China","hero.ctaGithub":"Download on GitHub",
+    "hero.meta":"Windows · Android · Linux · portable · v1.4.10.3",
+    "hero.before":"Original","hero.after":"Redacted","hero.wipeHint":"Drag the divider",
+    "hero.note":"UI is a real running screenshot; the browser/phone shell and sample doc are composited illustrations — the actual product prevails.",
+    "effect.kicker":"RESULT","effect.h2":"Before & after — drag to compare",
+    "effect.lead":"Drag the divider on the left to compare the same page before and after; the right is a full side-by-side. Ordinary dates, amounts and plates stay — only sensitive data is erased.",
+    "effect.note":"Sample uses a fictional drill document — no real personal data.",
+
+    "steps.kicker":"HOW IT WORKS","steps.h2":"Three steps, open to output",
+    "steps.s1t":"Drop it in","steps.s1d":"Drag in or double-click a PDF. Scans and photos work too — no need to convert them to text first.",
+    "steps.s2t":"Review","steps.s2d":"Uncheck anything you want to keep. Missed something? Draw a box over it.",
+    "steps.s3t":"Export","steps.s3d":"You pick the folder; it saves a new file. The original stays read-only, same-name files get numbered.",
+    "hero.ctaWin":"Windows download","hero.ctaWinNote":".exe · no install",
+    "hero.ctaAndroid":"Android download","hero.ctaAndroidNote":".apk · phone",
+    "hero.ctaHint":"Not sure? Pick .exe on Windows, .apk on a phone.",
+    "why.kicker":"WHY","why.h2":"Why this exists",
+    "why.p1":"While my father was dealing with a labour dispute, the court documents in his hands carried phone numbers, ID numbers and our home address. They had to be shown to other people, but uploading them felt wrong — online redaction sites take your file, and sending it to an AI assistant means the file leaves your computer first.",
+    "why.p2":"So I built this: detection and redaction run entirely on your own machine, offline, with nothing uploaded. Only the masked copy goes out; the original stays with you.",
+    "why.sign":"— neurotracee, developer",
+
+    "detect.kicker":"DETECTION","detect.h2":"Nine categories, found for you",
+    "detect.lead":"Every number is checksum-validated (ID check digit, bank-card Luhn). Anything uncertain is skipped — better to miss than to redact the body text.",
+    "detect.n1":"Mobile numbers","detect.d1":"138**** and +86 forms",
+    "detect.n2":"ID numbers","detect.d2":"18- and 15-digit, check digit verified",
+    "detect.n3":"Bank cards","detect.d3":"16–19 digits, Luhn validated",
+    "detect.n4":"Email","detect.d4":"Common formats, whole string covered",
+    "detect.n5":"Landline","detect.d5":"Area code + number",
+    "detect.n6":"Address","detect.d6":"Province/city/district, street, room",
+    "detect.n7":"Date of birth","detect.d7":"Only in \"born / birthday\" context",
+    "detect.n8":"Gender & age","detect.d8":"Gender: female, 30 years old this year",
+    "detect.n9":"Names","detect.d9":"Surname kept: 陈嘉豪 → 陈██",
+    "detect.negTitle":"What stays untouched","detect.neg1":"Ordinary dates","detect.neg2":"Amounts","detect.neg3":"Plate numbers",
+    "detect.neg4":"Tracking numbers","detect.neg5":"Employee IDs","detect.neg6":"Model numbers",
+    "detect.ocrTitle":"Scans and photos work too",
+    "detect.ocr":"Pages without a text layer are read by PP-OCRv4 shipped with the app, on the local CPU, then run through exactly the same rules — not a degraded fallback, and never online.",
+
+    "manual.kicker":"BEYOND AUTO","manual.h2":"Beyond auto-detection",
+    "manual.lead":"Detection isn't magic. That's why every result can be overridden — instead of all-or-nothing trust.",
+    "manual.c1t":"Box it","manual.c1d":"Hold and drag a box; release and it's done. On Android a 2.8× loupe appears above your finger, box included.",
+    "manual.c2t":"Double-click to undo","manual.c2d":"Double-click any box to cancel that one (it turns grey); double-click again to restore. Auto or hand-drawn alike.",
+    "manual.c3t":"Review one by one","manual.c3d":"Each hit has a checkbox; clicking one jumps to its page and highlights it. Then export.",
+
+    "privacy.kicker":"PRIVACY","privacy.h2":"Privacy by architecture",
+    "privacy.lead":"You don't have to trust a sentence — just look at where it runs.",
+    "privacy.i1t":"Binds to 127.0.0.1 only","privacy.i1d":"The UI opens on a random loopback port; nothing is exposed, and other devices on your LAN can't reach it.",
+    "privacy.i2t":"Nothing is uploaded","privacy.i2d":"Redaction happens in local memory and temp dirs, cleaned on exit. The only network call is \"check for updates\", reading one public version number; offline it silently skips.",
+    "privacy.i3t":"Output metadata wiped","privacy.i3d":"No tool name, no timestamp in the new PDF; the matched text layer is erased, not just painted over.",
+    "privacy.i4t":"OCR runs locally too","privacy.i4d":"PP-OCRv4 (~15 MB) ships with the app and runs on CPU — no online service, no image upload.",
+    "privacy.note":"The preferences file stores five items only — default save path, two checkboxes, UI language, update settings. No document content; delete it to reset.",
+
+    "platforms.kicker":"SCREENS","platforms.h2":"What it looks like",
+    "platforms.lead":"Same detection rules and version number on all three platforms. UI is a real running screenshot; shells and samples are composited illustrations.",
+    "platforms.tagWin":"Recommended","platforms.tagAnd":"Mobile",
+    "platforms.wd":"Hits listed on the left, mosaic preview on the right — uncheck anything you want to keep. Single-file exe, no install; the output stays searchable.",
+    "platforms.ad":"Home to pick a file, work screen to box or erase, Settings for language and theme — all three screens at a glance. Output is image-based PDF, so the text layer cannot be recovered.",
+    "platforms.linux":"Linux: single-file AppImage (Ubuntu 22.04+), on the same release page, with exactly the same detection rules.",
+
+    "shots.c1":"Left: original. Right: redacted. Ordinary dates, amounts and plates stay as they are.",
+    "shots.c2":"Save path, update source and language live in Settings — just check a box.",
+
+    "oss.kicker":"OPEN SOURCE","oss.h2":"Open source, so checkable",
+    "oss.lead":"All code public; both platforms point at the same commit. AGPL-3.0 isn't a slogan — the core library PyMuPDF is AGPL, so bundling it means the whole app must be open.",
+    "oss.s1l":"additional terms keep author credit and URLs","oss.s2l":"end-to-end checks on every push",
+    "oss.s3l":"repos: GitHub primary + Gitee mirror","oss.s4l":"outbound requests while processing",
+
+    "faq.kicker":"FAQ","faq.h2":"Frequently asked",
+    "faq.q1":"Windows says \"Windows protected your PC\"?",
+    "faq.a1":"Click More info → Run anyway. There's no code-signing certificate; functionality is unaffected.",
+    "faq.q2":"Are scans redacted accurately?",
+    "faq.a2":"It depends on the capture. Text-layer PDFs give exact coordinates; scans rely on OCR, so blur, skew and small type can be missed. Pages that used OCR are marked — check important files and box anything left.",
+    "faq.q3":"Encrypted PDFs?","faq.a3":"Remove the password first.",
+    "faq.q4":"Can the output still be searched?",
+    "faq.a4":"On Windows, yes — only the matched text is erased. On Android the output is page images, so no text search; a deliberate trade-off for erasing the text layer completely.",
+    "faq.q5":"Commercial use or forks?",
+    "faq.a5":"Allowed — no fee, no permission needed. But keep the author credit and the original project URLs inside the program, and state clearly that your build is modified.",
+    "faq.q6":"Android shows a risk warning or \"data collected by third parties\"?",
+    "faq.a6":"Since Nov 2026 some brand stores require developer real-name verification, which the underage author cannot complete yet. Tick \"I understand the risks\" → \"Install anyway\" — it is a reminder, not a block. The \"third-party collection\" line is a system template: this app contains no third-party SDK and collects nothing.",
+
+    "download.kicker":"GET IT","download.h2":"Get it",
+    "download.lead":"Windows exe, Android apk and Linux AppImage are all on the release page, version in the file name. Gitee and GitHub serve the same package — pick either.",
+    "download.gitee":"Gitee Releases","download.giteeNote":"Faster in mainland China",
+    "download.github":"GitHub Releases","download.githubNote":"Same package","download.src":"Source & Issues",
+    "download.note":"Update checks go to Gitee by default (faster in mainland China) and fall back to GitHub automatically.",
+
+    "foot.about":"About","foot.links":"Original project","foot.license":"License",
+    "foot.credit1":"<b>Guiding author:</b> a middle-school student at the time of creation. Requirements, detection rules and acceptance tests were all their work.",
+    "foot.credit2":"<b>Software:</b> Tencent WorkBuddy × DeepSeek V4.1 Flash (build 1017), with Hy4 Flash, GLM-5.3 Flash and similar models used for a few steps.",
+    "foot.credit3":"<b>This page:</b> made with Doubao Work × Qwen 4 Max, a few details added by DeepSeek V4.1 Flash (build 1017).",
+    "foot.lic2":"Maintained in personal spare time; all code public — fork it freely.",
+    "foot.copy":"Click to copy the address",
+    "foot.lic":"GNU AGPL-3.0-or-later. Additional terms in ADDITIONAL-TERMS.md: forks and commercial builds must keep the author credit and original URLs, and state that they are modified.",
+    "foot.bottom1":"This page is the project home; downloads and source live in the repos above.",
+    "foot.bottom2":"Local processing · nothing collected",
+    "toast":"Copied",
+    "img.hero":"PDF Privacy Masker main window: the Windows work screen flags sensitive items automatically; on Android you pick a file and box redactions",
+    "img.win":"Windows work screen: detected items listed on the left, document preview with mosaic on the right",
+    "img.android":"Three framed Android screens: pick a file, box or erase in the work screen, switch language and theme in settings",
+    "img.wipeBefore":"Original PDF: name, phone number, ID number and bank card fully readable",
+    "img.wipeAfter":"Redacted PDF: numbers and names covered with mosaic",
+    "img.demoDoc":"Full before and after comparison: original document on the left, redacted result on the right",
+    "img.wechat":"WeChat tip code: scan in WeChat to leave an optional tip; the amount is up to you and no feature is affected",
+    "deep.h2":"More detail on two pages",
+    "deep.lead":"The FAQ runs through install, detection, saving, updating and licensing in that order. The detection-rules page explains how the nine categories are recognised, why a name keeps its surname, why scans get missed, and lists the eight known limits.",
+    "deep.limits":"Detection rules and known limits","deep.faq":"FAQ, 20 questions",
+    "sup.h2":"Found it useful? Give the project a star",
+    "sup.lead":"Stars are the most direct way an open-source project gets seen — the more people follow it, the easier it is for anyone searching for this tool to find it. Both platforms host the same code, so either one counts.",
+    "sup.gh":"Star on GitHub","sup.gitee":"Star on Gitee",
+    "sup.qr":"Scan with WeChat<br>voluntary tip",
+    "sup.note":"If this tool saved you some trouble, a star on GitHub or Gitee is the simplest way to help others find it. The WeChat code above is for optional tips only — it never unlocks or affects any feature.",
+    "compat.kicker":"COMPATIBILITY","compat.h2":"Compatibility and requirements",
+    "compat.lead":"All three platforms are download-and-run: a single-file exe for Windows, an apk for Android, an AppImage for Linux — no runtime to install first.",
+    "compat.cap":"Sizes are actual v1.4.10.3 build sizes and vary slightly between releases.",
+    "compat.th1":"Platform","compat.th2":"Requirement","compat.th3":"Package","compat.th4":"Size","compat.th5":"Notes",
+    "compat.portable":"portable",
+    "compat.win1":"Windows 10 or later (64-bit)","compat.win2":"~76 MB",
+    "compat.win3":"If Windows SmartScreen shows a warning on first run, click \"More info → Run anyway\".",
+    "compat.and1":"Android 8.0 or later, arm64","compat.and2":"~47 MB",
+    "compat.and3":"Not distributed through app stores; some brands show \"developer identity not verified\" or \"information may be collected by third parties\" — both are system template warnings and do not affect use.",
+    "compat.lin1":"x86_64 with glibc 2.35+ (Ubuntu 22.04+, Debian 12+, …)","compat.lin2":"~88 MB",
+    "compat.lin3":"<code>chmod +x</code> and run; no dependencies to install.",
+    "compat.note":"Text-based PDFs are light: an old laptop or phone from a few years ago is enough. Only scanned pages run OCR, which is CPU-only, needs no GPU, and takes a few times longer.",
+    "bounds.kicker":"SCOPE","bounds.h2":"What it does, and what it does not",
+    "bounds.lead":"Automatic detection is not omnipotent: it misses things and can misread. Stating the limits honestly is more useful than promising one-click magic.",
+    "bounds.okT":"What it does","bounds.noT":"What it does not do",
+    "bounds.ok1":"Text-based PDFs: coordinate-accurate detection and redaction for phone numbers, national ID numbers, bank cards, emails, landlines, addresses, dates of birth, gender/age and names (surname kept).",
+    "bounds.ok2":"Scanned, photographed or image-only PDFs: local PP-OCRv4 reads the text first, then the same redaction rules apply.",
+    "bounds.ok3":"Manual box selection to cover anything missed, per-item checkboxes, preview before you commit.",
+    "bounds.ok4":"Writes a new file and leaves the original untouched; the text layer under each hit and the document metadata are removed.",
+    "bounds.ok5":"Works offline with nothing uploaded; the only network call is a silent update check that reads one public version number.",
+    "bounds.no1":"Encrypted PDFs: remove the password first, then process.",
+    "bounds.no2":"Handwriting, blurry or heavily skewed scans and very small type can defeat OCR — check important files page by page and box anything missed.",
+    "bounds.no3":"Redaction is irreversible: pixels are overwritten and the text layer erased, so keep the original.",
+    "bounds.no4":"The Android build outputs image-based PDFs, so redacted files can no longer be searched or copied (a deliberate trade-off for removing the text layer).",
+    "bounds.no5":"Rules are tuned for Chinese-language material; accuracy on purely foreign documents has not been verified. There is no online version and no cloud processing.",
+    "faq.q7":"Does it need the internet? Will my PDF be uploaded?",
+    "faq.a7":"No and no. Detection and redaction run entirely on your machine; there is no upload endpoint, so the file never leaves your computer. The only network activity is a silent update check at startup, and if you are offline it is skipped — redaction is unaffected.",
+    "faq.q8":"Will it run on an old or low-end machine?",
+    "faq.a8":"Text-based PDFs are light work — a laptop from a few years ago, even with 1 GB of RAM, is enough. Scanned pages additionally run OCR on the CPU, which is several times slower but needs no discrete GPU. On Android we suggest 8.0+ on an arm64 device.",
+    "faq.q9":"How is this different from blacking out or watermarking?",
+    "faq.a9":"Many online tools only paint a block over the text or stamp a watermark, leaving the underlying text layer intact — copy, paste or text extraction still reveals it. Here the pixels are overwritten, the text layer is erased, and a new file is written: this is irreversible redaction.",
+    "faq.q10":"Can detection miss something? What then?",
+    "faq.a10":"Yes. No automatic detector is perfect, and scanned pages are more prone to misses (blur, skew, small type) because OCR comes first. Review the result list, box anything missed, and note that the app marks which pages used OCR so you know where to look closely.",
+    "meta.title":"PDF Privacy Masker — offline, nothing uploaded",
+    "meta.desc":"Offline PDF redaction: phone numbers, ID numbers, bank cards, names and addresses detected, covered with irreversible mosaic, text layer erased. Windows, Android and Linux, AGPL-3.0."
+  }
+};
+
+const IS_EN=document.documentElement.lang.toLowerCase().indexOf('en')===0;
+let lang=IS_EN?'en':'zh';
+
+function applyLang(l){
+  lang=l;
+  const dict=I18N[l];
+  const langBtn=document.getElementById('langBtn');
+  document.documentElement.lang = l==='zh'?'zh-CN':'en';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k=el.dataset.i18n, v=dict[k];
+    if(v==null) return;
+    el.innerHTML=v;
+  });
+  /* 图片说明也要跟着语言走：英文页的 alt 若是中文，等于给搜索引擎喂错语言 */
+  document.querySelectorAll('[data-i18n-alt]').forEach(el=>{
+    const v=dict[el.dataset.i18nAlt];
+    if(v!=null) el.setAttribute('alt',v);
+  });
+  document.title=dict['meta.title'];
+  const md=document.querySelector('meta[name="description"]');
+  if(md) md.setAttribute('content',dict['meta.desc']);
+  if(!langBtn) return;
+  langBtn.textContent = l==='zh'?'EN':'中文';
+  langBtn.setAttribute('aria-label', l==='zh'?'Switch to English':'切换到中文');
+  const toast=document.getElementById('toast');
+  if(toast) toast.textContent=dict['toast'];
+}
+applyLang(lang);
+/* 中文页在 /，英文页在 /en/，切换即换地址：一个 URL 只对应一种语言，canonical 才成立 */
+{const b=document.getElementById('langBtn'); if(b) b.addEventListener('click',()=>{ location.href = IS_EN ? '../' : 'en/'; });}
+
+/* ---- before/after slider ---- */
+const wipe=document.getElementById('wipe');
+const handle=document.getElementById('wipeHandle');
+let dragging=false;
+function setPos(clientX){
+  const r=wipe.getBoundingClientRect();
+  let p=(clientX-r.left)/r.width*100;
+  p=Math.max(3,Math.min(97,p));
+  wipe.style.setProperty('--pos',p+'%');
+  handle.style.left=p+'%';
+}
+wipe.addEventListener('pointerdown',e=>{
+  dragging=true;
+  try{wipe.setPointerCapture(e.pointerId);}catch(_){}
+  setPos(e.clientX);
+});
+wipe.addEventListener('pointermove',e=>{ if(dragging) setPos(e.clientX); });
+wipe.addEventListener('pointerup',()=>{dragging=false;});
+wipe.addEventListener('pointercancel',()=>{dragging=false;});
+handle.addEventListener('keydown',e=>{
+  const cur=parseFloat(wipe.style.getPropertyValue('--pos'))||52;
+  if(e.key==='ArrowLeft'){ setPos(wipe.getBoundingClientRect().left+wipe.offsetWidth*Math.max(3,cur-4)/100); e.preventDefault(); }
+  if(e.key==='ArrowRight'){ setPos(wipe.getBoundingClientRect().left+wipe.offsetWidth*Math.min(97,cur+4)/100); e.preventDefault(); }
+});
+
+/* ---- copy to clipboard ---- */
+const toast=document.getElementById('toast');
+let toastTimer;
+document.querySelectorAll('[data-copy]').forEach(btn=>{
+  btn.addEventListener('click',async()=>{
+    const text=btn.dataset.copy;
+    try{ await navigator.clipboard.writeText(text); }
+    catch(_){
+      const ta=document.createElement('textarea');
+      ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); }catch(__){}
+      document.body.removeChild(ta);
+    }
+    toast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>toast.classList.remove('on'),1600);
+  });
+});
+
+/* ---- reveal on scroll ---- */
+const rvs=[...document.querySelectorAll('.rv')];
+if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  },{rootMargin:'0px 0px -8% 0px',threshold:.12});
+  rvs.forEach(el=>io.observe(el));
+}else{
+  rvs.forEach(el=>el.classList.add('in'));
+}
