@@ -1,0 +1,30 @@
+{
+    "##": "PDF 隐私打码工具：本机离线运行，自动识别并遮盖 PDF 里的手机号、身份证号、银行卡、姓名等敏感信息。",
+    "version": "1.4.10.3",
+    "description": "Fully offline PDF redaction tool. Detects and covers phone numbers, ID numbers, bank cards and names with irreversible mosaic, then strips the text layer. No network, no uploads.",
+    "homepage": "https://neurotracee.github.io/pdf-privacy-masker/",
+    "license": "AGPL-3.0-or-later",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/neurotracee/pdf-privacy-masker/releases/download/v1.4.10.3/PDFPrivacyMasker-1.4.10.3.exe#/pdfmask.exe",
+            "hash": "5e44e9c8c95037e6b137c2e0df6bf3cdce6a3a4141a1bb3bb6a05c072b8c300e"
+        }
+    },
+    "bin": "pdfmask.exe",
+    "shortcuts": [
+        [
+            "pdfmask.exe",
+            "PDF 隐私打码工具"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/neurotracee/pdf-privacy-masker"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/neurotracee/pdf-privacy-masker/releases/download/v$version/PDFPrivacyMasker-$version.exe#/pdfmask.exe"
+            }
+        }
+    }
+}
