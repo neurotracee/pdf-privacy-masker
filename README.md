@@ -109,6 +109,8 @@
 
 <p align="center">全部界面支持英文，设置里一键切换，立即生效不用重启，下次打开还是你选的那个。</p>
 
+<p align="center"><sub>说明：英文的识别准确率与功能完整度目前仍弱于中文，进度和时间表见下方「<a href="#语言支持english-能用但还不算好">语言支持</a>」。</sub></p>
+
 <p align="center">  
   <picture>  
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/lang-zh-dark.webp">  
@@ -375,6 +377,31 @@ pyinstaller pdfmask.spec --noconfirm --clean
 
 安卓 apk：JDK 17 + Android SDK 34 + Gradle 8.7，用 Android Studio 打开 `android/` 目录即可；发布附件按 `PDFPrivacyMasker-<版本>-arm64.apk` 命名。完整步骤见 [docs/05-构建与发布.md](docs/05-构建与发布.md)。
 
+## 语言支持：English 能用，但还不算好
+
+> **重点：支持英语，不等于英语做得好。**
+> 这里说的「支持英语」，只指**界面、软件、官网**都能切成英文、能正常打开和操作。
+> **识别准确率、识别效果、功能完整度，并不跟着一起支持**——这三项在英文上目前都明显弱于中文。
+
+| 已经支持的（语言层面） | 还不算支持的（效果层面） |
+| --- | --- |
+| 程序界面、官网、文档都有英文版 | 英文文档的识别准确率仍偏低 |
+| 设置里一键切换，不用重启 | 英文场景下容易漏认、认错，效果不稳定 |
+| 英文界面下可以完整走完打码流程 | 部分功能与中文版不对等，尚未补齐 |
+
+不少识别规则是按中文文档写的，直接套到英文材料上就会失手；这也是为什么我们把「能用」和「做得好」分开讲。
+
+**以下时间是 2026/12/03 做出的预估。** 英语部分的承诺相对明确；其他语言的不确定性大得多。
+
+| 项目 | 现状 | 预估时间 |
+| --- | --- | --- |
+| 英文界面与英文文档 | 已可用 | 已上线 |
+| 英语版功能补齐 | 开发中 | 2026/12/17 前 |
+| 英语识别准确率提升 | 计划中 | 2027/01/03 前 |
+| 其他语言（先界面、后功能） | 仅为计划，是否做未定 | 若开工，2027/06/03 – 2027/12/03 |
+
+**其他语言目前只在计划层面。** 做不做、做哪些，要看当时的实际情况和作者本人的决定，现在无法保证。如果决定开发，会在未来半年到一年内，为全球使用人数前五的语言中占比更高的其他语言提供支持；形式可能和英语一样：**先让软件能切换到那个语言，但这不等于功能与效果也支持**，之后在官网和程序里逐步补齐功能。开工日期暂未确定。
+
 ## 已知限制
 
 - **扫描件 PDF 的识别质量取决于扫描/拍摄条件。** 文字层 PDF 的坐标是精确的；扫描件靠 OCR 反推，模糊、严重倾斜、光线不均或字太小都可能认错或漏认。程序会在界面上标出哪几页用了 OCR，重要文件请核对结果，漏掉的地方用「框选手动打码」补——**自动识别为空不等于这页没有隐私信息**。
@@ -573,6 +600,8 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 <h3 align="center">Chinese, and English too</h3>
 
 <p align="center">The entire interface has an English version, switched from Settings, applied instantly, remembered next time.</p>
+
+<p align="center"><sub>Note: English detection accuracy and feature completeness are still behind Chinese. See <a href="#language-support-english-works-but-it-is-not-good-yet">language support</a> below for the timetable.</sub></p>
 
 <p align="center">
   <picture>
@@ -827,6 +856,31 @@ Output is `dist/PDF隐私打码工具.exe`, about 73 MB, single-file, no install
 `version_info.txt` contains the exe's file properties (copyright, product name), adjust as needed.
 
 Android apk: JDK 17 + Android SDK 34 + Gradle 8.7, open the `android/` directory. Name release assets `PDFPrivacyMasker-<version>-arm64.apk` — the updater reads the version from the file name. Full steps in [docs/05-构建与发布.md](docs/05-构建与发布.md).
+
+## Language support: English works, but it is not good yet
+
+> **The key point: supporting English does not mean doing English well.**
+> "Supporting English" here means only that the **interface, the app and this site** can be switched to English and used normally.
+> **Detection accuracy, detection results and feature completeness do not come with it** — all three are still clearly behind Chinese.
+
+| Supported (language level) | Not really supported (result level) |
+| --- | --- |
+| English UI, site and docs exist | Detection accuracy on English documents is still low |
+| One-click switch in Settings, no restart | English material is missed or misread, results are inconsistent |
+| The whole redaction flow works in English | Some features are not on par with the Chinese build yet |
+
+Many detection rules were written against Chinese documents and simply fail when applied to English material — which is why we separate "it runs" from "it works well".
+
+**The dates below are estimates made on 2026/12/03.** The English commitments are fairly firm; anything about other languages is much less certain.
+
+| Item | Status | Estimate |
+| --- | --- | --- |
+| English UI and English docs | available | shipped |
+| English feature gaps closed | in development | by 2026/12/17 |
+| English detection accuracy improved | planned | by 2027/01/03 |
+| Other languages (UI first, features later) | planning only, not decided | if started, 2027/06/03 – 2027/12/03 |
+
+**Other languages are at the planning stage only.** Whether we do it, and which languages, depends on how things stand at the time and on the author's own decision — no guarantee can be given now. If we do go ahead, within the next six months to a year we would support the higher-share languages among the world's top five by number of speakers, likely in the same shape as English: **the app can switch to that language, which does not mean features and results are supported yet** — those would be filled in on the site and in the app step by step. No start date has been set.
 
 ## Known limitations
 

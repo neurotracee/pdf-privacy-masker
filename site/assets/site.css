@@ -458,3 +458,31 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .edge-grid .mcard .lead-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.4px;
   color:#fff;background:var(--ok);border-radius:6px;padding:3px 9px;margin-bottom:10px}
 @media (max-width:760px){.edge-grid{grid-template-columns:1fr}}
+
+/* 语言支持现状与时间表：承认英语还不完善 */
+.lang-key{background:linear-gradient(120deg,rgba(201,138,19,.12),rgba(229,72,77,.05));
+  border:1px solid rgba(201,138,19,.32);border-left:3px solid #c98a13;border-radius:14px;
+  padding:15px 20px;margin-bottom:14px}
+.lang-key .lk-t{margin:0;font-size:15px;font-weight:800;color:var(--ink);line-height:1.5}
+.lang-key .lk-d{margin:8px 0 0;font-size:13.5px;line-height:1.8;color:var(--ink2)}
+.lang-key .lk-d b{color:#a86c07}
+.lang-split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.ls{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.ls.yes{border-color:rgba(15,157,99,.32)}
+.ls.no{border-color:rgba(201,138,19,.32)}
+.ls b{display:block;font-size:13px;margin-bottom:8px}
+.ls.yes b{color:#0b7a4d}
+.ls.no b{color:#a86c07}
+.ls ul{margin:0;padding-left:18px}
+.ls li{font-size:13px;line-height:1.75;color:var(--ink2);margin:2px 0}
+.roadmap{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.roadmap li{display:flex;gap:16px;align-items:baseline;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:12px 18px;font-size:13.5px;line-height:1.6}
+.roadmap b{flex:0 0 auto;min-width:15em;color:var(--ink)}
+.roadmap span{color:var(--ink2);font-size:12.5px}
+@media (max-width:760px){
+  .lang-split{grid-template-columns:1fr}
+  .roadmap li{flex-direction:column;gap:4px;padding:12px 14px}
+  .roadmap b{min-width:0}
+  .lang-key{padding:13px 15px}
+}
