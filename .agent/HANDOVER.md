@@ -19,6 +19,15 @@
 
 ---
 
+## 2026-12-03 · 详情页也出英文版（六页中英一一对应）
+- 做了什么：`limits.html` 与 `faq.html` 各有静态英文页 `/en/limits.html`、`/en/faq.html`。中文页仍是唯一结构来源，译文集中在 `site/en_texts.py`，生成器 `build_en_pages.py` 换文本/属性/站内链接/JSON-LD，不重写结构；中文页新增 EN 按钮与 hreflang，英文页按钮点「中文」回来。
+- 改了哪些文件：`site/en_texts.py`(新)、`site/build_en_pages.py`(新)、`site/en/limits.html`(新)、`site/en/faq.html`(新)、`site/limits.html`、`site/faq.html`、`site/index.html`、`site/en/index.html`、`site/build_en.py`、`site/seo.py`、`site/sitemap.xml`、`site/indexnow.py`、`site/README.md`、`site/SITE-SEO.md`、`.github/workflows/pages.yml`。
+- 怎么验证的：`build_en_pages.py --check` 无未译中文、`build_en.py --check`、`seo.py --check`（6 页 / 6 条 sitemap）全过；sitemap XML 与英文页 JSON-LD 均可解析；1440 与 500 宽实渲染截图逐块目视（中英六页，表格/导航/页脚正常）；线上四页与 sitemap 均 200，title/canonical/hreflang/JSON-LD 正确；pages/selfcheck/mirror-gitee（`7035c45`）全 success，邮箱无失败通知；IndexNow 提交 6 条 URL，两端点均 200。
+- 踩坑：生成器第一版用「替换第一块 JSON-LD 再删剩余块」，删掉了刚插入的英文块；改成先删全部中文块，再在 `</head>` 前插入英文块。
+- 本次未做，留待下次：暂无已知遗留；若中文详情页再加新段落，需同步在 `en_texts.py` 补译文，否则 CI 会拦下。
+
+---
+
 ## 2026-12-03 · 英文页换成英文截图
 - 做了什么：英文页 `/en/` 的界面截图、打码前后示例、分享封面全部换成英文版；`build_en.py` 增加资源映射（`assets/x` → `../assets/x-en`），图片 `alt` 改由 `data-i18n-alt` 提供并随语言切换。
 - 新增资产：`hero-app-en.webp`、`platform-windows-en.webp`、`platform-android-en.webp`、`wipe-before/after-en.jpg`、`demo-doc-en.png`、`og-cover-en.png`（复用 `docs/img/shot/*-en-light.webp` 与 `docs/img/对比_打码*_en.png`、`comparison-en.png`）。
