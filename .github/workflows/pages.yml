@@ -39,10 +39,15 @@ jobs:
         # 地址写错是最容易发生又最不容易被发现的问题，放在部署前拦住
         run: python3 site/seo.py --check
 
-      - name: 校验英文页与中文页是否同步
+      - name: 校验英文首页与中文页是否同步
         # en/index.html 由 site/build_en.py 从 index.html 的 en 字典生成；
         # 改了中文页却忘了重建，英文页就会留着旧文案，这里直接拦下。
         run: python3 site/build_en.py --check
+
+      - name: 校验英文详情页是否同步、有无中文残留
+        # en/limits.html 与 en/faq.html 由 build_en_pages.py 从中文源 + en_texts.py 生成；
+        # 新增内容忘了写译文，--check 会直接报出未译中文并拦下部署。
+        run: python3 site/build_en_pages.py --check
 
       - uses: actions/configure-pages@v5
 
