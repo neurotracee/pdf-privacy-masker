@@ -12,7 +12,8 @@
     1. 从 index.html 里取出 I18N 的 en 字典（唯一的内容来源，避免中英两套文案分叉）；
     2. 把每个带 data-i18n 的元素的内部内容替换成对应英文；
     3. 头部标题 / description / og / twitter / canonical / hreflang 换成英文版；
-    4. 相对资源路径 assets/ 改为 ../assets/（英文页在子目录里）。
+    4. 相对资源路径 assets/ 改为 ../assets/（英文页在子目录里）；
+       界面截图与示例文档换成 -en 版本（中文界面的图不能出现在英文页），alt 也换成英文。
 
 用法：
     python build_en.py           # 重新生成 site/en/index.html
@@ -48,6 +49,17 @@ EN_IMG_ALT = ("PDF Privacy Masker: detected sensitive items listed on the left, 
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
         "meta", "param", "source", "track", "wbr"}
+
+# 页面里的界面截图与示例文档都带中文，英文页必须换成英文那一套
+ASSET_EN = {
+    "assets/hero-app.webp": "assets/hero-app-en.webp",
+    "assets/platform-windows.webp": "assets/platform-windows-en.webp",
+    "assets/platform-android.webp": "assets/platform-android-en.webp",
+    "assets/wipe-before.jpg": "assets/wipe-before-en.jpg",
+    "assets/wipe-after.jpg": "assets/wipe-after-en.jpg",
+    "assets/demo-doc.png": "assets/demo-doc-en.png",
+    "assets/og-cover.png": "assets/og-cover-en.png",
+}
 
 EN_FEATURES = [
     "Offline processing, no file upload",
@@ -108,6 +120,10 @@ def rewrite_head(html: str) -> str:
                '<meta property="og:locale" content="en_US">', head)
     head = sub(r'<meta property="og:locale:alternate" content="[^"]*">',
                '<meta property="og:locale:alternate" content="zh_CN">', head)
+    head = sub(r'<meta property="og:image" content="[^"]*">',
+               '<meta property="og:image" content="%sassets/og-cover-en.png">' % BASE, head)
+    head = sub(r'<meta name="twitter:image" content="[^"]*">',
+               '<meta name="twitter:image" content="%sassets/og-cover-en.png">' % BASE, head)
     head = sub(r'<meta property="og:image:alt" content="[^"]*">',
                '<meta property="og:image:alt" content="%s">' % EN_IMG_ALT, head)
     head = sub(r'<meta name="twitter:title" content="[^"]*">',
@@ -193,8 +209,16 @@ class Translator(HTMLParser):
         self.depth = 0         # 同名标签的嵌套层数
 
     # ---- 输出小工具 ----
-    def _fix(self, raw: str) -> str:
-        return re.sub(r'(src|href)="assets/', r'\1="../assets/', raw)
+    def _fix(self, raw: str, attrs=None) -> str:
+        for zh, en in ASSET_EN.items():
+            raw = raw.replace('"%s"' % zh, '"%s"' % en.replace("assets/", "../assets/", 1))
+        raw = re.sub(r'(src|href)="assets/', r'\1="../assets/', raw)
+        # 图片 alt 跟着语言走
+        key = dict(attrs or []).get("data-i18n-alt")
+        if key and self.table.get(key) is not None:
+            # 负向断言：别把 data-i18n-alt="..." 里的 alt 当成图片的 alt 属性
+            raw = re.sub(r'(?<![-\w])alt="[^"]*"', 'alt="%s"' % self.table[key].replace('"', "&quot;"), raw, count=1)
+        return raw
 
     def handle_starttag(self, tag, attrs):
         raw = self.get_starttag_text() or ""
@@ -202,7 +226,7 @@ class Translator(HTMLParser):
             if tag == self.skip_tag:
                 self.depth += 1
             return
-        self.out.append(self._fix(raw))
+        self.out.append(self._fix(raw, attrs))
         if tag in VOID:
             return
         key = dict(attrs).get("data-i18n")
@@ -213,7 +237,7 @@ class Translator(HTMLParser):
     def handle_startendtag(self, tag, attrs):
         raw = self.get_starttag_text() or ""
         if not self.skip_tag:
-            self.out.append(self._fix(raw))
+            self.out.append(self._fix(raw, attrs))
 
     def handle_endtag(self, tag):
         if self.skip_tag:

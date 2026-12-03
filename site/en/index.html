@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="PDF 隐私打码工具 · PDF Privacy Masker">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="zh_CN">
-<meta property="og:image" content="https://neurotracee.github.io/pdf-privacy-masker/og-cover.png">
+<meta property="og:image" content="https://neurotracee.github.io/pdf-privacy-masker/assets/og-cover-en.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PDF Privacy Masker — offline PDF redaction, nothing uploaded">
 <meta name="twitter:description" content="Drag a PDF in: sensitive fields are detected, covered with irreversible mosaic and the text layer erased. Everything runs on your own machine — the file never leaves it.">
-<meta name="twitter:image" content="https://neurotracee.github.io/pdf-privacy-masker/og-cover.png">
+<meta name="twitter:image" content="https://neurotracee.github.io/pdf-privacy-masker/assets/og-cover-en.png">
 <!-- 权威链接：主站与国内镜像用同一个 canonical，避免重复内容被降权。
      改域名只需跑 seo.py 的 base 参数，不要手动改这一行。 -->
 <link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/en/">
@@ -671,7 +671,7 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
       </div>
 
       <figure class="hero-banner">
-        <img src="../assets/hero-app.webp" alt="PDF 隐私打码工具主界面：Windows 工作区自动标出敏感信息，安卓端选文件与框选打码">
+        <img src="../assets/hero-app-en.webp" data-i18n-alt="img.hero" alt="PDF Privacy Masker main window: the Windows work screen flags sensitive items automatically; on Android you pick a file and box redactions">
         <figcaption class="media-note" data-i18n="hero.note">UI is a real running screenshot; the browser/phone shell and sample doc are composited illustrations — the actual product prevails.</figcaption>
       </figure>
     </section>
@@ -728,14 +728,14 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
       </div>
       <div class="plat">
         <article class="pwrap">
-          <div class="shot"><img src="../assets/platform-windows.webp" alt="Windows 工作区：左侧识别结果列表，右侧文档预览与马赛克" loading="lazy"></div>
+          <div class="shot"><img src="../assets/platform-windows-en.webp" data-i18n-alt="img.win" alt="Windows work screen: detected items listed on the left, document preview with mosaic on the right" loading="lazy"></div>
           <div class="pbody">
             <div class="top"><h3>Windows</h3><span class="badge" data-i18n="platforms.tagWin">Recommended</span></div>
             <p data-i18n="platforms.wd">Hits listed on the left, mosaic preview on the right — uncheck anything you want to keep. Single-file exe, no install; the output stays searchable.</p>
           </div>
         </article>
         <article class="pwrap">
-          <div class="shot"><img src="../assets/platform-android.webp" alt="安卓端三屏带壳截图：首页选文件、工作区框选打码、设置切换语言主题" loading="lazy"></div>
+          <div class="shot"><img src="../assets/platform-android-en.webp" data-i18n-alt="img.android" alt="Three framed Android screens: pick a file, box or erase in the work screen, switch language and theme in settings" loading="lazy"></div>
           <div class="pbody">
             <div class="top"><h3>Android</h3><span class="badge g" data-i18n="platforms.tagAnd">Mobile</span></div>
             <p data-i18n="platforms.ad">Home to pick a file, work screen to box or erase, Settings for language and theme — all three screens at a glance. Output is image-based PDF, so the text layer cannot be recovered.</p>
@@ -842,8 +842,8 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
       <div class="effect">
         <div>
           <div class="wipe" id="wipe" aria-label="打码前后对比，可拖动">
-            <img class="wipe-after" src="../assets/wipe-after.jpg" alt="打码后的 PDF：号码与姓名被马赛克覆盖">
-            <div class="wipe-before" id="wipeBefore"><img src="../assets/wipe-before.jpg" alt="原始 PDF：姓名、手机号、身份证号、银行卡号清晰可见"></div>
+            <img class="wipe-after" src="../assets/wipe-after-en.jpg" data-i18n-alt="img.wipeAfter" alt="Redacted PDF: numbers and names covered with mosaic">
+            <div class="wipe-before" id="wipeBefore"><img src="../assets/wipe-before-en.jpg" data-i18n-alt="img.wipeBefore" alt="Original PDF: name, phone number, ID number and bank card fully readable"></div>
             <span class="wipe-tag tag-a" data-i18n="hero.before">Original</span>
             <span class="wipe-tag tag-b" data-i18n="hero.after">Redacted</span>
             <div class="wipe-line" aria-hidden="true"></div>
@@ -857,7 +857,7 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
           </div>
           <p class="media-note" data-i18n="effect.note">Sample uses a fictional drill document — no real personal data.</p>
         </div>
-        <article class="shotcard"><img src="../assets/demo-doc.png" alt="打码前后完整对照" loading="lazy"><div class="cap" data-i18n="shots.c1">Left: original. Right: redacted. Ordinary dates, amounts and plates stay as they are.</div></article>
+        <article class="shotcard"><img src="../assets/demo-doc-en.png" data-i18n-alt="img.demoDoc" alt="Full before and after comparison: original document on the left, redacted result on the right" loading="lazy"><div class="cap" data-i18n="shots.c1">Left: original. Right: redacted. Ordinary dates, amounts and plates stay as they are.</div></article>
       </div>
     </section>
   </div>
@@ -1138,7 +1138,7 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
           <span class="sup-tag">Gitee</span>
         </a>
         <figure class="sup-qr">
-          <img src="../assets/wechat-donate.png" alt="微信赞赏码：用微信扫一扫可自愿赞赏作者，金额随意，不影响任何功能" width="150" height="150" loading="lazy" decoding="async">
+          <img src="../assets/wechat-donate.png" data-i18n-alt="img.wechat" alt="WeChat tip code: scan in WeChat to leave an optional tip; the amount is up to you and no feature is affected" width="150" height="150" loading="lazy" decoding="async">
           <figcaption data-i18n="sup.qr">Scan with WeChat<br>voluntary tip</figcaption>
         </figure>
       </div>
@@ -1286,6 +1286,13 @@ const I18N = {
     "foot.bottom1":"本页是项目主页，下载与源码都在上面的仓库里。",
     "foot.bottom2":"本地离线处理 · 不收集任何数据",
     "toast":"已复制",
+    "img.hero":"PDF 隐私打码工具主界面：Windows 工作区自动标出敏感信息，安卓端选文件与框选打码",
+    "img.win":"Windows 工作区：左侧识别结果列表，右侧文档预览与马赛克",
+    "img.android":"安卓端三屏带壳截图：首页选文件、工作区框选打码、设置切换语言主题",
+    "img.wipeBefore":"原始 PDF：姓名、手机号、身份证号、银行卡号清晰可见",
+    "img.wipeAfter":"打码后的 PDF：号码与姓名被马赛克覆盖",
+    "img.demoDoc":"打码前后完整对照：左侧原始文档，右侧打码结果",
+    "img.wechat":"微信赞赏码：用微信扫一扫可自愿赞赏作者，金额随意，不影响任何功能",
     "deep.h2":"要更细的说明，看这两页",
     "deep.lead":"常见问题按安装、识别、保存、更新、许可的顺序排；识别规则页讲九类信息怎么认、姓名为什么只遮名留姓、扫描件为什么会漏，以及八条已知限制。",
     "deep.limits":"识别规则与已知限制","deep.faq":"常见问题（16 条）",
@@ -1431,6 +1438,13 @@ const I18N = {
     "foot.bottom1":"This page is the project home; downloads and source live in the repos above.",
     "foot.bottom2":"Local processing · nothing collected",
     "toast":"Copied",
+    "img.hero":"PDF Privacy Masker main window: the Windows work screen flags sensitive items automatically; on Android you pick a file and box redactions",
+    "img.win":"Windows work screen: detected items listed on the left, document preview with mosaic on the right",
+    "img.android":"Three framed Android screens: pick a file, box or erase in the work screen, switch language and theme in settings",
+    "img.wipeBefore":"Original PDF: name, phone number, ID number and bank card fully readable",
+    "img.wipeAfter":"Redacted PDF: numbers and names covered with mosaic",
+    "img.demoDoc":"Full before and after comparison: original document on the left, redacted result on the right",
+    "img.wechat":"WeChat tip code: scan in WeChat to leave an optional tip; the amount is up to you and no feature is affected",
     "deep.h2":"More detail on two pages",
     "deep.lead":"The FAQ runs through install, detection, saving, updating and licensing in that order. The detection-rules page explains how the nine categories are recognised, why a name keeps its surname, why scans get missed, and lists the eight known limits.",
     "deep.limits":"Detection rules and known limits (Chinese)","deep.faq":"FAQ, 16 questions (Chinese)",
@@ -1489,6 +1503,11 @@ function applyLang(l){
     const k=el.dataset.i18n, v=dict[k];
     if(v==null) return;
     el.innerHTML=v;
+  });
+  /* 图片说明也要跟着语言走：英文页的 alt 若是中文，等于给搜索引擎喂错语言 */
+  document.querySelectorAll('[data-i18n-alt]').forEach(el=>{
+    const v=dict[el.dataset.i18nAlt];
+    if(v!=null) el.setAttribute('alt',v);
   });
   document.title=dict['meta.title'];
   const md=document.querySelector('meta[name="description"]');
