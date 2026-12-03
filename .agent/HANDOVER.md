@@ -19,6 +19,15 @@
 
 ---
 
+## 2026-12-03 · 官网中英双 URL + 英文静态页
+- 做了什么：英文正文从 JS 字典里搬进静态 HTML——新增 `site/build_en.py` 从 `I18N.en` 生成 `site/en/index.html`；语言按钮改为跳转 `/` 与 `/en/`；两页互标 hreflang，sitemap 增 `/en/` 并用 xhtml:link 互标；`seo.py` 覆盖英文页，`pages.yml` 增加英文页同步检查。
+- 同时修掉了语言混用：Support 与「详细说明」两块补 `data-i18n`，中文页不再出现英文句子，英文页也不再出现中文段落；修正 en 字典里残留的中文样例（性别年龄、命名示例）。
+- 改了哪些文件：`site/build_en.py`(新)、`site/en/index.html`(新)、`site/index.html`、`site/seo.py`、`site/sitemap.xml`、`site/README.md`、`site/SITE-SEO.md`、`.github/workflows/pages.yml`。
+- 怎么验证的：`build_en.py --check` 幂等、`seo.py --check` 4 页一致；中英页标签数完全相同（222 div/30 section/124 p）；1440 与 500 宽实渲染截图逐块目视；线上 `/` 与 `/en/` 均 200，title/canonical/hreflang 正确；pages、selfcheck、mirror-gitee 三个 workflow 全 success，邮箱无失败通知。
+- 本次未做，留待下次：`limits.html` / `faq.html` 仍只有中文，英文页的这两处入口标注了「(Chinese)」；是否补英文子页待定。
+
+---
+
 ## 2026-12-02 · Release 双语补全 + 发布时间标注规则
 - 做了什么：两端各 28 条 Release 全部补「发布时间」标注（日/时/分三级精度，按北京时间），顶部统一 `**发布时间：…** ｜ **中文** ｜ [English](#锚点)`；补写 GitHub/Gitee 的 v1.4.1、v1.4.0、v1.3.0 与 Gitee v1.4.7.1 的 English 段，修正失效锚点。
 - 改了哪些文件：新增 `dev/release_stamp.py`（发版时自动算时间标注、更新旧版保留原日期）+ `dev/test_release_stamp.py`（6 例全绿）；`dev/publish_github_release.py` 与 `dev/sync_gitee_releases.py` 接入；`docs/06-发布Release操作指南.md` 写清精度规则。
