@@ -7,7 +7,9 @@
 > 文中所有地址均已按新地址更新；旧地址由 pdf-site 仓库保留一个跳转页兜底。
 > 因为地址变了，各站长平台的站点验证与 sitemap 提交需要重新做一遍（见第四、十三节）。
 
-- 站点：<https://neurotracee.github.io/pdf-privacy-masker/>（三页：首页 / limits.html / faq.html）
+- 站点：<https://neurotracee.github.io/pdf-privacy-masker/>（首页 / `en/` 英文首页 / limits.html / faq.html）
+  - 中英各占一个 URL：`/` 中文、`/en/` 英文，两页互相声明 hreflang，sitemap 用 `xhtml:link` 互标。
+    英文正文由 `build_en.py` 生成为静态 HTML —— 之前靠 JS 换文字，英文内容对爬虫等于不存在。
 - 目标引擎（按优先级）：百度 → 搜狗 → 360 → 头条搜索（头条/抖音站内，豆包背后的真人可见索引）
 - 目标 AI（按优先级）：豆包 → DeepSeek → 文心一言 → 腾讯元宝 → 通义/夸克
 - 顺带覆盖、不投入额外成本：Google、Bing、Claude、Perplexity
@@ -178,12 +180,14 @@ AI 的引用是非确定性的，不能靠单次问答下结论。做法是固�
 ## 七、每次改站点后的自查清单
 
 ```bash
-python seo.py --check          # canonical / sitemap / robots 三处一致
+python seo.py --check          # 各页 canonical / sitemap / robots 一致
+python build_en.py --check     # 英文页是否与中文页的 en 字典同步
 ```
 
 - [ ] `<title>` 与 `<meta name="description">` 是否仍然一句话说清「是什么 + 给谁 + 关键差异」；
 - [ ] `FAQPage` 结构化数据是否与页面可见问答**逐条一致**（改了页面没改 JSON 会被判不一致）；
-- [ ] 新增内容是否写进了 `I18N.zh` 与 `I18N.en` 两本词典（漏了切英文会显示中文）；
+- [ ] 新增内容是否写进了 `I18N.zh` 与 `I18N.en` 两本词典，并跑过 `build_en.py` 重建英文页；
+- [ ] 中文页里有没有漏网的英文句子（`data-i18n` 漏加、或文案直接塞了英文原句）；
 - [ ] `robots.txt` 是否还在放行状态（不要为了「防抄袭」把爬虫挡在门外）；
 - [ ] `sitemap.xml` 的 `lastmod` 是否更新为实际修改日期；
 - [ ] 部署后手动访问一次镜像域名的 `/robots.txt` 与 `/sitemap.xml`，确认返回 200 且不是 GitHub 的 404 页。

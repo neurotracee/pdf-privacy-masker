@@ -12,11 +12,13 @@ PDF 隐私打码工具的官方网站源文件。**这是站点的唯一源码�
 
 | 文件 | 作用 | 能不能删 |
 | --- | --- | --- |
-| `index.html` | 首页（总览、能力边界、下载） | 不能 |
+| `index.html` | 首页（总览、能力边界、下载），中文版，地址 `/` | 不能 |
+| `en/index.html` | 英文首页，地址 `/en/`。**由 `build_en.py` 生成，不要手改** | 不能 |
+| `build_en.py` | 从 `index.html` 的 en 字典生成英文页 | 不能 |
 | `limits.html` | 识别规则与已知限制 | 不能 |
 | `faq.html` | 常见问题（16 条，带 FAQPage 结构化数据） | 不能 |
 | `og-cover.png` | 1200×630 分享封面 | 不能 |
-| `sitemap.xml` | 站点地图（三条 loc） | 不能 |
+| `sitemap.xml` | 站点地图（四条 loc，含中英 hreflang 互标注） | 不能 |
 | `robots.txt` | 放行各搜索引擎与 AI 爬虫 + Sitemap 声明 | 不能 |
 | `llms.txt` | 给 AI 的摘要 | 不能 |
 | `BingSiteAuth.xml` | 必应站点验证文件 | **不能删**，删了验证会掉 |
@@ -28,7 +30,10 @@ PDF 隐私打码工具的官方网站源文件。**这是站点的唯一源码�
 ## 常用操作
 
 ```bash
-# 改完站点后，确认三页的 canonical、sitemap、robots 指向同一地址
+# 改了中文页文案后，重建英文页（英文正文写死在 HTML 里，爬虫才抓得到）
+python site/build_en.py
+
+# 改完站点后，确认各页的 canonical、sitemap、robots 指向同一地址
 python site/seo.py --check
 
 # 万一要换域名（或绑自有域名），一条命令把三页 + sitemap + robots 全改掉
@@ -38,7 +43,17 @@ python site/seo.py --base https://新地址/
 python site/indexnow.py
 ```
 
-`seo.py --check` 已经接进 `pages.yml`，地址不一致会直接让部署失败，不会把错站点发出去。
+`seo.py --check` 与 `build_en.py --check` 都已接进 `pages.yml`：地址不一致、或改了中文页忘了
+重建英文页，都会直接让部署失败，不会把错的站点发出去。
+
+## 中英双语
+
+- 一个 URL 一种语言：`/` 是中文，`/en/` 是英文，两页头部互相声明 `hreflang`，
+  sitemap 里也用 `xhtml:link` 互标，避免被当成重复内容。
+- 英文文案的唯一来源是 `index.html` 里 `I18N.en` 那份字典；`build_en.py` 把它填进页面骨架。
+  **改文案只改字典，不要直接编辑 `en/index.html`**（会被覆盖）。
+- 页头的语言按钮不再是原地换字，而是跳转另一个 URL —— 原地换字会让英文正文只活在
+  JS 里，搜索引擎抓不到。
 
 ## 注意
 

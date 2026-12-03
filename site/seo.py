@@ -39,8 +39,10 @@ INDEX = os.path.join(ROOT, "index.html")
 SITEMAP = os.path.join(ROOT, "sitemap.xml")
 ROBOTS = os.path.join(ROOT, "robots.txt")
 
-# 站点全部页面。第一项必须是首页（canonical 基准从这里读）。
-PAGES = ["index.html", "limits.html", "faq.html"]
+# 站点全部页面：(文件名, 相对权威地址的路径)。第一项必须是首页（canonical 基准从这里读）。
+# en/index.html 是 build_en.py 生成的静态英文页，地址为 /en/。
+PAGES = [("index.html", ""), ("en/index.html", "en/"),
+         ("limits.html", "limits.html"), ("faq.html", "faq.html")]
 
 DEFAULT_BASE = "https://neurotracee.github.io/pdf-privacy-masker/"
 
@@ -63,9 +65,9 @@ def norm(base: str) -> str:
     return base
 
 
-def page_url(base: str, page: str) -> str:
-    """某页在权威地址下的完整 URL。首页就是 base 本身。"""
-    return base if page == "index.html" else base + page
+def page_url(base: str, rel: str) -> str:
+    """某页在权威地址下的完整 URL。首页（rel 为空）就是 base 本身。"""
+    return base + rel
 
 
 def same(a: str, b: str) -> bool:
@@ -95,7 +97,7 @@ def apply_base(base: str, today: str) -> list:
             changed.append("sitemap.xml（仅 lastmod）")
         return changed
 
-    for page in PAGES:
+    for page, _rel in PAGES:
         path = os.path.join(ROOT, page)
         html = read(path)
         new = html.replace(old, base)
@@ -127,13 +129,13 @@ def check() -> int:
     base = current_base(read(INDEX))
     problems = []
 
-    for page in PAGES:
+    for page, rel in PAGES:
         path = os.path.join(ROOT, page)
         if not os.path.exists(path):
-            problems.append("缺少页面 %s" % page)
+            problems.append("缺少页面 %s（英文页请运行 python site/build_en.py）" % page)
             continue
         html = read(path)
-        want = page_url(base, page)
+        want = page_url(base, rel)
 
         m = re.search(r'<link rel="canonical" href="([^"]+)"', html)
         if not m:
