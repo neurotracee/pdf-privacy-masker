@@ -19,6 +19,14 @@
 
 ---
 
+## 2026-12-04 · Release 正文末尾统一「返回 README」
+- 做了什么：Release 正文末尾加中英各一句「返回 README」并给完整链接，以后每次发版自动带；已回填 v1.4.10.3 的 GitHub 与 Gitee 正文。
+- 改了哪些文件：`dev/release_stamp.py`（新增 `README_URL`/`readme_footer`/`with_readme_footer`，`stamp_body` 出口统一调用，幂等）、`dev/sync_gitee_releases.py`（新增 `ge_body`，Gitee 侧把 README 链接换成本站，创建与更新两条路径都走它）。
+- 怎么验证的：`test_release_stamp` 6 项 + `test_release_digest` 全过；线上 GitHub 7770 字符 / Gitee 7758 字符且含 gitee 链接；提交 `ee1f4e1` 的 selfcheck、mirror-gitee 均 success，邮箱无失败通知。
+- 本次未做，留待下次：工作区有未跟踪的根目录 `index.html`、`docs/img/{before,after}.jpg`，非本任务产物，未动。
+
+---
+
 ## 2026-12-03 · 强化离线/轻量/低配置卖点（Bing 抓取前优化）
 - 背景：Bing 已发现官网链接、尚未索引，用户要求在 48h 抓取窗口前强化“离线/轻量/低配置”，离线为核心特色。
 - README（中英）：开头新增 `<h3>全程离线 · 不联网 · 不上传</h3>` + 双段强调（离线为核心、轻量不挑配置）；“能识别什么”末尾补一句全程离线；新增“三大特色”中英小节（表格：完全离线/轻量部署/低配置可跑，含适用场景与目标用户）。
