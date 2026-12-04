@@ -337,7 +337,7 @@ def gitee_releases():
 def create_release(rel, tok, dry):
     tag = rel["tag_name"]
     name = rel.get("name") or tag
-    body = (rel.get("body") or "").replace("\r\n", "\n")
+    body = ge_body(rel.get("body"))
     pre = bool(rel.get("prerelease"))
     if dry:
         print("  [dry-run] 创建 %s 并上传附件" % tag)
@@ -431,6 +431,16 @@ def reorder(rels, tok, dry):
 
 GH_RELEASES_URL = "https://github.com/neurotracee/pdf-privacy-masker/releases"
 GE_LATEST_URL = "https://gitee.com/bio234/pdf-privacy-masker/releases/latest"
+
+# 正文末尾的「返回 README」链接在 GitHub 侧生成时指向 GitHub；
+# 同步到 Gitee 时换成本站的 README，别把 Gitee 用户往外送，也利于国内抓取。
+GH_README_URL = "https://github.com/neurotracee/pdf-privacy-masker/blob/main/README.md"
+GE_README_URL = "https://gitee.com/bio234/pdf-privacy-masker/blob/main/README.md"
+
+
+def ge_body(raw):
+    """GitHub 正文 → Gitee 正文：统一换行，并把 README 链接换成本站。"""
+    return (raw or "").replace("\r\n", "\n").replace(GH_README_URL, GE_README_URL)
 GITEE_QUOTA = 1024 ** 3          # 整个仓库所有历史版本附件累计，1 GB
 KEEP_RECENT = 2                  # Gitee 保留最近两个版本（最新版 + 上一版），各端都留
 
@@ -782,7 +792,7 @@ def main():
         if a.tag and tag != a.tag:
             continue
         name = r.get("name") or tag
-        body = (r.get("body") or "").replace("\r\n", "\n")
+        body = ge_body(r.get("body"))
         pre = bool(r.get("prerelease"))
         print("=== %s · %s ===" % (tag, name))
 

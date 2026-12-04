@@ -23,6 +23,29 @@ TZ = timezone(timedelta(hours=8))
 # 旧前缀：项目早期偶尔写成「该站于…」「发布于…」等；这里只认本工具统一格式，避免误删正文。
 PREFIX = re.compile(r'^\*\*发布时间：[^*]+\*\*\s*[｜|]?\s*', re.M)
 
+# 正文末尾统一收口：中英各一句「返回 README」，并给完整链接。
+# 2026-12-04 定，以后每次发版都带。理由：Release 页是常被抓取的高频页，
+# 末尾给一条明确的 README 链接，等于多一个稳定入口；成本为零，无副作用。
+# Gitee 侧由 sync_gitee_releases.py 把 GitHub 链接替换成 Gitee 自己的 README。
+README_URL = "https://github.com/neurotracee/pdf-privacy-masker/blob/main/README.md"
+FOOTER_MARK = "想从头看这个项目"
+
+
+def readme_footer(url=README_URL):
+    """稿件末尾的「返回 README」块（中英各一句）。"""
+    return ('---\n\n'
+            '**%s？** 点击返回 [README](%s)。\n\n'
+            '**Start from the top?** Back to the [README](%s).\n'
+            % (FOOTER_MARK, url, url))
+
+
+def with_readme_footer(body, url=README_URL):
+    """幂等追加：已经有这块就不再重复加。"""
+    body = (body or '').replace('\r\n', '\n').rstrip()
+    if FOOTER_MARK in body or 'Back to the [README]' in body:
+        return body + '\n'
+    return body + '\n\n' + readme_footer(url)
+
 
 def beijing(value=None):
     """把 ISO 时间串或 datetime 转成北京时间；value=None 取当前时刻。"""
@@ -74,7 +97,7 @@ def stamp_body(body, tag, releases, when=None, existing_body=None):
             label = m.group(0).split('**')[1].replace('发布时间：', '', 1)
     if not label:
         label = label_for(when, releases, tag)
-    return '**发布时间：%s** ｜ %s' % (label, body)
+    return '**发布时间：%s** ｜ %s' % (label, with_readme_footer(body))
 
 
 if __name__ == '__main__':
