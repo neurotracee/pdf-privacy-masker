@@ -21,7 +21,7 @@ META = {
                     "manual redaction is just as irreversible."),
     },
     "faq.html": {
-        "title": "PDF redaction FAQ: install, detection, saving, updates, licence — PDF Privacy Masker",
+        "title": "PDF Redaction FAQ — install, detection, saving | PDF Privacy Masker",
         "desc": ("Common questions about PDF Privacy Masker: Windows SmartScreen and Android "
                  "unverified-developer warnings, slow or missed scans, where redacted files go, "
                  "offline behaviour and update checks, and commercial or fork licensing."),
