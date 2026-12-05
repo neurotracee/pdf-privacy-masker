@@ -19,6 +19,15 @@
 
 ---
 
+## 2026-12-05 · 1.4.10.5：姓名判据三层结构（接在 1.4.10.4 之上）+ 三端发版
+- 做了什么：把 1.4.10.4 的「黑名单补丁」升级成结构判据——L1 词黑名单（NAME_FALSE 扩到 213 词）→ L2 末字约束（NAME_TAIL_HARD 任何长度、NAME_TAIL_ROLE 三字及以上）→ L3 首字+名用字。`strong` 只认「标签/角色词+冒号逗号」，只放开 OCR 混淆首字（主/玉/壬，限 2~3 字）。另修「申请人申请回避」整串误遮、「张伟先生与李静女士」错位（RE_NAME_HONOR 加左边界）、称谓多咬一字。
+- 改了哪些文件：`pdfmask.py`（`_name_ok` 统一入口，prose/bare/suspect 全部改走它）、`Detector.kt`（`nameOk` 同构）、`Tables.kt`（5 张新表）、`dev/test_name_rules.py`（32→44 项）、`dev/check_rule_parity_text.py`（覆盖 6 表+3 正则）、`docs/03` 第 2 节、`CHANGELOG.md`、`site/*`、`version_info.txt`、`build.gradle.kts`。
+- 怎么验证的：44/44 正负例通过；`blind_test` 姓名 54/54=100%；parity 6 表 + 3 正则全同形；golden 37 条未变；新 exe 用 `--cli` 实测——「张伟」→张、「王建国」→王、「申请人申请回避/付款人/常委/向往/申报」原样保留、「主建国」→主。
+- 发版：tag `v1.4.10.5`；GitHub 5 个资产（exe 74.52MB / apk 46.96MB / AppImage 88.28MB / 两个 SHA256）；linux-appimage、selfcheck、pages、mirror-gitee 四条流水线 success；Gitee 三端齐全、`/releases/latest`=v1.4.10.5、`--verify-order` 通过；线上官网已是 1.4.10.5。
+- 本次未做，留待下次：手机仍未连接，1.4.10.5 未装机；手写签名仍不识别（已知限制）。
+
+---
+
 ## 2026-12-05 · 1.4.10.4：姓名误遮/漏遮 + 扫描件像素级脱敏
 - 做了什么：按通用规则（不是针对单份文档）修四类问题——① 公文虚词/角色词被当姓名（陈述/回避/时候/申请）→ 136 词整词黑名单；② 证人、记录员、仲裁员、法定代表人等标签缺失导致姓名漏检 → 补齐；③ 装订边切掉行首字（请人：/裁 员：/记录 员：）→ 残缺标签容错；④ 住址跨行只遮半截 → 续行放行「市/区/县…」。另把桌面端 `apply_redactions` 从 `IMAGE_NONE` 改为 `PDF_REDACT_IMAGE_PIXELS`，扫描件内嵌原图真正抹除（已验证提取内嵌图读不到原文）。
 - 改了哪些文件：`pdfmask.py`、`pdfengine.py`、`Tables.kt`、`Detector.kt`、`build.gradle.kts`、`version_info.txt`、`site/{index.html,en/index.html,assets/site.js,build_en.py}`、`CHANGELOG.md`、`test/rules_golden.json`；新增 `dev/test_name_rules.py`（32 项通用回归）、`dev/check_rule_parity_text.py`（两端词表/正则文本级一致性）。
