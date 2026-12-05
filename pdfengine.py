@@ -26,6 +26,7 @@ import pymupdf as _m
 
 # 常量直接转发（apply_redactions 之类要的是底层枚举值，用整数即可）
 PDF_REDACT_IMAGE_NONE = _m.PDF_REDACT_IMAGE_NONE
+PDF_REDACT_IMAGE_PIXELS = _m.PDF_REDACT_IMAGE_PIXELS
 PDF_REDACT_LINE_ART_NONE = _m.PDF_REDACT_LINE_ART_NONE
 PDF_REDACT_TEXT_REMOVE = _m.PDF_REDACT_TEXT_REMOVE
 CS_RGB = _m.csRGB
@@ -33,7 +34,7 @@ CS_RGB = _m.csRGB
 __all__ = [
     "Rect", "Point", "Matrix", "Pixmap", "Page", "Doc",
     "open_doc", "new_doc",
-    "PDF_REDACT_IMAGE_NONE", "PDF_REDACT_LINE_ART_NONE",
+    "PDF_REDACT_IMAGE_NONE", "PDF_REDACT_IMAGE_PIXELS", "PDF_REDACT_LINE_ART_NONE",
     "PDF_REDACT_TEXT_REMOVE", "CS_RGB",
 ]
 

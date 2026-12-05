@@ -492,7 +492,7 @@ object Detector {
         }
 
         // 10. 姓名（标签 / 签名 / 自指 / 称谓）
-        for (rx in listOf(T.RE_NAME_LABEL, T.RE_NAME_SIGN, T.RE_NAME_SELF, T.RE_NAME_ROLE)) {
+        for (rx in listOf(T.RE_NAME_LABEL, T.RE_NAME_LABEL_CUT, T.RE_NAME_SIGN, T.RE_NAME_SELF, T.RE_NAME_ROLE)) {
             for (m in rx.findAll(text)) {
                 val g = m.groups[1] ?: continue
                 if (g.value.isEmpty()) continue
@@ -685,12 +685,16 @@ object Detector {
             // 1) 地址续行
             val tailAddr = here.filter { it.type == Kind.ADDRESS }.maxByOrNull { it.text.length }
             if (tailAddr != null && t1.trimEnd().endsWith(tailAddr.text.trim()) &&
-                tailAddr.text.trim().length >= 6
+                tailAddr.text.trim().length >= 4
             ) {
                 var end = 0
                 while (end < t2.length && end < 40 && t2[end] !in ADDR_CONT_STOP) end++
                 val seg = t2.substring(0, end)
-                if (end >= 2 && (ADDR_CONT_HINT.containsMatchIn(seg) || seg[0].isDigit())) {
+                // 行首是行政层级字（市/区/县…）时也算续行：「住山西省大同 /
+                // 市城区新开北路…」这种从中间切开的写法，旧判据整条拒掉。
+                if (end >= 2 && (ADDR_CONT_HINT.containsMatchIn(seg) || seg[0].isDigit()
+                            || seg[0] in "市区县镇乡村街路巷号")
+                ) {
                     spanRect(nxt.chars, 0, end)?.let {
                         out.add(Finding(page.index, Kind.ADDRESS, seg.trim(), it, "跨行承接"))
                     }

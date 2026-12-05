@@ -63,7 +63,7 @@ import zlib
 
 from pdfengine import (
     Rect, Matrix, Pixmap, open_doc, new_doc, as_doc,
-    PDF_REDACT_IMAGE_NONE, PDF_REDACT_LINE_ART_NONE, PDF_REDACT_TEXT_REMOVE,
+    PDF_REDACT_IMAGE_NONE, PDF_REDACT_IMAGE_PIXELS, PDF_REDACT_LINE_ART_NONE, PDF_REDACT_TEXT_REMOVE,
     CS_RGB,
 )
 from PIL import Image
@@ -76,7 +76,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.10.3"
+VERSION = "1.4.10.4"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -172,6 +172,22 @@ NAME_STOP = set("""
 签收人 寄件人 派件人 快递员 联系人 见证人 证明人 负责人 承租人 出租人 借款人 出借人
 """.split())
 
+# 公文 / 法律文书里的高频虚词与角色词，形状像「姓氏 + 名字」，实际不是姓名。
+# 这批词以前只靠叙述扫描的上下文碰运气，实测会把「申请人陈述未缴纳」里的
+# 「陈述」当成姓名遮掉、把「申请回避」的「回避」遮掉（回、时都是姓氏表里的字）。
+# 精确整词匹配，不影响「陈述一」这类真姓名。
+NAME_FALSE = set("""
+陈述 回避 申请 请人 被申 申诉 请求 答复 抗辩 主张 事实 理由 证据 时候 当时 上述 下述
+如下 其他 其中 本人 双方 各方 对方 我方 单位 公司 工作 责任 义务 权利 程序 期间 期限
+内容 事项 经过 情况 问题 意见 建议 决定 裁定 裁决 调解 庭审 开庭 笔录 记录 签名 签字
+盖章 日期 时间 身份 证件 号码 地址 电话 联系 材料 文件 说明 确认 同意 收到 提交 提供
+办理 操作 核对 审核 审批 通知 告知 要求 规定 标准 流程 方法 方式 方面 地方 位置 地点
+现在 目前 以前 以后 当天 现场 结果 原因 方案 计划 报告 数据 信息 成本 费用 金额 合计
+总计 备注 项目 名称 型号 合同 协议 附件 页码 当事 争议 仲裁 法院 本院 本案 该案 依法
+依据 根据 按照 由于 因为 所以 但是 如果 或者 并且 以及 关于 对于 由此 因此 然后 接着
+""".split())
+NAME_STOP |= NAME_FALSE
+
 # 全局标签词表：用于截断「值」的边界
 LABEL_WORDS = [
     "姓名", "名字", "曾用名", "性别", "年龄", "民族", "籍贯", "出生日期", "出生年月日", "出生年月",
@@ -265,10 +281,21 @@ RE_NAME_LABEL = re.compile(
     r"(?:姓\s*名|名\s*字|申请人|联系人|客户姓名|被保险人|投保人|持卡人|户\s*名|开户名|收件人|签收人|"
     r"员工姓名|本人姓名|签字人|经办人|授权人|委托人|代理人|核验人|审核人|证明人|见证人|收款人|"
     r"配偶|父亲|母亲|寄件人|派件人|派件员|快递员|投递员|接收人|材料接收人|受益人|监护人|接送人|"
-    r"学生姓名|学员姓名|家属|紧急联系人)\s*[:：,，、]?\s*"
+    r"学生姓名|学员姓名|家属|紧急联系人|证人|仲裁员|审判员|书记员|记录员|记录人|法定代表人|"
+    r"委托代理人|法定代理人|旁听人|翻译人|出席人)\s*[:：,，、]?\s*"
     r"([\u4e00-\u9fa5·]{2,8})"
 )
 RE_NAME_HONOR = re.compile(r"([\u4e00-\u9fa5·]{2,4})(?=先生|女士|同学|老师|经理|总监)")
+# 扫描件装订边会把行首标签切掉一两个字：「申请人：」只剩「请人：」，
+# 「仲裁员：」只剩「裁 员：」，「记录员：」只剩「记录 员：」。
+# 残缺标签后面跟的往往正是要打码的真名，不放行就整条漏掉。
+# 只认「行首/空白/标点 + 残缺词 + 冒号」这种强形状，正文里的
+# 「请人吃饭」「裁员方案」没有冒号，不会被波及。
+RE_NAME_LABEL_CUT = re.compile(
+    r"(?:^|[\s，,。；;、])"
+    r"(?:请\s*人|裁\s*员|记\s*录\s*员|证\s*人|审\s*判员|书\s*记员|申请\s*人|被申请\s*人)"
+    r"\s*[:：]\s*([\u4e00-\u9fa5·]{2,8})"
+)
 # 扫描件会把长标签的尾巴重复一次（「被保险人:险人:林志强」）。识别这种
 # 「标签残余 + 冒号 + 真值」的形状，第一组是疑似标签尾巴，第二组才是值。
 _RE_LABEL_ECHO = re.compile(r"([\u4e00-\u9fa5·]{2,4})\s*[:：]\s*([\u4e00-\u9fa5·]{2,8})")
@@ -285,7 +312,8 @@ RE_NAME_ROLE = re.compile(
     r"甲方|乙方|丙方|丁方|审判员|执行员|书记员|法官|仲裁员|检察员|公证员|"
     # 「承办律师：周雅琴」「主办律师 李振华」——律师函、委托书、合同落款都是这种写法，
     # 只有「律师」二字、前面带承办/主办/委托/代理的也一并认。
-    r"承办律师|主办律师|委托律师|代理律师|律师|鉴定人|检验人|勘验人|记录人|翻译人)\s*"
+    r"承办律师|主办律师|委托律师|代理律师|律师|鉴定人|检验人|勘验人|记录人|记录员|翻译人|"
+    r"证人|旁听人|出席人|法定代表人|法定代理人|委托代理人)\s*"
     r"(?:[（(][^）)]{0,12}[）)])?\s*[:：,，、]?\s*"
     # 右边界：标点、空白、行尾，或者常见虚词/动词。光标点会漏掉正文里
     # 「原告陈志远与被告王建国买卖合同纠纷」这种写法——名字后面直接跟
@@ -912,7 +940,11 @@ def _addr_continuation(next_text, next_entries, max_chars=40):
     if end < 2:
         return None
     seg = next_text[:end]
-    if not _ADDR_CONT_HINT.search(seg) and not seg[:1].isdigit():
+    # 「住山西省大同 / 市城区新开北路429-2-4-11」这种：承接行是从行政层级
+    # 中间切开的，开头是「市/区/县…」，没有门牌也没有楼盘词，旧判据整条拒掉，
+    # 结果住址只剩前半截在页面上。行首就是行政层级字时直接认作续行。
+    if (not _ADDR_CONT_HINT.search(seg) and not seg[:1].isdigit()
+            and seg[:1] not in "市区县镇乡村街路巷号"):
         return None
     r = _span_rect(next_entries, 0, end)
     if r is None or r.width < 2:
@@ -1252,7 +1284,7 @@ def _scan_line(text, entries, pno):
             return
         add("name", s + keep, e, cand, "保留姓氏:%s" % cand[:keep])
 
-    for rx in (RE_NAME_LABEL, RE_NAME_SIGN, RE_NAME_SELF, RE_NAME_ROLE):
+    for rx in (RE_NAME_LABEL, RE_NAME_LABEL_CUT, RE_NAME_SIGN, RE_NAME_SELF, RE_NAME_ROLE):
         for m in rx.finditer(text):
             # 扫描件会把长标签的尾巴再吐一次：「被保险人:险人:林志强」——OCR 把
             # 标签末两字又输出一遍、还补了个冒号。正则于是把「险人」当成字段值，
@@ -1270,6 +1302,12 @@ def _scan_line(text, entries, pno):
                 cand = text[s:e]
             # 匹配段里带冒号/逗号分隔符的，说明前面是明确的字段名，可放宽姓氏校验
             loose = bool(re.search(r"[:：,，、]", text[m.start(0):vs]))
+            # loose 只为「姓氏被 OCR 认错」（主建国 / 关建国）放开姓氏表校验，
+            # 不能连长度和机构尾字一起放开：否则「申请人：大同市戎工大酒店」
+            # 会把整段单位名当人名糊掉。四字以上、或末字是机构/地名尾字的，
+            # 无论有没有冒号都不是个人姓名。
+            if loose and (len(cand) > 3 or (cand and cand[-1] in NAME_TAIL_BAD)):
+                loose = False
             add_name(s, e, cand, loose)
     for m in RE_NAME_HONOR.finditer(text):
         add_name(m.start(1), m.end(1), m.group(1))
@@ -2300,12 +2338,16 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
             pass
         for r in clusters:
             page.add_redact_annot(r, fill=False)
+        # 图片必须按像素抹除（PIXELS），不能只抹文字层。
+        # 扫描件 / 拍照件的正文是整页底图，马赛克只是盖在上面的一层新图；
+        # 以前用 IMAGE_NONE 保留底图不动，视觉上盖住了，但把 PDF 里的图片
+        # 抽出来仍然是完整的原文姓名、身份证号、住址——文件层面没脱敏。
         try:
-            page.apply_redactions(images=PDF_REDACT_IMAGE_NONE,
+            page.apply_redactions(images=PDF_REDACT_IMAGE_PIXELS,
                                   graphics=PDF_REDACT_LINE_ART_NONE,
                                   text=PDF_REDACT_TEXT_REMOVE)
         except TypeError:
-            page.apply_redactions(images=PDF_REDACT_IMAGE_NONE,
+            page.apply_redactions(images=PDF_REDACT_IMAGE_PIXELS,
                                   graphics=PDF_REDACT_LINE_ART_NONE)
         for clip, pm in patches:
             page.insert_image(clip + (-0.4, -0.4, 0.4, 0.4), pixmap=pm, overlay=True, keep_proportion=False)
