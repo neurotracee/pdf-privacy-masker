@@ -1,6 +1,6 @@
 # STATE.md — 当前事实快照
 
-> **自动生成，勿手改**：`python dev/agent_state.py`（2026-12-04 21:54）。
+> **自动生成，勿手改**：`python dev/agent_state.py`（2026-12-05 12:40）。
 > 想要长期有效的信息写 `.agent/CONTEXT.md`，一次性的经过写 `.agent/HANDOVER.md`。
 
 ## 版本
@@ -22,11 +22,11 @@
 ## 最近 5 次提交
 
 ```
+1238ae3  2026-12-04  docs(agent): 交接记录补 Release 正文 README 收口
 ee1f4e1  2026-12-04  chore(release): 正文末尾统一加「返回 README」中英各一句
 8296769  2026-12-04  Create custom 404 error page
 73a2e25  2026-12-04  seo: bump en/faq lastmod to its real update date (2026-12-04)
 1933c7c  2026-12-04  seo: shorten en/faq title to 67 chars in en_texts.py
-4871f80  2026-12-04  seo: regenerate en/faq.html from the shortened title in en_texts.py
 ```
 
 ## CI

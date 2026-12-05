@@ -19,6 +19,14 @@
 
 ---
 
+## 2026-12-05 · USB 装最新版 + 历代安装包全量归档
+- 做了什么：USB 调试覆盖安装 v1.4.10.3 到手机（原 1.4.10.2，install Success，`versionName=1.4.10.3` 已复核）。把缺失的 38 个 exe/apk/AppImage 取回，落到 `release/<tag>/`。
+- 取回来源：10.2/10.3 走 Gitee 直链（约 2 MB/s）；其余 38 个走用户提供的 `https://ghgo.de5.net/` + GitHub release 直链，28 线程并发、断点续传、每 5 秒报速；1.4.9.0 从 `AgentBridge` 直接复制。
+- 结果：GitHub 上 58 个二进制附件、覆盖 27 个版本，本地全部齐全且逐文件大小与 API 一致，共 3.11 GB。v1.4.7.5 官方只有 apk，没有 exe。
+- 长期约定：以后打包上传两端后**不许删本地安装包**（已写入用户级 MEMORY.md）。`release/` 不进 git，3 GB 归档别误提交。
+
+---
+
 ## 2026-12-04 · Release 正文末尾统一「返回 README」
 - 做了什么：Release 正文末尾加中英各一句「返回 README」并给完整链接，以后每次发版自动带；已回填 v1.4.10.3 的 GitHub 与 Gitee 正文。
 - 改了哪些文件：`dev/release_stamp.py`（新增 `README_URL`/`readme_footer`/`with_readme_footer`，`stamp_body` 出口统一调用，幂等）、`dev/sync_gitee_releases.py`（新增 `ge_body`，Gitee 侧把 README 链接换成本站，创建与更新两条路径都走它）。
