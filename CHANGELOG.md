@@ -1,3 +1,47 @@
+# 1.4.10.5（2026-12-05）
+
+**中文** | [English](#14105)
+
+更新级别：建议（在 1.4.10.4 的基础上把姓名判据改成结构化的三层，堵住剩余误判）
+
+> **一句话**：1.4.10.4 用黑名单挡住了「陈述」「回避」，这一版把判据改成三层结构——角色词、虚词从根上不再能借「首字是姓氏」混进来，同时生僻名、单名一个不漏。
+
+## 修复
+
+- **「首字是姓氏」不再等于「是姓名」**。新增两层约束：以「人/员/者/比/个/位/份/项」结尾的一律不是姓名；以「方/长/会/局/所/行/委/办」等结尾的三字及以上也不是。于是「付款人」「申报人」「董事长」「施工方」「合格率」这类词不必逐个列举就能挡住。
+- **带标签但没有值的句子整串被打**。「申请人申请回避」看着有标签、其实没有值，旧规则按强标签放宽了姓氏校验，把「申请回」当成名字。现在只有标签后面真的跟着冒号或逗号才算强上下文。
+- **「张伟先生与李静女士」后半段识别错位**。称谓正则没有左边界，第二次匹配会从「生」开始，把「生与李静」当成姓名。现在首字排除「生/士/先/女/与/和/及/跟」。
+- **称谓被多打一个字**。「张伟先生」「李静女士」会把「先」「士」一起圈进去；现在先剥掉先生/女士/同学/老师/同志/经理/总监/主任/科长/处长/律师再判断。
+- **补齐同形普通词**：「付款人」「申报」「向往」「常委」「于是」「任何」「何时」「万一」「时代」「时尚」等（首字皆为姓氏）。
+
+## 改进
+
+- **真名识别不降**：44 项正负例回归全过，随机人物盲测 54/54（100%），1.4.10.4 的 32 项用例也全部保持通过。
+- **生僻名与单名**：标签明确时（`姓名：曹操`）不再因名字用字不在常用表而漏；单名「李方」「高圆」能识别。
+- **两端同构**：Windows/Linux（`pdfmask._name_ok`）与安卓（`Detector.nameOk`）逐行对应，`dev/check_rule_parity_text.py` 覆盖 6 张词表与 3 条正则。
+
+## English
+
+**English** | [中文](#14105)
+
+Update level: recommended (builds on 1.4.10.4 by turning name detection into three structured layers)
+
+> **One line**: 1.4.10.4 used a word blacklist against 陈述/回避; this release replaces the weak core so role words can no longer slip in just because their first character is a surname, without losing rare or single-character names.
+
+### Fixed
+
+- **"First character is a surname" no longer means "is a name".** Two more layers: anything ending in 人/员/者/比/个/位/份/项 is rejected, and strings of three or more characters ending in 方/长/会/局/所/行/委/办 are rejected. 付款人, 申报人, 董事长, 施工方 and 合格率 are now blocked structurally rather than word by word.
+- **Labelled lines without a value were masked as a whole.** In 申请人申请回避 the label has no value; a colon or comma is now required for strong context.
+- **"张伟先生与李静女士" misaligned on the second name.** The honorific pattern had no left boundary, so the second match started at 生 and captured 生与李静. The first character now excludes 生/士/先/女/与/和/及/跟.
+- **Honorifics swallowed an extra character**; suffixes are stripped before the check.
+- **More same-shaped ordinary words** (付款人, 申报, 向往, 常委, 于是, 任何, 何时, 万一, 时代, 时尚).
+
+### Improved
+
+- **No loss of recall**: 44 boundary cases pass, the randomised blind test is 54/54 (100%), and all 32 cases from 1.4.10.4 still pass.
+- **Rare and single-character given names** are still caught (`姓名：曹操`, 李方, 高圆).
+- **Both implementations stay in lockstep** (Windows/Linux `_name_ok` and Android `nameOk`), checked by `dev/check_rule_parity_text.py` across 6 tables and 3 regexes.
+
 # 1.4.10.4（2026-12-05）
 
 **中文** | [English](#14104)

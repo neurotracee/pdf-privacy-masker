@@ -30,6 +30,7 @@ object Detector {
     )
 
     private val NAME_TAIL_SIMPLE = "省市区县镇乡村街道路号楼层室栋幢园湖山河桥站厂店铺堂馆院校系部处科室"
+    private val HONOR_SUFFIX = Regex("(?:先生|女士|同学|老师|同志|经理|总监|主任|科长|处长|律师)$")
 
     fun isHan(c: Char) = c in HAN_START..HAN_END
 
@@ -95,16 +96,40 @@ object Detector {
         "71", "81", "82", "91"
     )
 
-    fun looksName(word0: String): Boolean {
-        val w = word0.trim()
+    /**
+     * 统一姓名判定，与 Windows 端 pdfmask._name_ok 同构。
+     *
+     * ctx = "strong"：前面是明确字段名/角色词且带冒号、逗号分隔。
+     *                  只在这一档放宽「首字必须是标准姓氏」（OCR 会把王认成主）。
+     * ctx = "weak"  ：叙述、枚举、无分隔符的标签。仍要求名用字证据。
+     */
+    fun nameOk(word0: String, ctx: String = "weak"): Boolean {
+        val w = word0.trim(' ', '·', '\t')
         if (w.length < 2 || w.length > 4) return false
-        if (w in T.NAME_STOP) return false
         if (w.any { it in '0'..'9' }) return false
-        if (w.length >= 3 && w.substring(0, 2) in T.COMPOUND_SURNAME) return true
-        if (w[0] !in T.SURNAME_1) return false
-        if (w.last() in NAME_TAIL_SIMPLE) return false
-        return true
+        if (w.any { !isHan(it) && it != '·' }) return false
+        if (w in T.NAME_STOP || w in T.COMMON_WORD_STOP) return false
+        if (w.last() in T.NAME_TAIL_HARD || w.last() in T.NAME_TAIL_BAD) return false
+        if (w.length >= 3 && w.last() in T.NAME_TAIL_ROLE) return false
+        val keep = if (w.length >= 3 && w.substring(0, 2) in T.COMPOUND_SURNAME) 2 else 1
+        if (keep == 1) {
+            if (w[0] !in T.SURNAME_1) {
+                if (ctx == "strong" && w[0] in T.SURNAME_OCR_FIX) {
+                    // 只救 2~3 字短名，且后面必须是名用字；四字串一律不救
+                    return w.length <= 3 && w.substring(1).any { it in T.GIVEN_CHARS }
+                }
+                return false
+            }
+        }
+        // 强上下文里的两字值几乎只能是姓名（常用两字词已被 L1 拦掉）
+        if (w.length == 2 && ctx == "strong") return true
+        val given = w.substring(keep)
+        return given.isNotEmpty() &&
+            (given.any { it in T.GIVEN_CHARS } ||
+                (w.length == 2 && given[0] in T.NAME_SINGLE_OK))
     }
+
+    fun looksName(word0: String): Boolean = nameOk(word0, "weak")
 
     // ---------------------------------------------------------------- 主入口
 
@@ -237,9 +262,15 @@ object Detector {
             found.add(Finding(page, kind, raw ?: text.substring(s, e).trim(), rect, note))
         }
 
-        fun addName(s0: Int, e0: Int, cand0: String) {
+        fun addName(s0: Int, e0: Int, cand0: String, ctx: String = "weak") {
             var e = e0
             var cand = (cand0).trim()
+            // 「张伟先生」「李静女士」：称谓不是姓名的一部分，先剥掉再判形状。
+            val honor = HONOR_SUFFIX.find(cand)
+            if (honor != null && cand.length - honor.value.length >= 2) {
+                cand = cand.substring(0, honor.range.first)
+                e -= honor.value.length
+            }
             // 「派件员:吴强工号8823」这类行，标签值会把下一个字段名一起吃进来，
             // 在第一个字段名处截断，否则整个名字都判不合法、直接漏掉。
             for (w in T.NAME_CUT) {
@@ -263,7 +294,8 @@ object Detector {
                 cand = cand.substring(0, 3)
             }
             e = s0 + cand.length
-            if (cand.isEmpty() || cand in T.NAME_STOP || !looksName(cand)) return
+            // 形状判定统一走 nameOk：strong 只放宽首字，黑名单与末字一条不放
+            if (cand.isEmpty() || !nameOk(cand, ctx)) return
             val keep = if (cand.length >= 3 && cand.substring(0, 2) in T.COMPOUND_SURNAME) 2 else 1
             if (cand.length - keep < 1) return
             add(Kind.NAME, s0 + keep, e, cand, "保留姓氏:" + cand.substring(0, keep))
@@ -498,12 +530,16 @@ object Detector {
                 if (g.value.isEmpty()) continue
                 var (s, e) = clipValue(text, g.range.first)
                 var cand = text.substring(s, e)
-                if (!looksName(cand.trim())) {
+                if (!nameOk(cand.trim())) {
                     s = g.range.first
                     e = g.range.last + 1
                     cand = text.substring(s, e)
                 }
-                addName(s, e, cand)
+                // 强上下文只认「字段名/角色词 + 冒号逗号分隔」。
+                // 「申请人申请回避」这种标签后直接接动词的不算，否则整串被当名字。
+                val head = text.substring(m.range.first, g.range.first)
+                val delim = head.any { it in ":：,，、" }
+                addName(s, e, cand, if (delim) "strong" else "weak")
             }
         }
         for (m in T.RE_NAME_HONOR.findAll(text)) {
@@ -517,15 +553,11 @@ object Detector {
             if (cand.length - keep < 1) continue
             add(Kind.NAME, s + keep, e, cand, "叙述·保留姓氏:" + cand.substring(0, keep))
         }
-        // 11b. 老规则的动词白名单兜底
+        // 11b. 老规则的动词白名单兜底（末字/黑名单判断统一在 nameOk 里）
         for (m in T.RE_NAME_BARE.findAll(text)) {
             val g = m.groups[1] ?: continue
-            val cand = g.value
-            if (cand.isEmpty()) continue
-            if (cand in T.NAME_STOP || cand in T.COMMON_WORD_STOP) continue
-            if (cand.last() in T.NAME_TAIL_BAD) continue
-            if (cand.last() in "方性率度值量费价额份项类批次") continue
-            addName(g.range.first, g.range.last + 1, cand)
+            if (g.value.isEmpty()) continue
+            addName(g.range.first, g.range.last + 1, g.value)
         }
 
         // 12. 人名枚举
@@ -616,8 +648,7 @@ object Detector {
                     if (given.isEmpty() || given.any { it !in T.GIVEN_CHARS }) continue
                     if (!rightOk(q)) continue
                     val cand = text.substring(p, q)
-                    if (cand in T.NAME_STOP || cand in T.COMMON_WORD_STOP) continue
-                    if (cand.last() in T.NAME_TAIL_BAD) continue
+                    if (!nameOk(cand, "weak")) continue
                     hit = Triple(p, q, cand)
                     break@outer
                 }
@@ -839,8 +870,7 @@ object Detector {
                         val given = text.substring(i + sur, q)
                         if (given.isEmpty() || given.any { it !in T.GIVEN_CHARS }) continue
                         val full = text.substring(i, q)
-                        if (full in T.NAME_STOP || full in T.COMMON_WORD_STOP) continue
-                        if (full.last() in T.NAME_TAIL_BAD) continue
+                        if (!nameOk(full, "weak")) continue
                         if (full in taken) {
                             hit = Triple(i, q, full)
                             break
