@@ -19,6 +19,15 @@
 
 ---
 
+## 2026-12-05 · 1.4.10.4：姓名误遮/漏遮 + 扫描件像素级脱敏
+- 做了什么：按通用规则（不是针对单份文档）修四类问题——① 公文虚词/角色词被当姓名（陈述/回避/时候/申请）→ 136 词整词黑名单；② 证人、记录员、仲裁员、法定代表人等标签缺失导致姓名漏检 → 补齐；③ 装订边切掉行首字（请人：/裁 员：/记录 员：）→ 残缺标签容错；④ 住址跨行只遮半截 → 续行放行「市/区/县…」。另把桌面端 `apply_redactions` 从 `IMAGE_NONE` 改为 `PDF_REDACT_IMAGE_PIXELS`，扫描件内嵌原图真正抹除（已验证提取内嵌图读不到原文）。
+- 改了哪些文件：`pdfmask.py`、`pdfengine.py`、`Tables.kt`、`Detector.kt`、`build.gradle.kts`、`version_info.txt`、`site/{index.html,en/index.html,assets/site.js,build_en.py}`、`CHANGELOG.md`、`test/rules_golden.json`；新增 `dev/test_name_rules.py`（32 项通用回归）、`dev/check_rule_parity_text.py`（两端词表/正则文本级一致性）。
+- 怎么验证的：`test_name_rules` 32/32、`test_no_false_positive` 0 误报、`test_fp_extra`/`test_hard2`/`test_hard25`/`test_hard3`/`test_hard4`（86/86）全过；`selfcheck.py` 全部通过；`check_rule_parity_text` 三项同形；exe 冒烟 260 项、无残留；APK 构建成功并归档 `release/v1.4.10.4/`。
+- 环境坑（下次直接用）：本机 `gradle test` 因 AGP/Kotlin 测试类路径为空（build/classes 不存在）必然 ClassNotFoundException，CI 也不跑 Android 单测 → 用 `check_rule_parity_text.py` 兜底；构建必须 `--no-daemon --max-workers=1`，否则 AAPT2 daemon 启动失败。
+- 本次未做，留待下次：手机未连接（adb devices 为空），没装 1.4.10.4；手写签名仍不识别（已知限制）。
+
+---
+
 ## 2026-12-05 · USB 装最新版 + 历代安装包全量归档
 - 做了什么：USB 调试覆盖安装 v1.4.10.3 到手机（原 1.4.10.2，install Success，`versionName=1.4.10.3` 已复核）。把缺失的 38 个 exe/apk/AppImage 取回，落到 `release/<tag>/`。
 - 取回来源：10.2/10.3 走 Gitee 直链（约 2 MB/s）；其余 38 个走用户提供的 `https://ghgo.de5.net/` + GitHub release 直链，28 线程并发、断点续传、每 5 秒报速；1.4.9.0 从 `AgentBridge` 直接复制。
