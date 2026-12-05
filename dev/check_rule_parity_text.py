@@ -31,7 +31,21 @@ def py_name_false(src):
     m = re.search(r"NAME_FALSE = set\(\"\"\"(.*?)\"\"\"\.split\(\)\)", src, re.S)
     if not m:
         raise SystemExit("没找到 pdfmask.NAME_FALSE")
-    return set(m.group(1).split())
+    words = set(m.group(1).split())
+    # 1.4.10.5 起有「NAME_FALSE |= set(...)」增量段，必须一并算进来
+    for mm in re.finditer(r"NAME_FALSE \|= set\(\"\"\"(.*?)\"\"\"\.split\(\)\)", src, re.S):
+        words |= set(mm.group(1).split())
+    return words
+
+
+def py_charset(src, name):
+    m = re.search(r"%s = set\(\"([^\"]*)\"\)" % name, src)
+    return set(m.group(1)) if m else None
+
+
+def kt_charset(src, name):
+    m = re.search(r"val %s: Set<Char> = \"([^\"]*)\"\.toSet\(\)" % name, src)
+    return set(m.group(1)) if m else None
 
 
 def kt_name_false(src):
@@ -84,6 +98,22 @@ def main():
             print("  仅安卓有：", " ".join(only_kt))
     else:
         print("OK   NAME_FALSE 共 %d 词，两端一致" % len(a))
+
+    # 1.4.10.5 新增的姓名形状表：任一端改了另一边没跟上，这里立刻红
+    for name in ("NAME_TAIL_BAD", "NAME_TAIL_HARD", "NAME_TAIL_ROLE",
+                 "SURNAME_OCR_FIX", "NAME_SINGLE_OK"):
+        ca, cb = py_charset(py, name), kt_charset(kt, name)
+        if ca is None or cb is None:
+            bad += 1
+            print("FAIL %s 有一端没找到（py=%s kt=%s）" % (name, ca is not None, cb is not None))
+            continue
+        only_a, only_b = sorted(ca - cb), sorted(cb - ca)
+        if only_a or only_b:
+            bad += 1
+            print("FAIL %s 不一致：仅 Python=%s，仅安卓=%s"
+                  % (name, "".join(only_a), "".join(only_b)))
+        else:
+            print("OK   %s 共 %d 字，两端一致" % (name, len(ca)))
 
     pb, kb = py_blocks(py), kt_blocks(kt)
     for name in pb:

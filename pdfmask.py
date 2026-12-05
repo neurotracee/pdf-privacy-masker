@@ -76,7 +76,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.10.4"
+VERSION = "1.4.10.5"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -186,6 +186,20 @@ NAME_FALSE = set("""
 总计 备注 项目 名称 型号 合同 协议 附件 页码 当事 争议 仲裁 法院 本院 本案 该案 依法
 依据 根据 按照 由于 因为 所以 但是 如果 或者 并且 以及 关于 对于 由此 因此 然后 接着
 """.split())
+# 1.4.10.5 追加：上表按「公文/笔录」语境收词，这里补「首字恰好是姓氏」的
+# 高频普通词与角色词。测试用例见 dev/test_name_rules.py 的「虚词/角色词」段。
+NAME_FALSE |= set("""
+付款 付款人 付费 付清 付给 付诸 付印 付账 付息 付汇
+申报 申辩 申述 申领 申明 申办 申报人 申辩人 申述人
+向往 向来 向前 向上 向下 向东 向西 向南 向北 向左 向右 向导 向量
+常委 常规 常用 常住 常务 常态 常数
+于是 于今 于外 于内
+任何 任务 任免 任职 任期 任选 任意 任课
+史上 史前 史书 史学
+何时 何必 何处 何人 何事 何地 何以 何其
+万一 万分 万全 万能 万岁 万物
+时代 时尚 时期 时段 时机 时任 时空 时效
+""".split())
 NAME_STOP |= NAME_FALSE
 
 # 全局标签词表：用于截断「值」的边界
@@ -285,7 +299,11 @@ RE_NAME_LABEL = re.compile(
     r"委托代理人|法定代理人|旁听人|翻译人|出席人)\s*[:：,，、]?\s*"
     r"([\u4e00-\u9fa5·]{2,8})"
 )
-RE_NAME_HONOR = re.compile(r"([\u4e00-\u9fa5·]{2,4})(?=先生|女士|同学|老师|经理|总监)")
+# 「张伟先生」「李静女士」：称谓本身不属于姓名。
+# 首字排除「生/士/先/女/与/和/及/跟」——否则「张伟先生与李静女士」里
+# 第二次匹配会从「生」开始，把「生与李静」整段当成姓名。
+RE_NAME_HONOR = re.compile(
+    r"(?!生|士|先|女|与|和|及|跟)([\u4e00-\u9fa5·]{2,4})(?=先生|女士|同学|老师|经理|总监)")
 # 扫描件装订边会把行首标签切掉一两个字：「申请人：」只剩「请人：」，
 # 「仲裁员：」只剩「裁 员：」，「记录员：」只剩「记录 员：」。
 # 残缺标签后面跟的往往正是要打码的真名，不放行就整条漏掉。
@@ -649,20 +667,8 @@ def _id15_ok(s):
 
 
 def _looks_name(word):
-    if not word or len(word) < 2 or len(word) > 4:
-        return False
-    if word in NAME_STOP:
-        return False
-    if any(c.isdigit() for c in word):
-        return False
-    if word[0] in COMPOUND_SURNAME and len(word) >= 3:
-        return True
-    if word[0] not in SURNAME_1:
-        return False
-    # 明显的地名 / 机构后缀排除
-    if word[-1] in "省市区县镇乡村街道路号楼层室栋幢园湖山河桥站厂店铺堂馆院校系部处科室":
-        return False
-    return True
+    """旧名保留：等价于「弱上下文」下的姓名判定（见 _name_ok）。"""
+    return _name_ok(word, "weak")
 
 
 # ---------------------------------------------------------------------------
@@ -675,6 +681,59 @@ _HAN_END = "\u9fa5"
 # 姓名末字里「极可能是地名/机构尾字」的，一律不当姓名
 # 注意：栋/城/江/海 这类既是地名尾字又是常见名用字的，不列入，否则「王栋」会被漏
 NAME_TAIL_BAD = set("省市区县镇乡村街道路号楼层室幢园湖山河桥站厂店铺堂馆院校系部处科室庄屯苑府坊里沟湾岛")
+
+# ---------------------------------------------------------------------------
+# 姓名形状判据（1.4.10.5 起统一入口，三层短路）
+#
+#   L1 词级硬排除：NAME_STOP（含 NAME_FALSE）/ COMMON_WORD_STOP，命中即拒，
+#      不受上下文强弱影响。
+#   L2 末字约束：
+#      NAME_TAIL_HARD —— 任何长度都不可能出现在姓名末位（人/员/者/量词/虚词）；
+#      NAME_TAIL_ROLE —— 三字及以上才排除（方/长/会/局/所…），因为「李方」
+#                        「王中」这类单名/双名是真实存在的；
+#      NAME_TAIL_BAD  —— 地名/机构尾字，任何长度都排除。
+#   L3 首字与名用字：
+#      首字必须是常见姓氏（复姓按两字）；只有强上下文才允许 OCR 混淆首字
+#      （王→主/玉/壬），且限 2~3 字；弱上下文还要求至少一个字是名字常用字。
+#
+# Windows 与安卓（Detector.nameOk）必须同构，改一边就跑 dev/check_rule_parity_text.py。
+# ---------------------------------------------------------------------------
+
+NAME_TAIL_HARD = set("人员者比共计其此该各个位份项条款页次之们等么呢吧吗啊呀")
+NAME_TAIL_ROLE = set("方长会局所行委办厅署团社组队界性率度值量费价额类批期中前后内外上下左右多余")
+SURNAME_OCR_FIX = set("主住壬玉涨阵季")
+# weak 上下文兜底：这两个字是常见单名但不在 GIVEN_CHARS 里
+NAME_SINGLE_OK = set("方圆")
+
+
+def _name_ok(word, ctx="weak"):
+    """统一姓名判定。ctx: "strong"=字段名/角色词+分隔符；"weak"=叙述、枚举等。"""
+    w = (word or "").strip(" ·\t")
+    if not w or len(w) < 2 or len(w) > 4:
+        return False
+    if not all(_is_han(c) or c == "·" for c in w):
+        return False
+    if w in NAME_STOP or w in COMMON_WORD_STOP:
+        return False
+    if w[-1] in NAME_TAIL_HARD or w[-1] in NAME_TAIL_BAD:
+        return False
+    if len(w) >= 3 and w[-1] in NAME_TAIL_ROLE:
+        return False
+    keep = 2 if (len(w) >= 3 and w[:2] in COMPOUND_SURNAME) else 1
+    if keep == 1:
+        if w[0] in SURNAME_1:
+            pass
+        elif ctx == "strong" and w[0] in SURNAME_OCR_FIX:
+            # 只救 2~3 字短名，且后面必须是名用字；四字串一律不救
+            return len(w) <= 3 and any(c in GIVEN_CHARS for c in w[1:])
+        else:
+            return False
+    if len(w) == 2 and ctx == "strong":
+        return True
+    given = w[keep:]
+    if given and (any(c in GIVEN_CHARS for c in given) or (len(w) == 2 and given in NAME_SINGLE_OK)):
+        return True
+    return False
 
 # 左侧硬边界：句读、引号括号、空白、数字之后都算「新的一截」
 LEFT_HARD = set("，,。、；;：:！？!?（）()【】《》〈〉「」『』“”‘’\"'·—…%& 　\t")
@@ -747,10 +806,8 @@ def _scan_names_prose(text):
                 if not right_ok(q):
                     continue
                 cand = text[p:q]
-                if cand in NAME_STOP or cand in COMMON_WORD_STOP:
-                    continue
-                # 名字最后一个字不能是地名/机构常见尾字（徐家汇、王府井这类）
-                if cand[-1] in NAME_TAIL_BAD:
+                # 叙述文本走严格口径：首字姓氏 + 名用字 + 末字/黑名单三层全过
+                if not _name_ok(cand, "weak"):
                     continue
                 hit = (p, q, cand)
                 break
@@ -1246,8 +1303,14 @@ def _scan_line(text, entries, pno):
         add("address", s, e, seg, "无门牌·等续行")
 
     # 10. 姓名：保留姓氏，只打码名字
-    def add_name(s, e, cand, loose=False):
+    def add_name(s, e, cand, ctx="weak"):
         cand = (cand or "").strip()
+        # 「张伟先生」「李静女士」：称谓不是姓名的一部分，先剥掉再判形状。
+        # 不剥的话末字落在「生/士」上，四字还会被截成「张伟先」。
+        tail = re.search(r"(?:先生|女士|同学|老师|同志|经理|总监|主任|科长|处长|律师)$", cand)
+        if tail and len(cand) - len(tail.group(0)) >= 2:
+            cand = cand[:tail.start()]
+            e -= len(tail.group(0))
         # 「派件员:吴强工号8823」这类行，标签值会把后面的字段名一起吃进来，
         # 在第一个字段名处截断，否则整个名字都判不合法、直接漏掉。
         for w in _NAME_CUT:
@@ -1271,13 +1334,11 @@ def _scan_line(text, entries, pno):
         if len(cand) == 4 and cand[:2] not in COMPOUND_SURNAME:
             cand = cand[:3]
             e -= 1
-        if not cand or cand in NAME_STOP:
-            return
-        # loose：字段名强到不需要姓氏表背书。扫描件会把「王建国」认成「主建国」，
-        # 「主」不在常见姓氏里，按姓氏表就把整条丢掉了——但它前面明明写着
-        # 「出租方(甲方):」，这是一个人名而无疑。只对「角色/字段名 + 分隔符」的
-        # 场景放开，叙述文本仍然走严格口径。
-        if not loose and not _looks_name(cand):
+        # ctx="strong"：字段名强到不需要姓氏表背书（扫描件会把「王建国」认成
+        # 「主建国」，「主」不在姓氏表里）。只放开首字这一条，L1 黑名单与
+        # L2 末字约束一条都不放——否则「申请人：大同市戎工大酒店」会把整段
+        # 单位名当人名糊掉。
+        if not _name_ok(cand, ctx):
             return
         keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
         if len(cand) - keep < 1:
@@ -1297,7 +1358,7 @@ def _scan_line(text, entries, pno):
                 vs, ve = echo.start(2), echo.end(2)
             s, e = _clip_value(text, vs)
             cand = text[s:e]
-            if not _looks_name(cand.strip()):
+            if not _name_ok(cand.strip(), "weak"):
                 s, e = vs, ve
                 cand = text[s:e]
             # 匹配段里带冒号/逗号分隔符的，说明前面是明确的字段名，可放宽姓氏校验
@@ -1308,7 +1369,7 @@ def _scan_line(text, entries, pno):
             # 无论有没有冒号都不是个人姓名。
             if loose and (len(cand) > 3 or (cand and cand[-1] in NAME_TAIL_BAD)):
                 loose = False
-            add_name(s, e, cand, loose)
+            add_name(s, e, cand, "strong" if loose else "weak")
     for m in RE_NAME_HONOR.finditer(text):
         add_name(m.start(1), m.end(1), m.group(1))
 
@@ -1319,18 +1380,9 @@ def _scan_line(text, entries, pno):
         if len(cand) - keep < 1:
             continue
         add("name", s + keep, e, cand, "叙述·保留姓氏:%s" % cand[:keep])
-    #    11b 老的动词白名单规则，作为补充
+    #    11b 老的动词白名单规则，作为补充（末字/黑名单判断统一在 _name_ok 里）
     for m in RE_NAME_BARE.finditer(text):
-        cand = m.group(1)
-        if cand in NAME_STOP or cand in COMMON_WORD_STOP:
-            continue
-        # 地名/机构名常见的第三字，宁可放过
-        if cand[-1] in NAME_TAIL_BAD:
-            continue
-        # 「施工方」「合格率」「完成度」这类量词/属性词尾，不是人名
-        if cand[-1] in "方性率度值量费价额份项类批次率":
-            continue
-        add_name(m.start(1), m.end(1), cand)
+        add_name(m.start(1), m.end(1), m.group(1))
 
     # 12. 人名枚举：「王欣、龚宇、姚玲三个人一起到了现场」
     for m in RE_NAME_LIST.finditer(text):
@@ -1697,9 +1749,7 @@ def _scan_names_suspect(doc, findings):
                     if not given or any(c not in GIVEN_CHARS for c in given):
                         continue
                     cand_full = text[p:q]
-                    if cand_full in NAME_STOP or cand_full in COMMON_WORD_STOP:
-                        continue
-                    if cand_full[-1] in NAME_TAIL_BAD:
+                    if not _name_ok(cand_full, "weak"):
                         continue
                     # 已经自动打码过的，不用再列
                     if cand_full in taken:
