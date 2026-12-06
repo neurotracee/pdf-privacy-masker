@@ -168,7 +168,7 @@ def english_jsonld(table: dict) -> list:
         "description": strip_tags(EN_DESC),
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Windows, Android, Linux",
-        "softwareVersion": "1.4.10.5",
+        "softwareVersion": "1.4.10.7",
         "downloadUrl": "https://gitee.com/bio234/pdf-privacy-masker/releases/latest",
         "installUrl": "https://gitee.com/bio234/pdf-privacy-masker/releases/latest",
         "screenshot": BASE + "og-cover.png",
