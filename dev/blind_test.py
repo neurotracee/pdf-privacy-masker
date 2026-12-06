@@ -28,7 +28,7 @@ PROV = [("江苏省", "南京市", "鼓楼区"), ("浙江省", "杭州市", "西
         ("湖南省", "长沙市", "岳麓区"), ("河南省", "郑州市", "金水区")]
 ROADS = ["中山北路", "人民大道", "解放路", "建设路", "长江路", "科技园南路",
          "文化街", "新华路", "青年路", "和平大道", "花园东路", "滨江大道"]
-DOMAINS = ["example.com", "example.com", "example.net", "example.org", "outlook.com"]
+DOMAINS = ["example.com", "qq.example", "example.net", "example.org", "example.com.cn"]
 AREACODE = ["010", "021", "025", "0571", "0755", "028", "027", "0532", "029", "0731"]
 
 

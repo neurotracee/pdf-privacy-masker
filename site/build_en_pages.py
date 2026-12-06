@@ -28,7 +28,7 @@ BASE = "https://neurotracee.github.io/pdf-privacy-masker/"
 PAGES = ("limits.html", "faq.html")
 
 # 这些中文是数据示例（姓名打码演示），不是界面语言，按既定约定保留
-KEEP = {"张伟", "陈██", "欧阳志强", "欧阳██", "张伟 → 陈██"}
+KEEP = {"张伟", "张██", "欧阳志强", "欧阳██", "张伟 → 张██"}
 TEXTS = dict(TEXTS)
 TEXTS["EN"] = "中文"
 

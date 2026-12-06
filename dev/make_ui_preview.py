@@ -27,7 +27,7 @@ MOCK = r"""
     findings: [
       {id:'f1',type:'idcard',label:'身份证号',mask:'1101**********1234',page:0,rect:[100,100,220,120],note:'',suspect:false},
       {id:'f2',type:'phone',label:'手机号',mask:'138****8888',page:0,rect:[100,140,200,160],note:'',suspect:false},
-      {id:'f3',type:'name',label:'姓名',mask:'陈██',page:0,rect:[240,140,320,160],note:'',suspect:false},
+      {id:'f3',type:'name',label:'姓名',mask:'张██',page:0,rect:[240,140,320,160],note:'',suspect:false},
       {id:'f4',type:'email',label:'邮箱',mask:'ch***@example.com',page:0,rect:[100,180,260,200],note:'',suspect:false},
       {id:'f5',type:'bankcard',label:'银行卡号',mask:'6222********1234',page:1,rect:[100,100,240,120],note:'',suspect:false},
       {id:'f6',type:'address',label:'地址',mask:'广东省深圳市南山区****',page:1,rect:[100,140,320,160],note:'',suspect:false},

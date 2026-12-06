@@ -75,7 +75,7 @@ class UiShotTest {
             "Phone: 13800138000",
             "Mobile: +86 139 0013 9000",
             "Email: j.reyes@example.com",
-            "Backup email: jonathan.reyes@mail.com",
+            "Backup email: jonathan.reyes@example.net",
             "Bank card: 6222 0212 3456 7890",
             "Address: Room 1203, Building 5, 88 Jianguo Road"
         )
@@ -143,7 +143,7 @@ class UiShotTest {
             Triple(Kind.PHONE, 3, "13800138000"),
             Triple(Kind.PHONE, 4, "139 0013 9000"),
             Triple(Kind.EMAIL, 5, "j.reyes@example.com"),
-            Triple(Kind.EMAIL, 6, "jonathan.reyes@mail.com"),
+            Triple(Kind.EMAIL, 6, "jonathan.reyes@example.net"),
             Triple(Kind.BANKCARD, 7, "6222 0212 3456 7890")
         )
         val auto = raw.mapIndexedNotNull { i, (k, li, t) ->

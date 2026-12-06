@@ -47,7 +47,7 @@ FAQ_LD = [
     ("Where are redacted files saved? Is the original changed?",
      "The original is always read-only. Output is always a new file, with a number appended to duplicate names. The save location is decided in order: the directory chosen in the dialog → the default in Settings → the system default."),
     ("Why is only the given name masked and the surname kept?",
-     "By design: lists and contact books need to tell people apart, and masking everything makes checking impossible. The rule is 张伟 → 陈██."),
+     "By design: lists and contact books need to tell people apart, and masking everything makes checking impossible. The rule is 张伟 → 张██."),
     ("The update check fails?",
      "Check in order: whether security software or parental controls block the browser, whether a system proxy is on, whether the firewall blocks the program. If none applies, copy the link and open it in a browser manually."),
     ("Will it hang or throw errors when offline?",

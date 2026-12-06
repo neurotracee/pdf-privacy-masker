@@ -57,7 +57,8 @@ leak = [v for _, v in T.TRUTH if v in otext]
 print("  隐私残留:", "无" if not leak else leak)
 kept = [v for v in T.NOISE if v in otext]
 print("  干扰保留: %d/%d" % (len(kept), len(T.NOISE)))
-print("  姓氏「苏」是否保留:", "苏" in otext)
+surname, given = T.NAME[0], T.NAME[1:]
+print("  姓氏「%s」保留且名已遮:" % surname, surname in otext and given not in otext)
 
 print("\n【四】结论")
 print("  隐私召回 %d/%d，误报 %d 处，漏检项：" % (hit_n, len(T.TRUTH), fp))

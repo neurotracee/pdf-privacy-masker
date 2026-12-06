@@ -41,12 +41,12 @@
   {
    "page": 0,
    "type": "email",
-   "text": "zhangwei1992@example.com"
+   "text": "lijing1988@example.com"
   },
   {
    "page": 0,
    "type": "email",
-   "text": "lijing1988@example.com"
+   "text": "zhangwei1992@example.com"
   },
   {
    "page": 0,
@@ -66,17 +66,17 @@
   {
    "page": 0,
    "type": "name",
+   "text": "张伟"
+  },
+  {
+   "page": 0,
+   "type": "name",
+   "text": "张伟"
+  },
+  {
+   "page": 0,
+   "type": "name",
    "text": "李静"
-  },
-  {
-   "page": 0,
-   "type": "name",
-   "text": "张伟"
-  },
-  {
-   "page": 0,
-   "type": "name",
-   "text": "张伟"
   },
   {
    "page": 0,
@@ -126,12 +126,12 @@
   {
    "page": 1,
    "type": "email",
-   "text": "zhangwei1992@example.com"
+   "text": "lijing1988@example.com"
   },
   {
    "page": 1,
    "type": "email",
-   "text": "lijing1988@example.com"
+   "text": "zhangwei1992@example.com"
   },
   {
    "page": 1,
@@ -141,21 +141,6 @@
   {
    "page": 1,
    "type": "name",
-   "text": "李静"
-  },
-  {
-   "page": 1,
-   "type": "name",
-   "text": "李静"
-  },
-  {
-   "page": 1,
-   "type": "name",
-   "text": "李静"
-  },
-  {
-   "page": 1,
-   "type": "name",
    "text": "张伟"
   },
   {
@@ -167,6 +152,21 @@
    "page": 1,
    "type": "name",
    "text": "张伟"
+  },
+  {
+   "page": 1,
+   "type": "name",
+   "text": "李静"
+  },
+  {
+   "page": 1,
+   "type": "name",
+   "text": "李静"
+  },
+  {
+   "page": 1,
+   "type": "name",
+   "text": "李静"
   },
   {
    "page": 1,

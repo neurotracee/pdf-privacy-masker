@@ -39,7 +39,7 @@ COPY = {
         badge="OFFLINE · NOTHING UPLOADED · AGPL-3.0",
         h1="PDF Privacy Masker",
         h1_size=66,
-        sub="Your PDF's secrets, stay in the PDF.",
+        sub="Your PDF's secrets,<br>stay on your device.",
         desc="Phone numbers, IDs, bank cards, names and addresses are detected,<br>"
              "covered with irreversible mosaic and the text layer erased.",
         meta="Windows · Android · Linux",

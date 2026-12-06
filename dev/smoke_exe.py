@@ -83,6 +83,6 @@ if outp and os.path.exists(outp):
     dd = pymupdf.open(outp)
     t = "".join(pg.get_text() for pg in dd).replace("\n", "").replace(" ", "")
     log("输出页数:", dd.page_count, "| 剩余字数:", len(t))
-    log("残留检查: 手机号片段 ->", "13800138004" in t, "| 身份证片段 ->",
-        "320106199605160000" in t)
+    log("残留检查: 手机号片段 ->", "13399869879" in t, "| 身份证片段 ->",
+        "320106199411280000" in t)
 p.terminate()

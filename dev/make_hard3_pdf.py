@@ -52,8 +52,8 @@ TIMES = ["上午九点刚过", "中午刚吃完饭", "下午的会开到一半",
 
 
 def gen_id(rnd):
-    body = "320106%04d%02d%02d%03d" % (rnd.randint(1962, 2004), rnd.randint(1, 12),
-                                       rnd.randint(1, 28), rnd.randint(1, 999))
+    body = "320106%04d%02d%02d000" % (rnd.randint(1962, 2004), rnd.randint(1, 12),
+                                      rnd.randint(1, 28))  # 顺序码固定 000：非签发号，不会撞真人
     w = (7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2)
     mp = "10X98765432"
     return body + mp[sum(int(body[i]) * w[i] for i in range(17)) % 11], \
@@ -81,7 +81,7 @@ def gen_phone(rnd):
 def gen_mail(rnd):
     py = rnd.choice(["wang", "li", "zhang", "chen", "zhou", "xu", "sun", "hu", "lin", "luo",
                      "gao", "he", "guo", "ma", "luo", "liang"])
-    dom = rnd.choice(["example.com", "example.net", "example.com", "example.org", "outlook.com", "example.com"])
+    dom = rnd.choice(["example.com", "example.net", "example.org"])
     return "%s%d%d@%s" % (py, rnd.randint(0, 999), rnd.randint(0, 99), dom)
 
 

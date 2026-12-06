@@ -52,7 +52,7 @@ ROWS = [
     ("Mobile", "+86 139 0013 9000"),
     ("Work phone", "010 8888 6666"),
     ("Email", "j.reyes@example.com"),
-    ("Backup email", "jonathan.reyes@mail.com"),
+    ("Backup email", "jonathan.reyes@example.net"),
     ("Bank card", "6222 0212 3456 7890 128"),
     ("Payroll account", "6222 0234 5678 9016"),
     ("Address", "Room 1203, Building 5, 88 Jianguo Road"),

@@ -31,7 +31,8 @@ def id18(rnd):
     y = rnd.randint(1962, 2004)
     m = rnd.randint(1, 12)
     d = rnd.randint(1, 28)
-    body = "%s%04d%02d%02d%03d" % (area, y, m, d, rnd.randint(1, 999))
+    rnd.randint(1, 999)  # 只为保持随机流不变；顺序码统一写 000（非签发号，不会撞真人）
+    body = "%s%04d%02d%02d000" % (area, y, m, d)
     w = (7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2)
     mp = "10X98765432"
     return body + mp[sum(int(body[i]) * w[i] for i in range(17)) % 11], (y, m, d)
@@ -59,7 +60,7 @@ def phone(rnd):
 def mail(rnd, name):
     py = "".join(["wang", "li", "zhang", "chen", "zhou", "xu", "sun", "hu", "lin", "luo"][
         rnd.randint(0, 9)])
-    dom = rnd.choice(["example.com", "example.net", "example.com", "example.org", "outlook.com", "example.com"])
+    dom = rnd.choice(["example.com", "example.net", "example.org"])
     return "%s%d%d@%s" % (py, rnd.randint(0, 999), rnd.randint(0, 99), dom)
 
 

@@ -2600,7 +2600,7 @@ def _scrub_values(findings):
         if len(t) < 2 or kind in ("manual", "gender", "age"):
             continue
         seen.setdefault(t, kind)
-    # 长的先替换：「张伟」要在「陈」之前处理，否则会被拆成「陈**豪」
+    # 长的先替换：整个姓名要在姓氏之前处理，否则会被拆成「张**」
     return sorted(seen.items(), key=lambda kv: -len(kv[0]))
 
 
