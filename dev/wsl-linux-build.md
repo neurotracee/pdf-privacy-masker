@@ -6,7 +6,18 @@
 ## 1. 以后构建的确切命令（一条，可照抄）
 
 ```bash
-wsl -d Ubuntu-22.04 -u root -- bash -c "cd /mnt/c/Users/YB/pdf-privacy-masker-temp && cp -a pdfmask.py pdfmask_ocr.py pdfmask_webui.py pdfengine.py pdfmask_log.py pdfmask_update.py thanks_asset.py requirements.txt app.ico pdfmask-linux.spec /root/pdfmask-build/ && cp -a assets/. /root/pdfmask-build/assets/ && cp -a dev/. /root/pdfmask-build/dev/ && cd /root/pdfmask-build && PYTHON=/root/venv312/bin/python APPIMAGETOOL=build/appimagetool-x86_64.AppImage bash dev/build_linux_appimage.sh --smoke && cp dist/*.AppImage /mnt/c/Users/YB/pdf-privacy-masker-temp/dist/"
+python dev/build_appimage_local.py                 # 构建 + 冒烟，产物落到 dist/
+python dev/build_appimage_local.py --no-smoke      # 只构建
+python dev/build_appimage_local.py --out release/v1.4.10.7   # 指定产物目录
+```
+
+这个脚本把源码同步进 `/root/pdfmask-build`、跑构建、回拷产物，并在同步后
+**自检 WSL 里的版本号**——版本对不上直接停，不会拿旧源码打出一个假新包。
+
+手动方式（脚本出问题时用）：
+
+```bash
+wsl -d Ubuntu-22.04 -u root -- bash -c "cd /mnt/c/Users/YB/pdf-privacy-masker-temp && cp -f pdfmask.py pdfmask_ocr.py pdfmask_webui.py pdfengine.py pdfmask_log.py pdfmask_update.py thanks_asset.py requirements.txt app.ico pdfmask-linux.spec /root/pdfmask-build/ && rm -rf /root/pdfmask-build/assets /root/pdfmask-build/dev && cp -a assets /root/pdfmask-build/ && cp -a dev /root/pdfmask-build/ && cd /root/pdfmask-build && PYTHON=/root/venv312/bin/python APPIMAGETOOL=build/appimagetool-x86_64.AppImage bash dev/build_linux_appimage.sh --smoke && cp dist/*.AppImage /mnt/c/Users/YB/pdf-privacy-masker-temp/dist/"
 ```
 
 要点：前半段把 Windows 仓库里的最新源码同步进 WSL（**不改仓库任何文件**，只是复制到 `/root/pdfmask-build`），后半段才是构建 + 冒烟 + 回拷产物。
@@ -38,7 +49,8 @@ wsl -d Ubuntu-22.04 -u root -- bash -c "cd /root/pdfmask-build && PYTHON=/root/v
 2. **装完必须重启两次生效**：第一次让 `dism` 启用的功能生效；若仍报 `HCS_E_HYPERV_NOT_INSTALLED`，管理员执行 `bcdedit /set hypervisorlaunchtype auto` 再重启一次。判据：`(Get-CimInstance Win32_ComputerSystem).HypervisorPresent` 为 `True`。
 3. **Python 3.12 的坑**：deadsnakes PPA 在 22.04 上提供了 3.12，但 `python3.12-distutils` 不存在，系统 pip 在 3.12 上因缺 `distutils` 直接崩；改用 `python3.12 -m venv /root/venv312`，一切依赖装在这个 venv 里。
 4. **PyInstaller 报 `libpython3.12.so.1.0` 找不到**：deadsnakes 把它拆成单独包，需额外 `apt install libpython3.12`。
-5. **构建脚本硬编码 github.com 下载 appimagetool**：不改脚本，用环境变量 `APPIMAGETOOL` 指向已下载好的文件即可跳过下载。appimagetool 打包时仍会自行取 `type2-runtime`（944,632 字节，走 GitHub 直连），体积极小、实测成功；这是工具内部行为，不改脚本无法绕开。
-6. **拷贝源码必须包含 `thanks_asset.py`**，否则打包出的程序一启动就 `ModuleNotFoundError`。
-7. **不需要 FUSE**：构建与冒烟统一走 `--appimage-extract-and-run`。冒烟输出不要接 `| head`（SIGPIPE 会被 `set -e` 判成失败），脚本里已有正确写法。
-8. **apt 源默认 `archive.ubuntu.com` 很慢**：构建前已换成 `https://mirrors.tuna.tsinghua.edu.cn/ubuntu/`，`apt update` 5 秒完成。
+5. **appimagetool 打包时仍要自己去 GitHub 取 `type2-runtime`（944,632 字节），国内基本必失败**（报 `Failed to download runtime: server returned status code 0`，整个构建白跑）。现在构建脚本已支持预置：`curl -fL -o build/runtime-x86_64 https://gh.chjina.com/github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64`，脚本会自动带上 `--runtime-file`；缺失时才回落到加速站下载。appimagetool 本体同理，可用环境变量 `APPIMAGETOOL` 指向已下好的文件。
+6. **`cp -a` 从 `/mnt/c`（drvfs）往 ext4 拷，会出现「返回码 0 但文件没换」**，于是构建用的是上一次的源码（实测产物版本号还是上一版）。同步一律用 `cp -f`（单文件）+ `rm -rf` 后整目录 `cp -a`，并且同步完必须 `grep VERSION` 自检。
+7. **拷贝源码必须包含 `thanks_asset.py`**，否则打包出的程序一启动就 `ModuleNotFoundError`。
+8. **不需要 FUSE**：构建与冒烟统一走 `--appimage-extract-and-run`。冒烟输出不要接 `| head`（SIGPIPE 会被 `set -e` 判成失败），脚本里已有正确写法。
+9. **apt 源默认 `archive.ubuntu.com` 很慢**：构建前已换成 `https://mirrors.tuna.tsinghua.edu.cn/ubuntu/`，`apt update` 5 秒完成。

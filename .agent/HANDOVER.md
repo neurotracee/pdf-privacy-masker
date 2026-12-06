@@ -19,6 +19,15 @@
 
 ---
 
+## 2026-12-06 · 1.4.10.7：打码覆盖率修复（墨迹测量/同行对齐/块尺寸）+ 两端同构 + 双平台发版
+- 做了什么：打码框改为量真实墨迹（框上下 0.85 倍字高内 Otsu 找纸/墨分界）→ 同一视觉行的块统一上下边界 → 马赛克块 0.42→0.75 字高、压平 0.42 → 只留上 16%/下 12% 外扩（左右 8% 会切半邻字，去掉）。规则侧：出生年份放宽 2~4 位、结构锚点取名、长号码左右留 0.45 字高。安卓同步块尺寸/FLATTEN/上下外扩，OCR 字符框补偿 12%→16%。
+- 改了哪些文件：`pdfmask.py`（`_ink_env`/`_snap_line_bands`/`_mask_pad` 重写，`_mask_env` 在 redact 与预览同序调用）、`pdfmask_ocr.py`（`_otsu_thr`/`_ink_bounds`，行高封顶 0.68→0.92）、`PdfMasker.kt`、`OcrEngine.kt`、`dev/selfcheck.py`（纹理判据改灰度标准差）、`CHANGELOG.md`、`version_info.txt`、`build.gradle.kts`、新增 `dev/build_appimage_local.py`。
+- 怎么验证的：8 份真实样本按「块外 2pt 内原稿有墨且成品仍是墨」统计，新版露字全面减少或持平、过盖未增加（最难样本 30→19）；自检 91、姓名 44/44、地址折行 12/12、盲测 54/54、两端规则一致全过；exe 与源码处理同一文件字节数一致。GitHub/Gitee 三端附件已核对，CI 全 success，邮箱无失败通知。
+- **流程变更（用户 2026-12-06 定）**：Linux AppImage **改由本机 WSL 构建**（`python dev/build_appimage_local.py`，走 `/root/pdfmask-build` + `/root/venv312`），不再等 GitHub Actions；CI 的 `linux-appimage.yml` 保留作兜底，发版时不必再 `--wait-ci`。
+- 本次未做，留待下次：①「乙方签字：刘海东」这类**签字行**不在角色词表，整名漏打（既有行为，非本版引入）；②桌面端没有 gender 规则，安卓有 `Kind.GENDER`，两端口径不一致。
+
+---
+
 ## 2026-12-06 · 本机 WSL Linux 构建环境搭好（一次性，未发版）
 - 做了什么：装好 WSL 2.7.14 + Ubuntu 22.04.5（glibc 2.35，装在 `D:\WSL\Ubuntu-22.04`），Python 3.12.16 venv，构建出 1.4.10.6 的 AppImage 并冒烟三关全过；产物已回拷到 `dist/PDFPrivacyMasker-1.4.10.6-x86_64.AppImage`（80,001,528 字节，SHA256 `cc8ce20496f503142fe1ca8ee7c718b93ed3a9646ef88feae7c2a50640798ea4`）。
 - 改了哪些文件：仅新增 `dev/wsl-linux-build.md`（可照抄的一条构建命令 + 环境 + 坑）和本条交接；业务代码、现有文档、版本号、CI 全部未改，未 commit / push / 打 tag / 上传。

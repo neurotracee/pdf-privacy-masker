@@ -109,13 +109,27 @@ TOOL="${APPIMAGETOOL:-build/appimagetool-x86_64.AppImage}"
 if [ ! -x "$TOOL" ]; then
   echo "下载 appimagetool ..."
   curl -fL --retry 3 --connect-timeout 20 -o "$TOOL" \
-    "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+    "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" \
+    || curl -fL --retry 3 --connect-timeout 20 -o "$TOOL" \
+       "https://gh.chjina.com/github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
   chmod +x "$TOOL"
 fi
 
+# appimagetool 会自己在运行时去 GitHub 下 type2-runtime（~900 KB）。国内网络
+# 这一步经常拿不到，表现为 "server returned status code 0"，整个构建白跑。
+# 预先备好 runtime 文件并显式传入，构建就不再依赖那一次联网。
+RT="${APPIMAGE_RUNTIME:-build/runtime-x86_64}"
+if [ ! -s "$RT" ]; then
+  echo "下载 AppImage runtime ..."
+  curl -fL --retry 3 --connect-timeout 20 -o "$RT" \
+    "https://gh.chjina.com/github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64" || true
+fi
+RT_ARGS=""
+[ -s "$RT" ] && RT_ARGS="--runtime-file $RT"
+
 rm -f "$OUT"
 mkdir -p dist
-ARCH=x86_64 VERSION="$VER" "$TOOL" --appimage-extract-and-run "$APPDIR" "$OUT"
+ARCH=x86_64 VERSION="$VER" "$TOOL" --appimage-extract-and-run $RT_ARGS "$APPDIR" "$OUT"
 test -f "$OUT" || { echo "appimagetool 没产出 $OUT"; exit 1; }
 chmod +x "$OUT"
 echo "== 产物 $OUT（$(du -h "$OUT" | cut -f1)）=="
