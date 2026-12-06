@@ -235,7 +235,7 @@ def shot_win(html_path, state, png_path, w=1120, h=720, scale=2):
     """起一个只服务「页面 + /api/preview」的小服务，再用无头 Edge 截图。
 
     直接把 file:// 页面打开的话，/api/preview 是相对路径、拿不到图，右侧预览会
-    变成裂图；起服务后可以直接调程序自己的 _preview_png 出图，框选高亮、马赛克
+    变成裂图；起服务后可以直接调程序自己的 _preview_jpeg 出图，框选高亮、马赛克
     都是真实渲染结果，不靠另外画一遍。
     """
     import threading
@@ -252,17 +252,17 @@ def shot_win(html_path, state, png_path, w=1120, h=720, scale=2):
             if self.path.startswith("/api/preview"):
                 q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                 try:
-                    body = pdfmask._preview_png(
+                    body = pdfmask._preview_jpeg(
                         state,
                         int(q.get("page", ["0"])[0]),
                         float(q.get("zoom", ["1.0"])[0]),
                         set(x for x in (q.get("sel", [""])[0]).split(",") if x),
                         q.get("mask", ["1"])[0] == "1",
                         q.get("hi", [""])[0])
-                    ctype = "image/png"
+                    ctype = "image/jpeg"
                 except Exception as e:  # 预览出错就回一张白图，别让整页裂掉
                     body = b""
-                    ctype = "image/png"
+                    ctype = "image/jpeg"
                     print("    preview 失败：%s" % e)
             else:
                 body, ctype = html_bytes, "text/html; charset=utf-8"

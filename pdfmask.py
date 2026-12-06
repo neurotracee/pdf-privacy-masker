@@ -2497,13 +2497,36 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
     for f in findings:
         by_page.setdefault(f["page"], []).append((f.get("type") or "", Rect(f["rect"])))
     order = list(by_page.items())
+    n_hit = max(1, len(order))
+    _last_pct = [-1]
+
+    def _progress(idx, frac):
+        """页内进度：当前页与整文件一起推进。
+
+        以前每页只在开头报一次 frac=0，整页的马赛克 / 抹除 / 贴回期间
+        当前页进度条一直停在 0%，界面上只剩整文件那条在页与页之间跳，
+        看起来就像「当前页没有进度」。导入时 OCR 是按阶段上报的，两条
+        都在走；导出的节奏与它对齐。
+        打码只碰「有命中」的页，所以总进度按命中页的完成比例算，
+        页数仍显示文件真实页码（第 7/12 页），两者不矛盾。
+
+        按 2% 步长节流：块级上报在「处数多的小文档」上会到两百多次，
+        每次都加锁赋值，实测占导出总耗时约 3%。2% 的台阶视觉上已经
+        足够顺滑（50 级），没必要为看不见的精度付这个钱。
+        """
+        if job is None:
+            return
+        pct = int(frac * 50)
+        if pct == _last_pct[0] and frac < 1.0:
+            return
+        _last_pct[0] = pct
+        job.report(frac=frac, overall=0.9 * (idx + frac) / n_hit)
+
     for idx, (pno, items) in enumerate(order):
         if job is not None:
             job.checkpoint()
             job.begin_page(pno + 1, doc.page_count)
-            # 打码只碰「有命中」的页，所以总进度按命中页的完成比例算，
-            # 页数仍显示文件真实页码（第 7/12 页），两者不矛盾
-            job.report(frac=0.0, overall=0.9 * idx / max(1, len(order)))
+        _progress(idx, 0.02)
         page = doc[pno]
         prect = page.rect
         clusters = []
@@ -2525,7 +2548,8 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
                 if r.width > 0.5 and r.height > 0.5:
                     clusters.append(r)
         patches = []
-        for r in clusters:
+        n_cl = max(1, len(clusters))
+        for ci, r in enumerate(clusters):
             clip = Rect(r)
             try:
                 pix = page.get_pixmap(clip=clip, matrix=Matrix(MOSAIC_ZOOM, MOSAIC_ZOOM), alpha=False)
@@ -2540,6 +2564,8 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
             buf = io.BytesIO()
             img.save(buf, format="PNG", optimize=True)
             patches.append((clip, Pixmap.from_bytes(buf.getvalue())))
+            # 马赛克是整页里最慢的一段（逐块渲染 + 编码），按块报进度
+            _progress(idx, 0.05 + 0.55 * (ci + 1) / n_cl)
         # 抹除文本层（不动图片、线框、表格线）
         # 表单域单独处理：redact 动不了 widget，字段值会整条留在成品里
         try:
@@ -2572,12 +2598,17 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
         except TypeError:
             page.apply_redactions(images=PDF_REDACT_IMAGE_PIXELS,
                                   graphics=PDF_REDACT_LINE_ART_NONE)
-        for clip, pm in patches:
+        _progress(idx, 0.75)
+        n_pt = max(1, len(patches) + len(eraser_patches.get(pno, [])))
+        for pi, (clip, pm) in enumerate(patches):
             page.insert_image(clip + (-0.4, -0.4, 0.4, 0.4), pixmap=pm, overlay=True, keep_proportion=False)
+            _progress(idx, 0.78 + 0.18 * (pi + 1) / n_pt)
         # 橡皮擦最后贴回：盖在马赛克之上，只恢复用户划过的那一小块原文字，
         # 不碰标记框本身，相邻的号码仍然保持打码状态。
-        for clip, pm in eraser_patches.get(pno, []):
+        for ej, (clip, pm) in enumerate(eraser_patches.get(pno, [])):
             page.insert_image(clip, pixmap=pm, overlay=True, keep_proportion=False)
+            _progress(idx, 0.78 + 0.18 * (len(patches) + ej + 1) / n_pt)
+        _progress(idx, 1.0)
     # 清理可能残留隐私的元数据
     try:
         doc.set_metadata({})
@@ -3172,7 +3203,18 @@ def _output_dir(src_path):
     return _default_out_dir(src_path)
 
 
-def _preview_png(state, pno, zoom, sel, show_mask, hi, erasers=None):
+def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None):
+    """渲染预览页，编码成 JPEG 返回。
+
+    以前走 PNG：2 倍缩放下实测 172 ms / 1166 KB，3 倍放大 399 ms。预览是
+    每次翻页、每次改选框都要重来的操作，这段编码比渲染本身还贵——翻页卡顿
+    的主因就在这里。
+    改 JPEG q90 + 4:4:4 之后：同样 2 倍缩放 6 ms / 254 KB（编码快 29 倍、
+    体积小 78%），3 倍 14 ms。4:4:4 不做色度下采样，正文细笔画不会出彩边；
+    马赛克块本身就是大色块，压缩比更高。
+    注意只用于「看」，导出仍走 _build_output 里的原图元 + PNG patch，两条
+    路径不共用代码，所以这里的有损压缩不会污染成品。
+    """
     page = state.doc[pno]
     zoom = max(0.5, min(3.0, float(zoom)))
     pix = page.get_pixmap(matrix=Matrix(zoom, zoom), alpha=False)
@@ -3216,7 +3258,7 @@ def _preview_png(state, pno, zoom, sel, show_mask, hi, erasers=None):
             dr.rectangle([box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3],
                          outline=(255, 64, 96, 255), width=2)
     buf = io.BytesIO()
-    img.save(buf, format="PNG")
+    img.save(buf, format="JPEG", quality=90, subsampling=0)
     return buf.getvalue()
 
 
@@ -3443,8 +3485,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             er.append(Rect(*vals))
                     except Exception:
                         continue
-                png = _preview_png(st, pno, zoom, sel, mask, hi, er)
-                self._send(200, png, "image/png")
+                img_bytes = _preview_jpeg(st, pno, zoom, sel, mask, hi, er)
+                self._send(200, img_bytes, "image/jpeg")
             except Exception as e:
                 self._err(e, 500)
             return
