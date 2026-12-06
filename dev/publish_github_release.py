@@ -166,7 +166,9 @@ def main():
     body = stamp_body(body, a.tag, releases if code0 == 200 else [])
     # 校验和文件也一起挂上去：用户能自己核对下载到的包有没有被替换
     files = sorted(os.path.join(d, f) for f in os.listdir(d)
-                   if f.lower().endswith((".exe", ".apk", ".txt")) and f != "RELEASE-NOTES.md")
+                   # .AppImage 以前漏了：本机 WSL 打好包、这里却不挂，只能等 CI 兜底
+                   if f.lower().endswith((".exe", ".apk", ".appimage", ".txt"))
+                   and f != "RELEASE-NOTES.md")
     if a.only != "both":
         # 只发一端时，目录里不该出现另一端的包；出现了要报错，不默默跳过
         # （默默跳过容易让人以为传上去了）

@@ -117,6 +117,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.tag.outputs.tag }}"
+          # 本机 WSL 构建是正式产物（见 dev/build_appimage_local.py），CI 只做兜底。
+          # 2026-12-06 踩过：本机先打好的 AppImage 在同一分钟被这里 --clobber 覆盖，
+          # 结果 SHA256SUMS.txt 与线上附件对不上。已有就跳过，别覆盖。
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -q '\.AppImage$'; then
+            echo "::notice::该 Release 已有 AppImage（本机 WSL 构建），CI 仅兜底，跳过上传。"
+            exit 0
+          fi
           gh release upload "$TAG" dist/*.AppImage dist/SHA256SUMS-linux.txt --clobber --repo "$GITHUB_REPOSITORY"
           echo "已上传：https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
 

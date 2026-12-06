@@ -19,6 +19,15 @@
 
 ---
 
+## 2026-12-06 · 1.4.10.8：exe 数值版号补齐 + GitHub 历代安装包全量回填 + 双平台发版
+- 做了什么：`version_info.txt` 的 `filevers`/`prodvers` 从 `(1,4,10,6)` 补到 `(1,4,10,8)`（此前 exe 显示 1.4.10.7、winget/杀软读到的却是 1.4.10.6）；GitHub 公开仓库把 `v1.3.0` 起 31 个版本、102 个附件全部补齐（此前只有最后三版有安装包，老用户检查更新会因缺包走不下去）。三端出包并同版本发布。
+- 改了哪些文件：`version_info.txt`、`pdfmask.py`、`android/app/build.gradle.kts`、`CHANGELOG.md`、`release/v1.4.10.8/RELEASE-NOTES.md`、`site/{index.html,en/index.html,assets/site.js,build_en.py}`、`.github/workflows/linux-appimage.yml`（CI 只兜底：Release 已有 AppImage 就跳过上传，别再 `--clobber` 覆盖本机产物）、`dev/publish_github_release.py`（附件过滤补 `.appimage`）。
+- 怎么验证的：`FileVersion` 与 `FileVersionRaw` 均为 1.4.10.8；自检全过、两端规则文本一致、`test_release_digest`/`test_release_stamp` 通过；exe 冒烟 260 项无残留；AppImage 冒烟 200；GitHub 5 个附件 digest 与本机 sha256 逐项一致；Gitee v1.4.10.8 五个附件齐全，`v1.4.10.7` 仍留（前两版）。
+- 流程变更（用户 2026-12-06 定）：**历史附件回填走 GitHub Actions 内部复制**（runner 拉私有旧库→传新库，7 分钟搬完 3.0 GB、平均约 7 MB/s），比本机走加速站（640 KB/s）快一个量级；**加速站不转发鉴权头，私有库附件走不了公网节点**。
+- 本次未做，留待下次：①GitHub 上 `pdf-privacy-masker-legacy`（私有、装着原始历史、壳子还在）仍待用户网页删除，`delete_repo` 权限当前令牌没有；②Cloudflare Pages 需用户在后台重新指向新仓库；③`dev/build_appimage_local.py` 首次在 WSL 冷启动时会静默复制失败（drvfs 未挂载），重跑即可，脚本可加"失败重试一次"。
+
+---
+
 ## 2026-12-06 · 1.4.10.7：打码覆盖率修复（墨迹测量/同行对齐/块尺寸）+ 两端同构 + 双平台发版
 - 做了什么：打码框改为量真实墨迹（框上下 0.85 倍字高内 Otsu 找纸/墨分界）→ 同一视觉行的块统一上下边界 → 马赛克块 0.42→0.75 字高、压平 0.42 → 只留上 16%/下 12% 外扩（左右 8% 会切半邻字，去掉）。规则侧：出生年份放宽 2~4 位、结构锚点取名、长号码左右留 0.45 字高。安卓同步块尺寸/FLATTEN/上下外扩，OCR 字符框补偿 12%→16%。
 - 改了哪些文件：`pdfmask.py`（`_ink_env`/`_snap_line_bands`/`_mask_pad` 重写，`_mask_env` 在 redact 与预览同序调用）、`pdfmask_ocr.py`（`_otsu_thr`/`_ink_bounds`，行高封顶 0.68→0.92）、`PdfMasker.kt`、`OcrEngine.kt`、`dev/selfcheck.py`（纹理判据改灰度标准差）、`CHANGELOG.md`、`version_info.txt`、`build.gradle.kts`、新增 `dev/build_appimage_local.py`。
