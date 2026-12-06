@@ -1,3 +1,39 @@
+# 1.4.10.8（2026-12-06）
+
+**中文** | [English](#14108)
+
+更新级别：建议（版本号元数据修正，功能与 1.4.10.7 相同）
+
+> **一句话**：1.4.10.7 的 exe 里，资源管理器显示的版本是 1.4.10.7，但**写进二进制的那份数值版号仍是 1.4.10.6**——winget、部分杀软和安装器按数值版号判断，会把新版当成旧版。这一版把数值版号补到 1.4.10.8，与显示版号、程序版本、安卓版本号完全对齐。
+
+## 修复
+
+- **exe 的数值版号落后一格**。`version_info.txt` 里 `filevers` / `prodvers` 停在 `1,4,10,6`，只有字符串形式的 `FileVersion` / `ProductVersion` 改成了 1.4.10.7。资源管理器读的是字符串，看不出来；winget 的清单校验、部分杀软与安装器的版本比较读的是数值，于是把 1.4.10.7 当成 1.4.10.6。现在四处（程序 `VERSION`、exe 数值版号、exe 字符串版号、安卓 `versionName`）统一到 1.4.10.8。
+- **历史版本安装包全部回填**（GitHub 公开仓库）。从 `v1.3.0` 起 31 个版本、102 个附件重新补齐，之前只有最后三个版本带真实安装包。老版本用户在应用里点「检查更新」时，依赖的是发布列表里真实存在的 apk 附件，缺包会让更新链路走不下去。
+
+## 说明
+
+- 安卓端只有版本号变化，识别与打码逻辑与 1.4.10.7 完全一致；两端规则一致性测试照旧全绿。
+- 1.4.10.7 的功能改动见上一版说明，本版不再重复。
+
+## English
+
+**English** | [中文](#14108)
+
+Update level: recommended (version metadata fix; behaviour identical to 1.4.10.7)
+
+> **One line**: the 1.4.10.7 executable reported 1.4.10.7 in Explorer, but the **numeric version stamped into the binary was still 1.4.10.6** — winget, some antivirus engines and installers compare the numeric value and treat the new build as the old one. This release aligns every version field at 1.4.10.8.
+
+### Fixed
+- **Numeric version of the executable lagged one release behind.** `filevers` / `prodvers` in `version_info.txt` stayed at `1,4,10,6` while only the string `FileVersion` / `ProductVersion` were bumped. Explorer reads the string, so nothing looked wrong; winget manifest checks and some installers read the numbers and saw 1.4.10.6. All four places (program `VERSION`, numeric exe version, string exe version, Android `versionName`) are now 1.4.10.8.
+- **All historical installers restored** in the public GitHub repository: 31 releases and 102 assets back to `v1.3.0`, where only the last three versions previously carried real installers. The in-app "check for updates" path resolves the newest release that actually has an APK asset, so missing assets break updates for older installs.
+
+### Notes
+- Android changes are version-number only; detection and masking logic is identical to 1.4.10.7, and the cross-platform rule parity test stays green.
+- Feature changes from 1.4.10.7 are documented in that release's notes.
+
+---
+
 # 1.4.10.7（2026-12-06）
 
 **中文** | [English](#14107)
