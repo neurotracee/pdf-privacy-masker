@@ -76,7 +76,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.10.5"
+VERSION = "1.4.10.6"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -2155,20 +2155,24 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                                 "type": "address", "text": seg[:n].strip(), "rect": Rect(r),
                                 "page": pno, "note": "跨行承接", "src": "ocr"})
                             line_findings.append(findings[-1])
-                # 地址折行（前半截无门牌、后半截从行政区中段开始）：
-                # 「…，住示例省示例 / 市示例区示例北路429-2-4-11」这类写法，
-                # 前半截单行规则不认，也就不会触发上面的「顶到行尾」分支，
-                # 整条住址会原样留下。这里专门配一次对。
-                if i + 1 < len(lines):
-                    nxt_text, nxt_entries = lines[i + 1]
-                    for extra in _addr_wrap_findings(
-                            text, entries, nxt_text, nxt_entries, pno):
-                        if any(f["type"] == "address" and f["text"] == extra["text"]
-                               for f in line_findings):
-                            continue
+            # 地址折行（前半截无门牌、后半截从行政区中段开始）：
+            # 「…，住示例省示例 / 市示例区示例北路429-2-4-11」这类写法，
+            # 前半截单行规则不认，也不会触发上面的「顶到行尾」分支，
+            # 整条住址会原样留下。这里专门配一次对。文字层与 OCR 行都适用，
+            # 不能挂在 is_ocr 分支里——否则有文字层（没走 OCR）的页面永远配不上。
+            if i + 1 < len(lines):
+                nxt_text, nxt_entries = lines[i + 1]
+                for extra in _addr_wrap_findings(
+                        text, entries, nxt_text, nxt_entries, pno):
+                    if any(f["type"] == "address" and f["text"] == extra["text"]
+                           for f in line_findings):
+                        continue
+                    if not is_ocr:
+                        extra["rect"] = _to_page_rect(extra["rect"], page)
+                    else:
                         extra["src"] = "ocr"
-                        findings.append(extra)
-                        line_findings.append(extra)
+                    findings.append(extra)
+                    line_findings.append(extra)
                 # 手机号折行：11 位断在倒数两三位，两段单看都不成立
                 nxt_text, nxt_entries = lines[i + 1]
                 gp = _phone_across_lines(text, entries, nxt_text, nxt_entries)

@@ -767,12 +767,14 @@ object Detector {
             // 1b) 地址前半截没有门牌号、后半截从行政层级中段开始（如
             //     「…，住示例省示例」+「城区示例北路429-2-4-11」）。
             //     前半截单行规则不认，也就不会触发上面的续行分支，整条住址会漏。
+            //     scanNumberAcrossLines 对文字层与 OCR 行都跑（不分来源），
+            //     这里同样不挑行来源，两端行为保持一致。
             val tailStart = addrWrapTail(t1)
             if (tailStart != null) {
                 val seg2 = addrWrapHead(t2)
                 if (seg2 != null) {
                     val head = t1.substring(tailStart).trim()
-                    if (Regex("省|市|区|县|旗|路|街|道|巷|镇|乡|村").containsMatchIn(head)) {
+                    if (ADDR_FEATURE.containsMatchIn(head)) {
                         spanRectContig(cur.chars, tailStart, t1.length)?.let { (r1, n1) ->
                             out.add(Finding(page.index, Kind.ADDRESS,
                                 t1.substring(tailStart, tailStart + n1).trim(), r1, "跨行前半"))
@@ -825,6 +827,7 @@ object Detector {
     }
 
     private val ADDR_CONT_STOP = "，,。；;：:！？!?"
+    private val ADDR_FEATURE = Regex("""省|市|区|县|旗|路|街|道|巷|镇|乡|村""")
     private val ADDR_CONT_HINT = Regex(
         """(?:[0-9０-９]{1,5}\s*[号室楼座栋幢院]|小区|广场|花园|大厦|公寓|写字楼|单元|胡同|大道|商厦|新村|苑)"""
     )
