@@ -67,6 +67,7 @@ from pdfengine import (
     CS_RGB,
 )
 from PIL import Image
+import numpy as np
 
 import pdfmask_update as _upd       # 检查更新：Gitee / GitHub 双通道
 import pdfmask_log as _log          # 运行日志：启动即记、崩溃留痕、按天存档 365 天
@@ -76,7 +77,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.10.6"
+VERSION = "1.4.10.7"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -142,6 +143,9 @@ def _L(zh, en):
 
 # 马赛克渲染倍率：4 倍 ≈ 288 DPI，放大后仍是清晰方块
 MOSAIC_ZOOM = 4.0
+# 马赛克块 ≈ 字高的这个比例：0.42（每字约 3×3 块）时人眼仍能拼出笔画走向，
+# 0.75 后每个汉字只剩 1~2 块，字形结构不复存在。预览与导出共用这个值。
+MASK_BLOCK_RATIO = 0.75
 
 # ---------------------------------------------------------------------------
 # 词表
@@ -222,12 +226,16 @@ RE_ANY_LABEL = re.compile("(?:%s)" % LABEL_ALT, re.I)
 # 日期
 DATE_BODY = r"[0-9]{4}\s*[年\-/\.]\s*[0-9]{1,2}\s*[月\-/\.]\s*[0-9]{1,2}\s*日?"
 RE_ANY_DATE = re.compile(DATE_BODY)
+# 出生语境的宽松版：扫描件常把年份认少一位（1983 → 193），严格 4 位会让整条
+# 出生日期漏打——而出生日期是身份证号之外最好用的重识别线索，宁宽勿漏。
+# 只在「出生/生日/…日生」这种明确语境里用，普通文书日期仍走 DATE_BODY。
+DATE_BODY_LOOSE = r"[0-9]{2,4}\s*[年\-/\.]\s*[0-9]{1,2}\s*[月\-/\.]\s*[0-9]{1,2}\s*日?"
 RE_BIRTH_LABEL = re.compile(
     # 「出生日期」里的「日」在扫描件里常被认成「口/目」，标签整条就匹配不上了
     # （实测「出生日期：1994年3月8日」被读成「出生口期:1994年3月8」，生日整条漏掉）
     r"(?:出生[日口目〇囗]?\s*期|出生年月日|出生年月|出生地|生\s*日|出\s*生|生于|DOB|Date\s*of\s*Birth)\s*"
     r"(?:是|为|于)?\s*[:：,，、]?\s*"
-    r"(%s|[0-9]{8})" % DATE_BODY,
+    r"(%s|[0-9]{8})" % DATE_BODY_LOOSE,
     re.I,
 )
 # 明确属于「出生」语境的关键词（仅用于判断日期是否打码）
@@ -304,6 +312,14 @@ RE_NAME_LABEL = re.compile(
 # 第二次匹配会从「生」开始，把「生与李静」整段当成姓名。
 RE_NAME_HONOR = re.compile(
     r"(?!生|士|先|女|与|和|及|跟)([\u4e00-\u9fa5·]{2,4})(?=先生|女士|同学|老师|经理|总监)")
+# 结构锚点：标签被 OCR 认烂时，用右侧固定结构反推姓名位置（配合 _name_left_of）
+# 「，男，1983年」「，女，90年」——简历/仲裁/报案笔录里最稳的三连
+RE_ANCHOR_GENDER = re.compile(r"[，,、]\s*[男女]\s*[，,、]\s*[0-9]{2,4}\s*[年\-/\.]")
+# 「，公民身份证号码：」——姓名后面紧跟证件号是表单类文书的固定句式
+RE_ANCHOR_ID = re.compile(r"[，,、]\s*(?:公民)?身份[证正]证?(?:号码|号|件号码|件号)?")
+# 「…员：范峻敏」这种行尾「角色残片 + 冒号 + 姓名」：OCR 常把长标签吃成
+# 单个「员」字，完整标签正则（请人|裁 员|证 人…）就匹配不上了
+RE_NAME_TAIL_COLON = re.compile(r"[:：]\s*([\u4e00-\u9fa5·]{2,4})\s*$")
 # 扫描件装订边会把行首标签切掉一两个字：「申请人：」只剩「请人：」，
 # 「仲裁员：」只剩「裁 员：」，「记录员：」只剩「记录 员：」。
 # 残缺标签后面跟的往往正是要打码的真名，不放行就整条漏掉。
@@ -358,8 +374,9 @@ RE_NAME_BARE = re.compile(
 )
 
 # 出生词在日期「之后」的写法：1992年7月18日出生 / 本人生于… / 1992年07月18日生
+# 年份用宽松版：扫描件把 1983 认成 193 时，严格 4 位会让整条出生日期漏掉
 RE_BIRTH_SUFFIX = re.compile(
-    r"(%s)\s*(?:出\s*生|诞\s*辰|生(?!\s*效|产|育|成|还|活))" % DATE_BODY
+    r"(%s)\s*(?:出\s*生|诞\s*辰|生(?!\s*效|产|育|成|还|活))" % DATE_BODY_LOOSE
 )
 
 # 人名枚举：「张三、李四、王五三个人」「张三和王五」
@@ -737,6 +754,27 @@ def _name_ok(word, ctx="weak"):
 
 # 左侧硬边界：句读、引号括号、空白、数字之后都算「新的一截」
 LEFT_HARD = set("，,。、；;：:！？!?（）()【】《》〈〉「」『』“”‘’\"'·—…%& 　\t")
+
+
+def _name_left_of(text, cut, maxlen=4):
+    """从 cut 位置向左取一个姓名（首字必须是姓氏）。
+
+    扫描件会把整段标签认烂：实测「申请人：张伟，男，1983年…」被读成
+    「城区新杨升托,男,193年…」——「申请人：杨利」四个字全错，任何标签正则
+    都匹配不上，姓名整条漏打。但右边「，男，1983年」「，公民身份证号码」
+    这类结构极少认错。用结构当锚点、向左按姓氏表取人，字读错了照样打得中。
+    """
+    for k in range(maxlen, 1, -1):
+        s = cut - k
+        if s < 0:
+            break
+        cand = text[s:cut]
+        if not all(_is_han(c) or c == "·" for c in cand):
+            continue
+        if (cand[0] in SURNAME_1 or cand[:2] in COMPOUND_SURNAME) \
+                and _name_ok(cand, "strong"):
+            return s, cut, cand
+    return None
 
 
 def _is_han(c):
@@ -1509,6 +1547,27 @@ def _scan_line(text, entries, pno):
     for m in RE_NAME_HONOR.finditer(text):
         add_name(m.start(1), m.end(1), m.group(1))
 
+    # 10.1 结构锚点取名：整段标签被 OCR 认错时，靠右侧结构反推姓名
+    for m in RE_ANCHOR_GENDER.finditer(text):
+        got = _name_left_of(text, m.start(), 4)
+        if got:
+            s, e, cand = got
+            keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
+            if len(cand) - keep >= 1:
+                add("name", s + keep, e, cand, "锚点·性别出生 保留姓氏:%s" % cand[:keep])
+    for m in RE_ANCHOR_ID.finditer(text):
+        got = _name_left_of(text, m.start(), 4)
+        # 左侧必须是冒号（「证人：何翠芳，公民身份证号码」），否则容易把
+        # 正文里的「本人，身份证号…」前面那截形容词当成姓名
+        if got and got[0] > 0 and text[got[0] - 1] in ":：":
+            s, e, cand = got
+            keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
+            if len(cand) - keep >= 1:
+                add("name", s + keep, e, cand, "锚点·身份证 保留姓氏:%s" % cand[:keep])
+    # 10.2 行尾「员：姓名」：长标签被 OCR 吃成单个残字
+    for m in RE_NAME_TAIL_COLON.finditer(text):
+        add_name(m.start(1), m.end(1), m.group(1), "strong")
+
     # 11. 完全无提示的人名
     #    11a 叙述文本通用规则：姓氏 + 名字常用字（覆盖 2 字、3 字、复姓 4 字）
     for (s, e, cand) in _scan_names_prose(text):
@@ -2225,6 +2284,15 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
             findings.append(f)
         if job is not None:
             job.report(1.0)
+    # 长号码左右各留半个字高的余量：OCR 常把「14024198308101512」的首位看成
+    # 旁边的字（1 认成 4、或干脆丢掉），紧贴字符框的马赛克会让最前面一两位
+    # 露在外面——「1402」露出来，配合出生日期就能猜出整个号码。
+    # 号码两侧通常只可能是冒号、逗号、空白，扩半个字高不会盖掉有意义的正文。
+    for f in findings:
+        if f.get("type") in ("idcard", "bankcard", "phone", "tel"):
+            r = f["rect"]
+            h = max(1.0, float(r.height))
+            f["rect"] = Rect(r.x0 - h * 0.45, r.y0, r.x1 + h * 0.45, r.y1)
     findings = _dedupe(findings)
     findings = _dedupe(_spread_confirmed_names(doc, findings))
     # 疑似人名：证据不足、默认不打码，但列出来让用户一眼确认
@@ -2322,6 +2390,171 @@ def _pixelate(img, block, seed=0, flatten=0.30, darken=0.85):
                         max(0, min(255, int(g * darken + j))),
                         max(0, min(255, int(b * darken + j))))
     return small.resize((w, h), Image.NEAREST)
+
+
+def _rect_subtract(outer, holes, eps=0.01):
+    """从 outer 里挖掉 holes，返回剩下的矩形列表（互不重叠）。
+
+    用途只有一处：用户先擦掉某一小块，再在擦过的位置补画一个打码框——
+    这时橡皮擦不能把新框的像素还原回原文，所以要先把它盖住新框的那部分
+    从擦除矩形里挖出去，剩下的碎片才拿去渲染原像素。
+    拆分方式是「上 / 下 / 左 / 右」四条带，对轴对齐矩形是精确的，
+    不引入任何近似。
+    """
+    parts = [Rect(outer)]
+    for h in holes:
+        h = Rect(h)
+        if h.is_empty:
+            continue
+        nxt = []
+        for p in parts:
+            inter = p & h
+            if inter.is_empty or inter.width <= eps or inter.height <= eps:
+                nxt.append(p)
+                continue
+            if inter.y0 - p.y0 > eps:
+                nxt.append(Rect(p.x0, p.y0, p.x1, inter.y0))
+            if p.y1 - inter.y1 > eps:
+                nxt.append(Rect(p.x0, inter.y1, p.x1, p.y1))
+            if inter.x0 - p.x0 > eps:
+                nxt.append(Rect(p.x0, inter.y0, inter.x0, inter.y1))
+            if p.x1 - inter.x1 > eps:
+                nxt.append(Rect(inter.x1, inter.y0, p.x1, inter.y1))
+        parts = nxt
+        if not parts:
+            break
+    return [r for r in parts if r.width > eps and r.height > eps]
+
+
+def _ink_env(page, r, reach=0.85, zoom=3.0):
+    """量这一块里「真实墨迹」的上下边界（页面坐标）。
+
+    OCR 的框经常只圈住字的中段——实测第 4 页「翠芳」的框高 18.5 pt，
+    字形实际 25 pt，照框画块，字顶、字底就各露一条。这里不看框、看像素：
+    在框上下各多取 reach 倍字高，取与框相交的那一段墨迹做边界。
+    量不出来（纯空白、渲染失败）就返回 None，调用方按原框处理。
+    """
+    try:
+        h = max(0.5, float(r.height))
+        pr = Rect(page.rect)
+        win = Rect(r.x0, r.y0 - h * reach, r.x1, r.y1 + h * reach)
+        win = Rect(max(pr.x0, win.x0), max(pr.y0, win.y0),
+                   min(pr.x1, win.x1), min(pr.y1, win.y1))
+        if win.width < 1 or win.height < 2:
+            return None
+        pix = page.get_pixmap(clip=win, matrix=Matrix(zoom, zoom), alpha=False)
+        w, hh = int(pix.width), int(pix.height)
+        if w < 2 or hh < 2:
+            return None
+        raw = pix.samples
+        if not isinstance(raw, (bytes, bytearray)) or len(raw) < w * hh * 3:
+            return None
+        arr = np.frombuffer(bytes(raw), dtype=np.uint8)[:w * hh * 3]
+        arr = arr.reshape(hh, w, 3)[:, :, 0]
+        # 阈值必须自适应：固定「中位数减 N」只在白纸黑字的样本上成立，
+        # 泛黄纸、偏灰传真件、深色背景的扫描件会让纸墨分界整体移位，
+        # 量出来的墨迹边界要么缩进字身、要么把整片纸面算成墨。用 Otsu
+        # 找当前这块自己的纸/墨分界，再向白侧推 35%（抗锯齿浅灰也算墨），
+        # 与 pdfmask_ocr._ink_bounds 完全同一套判据。
+        import pdfmask_ocr as _o
+        thr = _o._otsu_thr(arr)
+        thr = thr + (255.0 - thr) * 0.35
+        dark = (arr < max(60.0, thr)).sum(axis=1)
+        need = max(2, int(w * 0.004))
+        segs = []
+        run = None
+        for y in range(hh):
+            if dark[y] >= need:
+                if run is None:
+                    run = y
+            elif run is not None:
+                if y - run >= 2:
+                    segs.append((run, y))
+                run = None
+        if run is not None and hh - run >= 2:
+            segs.append((run, hh))
+        if not segs:
+            return None
+        # 只保留与框本身相交的段：上下各多取的 reach 里可能有人家的邻行
+        sel = [s for s in segs
+               if min(win.y0 + s[1] / zoom, r.y1) - max(win.y0 + s[0] / zoom, r.y0) > 0]
+        if not sel:
+            return None
+        y0 = win.y0 + min(s[0] for s in sel) / zoom
+        y1 = win.y0 + max(s[1] for s in sel) / zoom
+        # 段被邻行带走时高度会明显超标，这种情况退回原框
+        if (y1 - y0) > h * 1.7:
+            return None
+        # 墨迹不可能比框还高出一大截：框本身就是行框，留 30% 余量足够，
+        # 再多就是把上下两行连成一片，白盖一大块正文
+        return (max(r.y0 - h * 0.30, y0), min(r.y1 + h * 0.30, y1))
+    except Exception:
+        return None
+
+
+def _mask_env(r, page):
+    """把框的上下边界量到真实墨迹；量不出来就原样返回。"""
+    r = Rect(r)
+    env = _ink_env(page, r)
+    if env:
+        return Rect(r.x0, min(r.y0, env[0]), r.x1, max(r.y1, env[1]))
+    return r
+
+
+def _snap_line_bands(rects):
+    """把同一视觉行上的打码块统一成同一个上下边界。
+
+    每个块原本按自己那一小段量上下界，扫描行一斜，同一条线上相邻两段的
+    框底就差出 3~7 pt——预览图上表现为「灰块之间横着一道白缝，缝里正好
+    是下一段汉字的下半截」，顺着残留就能补全。同行取并集后这条缝不存在。
+
+    只按「中心点靠近」分组成行，并且组的参考中心固定不动：
+    之前用「两两重叠就并」的传递闭包，外扩后的框上下各多出一截，
+    相邻两行也被串起来，第 1 页整页被并成 y 305~449 一条大灰带，
+    连「记录员：」这种标签都吃掉了。分组 + 固定中心不会再连锁。
+    """
+    out = [Rect(r) for r in rects]
+    if len(out) < 2:
+        return out
+    groups = []          # [(cy_ref, [idx...])]
+    for i, r in enumerate(out):
+        cy = (r.y0 + r.y1) / 2.0
+        h = max(1.0, float(r.height))
+        placed = False
+        for g in groups:
+            gh = max(1.0, max(out[k].height for k in g[1]))
+            if abs(cy - g[0]) <= 0.45 * min(h, gh):
+                g[1].append(i)
+                placed = True
+                break
+        if not placed:
+            groups.append((cy, [i]))
+    for _cy, idxs in groups:
+        if len(idxs) < 2:
+            continue
+        y0 = min(out[i].y0 for i in idxs)
+        y1 = max(out[i].y1 for i in idxs)
+        for i in idxs:
+            out[i].y0 = y0
+            out[i].y1 = y1
+    return out
+
+
+def _mask_pad(r, left=0.0):
+    """打码矩形向外放一圈：上 16%、下 12% 字高，左右不放。
+
+    为什么要放上下：OCR 检测框系统性地「贴着字顶、掐着字底」，不补就会
+    把字的上三分之一整条露在马赛克外面，人眼一眼就能补全（这是本工具
+    最典型的一类漏打）。竖向合计约 1.28 倍字高，仍小于中文行距。
+
+    为什么左右不放：左右方向检测框本来就贴合，横向再放 8% 会**切到相邻的
+    字**——实测「1983年8月10日生」的「生」被地址块的左边缘切成半截，
+    半个字印在马赛克边上，反而制造了新残留。切半字比露一圈抗锯齿更难
+    看：抗锯齿只是灰边，半截字是可读的。
+    """
+    r = Rect(r)
+    h = max(0.5, float(r.height))
+    return Rect(r.x0 - h * left, r.y0 - h * 0.16, r.x1, r.y1 + h * 0.12)
 
 
 def _merge_rects(rects):
@@ -2476,26 +2709,60 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
     例如只恢复「公民身份证号：」这几个字，后面的号码仍然是马赛克。
     """
     doc = as_doc(doc)          # 同上：外部怎么传进来都收敛成代理对象
+    # 每条命中带一个 seq（画的先后）。橡皮擦只负责「恢复它画之前就被打码的
+    # 像素」，所以擦除矩形里凡是压到 seq 更大的命中，都要先挖出去——否则
+    # 先擦后画的手动框会在导出时被原像素盖回去，等于白画。
+    late_by_page = {}
+    for f in findings:
+        try:
+            late_by_page.setdefault(f["page"], []).append(
+                (int(f.get("seq", 0)), Rect(f["rect"])))
+        except Exception:
+            continue
+
+    def _erase_rects(rects):
+        """擦除项历史上是纯矩形，现在允许 (矩形, 序号) 或 [x0,y0,x1,y1,seq]，都收。"""
+        out = []
+        for rr in rects or []:
+            try:
+                if isinstance(rr, (tuple, list)) and len(rr) >= 5:
+                    out.append((Rect(*[float(v) for v in rr[:4]]), int(rr[4])))
+                elif isinstance(rr, (tuple, list)) and len(rr) == 2 \
+                        and not isinstance(rr[0], (int, float)):
+                    out.append((Rect(rr[0]), int(rr[1])))
+                else:
+                    out.append((Rect(rr), 1 << 30))
+            except Exception:
+                continue
+        return out
+
     eraser_patches = {}
     for pno, rects in (erasers or {}).items():
         try:
             page = doc[int(pno)]
         except Exception:
             continue
-        for rr in rects:
+        late = late_by_page.get(int(pno), [])
+        for rr, seq in _erase_rects(rects):
             clip = Rect(rr) & page.rect
             if clip.is_empty or clip.width < 0.5 or clip.height < 0.5:
                 continue
-            try:
-                pm = page.get_pixmap(clip=clip, matrix=Matrix(MOSAIC_ZOOM, MOSAIC_ZOOM),
-                                     alpha=False)
-                eraser_patches.setdefault(int(pno), []).append((clip, pm))
-            except Exception:
-                continue
+            holes = [r for q, r in late
+                     if q > seq and not (r & clip).is_empty]
+            for piece in (_rect_subtract(clip, holes) if holes else [clip]):
+                if piece.width < 0.5 or piece.height < 0.5:
+                    continue
+                try:
+                    pm = page.get_pixmap(clip=piece, matrix=Matrix(MOSAIC_ZOOM, MOSAIC_ZOOM),
+                                         alpha=False)
+                    eraser_patches.setdefault(int(pno), []).append((piece, pm))
+                except Exception:
+                    continue
     vals = _scrub_values(findings)
     by_page = {}
     for f in findings:
-        by_page.setdefault(f["page"], []).append((f.get("type") or "", Rect(f["rect"])))
+        by_page.setdefault(f["page"], []).append(
+            (f.get("type") or "", Rect(f["rect"]), int(f.get("seq", 0))))
     order = list(by_page.items())
     n_hit = max(1, len(order))
     _last_pct = [-1]
@@ -2536,9 +2803,10 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
         # 「公民身份号码：」这类标签和中间正文一起吃掉。现在不同类绝不合并，
         # 打码形状由一类信息的实际字符位置拼出来，而不是一个标准大矩形。
         by_kind = {}
-        for kind, r in items:
+        for kind, r, _seq in items:
             by_kind.setdefault(kind, []).append(r)
-        for kind_rects in by_kind.values():
+        base = []
+        for kind, kind_rects in by_kind.items():
             for r in _merge_rects(kind_rects):
                 r = Rect(r)
                 r.x0 = max(r.x0, prect.x0)
@@ -2546,8 +2814,20 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
                 r.x1 = min(r.x1, prect.x1)
                 r.y1 = min(r.y1, prect.y1)
                 if r.width > 0.5 and r.height > 0.5:
-                    clusters.append(r)
+                    # 先量到真实墨迹：OCR 框常只圈住字的中段
+                    base.append((kind, _mask_env(r, page)))
+        # 再按行对齐（在未外扩的框上做，否则相邻行会被连锁合并）
+        if base:
+            snapped = _snap_line_bands([r for _, r in base])
+            base = [(k, r) for (k, _), r in zip(base, snapped)]
+        for kind, r in base:
+            # 最后向外放一圈。姓名只打「姓」之后的部分，左侧不外扩，
+            # 免得把姓氏盖掉一半
+            r = _mask_pad(r)
+            if r.width > 0.5 and r.height > 0.5:
+                clusters.append(r)
         patches = []
+        final_clips = []
         n_cl = max(1, len(clusters))
         for ci, r in enumerate(clusters):
             clip = Rect(r)
@@ -2556,14 +2836,18 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
             except Exception:
                 continue
             img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
-            # 块尺寸 ≈ 字高的 1/3：每个汉字被切成 3×3 个色块，笔画结构彻底打散。
-            # 注意 r 现在是逐行的矩形（合并只认同行相邻），高度接近一行字，
-            # 所以不能再按以前「一大片合并块」的经验去放大，否则会糊成纯色。
-            block = max(6, int(round(r.height * MOSAIC_ZOOM * 0.42)))
-            img = _pixelate(img, block, seed=hash((pno, round(r.y0, 1))))
+            # 块尺寸 ≈ 字高的 3/4：原来给 0.42（每字 3×3 块），实测人眼仍能从
+            # 灰块拼出笔画走向——「1402」这种开头几位露出来就能顺着猜完。
+            # 提到 0.75 后每个汉字只剩 1~2 块，笔画结构不复存在；
+            # 块内再向均色压平，剩下的只是明暗差，与原文没有对应关系。
+            block = max(8, int(round(clip.height * MOSAIC_ZOOM * MASK_BLOCK_RATIO)))
+            img = _pixelate(img, block, seed=hash((pno, round(r.y0, 1))), flatten=0.42)
             buf = io.BytesIO()
             img.save(buf, format="PNG", optimize=True)
             patches.append((clip, Pixmap.from_bytes(buf.getvalue())))
+            final_clips.append(clip)
+            # 马赛克是整页里最慢的一段（逐块渲染 + 编码），按块报进度
+            _progress(idx, 0.05 + 0.55 * (ci + 1) / n_cl)
             # 马赛克是整页里最慢的一段（逐块渲染 + 编码），按块报进度
             _progress(idx, 0.05 + 0.55 * (ci + 1) / n_cl)
         # 抹除文本层（不动图片、线框、表格线）
@@ -2585,7 +2869,9 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
                     page.delete_widget(w)
         except Exception:
             pass
-        for r in clusters:
+        # 抹除范围必须和贴上去的马赛克一致，否则大框会把邻行像素也清掉、
+        # 小图却盖不满，留下白洞
+        for r in final_clips:
             page.add_redact_annot(r, fill=False)
         # 图片必须按像素抹除（PIXELS），不能只抹文字层。
         # 扫描件 / 拍照件的正文是整页底图，马赛克只是盖在上面的一层新图；
@@ -2790,6 +3076,12 @@ class DocState:
                 "rot": p.rotation,
             })
         self.findings = detect(self.doc, job=job)
+        # 给每条命中一个递增序号，用来判断「谁先谁后」。
+        # 只有橡皮擦需要它：擦除只该抹掉「画它之前就已经存在」的打码块，
+        # 擦完再补画的框必须还能打码（见 redact 与 _preview_jpeg）。
+        for _i, _f in enumerate(self.findings):
+            _f["seq"] = _i
+        self.edit_seq = max(0, len(self.findings) - 1)
         self.ocr_pages = list(LAST_OCR["pages"])
         self.ocr_secs = round(LAST_OCR["secs"], 2)
         self.manual_n = 0
@@ -3220,29 +3512,52 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None):
     pix = page.get_pixmap(matrix=Matrix(zoom, zoom), alpha=False)
     img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
     if show_mask:
+        paint = []
         for f in state.findings:
             if f["page"] != pno or f["id"] not in sel:
                 continue
-            r = f["rect"]
+            # 与导出同一套几何：命中框再向外放一圈，否则预览上还能看到笔画边缘，
+            # 用户会以为没打全（预览与导出的观感必须一致）
+            paint.append((f, _mask_env(Rect(f["rect"]), page)))
+        # 同行同带：与 redact() 同一套顺序（先量墨迹、再对齐、最后外扩）
+        if paint:
+            snapped = _snap_line_bands([r for _, r in paint])
+            paint = [(f, _mask_pad(r))
+                     for (f, _), r in zip(paint, snapped)]
+        for f, r in paint:
             box = (int(round(r.x0 * zoom)), int(round(r.y0 * zoom)),
                    int(round(r.x1 * zoom)), int(round(r.y1 * zoom)))
             x0, y0 = max(0, box[0]), max(0, box[1])
             x1, y1 = min(img.width, box[2]), min(img.height, box[3])
             if x1 - x0 > 1 and y1 - y0 > 1:
                 crop = img.crop((x0, y0, x1, y1))
-                block = max(3, int(round(r.height * zoom * 0.42)))
-                img.paste(_pixelate(crop, block, seed=abs(hash(f["id"]))), (x0, y0))
-    # 橡皮擦：只把划过的小块恢复成打码前的样子，标记框与相邻号码都还在
-    for rr in (erasers or []):
-        clip = Rect(rr) & page.rect
+                block = max(3, int(round(r.height * zoom * MASK_BLOCK_RATIO)))
+                img.paste(_pixelate(crop, block, seed=abs(hash(f["id"])),
+                                    flatten=0.42), (x0, y0))
+    # 橡皮擦：只把划过的小块恢复成打码前的样子，标记框与相邻号码都还在。
+    # 与 redact 同一套规则——擦除不越过「画它之后才出现的框」，否则预览与
+    # 导出会给出两个不同的结果（预览看着打了码、导出其实没打）。
+    for item in (erasers or []):
+        if isinstance(item, (tuple, list)) and len(item) == 2 \
+                and not isinstance(item[0], (int, float)):
+            rr, eseq = Rect(item[0]), int(item[1])
+        else:
+            rr, eseq = Rect(item), 1 << 30
+        clip = rr & page.rect
         if clip.is_empty or clip.width < 0.5 or clip.height < 0.5:
             continue
-        try:
-            q = page.get_pixmap(clip=clip, matrix=Matrix(zoom, zoom), alpha=False)
-            img.paste(Image.frombytes("RGB", (q.width, q.height), q.samples),
-                      (int(round(clip.x0 * zoom)), int(round(clip.y0 * zoom))))
-        except Exception:
-            pass
+        holes = [Rect(f["rect"]) for f in state.findings
+                 if f["page"] == pno and int(f.get("seq", 0)) > eseq
+                 and not (Rect(f["rect"]) & clip).is_empty]
+        for piece in (_rect_subtract(clip, holes) if holes else [clip]):
+            if piece.width < 0.5 or piece.height < 0.5:
+                continue
+            try:
+                q = page.get_pixmap(clip=piece, matrix=Matrix(zoom, zoom), alpha=False)
+                img.paste(Image.frombytes("RGB", (q.width, q.height), q.samples),
+                          (int(round(piece.x0 * zoom)), int(round(piece.y0 * zoom))))
+            except Exception:
+                pass
     dr = ImageDraw.Draw(img, "RGBA")
     for f in state.findings:
         if f["page"] != pno:
@@ -3481,8 +3796,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         continue
                     try:
                         vals = [float(x) for x in chunk.split(",")]
-                        if len(vals) == 4:
-                            er.append(Rect(*vals))
+                        if len(vals) >= 4:
+                            er.append((Rect(*vals[:4]),
+                                       int(vals[4]) if len(vals) > 4 else 1 << 30))
                     except Exception:
                         continue
                 img_bytes = _preview_jpeg(st, pno, zoom, sel, mask, hi, er)
@@ -3534,13 +3850,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self._err("文档已失效")
                 r = [float(v) for v in data["rect"]]
                 st.manual_n += 1
+                st.edit_seq += 1
                 fid = "m%d" % st.manual_n
                 st.findings.append({
                     "id": fid, "type": "manual", "text": "",
                     "rect": Rect(r[0], r[1], r[2], r[3]),
                     "page": int(data.get("page", 0)), "note": "手动框选",
+                    "seq": st.edit_seq,
                 })
-                return self._json({"ok": True, "id": fid})
+                return self._json({"ok": True, "id": fid, "seq": st.edit_seq})
             if u.path in ("/api/erase", "/api/erase/undo"):
                 data = json.loads(self._body() or b"{}")
                 st = DOCS.get(data.get("doc", ""))
@@ -3553,8 +3871,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         lst.pop()
                     return self._json({"ok": True, "left": len(lst)})
                 r = [float(v) for v in data["rect"]]
+                # 序号取「此刻」的 edit_seq：擦除永远发生在最后一次新增之后，
+                # 所以擦除只影响这之前存在的打码块，之后补画的框照样打码。
                 st.erasers.setdefault(pno, []).append(Rect(*r))
-                return self._json({"ok": True, "count": len(st.erasers[pno])})
+                return self._json({"ok": True, "count": len(st.erasers[pno]),
+                                   "seq": st.edit_seq})
             if u.path == "/api/render":
                 data = json.loads(self._body() or b"{}")
                 st = DOCS.get(data.get("doc", ""))
@@ -3564,7 +3885,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 erasers = {}
                 for k, rects in (data.get("erasers") or {}).items():
                     try:
-                        erasers[int(k)] = [Rect(*[float(v) for v in r]) for r in rects]
+                        lst = []
+                        for r in rects:
+                            vals = [float(v) for v in r]
+                            seq = int(vals[4]) if len(vals) > 4 else 1 << 30
+                            lst.append((Rect(*vals[:4]), seq))
+                        erasers[int(k)] = lst
                     except Exception:
                         continue
                 job = job_new("mask", "正在打码", "Masking")

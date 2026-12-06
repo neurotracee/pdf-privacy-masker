@@ -214,8 +214,13 @@ object PdfMasker {
  */
 object Mosaic {
 
-    private const val FLATTEN = 0.30f
+    // 与桌面端 pdfmask.MASK_BLOCK_RATIO / _pixelate(flatten=) 保持一致：
+    // 块边长 = 0.75 倍字高，每个汉字只剩 1~2 块，笔画结构不复存在；
+    // 压平系数 0.42 把块内残余的明暗分布再削掉一层，只剩没有对应关系的灰度差。
+    // 两端不一致时，同一个文件在手机和电脑上打出来的效果肉眼可辨，会被当成 bug。
+    private const val FLATTEN = 0.42f
     private const val DARKEN = 0.62f
+    private const val BLOCK_RATIO = 0.75f
 
     fun apply(
         bmp: Bitmap,
@@ -236,10 +241,18 @@ object Mosaic {
             val parts = if (cuts.isEmpty()) listOf(f.rect)
                         else MaskRegion.subtract(f.rect, cuts)
             for (r in parts) {
-                val x0 = (r.x0 * sx - 1.5f).toInt().coerceIn(0, W - 1)
-                val y0 = (r.y0 * sy - 1.5f).toInt().coerceIn(0, H - 1)
-                val x1 = (r.x1 * sx + 1.5f).toInt().coerceIn(x0 + 1, W)
-                val y1 = (r.y1 * sy + 1.5f).toInt().coerceIn(y0 + 1, H)
+                // 与桌面端 _mask_pad 同一套几何：只向上 16%、下 12% 放一圈。
+                // 左右不放：横向文字框本来就贴合，再放会切到相邻的字——
+                // 半个字印在灰块边上比露一圈抗锯齿更好认，等于白打。
+                val eh = r.y1 - r.y0
+                val bx0 = r.x0
+                val by0 = r.y0 - eh * 0.16f
+                val bx1 = r.x1
+                val by1 = r.y1 + eh * 0.12f
+                val x0 = (bx0 * sx - 1.5f).toInt().coerceIn(0, W - 1)
+                val y0 = (by0 * sy - 1.5f).toInt().coerceIn(0, H - 1)
+                val x1 = (bx1 * sx + 1.5f).toInt().coerceIn(x0 + 1, W)
+                val y1 = (by1 * sy + 1.5f).toInt().coerceIn(y0 + 1, H)
                 val w = x1 - x0
                 val h = y1 - y0
                 if (w < 3 || h < 3) continue
@@ -258,8 +271,10 @@ object Mosaic {
     fun pixelate(px: IntArray, w: Int, h: Int, originX: Int = 0, originY: Int = 0) {
         if (w < 3 || h < 3 || px.size < w * h) return
 
-        // 块大小：不小于 10px，且让区域高度只切成 2 块左右——块越粗，字形残留越少
-        val block = max(10, (min(w, h) / 2.2f).toInt())
+        // 块大小：按区域高度取 0.75（与桌面端同一公式）。以前用 min(w,h)/2.2，
+        // 每个汉字被切成 3×3 块，块与块之间的明暗台阶正好勾出笔画走向，
+        // 放大后人眼仍能顺着拼出「利」「栋」这类字——等于没打干净。
+        val block = max(8, (h * BLOCK_RATIO).toInt())
 
         // 区域均色，用于压平
         var tr = 0L

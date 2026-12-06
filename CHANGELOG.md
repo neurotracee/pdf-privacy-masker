@@ -1,3 +1,60 @@
+# 1.4.10.7（2026-12-06）
+
+**中文** | [English](#14107)
+
+更新级别：建议（打码覆盖率的系统性修复，含 1.4.10.6 未发版的全部改动）
+
+> **一句话**：以前的马赛克是「照 OCR 框画」，而 OCR 框普遍只圈住字的中段，字顶字底露在马赛克外面，人眼顺着残留笔画就能把名字补出来。这一版改成按像素量真实墨迹、按行对齐，并把马赛克块加大到无法还原字形结构。
+
+## 修复
+
+- **字顶、字底露在马赛克外面**。检测框系统性「贴着字顶、掐着字底」，照框画块就会出现「名字上三分之一露出来」。现在每块都在框上下多取 0.85 倍字高的范围，用 Otsu 自适应阈值量出真实墨迹边界，再按墨迹画块。阈值随纸色自适应，泛黄纸、偏灰传真件、拍照件同样适用。
+- **同一行相邻两块之间横着一道白缝**。地址被切成「示例省示例」和「市示例区示例北路」两段时，各算各的上下界，扫描行一倾斜就差出 3~7 pt，缝里正好是下一段字的下半截。现在同一视觉行的块统一上下边界。
+- **马赛克块太细，人眼仍能拼出笔画**。块边长从 0.42 倍字高提到 0.75 倍（每个汉字只剩 1~2 块），并把块内灰度向区域均色再压平一层，字形结构不复存在。
+- **左右外扩会切掉相邻的字**。实测「1983年8月10日生」的「生」被地址块边缘切成半截，半个字印在马赛克边上反而更好认。左右不再外扩，只保留上 16% / 下 12% 的竖向补偿（用于抵消检测框的字底偏差）。
+- **出生日期整条漏打**。扫描件把 `1983` 认成 `193` 时，四位年份校验失败，整条日期不打。出生语境改用 2~4 位年份的宽松匹配；普通文书日期仍按严格四位。
+- **整段标签被 OCR 认错时姓名漏打**。新增结构锚点：靠右侧「，男，1983年」「，公民身份证号码：」这类极少认错的结构向左反推姓名，并支持行尾「…员：姓名」被吃成单字残片的情况。
+- **长号码首尾露在外面**。身份证号、银行卡号、电话在矩形左右各留 0.45 倍字高，号码两侧通常只有冒号、逗号、空白，不会盖到正文。
+
+## 改进
+
+- **两端同构**：安卓端同步了马赛克块尺寸（0.75 倍字高）、压平系数（0.42）与上下不对称外扩；OCR 分支的字符框上补偿从 12% 调到 16%，与桌面端一致。
+- **跨样本验证**：不针对单个样本调参。在 8 份真实样本（倾斜扫描页、多人多页表单、拍照件、纯英文件、盲测集）上比对「块外边缘是否露字」，新版相比旧版露字减少、未增加过盖；对齐与墨迹测量在刁难文档 25 上把露字块从 30 处降到 19 处。
+- **回归全过**：自检 91 项、姓名规则 44/44、地址折行 12/12、盲测 54/54、两端规则文本一致。
+
+## 1.4.10.6 未发版内容（一并发布）
+
+- 导出时按页内进度推进，长文档不再看起来卡死。
+- 预览图改用 JPEG，大页面滚动明显更顺。
+- 跨行住址、跨行出生日期的配对移出 OCR 分支，有文字层的页面同样生效。
+- 安卓端「先擦除、后手动框选」按操作顺序叠加，新框不会被旧擦除抹掉。
+
+## English
+
+**English** | [中文](#14107)
+
+Update level: recommended (systematic fix to mask coverage, includes everything unreleased in 1.4.10.6)
+
+> **One line**: masks used to be drawn on the OCR box, and OCR boxes only cover the middle of a glyph, leaving the top and bottom of every character outside the mosaic. This release measures the actual ink, aligns masks per line, and enlarges the mosaic block so the glyph structure is gone.
+
+### Fixed
+
+- **Character tops and bottoms leaked outside the mask.** Detection boxes sit high and cut low; masks are now measured against real ink (Otsu threshold on a band around the box), so pale, faxed and photographed pages all work.
+- **A white seam between two blocks on the same line.** Adjacent segments of one line are now aligned to a single band.
+- **Blocks were too fine — stroke direction was still readable.** Block edge raised from 0.42 to 0.75 of the glyph height, with an extra flattening pass.
+- **Horizontal padding was cutting neighbouring characters in half.** Horizontal padding removed; only vertical compensation stays (16% up, 12% down).
+- **Birth dates were skipped entirely** when OCR read 1983 as 193; birth context now accepts 2–4 digit years.
+- **Names were missed when the whole label was misread.** Structural anchors (`, male, 1983`, `, ID number:`, trailing `role: name`) recover the name from the right-hand side.
+- **Long numbers exposed their first/last digits**; ID, bank card and phone rects now extend 0.45 glyph height on both sides.
+
+### Improved
+
+- **Android parity**: block size, flattening factor and asymmetric vertical padding match the desktop build.
+- **Cross-sample validation**: eight real documents (skewed scans, multi-person forms, photos, English text, blind set). Leaking blocks dropped from 30 to 19 on the hardest sample, with no new over-coverage.
+- **Regressions**: self-check 91, name rules 44/44, address wrapping 12/12, blind test 54/54, rule parity check all pass.
+
+---
+
 # 1.4.10.5（2026-12-05）
 
 **中文** | [English](#14105)

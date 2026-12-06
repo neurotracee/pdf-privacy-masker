@@ -1418,9 +1418,11 @@ window.addEventListener('mouseup', async e=>{
   const rect = [ (x0-r.left)/S.zoom, (y0-r.top)/S.zoom, (x1-r.left)/S.zoom, (y1-r.top)/S.zoom ];
   try{
     if(S.mode==='erase'){
-      await api('/api/erase', {method:'POST', headers:{'Content-Type':'application/json'},
+      const res = await api('/api/erase', {method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({doc:S.docId, page:S.page, rect:rect})});
-      (S.erasers[S.page] = S.erasers[S.page] || []).push(rect);
+      // 第 5 位是「画这一笔时的序号」：擦除只影响它之前就存在的打码块，
+      // 之后补画的框还能正常打码（后端按 seq 比较，见 redact）。
+      (S.erasers[S.page] = S.erasers[S.page] || []).push(rect.concat([res.seq]));
       refreshPreview(); toast(T('已擦掉这一小块，旁边的打码还在', 'Spot restored; nearby masks kept'));
     }else{
       const res = await api('/api/manual', {method:'POST', headers:{'Content-Type':'application/json'},

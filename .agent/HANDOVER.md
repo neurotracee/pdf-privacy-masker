@@ -19,6 +19,14 @@
 
 ---
 
+## 2026-12-06 · 本机 WSL Linux 构建环境搭好（一次性，未发版）
+- 做了什么：装好 WSL 2.7.14 + Ubuntu 22.04.5（glibc 2.35，装在 `D:\WSL\Ubuntu-22.04`），Python 3.12.16 venv，构建出 1.4.10.6 的 AppImage 并冒烟三关全过；产物已回拷到 `dist/PDFPrivacyMasker-1.4.10.6-x86_64.AppImage`（80,001,528 字节，SHA256 `cc8ce20496f503142fe1ca8ee7c718b93ed3a9646ef88feae7c2a50640798ea4`）。
+- 改了哪些文件：仅新增 `dev/wsl-linux-build.md`（可照抄的一条构建命令 + 环境 + 坑）和本条交接；业务代码、现有文档、版本号、CI 全部未改，未 commit / push / 打 tag / 上传。
+- 怎么验证的：`bash dev/build_linux_appimage.sh --smoke` 通过（`--about`、`--ocr-check`、首页 HTTP 200）；AppImage 直接 `--about` 打印 v1.4.10.6；`ldd --version` = 2.35；Windows 侧复核 SHA256 与 WSL 侧一致。
+- 本次未做，留待下次：这只是本地环境，没有发版；以后 Linux 包是否改成本机构建、要不要停 CI，由主对话定。环境细节见 `dev/wsl-linux-build.md`。
+
+---
+
 ## 2026-12-05 · 1.4.10.5：姓名判据三层结构（接在 1.4.10.4 之上）+ 三端发版
 - 做了什么：把 1.4.10.4 的「黑名单补丁」升级成结构判据——L1 词黑名单（NAME_FALSE 扩到 213 词）→ L2 末字约束（NAME_TAIL_HARD 任何长度、NAME_TAIL_ROLE 三字及以上）→ L3 首字+名用字。`strong` 只认「标签/角色词+冒号逗号」，只放开 OCR 混淆首字（主/玉/壬，限 2~3 字）。另修「申请人申请回避」整串误遮、「张伟先生与李静女士」错位（RE_NAME_HONOR 加左边界）、称谓多咬一字。
 - 改了哪些文件：`pdfmask.py`（`_name_ok` 统一入口，prose/bare/suspect 全部改走它）、`Detector.kt`（`nameOk` 同构）、`Tables.kt`（5 张新表）、`dev/test_name_rules.py`（32→44 项）、`dev/check_rule_parity_text.py`（覆盖 6 表+3 正则）、`docs/03` 第 2 节、`CHANGELOG.md`、`site/*`、`version_info.txt`、`build.gradle.kts`。

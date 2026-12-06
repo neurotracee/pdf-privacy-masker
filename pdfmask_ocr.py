@@ -230,6 +230,106 @@ def _resize_rgb(arr, w, h):
     return np.asarray(Image.fromarray(arr).resize((max(1, w), max(1, h)), Image.BILINEAR))
 
 
+def _otsu_thr(gray):
+    """小区域里的 Otsu 阈值：自动找「纸」和「墨」的分界。
+
+    固定阈值（原来用 165）在泛黄纸、偏灰扫描件上会把笔画判成纸，
+    「墨迹边界」于是量到字身中间，打码块又变成只盖一半。
+    """
+    v = gray.reshape(-1)
+    if v.size == 0:
+        return 128.0
+    hist, _ = np.histogram(v, bins=256, range=(0, 256))
+    total = float(v.size)
+    sum_all = float(np.dot(np.arange(256), hist))
+    w0 = 0.0
+    sum0 = 0.0
+    best = -1.0
+    thr = 128.0
+    for i in range(256):
+        w0 += float(hist[i])
+        if w0 <= 0.0:
+            continue
+        w1 = total - w0
+        if w1 <= 0.0:
+            break
+        sum0 += i * float(hist[i])
+        m0 = sum0 / w0
+        m1 = (sum_all - sum0) / w1
+        var = w0 * w1 * (m0 - m1) ** 2
+        if var > best:
+            best = var
+            thr = float(i)
+    return thr
+
+
+def _ink_bounds(gray, x0, x1, y0, y1, pad_h, anchor=None):
+    """在渲染图上量这一段文字**真正的**上下墨迹边界（像素）。
+
+    识别用的检测框只圈得住字身：汉字的上下横（「大」的上横、「同」的下框）
+    常露在框外，打码块就会出现「下半截还认得出是什么字」。
+    这里直接对灰度条带做水平投影，量墨迹从哪一行开始、到哪一行结束。
+
+    投影会切成若干「墨迹段」，取和检测框（anchor）重叠最多的那一段——
+    不能直接取整条带的 min/max：窗口向上扩出去以后，上一行的底部也在带里，
+    直接取 min 会把打码块整体上移（实测第 5 页身份证号就是这么压到上一行的）。
+    拿不到可信投影就返回 None，上层退回原框。
+    """
+    H, W = gray.shape[:2]
+    X0 = max(0, int(x0))
+    X1 = min(W, int(x1))
+    Y0 = max(0, int(y0 - pad_h))
+    Y1 = min(H, int(y1 + pad_h))
+    if X1 - X0 < 4 or Y1 - Y0 < 4:
+        return None
+    a0 = y0 if anchor is None else anchor[0]
+    a1 = y1 if anchor is None else anchor[1]
+    sub = gray[Y0:Y1, X0:X1]
+    thr = _otsu_thr(sub)
+    # Otsu 落在「纸」和「墨」中间偏纸一侧，笔画边缘的抗锯齿浅灰会被判成背景，
+    # 量出来的墨迹比人眼看到的字小一圈（实测差 8%~12%）。往白侧再推 35%，
+    # 把「眼睛能看见的轮廓」也算进墨迹。
+    thr = thr + (255.0 - thr) * 0.35
+    dark = sub < max(60.0, thr)
+    rows = dark.sum(axis=1)
+    # 判定「这一行有墨」的门槛：按宽度算，但比例不能大。早期用 1.5%，
+    # 一行 600 pt 宽时门槛是 25 像素——单个字顶部那横（十几像素）根本不达标，
+    # 于是字顶被切掉，「利」「栋」的上半截就露在打码块外面。降到 0.6%，
+    # 孤立的纸面噪点由下面的「连续段」过滤兜住。
+    need = max(2, int((X1 - X0) * 0.006))
+    idx = np.flatnonzero(rows >= need)
+    if idx.size < 3:
+        return None
+    # 按纵向空隙切段，一行文字（含上下伸的笔画）通常连成一段
+    segs = []
+    start = prev = int(idx[0])
+    gap_min = max(2, int((Y1 - Y0) * 0.04))
+    for v in idx[1:]:
+        v = int(v)
+        if v - prev > gap_min:
+            segs.append((start, prev))
+            start = v
+        prev = v
+    segs.append((start, prev))
+    best = None
+    # 取「所有和检测框相交的墨迹段」的并集，而不是只取重叠最多的那一段：
+    # 汉字的顶部横画、底部横与字身之间常有空隙，投影会把它切成独立的小段，
+    # 只选一段就会把字顶切掉（实测「利」的上半截整条露在打码块外面）。
+    sel = [sg for sg in segs if min(Y0 + sg[1] + 1, a1) - max(Y0 + sg[0], a0) > 0]
+    if sel:
+        best = (min(Y0 + sg[0] for sg in sel), max(Y0 + sg[1] for sg in sel) + 1)
+    if best is None:
+        # 一段都不和检测框重叠：取离框中心最近的那段，别把整条带都算进来
+        c = (a0 + a1) / 2.0
+        best = min(((Y0 + a, Y0 + b + 1) for a, b in segs),
+                   key=lambda s: abs((s[0] + s[1]) / 2.0 - c))
+    # 墨迹再怎么长，也不能超出检测框上下各半个框高——超出就说明把邻行吃进来了，
+    # 那会让「同一行」的聚类把两行并成一行（实测第 5 页就是这么把身份证号
+    # 和上一行合并、打码块整体上移的）。
+    lim = (a1 - a0) * 0.50
+    return max(int(a0 - lim), best[0]), min(int(a1 + lim), best[1])
+
+
 def _skew_score(gray, angle):
     """把灰度图按 angle 转一下，看「行与行之间」的投影跳变有多锋利
 
@@ -661,6 +761,7 @@ class OcrEngine(object):
             stage(0.45 + 0.45 * (bi + 1) / n_batches)
 
         items = []
+        gray_full = work[:, :, 0]      # 量墨迹用，零拷贝，扫描件灰度足够
         for (X0, Y0, X1, Y1, ry0, ry1), (text, chars) in zip(rects, recs):
             if not text.strip():
                 continue
@@ -672,7 +773,16 @@ class OcrEngine(object):
             pbx0, pby0, pbx1, pby1 = _unrotate_box(X0 - pad_x, Y0 - bh * 0.20,
                                                    X1 + pad_x, Y1 + bh * 0.20,
                                                    rc_x, rc_y, rot)
-            # 字形的上下边 = 检测概率图里**没外扩**的那一段（就是笔画本身）
+            # 字形的上下边：检测概率图的紧框只圈得住字身，「大」的上横、「同」
+            # 的下框常留在框外，打码块于是只盖住半个字。这里改用量真实墨迹。
+            ink = _ink_bounds(gray_full, X0, X1, ry0, ry1, bh * 0.32, (ry0, ry1))
+            if ink and (ink[1] - ink[0]) >= bh * 0.55:
+                ry0, ry1 = ink
+            # 抗锯齿、JPEG 压缩后的浅灰边缘肉眼仍能看出字形轮廓，上下再留 10%
+            ih = ry1 - ry0
+            m = max(2, int(round(ih * 0.10)))
+            ry0 = max(0, ry0 - m)
+            ry1 = min(h, ry1 + m)
             cy0, cy1 = ry0, ry1
             bx0, by0, bx1, by1 = _unrotate_box(X0 - pad_x, cy0,
                                                X1 + pad_x, cy1,
@@ -687,15 +797,18 @@ class OcrEngine(object):
             })
 
         # 检测概率图的紧框仍会含一点出血（低对比度拍照件能到 1 个行距），
-        # 直接用会把打码块蹭到上一行。按本页行距封顶：字高不超过行距的 0.68，
-        # 居中位置不动——这样既不盖到邻行，也不会把字裁掉半个。
+        # 直接用会把打码块蹭到上一行。按本页行距封顶。
+        # 0.68 这个上限是旧的「检测框≈字身 2/3」时代的经验值，会把刚量准的
+        # 墨迹高度又压回 2/3（实测本样例第 1 页字高 38 被压成 30，正是
+        # 「地名下半截还能认出来」的直接原因）。改成 0.92：中文本就排得紧，
+        # 字高约等于行距的 0.85，0.92 既不会盖到邻行，也不再把字裁掉一块。
         if items:
             cys = sorted((it["y0"] + it["y1"]) / 2.0 for it in items)
             gaps = [b - a for a, b in zip(cys, cys[1:]) if b - a > 1.0]
             if gaps:
                 gaps.sort()
                 pitch = gaps[len(gaps) // 2]
-                cap = pitch * 0.68
+                cap = pitch * 0.92
                 for it in items:
                     h = it["y1"] - it["y0"]
                     if h > cap:

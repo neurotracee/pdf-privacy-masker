@@ -587,7 +587,10 @@ object OcrEngine {
             val next = if (oi + 1 < order.size) bands[order[oi + 1]] else null
             val gapT = if (prev != null) max(0f, bnd.y0 - prev.y1) else bh2
             val gapB = if (next != null) max(0f, next.y0 - bnd.y1) else bh2
-            padTop[gi] = max(0.6f, min(bh2 * 0.12f, gapT * 0.45f))
+            // 上下不对称：检测框系统性地「贴着字顶、掐着字底」，字顶露在块外
+            // 时人眼一眼就能补全。桌面端实测按「上 16%、下 12%」补最合适，
+            // 这里同步；两者都受行间空隙的 45% 约束，紧排行不会被压到。
+            padTop[gi] = max(0.6f, min(bh2 * 0.16f, gapT * 0.45f))
             padBot[gi] = max(0.6f, min(bh2 * 0.12f, gapB * 0.45f))
         }
 
