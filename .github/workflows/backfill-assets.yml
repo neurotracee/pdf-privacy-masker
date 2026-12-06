@@ -1,0 +1,263 @@
+name: backfill-legacy-assets
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ secrets.BACKFILL_TOKEN }}
+    steps:
+      - name: copy assets
+        run: |
+          set -uo pipefail
+          SRC=neurotracee/pdf-privacy-masker-legacy
+          DST=neurotracee/pdf-privacy-masker
+          echo '=== v1.3.0'
+          mkdir -p dl/v1.3.0
+          gh release download v1.3.0 -R $SRC -p 'PDF.exe' -D dl/v1.3.0 --clobber || echo 'dl-fail PDF.exe'
+          gh release upload v1.3.0 'dl/v1.3.0/PDF.exe' -R $DST --clobber || echo 'up-fail PDF.exe'
+          rm -rf dl/v1.3.0
+          echo '=== v1.4.0'
+          mkdir -p dl/v1.4.0
+          gh release download v1.4.0 -R $SRC -p 'PDFPrivacyMasker-1.4.0-arm64.apk' -D dl/v1.4.0 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.0-arm64.apk'
+          gh release download v1.4.0 -R $SRC -p 'PDFPrivacyMasker-1.4.0.exe' -D dl/v1.4.0 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.0.exe'
+          gh release upload v1.4.0 'dl/v1.4.0/PDFPrivacyMasker-1.4.0-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.0-arm64.apk'
+          gh release upload v1.4.0 'dl/v1.4.0/PDFPrivacyMasker-1.4.0.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.0.exe'
+          rm -rf dl/v1.4.0
+          echo '=== v1.4.1'
+          mkdir -p dl/v1.4.1
+          gh release download v1.4.1 -R $SRC -p 'PDFPrivacyMasker-1.4.1-arm64.apk' -D dl/v1.4.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.1-arm64.apk'
+          gh release download v1.4.1 -R $SRC -p 'PDFPrivacyMasker-1.4.1.exe' -D dl/v1.4.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.1.exe'
+          gh release upload v1.4.1 'dl/v1.4.1/PDFPrivacyMasker-1.4.1-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.1-arm64.apk'
+          gh release upload v1.4.1 'dl/v1.4.1/PDFPrivacyMasker-1.4.1.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.1.exe'
+          rm -rf dl/v1.4.1
+          echo '=== v1.4.2'
+          mkdir -p dl/v1.4.2
+          gh release download v1.4.2 -R $SRC -p 'PDFPrivacyMasker-1.4.2-arm64.apk' -D dl/v1.4.2 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.2-arm64.apk'
+          gh release download v1.4.2 -R $SRC -p 'PDFPrivacyMasker-1.4.2.exe' -D dl/v1.4.2 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.2.exe'
+          gh release upload v1.4.2 'dl/v1.4.2/PDFPrivacyMasker-1.4.2-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.2-arm64.apk'
+          gh release upload v1.4.2 'dl/v1.4.2/PDFPrivacyMasker-1.4.2.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.2.exe'
+          rm -rf dl/v1.4.2
+          echo '=== v1.4.3'
+          mkdir -p dl/v1.4.3
+          gh release download v1.4.3 -R $SRC -p 'PDFPrivacyMasker-1.4.3-arm64.apk' -D dl/v1.4.3 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.3-arm64.apk'
+          gh release download v1.4.3 -R $SRC -p 'PDFPrivacyMasker-1.4.3.exe' -D dl/v1.4.3 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.3.exe'
+          gh release upload v1.4.3 'dl/v1.4.3/PDFPrivacyMasker-1.4.3-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.3-arm64.apk'
+          gh release upload v1.4.3 'dl/v1.4.3/PDFPrivacyMasker-1.4.3.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.3.exe'
+          rm -rf dl/v1.4.3
+          echo '=== v1.4.4'
+          mkdir -p dl/v1.4.4
+          gh release download v1.4.4 -R $SRC -p 'PDFPrivacyMasker-1.4.4-arm64.apk' -D dl/v1.4.4 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.4-arm64.apk'
+          gh release download v1.4.4 -R $SRC -p 'PDFPrivacyMasker-1.4.4.exe' -D dl/v1.4.4 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.4.exe'
+          gh release download v1.4.4 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.4 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.4 'dl/v1.4.4/PDFPrivacyMasker-1.4.4-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.4-arm64.apk'
+          gh release upload v1.4.4 'dl/v1.4.4/PDFPrivacyMasker-1.4.4.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.4.exe'
+          gh release upload v1.4.4 'dl/v1.4.4/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.4
+          echo '=== v1.4.5'
+          mkdir -p dl/v1.4.5
+          gh release download v1.4.5 -R $SRC -p 'PDFPrivacyMasker-1.4.5-arm64.apk' -D dl/v1.4.5 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.5-arm64.apk'
+          gh release download v1.4.5 -R $SRC -p 'PDFPrivacyMasker-1.4.5.exe' -D dl/v1.4.5 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.5.exe'
+          gh release download v1.4.5 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.5 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.5 'dl/v1.4.5/PDFPrivacyMasker-1.4.5-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.5-arm64.apk'
+          gh release upload v1.4.5 'dl/v1.4.5/PDFPrivacyMasker-1.4.5.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.5.exe'
+          gh release upload v1.4.5 'dl/v1.4.5/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.5
+          echo '=== v1.4.6'
+          mkdir -p dl/v1.4.6
+          gh release download v1.4.6 -R $SRC -p 'PDFPrivacyMasker-1.4.6-arm64.apk' -D dl/v1.4.6 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6-arm64.apk'
+          gh release download v1.4.6 -R $SRC -p 'PDFPrivacyMasker-1.4.6.exe' -D dl/v1.4.6 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6.exe'
+          gh release download v1.4.6 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.6 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.6 'dl/v1.4.6/PDFPrivacyMasker-1.4.6-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6-arm64.apk'
+          gh release upload v1.4.6 'dl/v1.4.6/PDFPrivacyMasker-1.4.6.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6.exe'
+          gh release upload v1.4.6 'dl/v1.4.6/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.6
+          echo '=== v1.4.6.1'
+          mkdir -p dl/v1.4.6.1
+          gh release download v1.4.6.1 -R $SRC -p 'PDFPrivacyMasker-1.4.6.1-arm64.apk' -D dl/v1.4.6.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6.1-arm64.apk'
+          gh release download v1.4.6.1 -R $SRC -p 'PDFPrivacyMasker-1.4.6.1.exe' -D dl/v1.4.6.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6.1.exe'
+          gh release download v1.4.6.1 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.6.1 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.6.1 'dl/v1.4.6.1/PDFPrivacyMasker-1.4.6.1-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6.1-arm64.apk'
+          gh release upload v1.4.6.1 'dl/v1.4.6.1/PDFPrivacyMasker-1.4.6.1.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6.1.exe'
+          gh release upload v1.4.6.1 'dl/v1.4.6.1/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.6.1
+          echo '=== v1.4.6.2'
+          mkdir -p dl/v1.4.6.2
+          gh release download v1.4.6.2 -R $SRC -p 'PDFPrivacyMasker-1.4.6.2-arm64.apk' -D dl/v1.4.6.2 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6.2-arm64.apk'
+          gh release download v1.4.6.2 -R $SRC -p 'PDFPrivacyMasker-1.4.6.2.exe' -D dl/v1.4.6.2 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6.2.exe'
+          gh release download v1.4.6.2 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.6.2 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.6.2 'dl/v1.4.6.2/PDFPrivacyMasker-1.4.6.2-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6.2-arm64.apk'
+          gh release upload v1.4.6.2 'dl/v1.4.6.2/PDFPrivacyMasker-1.4.6.2.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6.2.exe'
+          gh release upload v1.4.6.2 'dl/v1.4.6.2/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.6.2
+          echo '=== v1.4.6.3'
+          mkdir -p dl/v1.4.6.3
+          gh release download v1.4.6.3 -R $SRC -p 'PDFPrivacyMasker-1.4.6.3-arm64.apk' -D dl/v1.4.6.3 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6.3-arm64.apk'
+          gh release download v1.4.6.3 -R $SRC -p 'PDFPrivacyMasker-1.4.6.3.exe' -D dl/v1.4.6.3 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6.3.exe'
+          gh release download v1.4.6.3 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.6.3 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.6.3 'dl/v1.4.6.3/PDFPrivacyMasker-1.4.6.3-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6.3-arm64.apk'
+          gh release upload v1.4.6.3 'dl/v1.4.6.3/PDFPrivacyMasker-1.4.6.3.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6.3.exe'
+          gh release upload v1.4.6.3 'dl/v1.4.6.3/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.6.3
+          echo '=== v1.4.6.4'
+          mkdir -p dl/v1.4.6.4
+          gh release download v1.4.6.4 -R $SRC -p 'PDFPrivacyMasker-1.4.6.4-arm64.apk' -D dl/v1.4.6.4 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6.4-arm64.apk'
+          gh release download v1.4.6.4 -R $SRC -p 'PDFPrivacyMasker-1.4.6.4.exe' -D dl/v1.4.6.4 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6.4.exe'
+          gh release download v1.4.6.4 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.6.4 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.6.4 'dl/v1.4.6.4/PDFPrivacyMasker-1.4.6.4-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6.4-arm64.apk'
+          gh release upload v1.4.6.4 'dl/v1.4.6.4/PDFPrivacyMasker-1.4.6.4.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6.4.exe'
+          gh release upload v1.4.6.4 'dl/v1.4.6.4/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.6.4
+          echo '=== v1.4.6.5'
+          mkdir -p dl/v1.4.6.5
+          gh release download v1.4.6.5 -R $SRC -p 'PDFPrivacyMasker-1.4.6.5-arm64.apk' -D dl/v1.4.6.5 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6.5-arm64.apk'
+          gh release download v1.4.6.5 -R $SRC -p 'PDFPrivacyMasker-1.4.6.5.exe' -D dl/v1.4.6.5 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.6.5.exe'
+          gh release download v1.4.6.5 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.6.5 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.6.5 'dl/v1.4.6.5/PDFPrivacyMasker-1.4.6.5-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6.5-arm64.apk'
+          gh release upload v1.4.6.5 'dl/v1.4.6.5/PDFPrivacyMasker-1.4.6.5.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.6.5.exe'
+          gh release upload v1.4.6.5 'dl/v1.4.6.5/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.6.5
+          echo '=== v1.4.7.0'
+          mkdir -p dl/v1.4.7.0
+          gh release download v1.4.7.0 -R $SRC -p 'PDFPrivacyMasker-1.4.7.0-arm64.apk' -D dl/v1.4.7.0 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.7.0-arm64.apk'
+          gh release download v1.4.7.0 -R $SRC -p 'PDFPrivacyMasker-1.4.7.0.exe' -D dl/v1.4.7.0 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.7.0.exe'
+          gh release download v1.4.7.0 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.7.0 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.7.0 'dl/v1.4.7.0/PDFPrivacyMasker-1.4.7.0-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.7.0-arm64.apk'
+          gh release upload v1.4.7.0 'dl/v1.4.7.0/PDFPrivacyMasker-1.4.7.0.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.7.0.exe'
+          gh release upload v1.4.7.0 'dl/v1.4.7.0/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.7.0
+          echo '=== v1.4.7.2'
+          mkdir -p dl/v1.4.7.2
+          gh release download v1.4.7.2 -R $SRC -p 'PDFPrivacyMasker-1.4.7.2-arm64.apk' -D dl/v1.4.7.2 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.7.2-arm64.apk'
+          gh release download v1.4.7.2 -R $SRC -p 'PDFPrivacyMasker-1.4.7.2.exe' -D dl/v1.4.7.2 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.7.2.exe'
+          gh release download v1.4.7.2 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.7.2 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.7.2 'dl/v1.4.7.2/PDFPrivacyMasker-1.4.7.2-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.7.2-arm64.apk'
+          gh release upload v1.4.7.2 'dl/v1.4.7.2/PDFPrivacyMasker-1.4.7.2.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.7.2.exe'
+          gh release upload v1.4.7.2 'dl/v1.4.7.2/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.7.2
+          echo '=== v1.4.7.1'
+          mkdir -p dl/v1.4.7.1
+          gh release download v1.4.7.1 -R $SRC -p 'PDFPrivacyMasker-1.4.7.1-arm64.apk' -D dl/v1.4.7.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.7.1-arm64.apk'
+          gh release download v1.4.7.1 -R $SRC -p 'PDFPrivacyMasker-1.4.7.1.exe' -D dl/v1.4.7.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.7.1.exe'
+          gh release download v1.4.7.1 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.7.1 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.7.1 'dl/v1.4.7.1/PDFPrivacyMasker-1.4.7.1-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.7.1-arm64.apk'
+          gh release upload v1.4.7.1 'dl/v1.4.7.1/PDFPrivacyMasker-1.4.7.1.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.7.1.exe'
+          gh release upload v1.4.7.1 'dl/v1.4.7.1/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.7.1
+          echo '=== v1.4.7.3'
+          mkdir -p dl/v1.4.7.3
+          gh release download v1.4.7.3 -R $SRC -p 'PDFPrivacyMasker-1.4.7.3-arm64.apk' -D dl/v1.4.7.3 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.7.3-arm64.apk'
+          gh release download v1.4.7.3 -R $SRC -p 'PDFPrivacyMasker-1.4.7.3.exe' -D dl/v1.4.7.3 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.7.3.exe'
+          gh release download v1.4.7.3 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.7.3 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.7.3 'dl/v1.4.7.3/PDFPrivacyMasker-1.4.7.3-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.7.3-arm64.apk'
+          gh release upload v1.4.7.3 'dl/v1.4.7.3/PDFPrivacyMasker-1.4.7.3.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.7.3.exe'
+          gh release upload v1.4.7.3 'dl/v1.4.7.3/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.7.3
+          echo '=== v1.4.7.4'
+          mkdir -p dl/v1.4.7.4
+          gh release download v1.4.7.4 -R $SRC -p 'PDFPrivacyMasker-1.4.7.4-arm64.apk' -D dl/v1.4.7.4 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.7.4-arm64.apk'
+          gh release download v1.4.7.4 -R $SRC -p 'PDFPrivacyMasker-1.4.7.4.exe' -D dl/v1.4.7.4 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.7.4.exe'
+          gh release download v1.4.7.4 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.7.4 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.7.4 'dl/v1.4.7.4/PDFPrivacyMasker-1.4.7.4-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.7.4-arm64.apk'
+          gh release upload v1.4.7.4 'dl/v1.4.7.4/PDFPrivacyMasker-1.4.7.4.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.7.4.exe'
+          gh release upload v1.4.7.4 'dl/v1.4.7.4/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.7.4
+          echo '=== v1.4.7.5'
+          mkdir -p dl/v1.4.7.5
+          gh release download v1.4.7.5 -R $SRC -p 'PDFPrivacyMasker-1.4.7.5-arm64.apk' -D dl/v1.4.7.5 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.7.5-arm64.apk'
+          gh release download v1.4.7.5 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.7.5 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.7.5 'dl/v1.4.7.5/PDFPrivacyMasker-1.4.7.5-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.7.5-arm64.apk'
+          gh release upload v1.4.7.5 'dl/v1.4.7.5/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.7.5
+          echo '=== v1.4.8.1'
+          mkdir -p dl/v1.4.8.1
+          gh release download v1.4.8.1 -R $SRC -p 'PDFPrivacyMasker-1.4.8.1-arm64.apk' -D dl/v1.4.8.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.8.1-arm64.apk'
+          gh release download v1.4.8.1 -R $SRC -p 'PDFPrivacyMasker-1.4.8.1.exe' -D dl/v1.4.8.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.8.1.exe'
+          gh release download v1.4.8.1 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.8.1 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.8.1 'dl/v1.4.8.1/PDFPrivacyMasker-1.4.8.1-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.8.1-arm64.apk'
+          gh release upload v1.4.8.1 'dl/v1.4.8.1/PDFPrivacyMasker-1.4.8.1.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.8.1.exe'
+          gh release upload v1.4.8.1 'dl/v1.4.8.1/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.8.1
+          echo '=== v1.4.8.0'
+          mkdir -p dl/v1.4.8.0
+          gh release download v1.4.8.0 -R $SRC -p 'PDFPrivacyMasker-1.4.8.0-arm64.apk' -D dl/v1.4.8.0 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.8.0-arm64.apk'
+          gh release download v1.4.8.0 -R $SRC -p 'PDFPrivacyMasker-1.4.8.0.exe' -D dl/v1.4.8.0 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.8.0.exe'
+          gh release download v1.4.8.0 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.8.0 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.8.0 'dl/v1.4.8.0/PDFPrivacyMasker-1.4.8.0-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.8.0-arm64.apk'
+          gh release upload v1.4.8.0 'dl/v1.4.8.0/PDFPrivacyMasker-1.4.8.0.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.8.0.exe'
+          gh release upload v1.4.8.0 'dl/v1.4.8.0/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.8.0
+          echo '=== v1.4.8.2'
+          mkdir -p dl/v1.4.8.2
+          gh release download v1.4.8.2 -R $SRC -p 'PDFPrivacyMasker-1.4.8.2-arm64.apk' -D dl/v1.4.8.2 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.8.2-arm64.apk'
+          gh release download v1.4.8.2 -R $SRC -p 'PDFPrivacyMasker-1.4.8.2.exe' -D dl/v1.4.8.2 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.8.2.exe'
+          gh release download v1.4.8.2 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.8.2 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.8.2 'dl/v1.4.8.2/PDFPrivacyMasker-1.4.8.2-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.8.2-arm64.apk'
+          gh release upload v1.4.8.2 'dl/v1.4.8.2/PDFPrivacyMasker-1.4.8.2.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.8.2.exe'
+          gh release upload v1.4.8.2 'dl/v1.4.8.2/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.8.2
+          echo '=== v1.4.9.0'
+          mkdir -p dl/v1.4.9.0
+          gh release download v1.4.9.0 -R $SRC -p 'PDFPrivacyMasker-1.4.9.0-arm64.apk' -D dl/v1.4.9.0 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.9.0-arm64.apk'
+          gh release download v1.4.9.0 -R $SRC -p 'PDFPrivacyMasker-1.4.9.0.exe' -D dl/v1.4.9.0 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.9.0.exe'
+          gh release download v1.4.9.0 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.9.0 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.9.0 'dl/v1.4.9.0/PDFPrivacyMasker-1.4.9.0-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.9.0-arm64.apk'
+          gh release upload v1.4.9.0 'dl/v1.4.9.0/PDFPrivacyMasker-1.4.9.0.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.9.0.exe'
+          gh release upload v1.4.9.0 'dl/v1.4.9.0/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.9.0
+          echo '=== v1.4.9.1'
+          mkdir -p dl/v1.4.9.1
+          gh release download v1.4.9.1 -R $SRC -p 'PDFPrivacyMasker-1.4.9.1-arm64.apk' -D dl/v1.4.9.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.9.1-arm64.apk'
+          gh release download v1.4.9.1 -R $SRC -p 'PDFPrivacyMasker-1.4.9.1-x86_64.AppImage' -D dl/v1.4.9.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.9.1-x86_64.AppImage'
+          gh release download v1.4.9.1 -R $SRC -p 'PDFPrivacyMasker-1.4.9.1.exe' -D dl/v1.4.9.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.9.1.exe'
+          gh release download v1.4.9.1 -R $SRC -p 'SHA256SUMS-linux.txt' -D dl/v1.4.9.1 --clobber || echo 'dl-fail SHA256SUMS-linux.txt'
+          gh release download v1.4.9.1 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.9.1 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.9.1 'dl/v1.4.9.1/PDFPrivacyMasker-1.4.9.1-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.9.1-arm64.apk'
+          gh release upload v1.4.9.1 'dl/v1.4.9.1/PDFPrivacyMasker-1.4.9.1-x86_64.AppImage' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.9.1-x86_64.AppImage'
+          gh release upload v1.4.9.1 'dl/v1.4.9.1/PDFPrivacyMasker-1.4.9.1.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.9.1.exe'
+          gh release upload v1.4.9.1 'dl/v1.4.9.1/SHA256SUMS-linux.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS-linux.txt'
+          gh release upload v1.4.9.1 'dl/v1.4.9.1/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.9.1
+          echo '=== v1.4.10.0'
+          mkdir -p dl/v1.4.10.0
+          gh release download v1.4.10.0 -R $SRC -p 'PDFPrivacyMasker-1.4.10.0-arm64.apk' -D dl/v1.4.10.0 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.10.0-arm64.apk'
+          gh release download v1.4.10.0 -R $SRC -p 'PDFPrivacyMasker-1.4.10.0-x86_64.AppImage' -D dl/v1.4.10.0 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.10.0-x86_64.AppImage'
+          gh release download v1.4.10.0 -R $SRC -p 'PDFPrivacyMasker-1.4.10.0.exe' -D dl/v1.4.10.0 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.10.0.exe'
+          gh release download v1.4.10.0 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.10.0 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.10.0 'dl/v1.4.10.0/PDFPrivacyMasker-1.4.10.0-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.10.0-arm64.apk'
+          gh release upload v1.4.10.0 'dl/v1.4.10.0/PDFPrivacyMasker-1.4.10.0-x86_64.AppImage' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.10.0-x86_64.AppImage'
+          gh release upload v1.4.10.0 'dl/v1.4.10.0/PDFPrivacyMasker-1.4.10.0.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.10.0.exe'
+          gh release upload v1.4.10.0 'dl/v1.4.10.0/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.10.0
+          echo '=== v1.4.10.1'
+          mkdir -p dl/v1.4.10.1
+          gh release download v1.4.10.1 -R $SRC -p 'PDFPrivacyMasker-1.4.10.1-arm64.apk' -D dl/v1.4.10.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.10.1-arm64.apk'
+          gh release download v1.4.10.1 -R $SRC -p 'PDFPrivacyMasker-1.4.10.1-x86_64.AppImage' -D dl/v1.4.10.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.10.1-x86_64.AppImage'
+          gh release download v1.4.10.1 -R $SRC -p 'PDFPrivacyMasker-1.4.10.1.exe' -D dl/v1.4.10.1 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.10.1.exe'
+          gh release download v1.4.10.1 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.10.1 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.10.1 'dl/v1.4.10.1/PDFPrivacyMasker-1.4.10.1-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.10.1-arm64.apk'
+          gh release upload v1.4.10.1 'dl/v1.4.10.1/PDFPrivacyMasker-1.4.10.1-x86_64.AppImage' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.10.1-x86_64.AppImage'
+          gh release upload v1.4.10.1 'dl/v1.4.10.1/PDFPrivacyMasker-1.4.10.1.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.10.1.exe'
+          gh release upload v1.4.10.1 'dl/v1.4.10.1/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.10.1
+          echo '=== v1.4.10.2'
+          mkdir -p dl/v1.4.10.2
+          gh release download v1.4.10.2 -R $SRC -p 'PDFPrivacyMasker-1.4.10.2-arm64.apk' -D dl/v1.4.10.2 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.10.2-arm64.apk'
+          gh release download v1.4.10.2 -R $SRC -p 'PDFPrivacyMasker-1.4.10.2.exe' -D dl/v1.4.10.2 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.10.2.exe'
+          gh release download v1.4.10.2 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.10.2 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.10.2 'dl/v1.4.10.2/PDFPrivacyMasker-1.4.10.2-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.10.2-arm64.apk'
+          gh release upload v1.4.10.2 'dl/v1.4.10.2/PDFPrivacyMasker-1.4.10.2.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.10.2.exe'
+          gh release upload v1.4.10.2 'dl/v1.4.10.2/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.10.2
+          echo '=== v1.4.10.4'
+          mkdir -p dl/v1.4.10.4
+          gh release download v1.4.10.4 -R $SRC -p 'PDFPrivacyMasker-1.4.10.4-arm64.apk' -D dl/v1.4.10.4 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.10.4-arm64.apk'
+          gh release download v1.4.10.4 -R $SRC -p 'PDFPrivacyMasker-1.4.10.4.exe' -D dl/v1.4.10.4 --clobber || echo 'dl-fail PDFPrivacyMasker-1.4.10.4.exe'
+          gh release download v1.4.10.4 -R $SRC -p 'SHA256SUMS.txt' -D dl/v1.4.10.4 --clobber || echo 'dl-fail SHA256SUMS.txt'
+          gh release upload v1.4.10.4 'dl/v1.4.10.4/PDFPrivacyMasker-1.4.10.4-arm64.apk' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.10.4-arm64.apk'
+          gh release upload v1.4.10.4 'dl/v1.4.10.4/PDFPrivacyMasker-1.4.10.4.exe' -R $DST --clobber || echo 'up-fail PDFPrivacyMasker-1.4.10.4.exe'
+          gh release upload v1.4.10.4 'dl/v1.4.10.4/SHA256SUMS.txt' -R $DST --clobber || echo 'up-fail SHA256SUMS.txt'
+          rm -rf dl/v1.4.10.4
