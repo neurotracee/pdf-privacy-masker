@@ -18,7 +18,11 @@
 
 **发布前先对账（脚本自动做）**：用 `dev/publish_github_release.py` 发版时，脚本会先核对 tag、`pdfmask.py` 的 `VERSION`、`version_info.txt` 的 `FileVersion`、`android/app/build.gradle.kts` 的 `appVersionName` 四处，以及两个安装包的文件名——必须全都指向同一个版本号，否则直接拒绝发布。这条规则专治「发布页上版本号是最新的，里面的东西其实不是」：改了代码却没动版本号、或者拿旧包改个文件名充数，都会在这里被拦下。真需要跳过用 `--force`，但别这么干。
 
-**Linux 包由 CI 补挂，不用手动传**：Release 发布后，`linux-appimage` 工作流会自动在 ubuntu-22.04 上构建 `PDFPrivacyMasker-<版本>-x86_64.AppImage` 并挂到同一个 Release，通常 3–5 分钟。**不要自己在本机打一个传上去**——glibc 基线不对，别人机器会报 `GLIBC_2.xx not found`。发布完到 Actions 看一眼那次是不是绿的；红了点进去看哪一关冒烟没过（`--about` / `--ocr-check` / 首页 HTTP 200）。
+**Linux 包本机出，CI 作兜底**：`linux-appimage` 工作流仍会在 ubuntu-22.04 上构建并挂到同一个 Release，但**默认路径改成本机 WSL**——`python dev/build_appimage_local.py` 会同步源码到 `/root/pdfmask-build`、构建 + 冒烟、回拷产物。WSL 也是 Ubuntu 22.04，glibc 基线同为 2.35，不会出现 `GLIBC_2.xx not found`。**不要用 Windows 本机直接跑 PyInstaller 冒充 Linux 包**，那才是真正会崩的做法。CI 保留作兜底：本地环境坏了、或要验证云端一致时，仍然等它跑完看一眼。
+
+**文案脱敏（硬规则，每次改 Release 正文/CHANGELOG 都要过一遍）**：更新说明、CHANGELOG、README、文档里**不写具体姓名、完整住址、门牌号、证件号码**，也不写「真实文档 / 虚拟文档」这类会暗示来源的措辞。要举例子就用中性替代——「某份表单」「某个姓名」「××省××市××区××路」。缺陷描述只讲**机制**（框量到哪、块多大、缝在哪），不靠复述原文内容来证明。写完自己 grep 一遍当事人姓名与地址关键词，命中数为 0 才算完。
+
+**只改正文不必重发包**：已经发出去的 Release 如果只是文案要改，跑 `python dev/update_release_notes.py v<版本号>`，它会用 `release/<版本号>/RELEASE-NOTES.md` 同时 PATCH GitHub 与 Gitee 的正文，附件、tag 都不动，发布时间沿用线上原有前缀。重跑 `publish_all.py` 会把几百 MB 的包再传一遍，没必要。
 
 **上传前至少核对这四项**：exe 的文件属性版本与产品版本都等于本次版本号；两个包的 SHA256 与 `SHA256SUMS.txt` 逐字一致；拿真实文件名试跑版本解析，两个包都能正确读出本次版本号；apk 的签名 SHA1 与上一版一致（不一致就不能覆盖安装）。
 
@@ -234,7 +238,7 @@ https://api.github.com/repos/neurotracee/pdf-privacy-masker/releases
 | `android/keystore.properties`、`*.jks` | **签名密钥，泄露等于别人能冒充你发安装包** |
 | `local.properties` | 本机 SDK 路径，换台机器就不对了 |
 
-`test/` 是例外，它**应该**在仓库里——`dev/selfcheck.py` 要用这几个 PDF 跑端到端检查。里面都是自己造的样例，不含任何真实个人信息。
+`test/` 是例外，它**应该**在仓库里——`dev/selfcheck.py` 要用这几个 PDF 跑端到端检查。里面都是自己造的样例，不含任何具体个人信息。
 
 ---
 

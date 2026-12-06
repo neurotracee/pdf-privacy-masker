@@ -4,22 +4,22 @@
 
 更新级别：建议（打码覆盖率的系统性修复，含 1.4.10.6 未发版的全部改动）
 
-> **一句话**：以前的马赛克是「照 OCR 框画」，而 OCR 框普遍只圈住字的中段，字顶字底露在马赛克外面，人眼顺着残留笔画就能把名字补出来。这一版改成按像素量真实墨迹、按行对齐，并把马赛克块加大到无法还原字形结构。
+> **一句话**：以前的马赛克是「照 OCR 框画」，而 OCR 框普遍只圈住字的中段，字顶字底露在马赛克外面，人眼顺着残留笔画就能把名字补出来。这一版改成按像素量出实际墨迹、按行对齐，并把马赛克块加大到无法还原字形结构。
 
 ## 修复
 
-- **字顶、字底露在马赛克外面**。检测框系统性「贴着字顶、掐着字底」，照框画块就会出现「名字上三分之一露出来」。现在每块都在框上下多取 0.85 倍字高的范围，用 Otsu 自适应阈值量出真实墨迹边界，再按墨迹画块。阈值随纸色自适应，泛黄纸、偏灰传真件、拍照件同样适用。
-- **同一行相邻两块之间横着一道白缝**。地址被切成「示例省示例」和「市示例区示例北路」两段时，各算各的上下界，扫描行一倾斜就差出 3~7 pt，缝里正好是下一段字的下半截。现在同一视觉行的块统一上下边界。
+- **字顶、字底露在马赛克外面**。检测框系统性「贴着字顶、掐着字底」，照框画块就会出现「名字上三分之一露出来」。现在每块都在框上下多取 0.85 倍字高的范围，用 Otsu 自适应阈值量出墨迹边界，再按墨迹画块。阈值随纸色自适应，泛黄纸、偏灰传真件、拍照件同样适用。
+- **同一行相邻两块之间横着一道白缝**。一条地址被 OCR 切成前后两段时，各算各的上下界，扫描行一倾斜就差出 3~7 pt，缝里正好是下一段字的下半截。现在同一视觉行的块统一上下边界。
 - **马赛克块太细，人眼仍能拼出笔画**。块边长从 0.42 倍字高提到 0.75 倍（每个汉字只剩 1~2 块），并把块内灰度向区域均色再压平一层，字形结构不复存在。
-- **左右外扩会切掉相邻的字**。实测「1983年8月10日生」的「生」被地址块边缘切成半截，半个字印在马赛克边上反而更好认。左右不再外扩，只保留上 16% / 下 12% 的竖向补偿（用于抵消检测框的字底偏差）。
-- **出生日期整条漏打**。扫描件把 `1983` 认成 `193` 时，四位年份校验失败，整条日期不打。出生语境改用 2~4 位年份的宽松匹配；普通文书日期仍按严格四位。
-- **整段标签被 OCR 认错时姓名漏打**。新增结构锚点：靠右侧「，男，1983年」「，公民身份证号码：」这类极少认错的结构向左反推姓名，并支持行尾「…员：姓名」被吃成单字残片的情况。
+- **左右外扩会切掉相邻的字**。实测某个日期字段末尾的「生」字被相邻打码块的边缘切成半截，半个字印在马赛克边上反而更好认。左右不再外扩，只保留上 16% / 下 12% 的竖向补偿（用于抵消检测框的字底偏差）。
+- **出生日期整条漏打**。扫描件把四位年份认少一位时，年份校验失败，整条日期不打。出生语境改用 2~4 位年份的宽松匹配；普通文书日期仍按严格四位。
+- **整段标签被 OCR 认错时姓名漏打**。新增结构锚点：靠右侧「，男，1975年」「，公民身份证号码：」这类极少认错的结构向左反推姓名，并支持行尾「…员：姓名」被吃成单字残片的情况。
 - **长号码首尾露在外面**。身份证号、银行卡号、电话在矩形左右各留 0.45 倍字高，号码两侧通常只有冒号、逗号、空白，不会盖到正文。
 
 ## 改进
 
 - **两端同构**：安卓端同步了马赛克块尺寸（0.75 倍字高）、压平系数（0.42）与上下不对称外扩；OCR 分支的字符框上补偿从 12% 调到 16%，与桌面端一致。
-- **跨样本验证**：不针对单个样本调参。在 8 份真实样本（倾斜扫描页、多人多页表单、拍照件、纯英文件、盲测集）上比对「块外边缘是否露字」，新版相比旧版露字减少、未增加过盖；对齐与墨迹测量在刁难文档 25 上把露字块从 30 处降到 19 处。
+- **跨样本验证**：不针对单个样本调参。在 8 份版式各不相同的样本（倾斜扫描页、多人多页表单、拍照件、纯英文件、盲测集）上比对「块外边缘是否露字」，新版相比旧版露字减少、未增加过盖；对齐与墨迹测量在刁难文档 25 上把露字块从 30 处降到 19 处。
 - **回归全过**：自检 91 项、姓名规则 44/44、地址折行 12/12、盲测 54/54、两端规则文本一致。
 
 ## 1.4.10.6 未发版内容（一并发布）
@@ -39,18 +39,18 @@ Update level: recommended (systematic fix to mask coverage, includes everything 
 
 ### Fixed
 
-- **Character tops and bottoms leaked outside the mask.** Detection boxes sit high and cut low; masks are now measured against real ink (Otsu threshold on a band around the box), so pale, faxed and photographed pages all work.
+- **Character tops and bottoms leaked outside the mask.** Detection boxes sit high and cut low; masks are now measured against the actual ink (Otsu threshold on a band around the box), so pale, faxed and photographed pages all work.
 - **A white seam between two blocks on the same line.** Adjacent segments of one line are now aligned to a single band.
 - **Blocks were too fine — stroke direction was still readable.** Block edge raised from 0.42 to 0.75 of the glyph height, with an extra flattening pass.
 - **Horizontal padding was cutting neighbouring characters in half.** Horizontal padding removed; only vertical compensation stays (16% up, 12% down).
-- **Birth dates were skipped entirely** when OCR read 1983 as 193; birth context now accepts 2–4 digit years.
-- **Names were missed when the whole label was misread.** Structural anchors (`, male, 1983`, `, ID number:`, trailing `role: name`) recover the name from the right-hand side.
+- **Birth dates were skipped entirely** when OCR drops a digit from a four-digit year; birth context now accepts 2–4 digit years.
+- **Names were missed when the whole label was misread.** Structural anchors (`, male, 1975`, `, ID number:`, trailing `role: name`) recover the name from the right-hand side.
 - **Long numbers exposed their first/last digits**; ID, bank card and phone rects now extend 0.45 glyph height on both sides.
 
 ### Improved
 
 - **Android parity**: block size, flattening factor and asymmetric vertical padding match the desktop build.
-- **Cross-sample validation**: eight real documents (skewed scans, multi-person forms, photos, English text, blind set). Leaking blocks dropped from 30 to 19 on the hardest sample, with no new over-coverage.
+- **Cross-sample validation**: eight documents of different layouts (skewed scans, multi-person forms, photos, English text, blind set). Leaking blocks dropped from 30 to 19 on the hardest sample, with no new over-coverage.
 - **Regressions**: self-check 91, name rules 44/44, address wrapping 12/12, blind test 54/54, rule parity check all pass.
 
 ---
@@ -112,7 +112,7 @@ Update level: recommended (builds on 1.4.10.4 by turning name detection into thr
 - **公文里的角色词、虚词被当成姓名遮掉**。「申请人陈述未缴纳」「申请回避」「这的时候」这类句子，以前会把「陈述」「回避」「时候」遮掉——「回」「时」「陈」都是姓氏表里的字，形状又符合「姓 + 名」。现在用一份 136 词的公文/法律文书虚词与角色词表在判定入口整词拦截，真姓名（如「陈述一」）不受影响。
 - **证人、记录员等标签后的姓名整条漏掉**。「证人：」「记录员：」「仲裁员：」「法定代表人：」后面的名字以前不识别，只遮了旁边的身份证号。标签表已补齐，并覆盖「姓名」「签字」「称谓」几种写法。
 - **装订边切掉行首一两个字，标签认不出**。「申请人：」被扫成「请人：」、「仲裁员：」变成「裁 员：」时，后面的人名整条漏掉。现在按「行首/空白/标点 + 残缺词 + 冒号」的强形状容错，正文里没有冒号的「请人吃饭」不受影响。
-- **住址跨行只遮前半截**。「住示例省示例 / 市城区示例北路…」这种从行政层级中间折行的地址，现在两段一起遮。
+- **住址跨行只遮前半截**。「住××省××市 / ××区××路…」这种从行政层级中间折行的地址，现在两段一起遮。
 
 ## 安全
 
@@ -606,11 +606,11 @@ Gitee 附件总额度只有 1 GB（按仓库所有版本累计），现在**只�
 
 ### 1. 乡村地址完全匹配不上
 
-地址规则原来只认「路 / 街 / 道 / 巷 / 大道」后面的门牌。而「示例省示例市云冈区口泉乡赵家小村62号」是乡镇村后面直接跟门牌，一位都匹配不上，整句留在页面上。现在街道段同时接受乡、镇、村、屯、组、嘎查、苏木。
+地址规则原来只认「路 / 街 / 道 / 巷 / 大道」后面的门牌。而「××省××市云冈区口泉乡赵家小村62号」是乡镇村后面直接跟门牌，一位都匹配不上，整句留在页面上。现在街道段同时接受乡、镇、村、屯、组、嘎查、苏木。
 
 ### 2. 跨行折断的地址，前半截不进规则
 
-「住示例省示例市示例区永泰南路金 / 水湾小区7号楼2单元1803室」——本行没有门牌号，既不匹配、也触发不了「跨行承接」（承接的前提是本行已经认出地址并且顶到行尾）。新增「省 + 市 + 区县 + 路名」四段俱全时即使没有门牌也认，再由承接逻辑把下一行的门牌接上。
+「住××省××市××区××路× / ××小区×号楼×单元××室」——本行没有门牌号，既不匹配、也触发不了「跨行承接」（承接的前提是本行已经认出地址并且顶到行尾）。新增「省 + 市 + 区县 + 路名」四段俱全时即使没有门牌也认，再由承接逻辑把下一行的门牌接上。
 
 ### 3. 地址尾部被切掉，或者吃进正文
 
@@ -770,11 +770,11 @@ A user reported that addresses were still left readable. Page-by-page review fou
 boundary problems in the rules (not the model):
 
 1. **Rural addresses never matched.** The street segment only accepted 路 / 街 / 道 / 巷 / 大道
-   followed by a house number. "示例省示例市云冈区口泉乡赵家小村62号" puts the number right
+   followed by a house number. "××省××市云冈区口泉乡赵家小村62号" puts the number right
    after the township/village, so nothing matched and the whole address stayed on the page.
    The street segment now also accepts 乡 / 镇 / 村 / 屯 / 组 / 嘎查 / 苏木.
-2. **Wrapped addresses were missed entirely.** "住示例省示例市示例区永泰南路金 /
-   水湾小区7号楼2单元1803室" has no house number on the first line, so it neither matched nor
+2. **Wrapped addresses were missed entirely.** "住××省××市××区××路× /
+   ××小区×号楼×单元××室" has no house number on the first line, so it neither matched nor
    triggered the continuation rule. A province + city + district + road prefix is now accepted
    even without a house number, and the existing continuation logic picks up the next line.
 3. **Address tails were cut or over-extended.** The 30-character tail limit chopped "1室" off
@@ -885,11 +885,11 @@ reports versions that actually have a package for your platform.
 > 第三位才是「大版本」（成体系的新能力，如 v1.4.6 的扫描件 OCR），
 > 第二位留给多项大改合并发布，第一位要等整代翻新。规则见 `CONTRIBUTING.md` 第 4 节。
 
-> **一句话**：拿 8 页真实单据当刁难文档压测扫描件，暴露出 6 处识别缺陷，全部修掉；刁难文档 4.0 现在 86 条真值全过。
+> **一句话**：拿 8 页不同类型单据当刁难文档压测扫描件，暴露出 6 处识别缺陷，全部修掉；刁难文档 4.0 现在 86 条真值全过。
 
 ## 这一轮做了什么
 
-新增 **刁难文档 4.0**：8 页真实单据（简历 / 租房合同 / 门诊病历 / 银行对账单 /
+新增 **刁难文档 4.0**：8 页不同类型单据（简历 / 租房合同 / 门诊病历 / 银行对账单 /
 快递面单 / 会议通知 / 理赔申请 / 家长登记），纯文字段落、不打表格，每页多人多号码，
 整页渲染成 260~300 dpi 灰度图并叠加倾斜、噪点、光照不均与 JPEG 痕迹，
 **成品 PDF 里没有一行文字层**。
