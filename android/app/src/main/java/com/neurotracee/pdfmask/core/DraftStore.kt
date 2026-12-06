@@ -55,7 +55,7 @@ object DraftStore {
         pagesCount: Int,
         findings: List<Finding>,
         selected: Set<Int>,
-        erasers: Map<Int, List<Rect>>,
+        erasers: Map<Int, List<EraserMark>>,
         current: Int
     ): Boolean {
         return runCatching {
@@ -82,6 +82,7 @@ object DraftStore {
                         .put("text", f.text)
                         .put("note", f.note)
                         .put("suspect", f.suspect)
+                        .put("seq", f.seq)
                         .put("rect", rectToJson(f.rect))
                 )
             }
@@ -94,7 +95,10 @@ object DraftStore {
             val es = JSONObject()
             for ((p, list) in erasers) {
                 val arr = JSONArray()
-                for (r in list) arr.put(rectToJson(r))
+                for (r in list) {
+                    // 旧格式是纯矩形数组；新格式带 seq（决定擦除与后画框的先后）
+                    arr.put(JSONObject().put("r", rectToJson(r.rect)).put("seq", r.seq))
+                }
                 es.put(p.toString(), arr)
             }
             root.put("erasers", es)
@@ -136,7 +140,7 @@ object DraftStore {
         val current: Int,
         val findings: List<Finding>,
         val selected: Set<Int>,
-        val erasers: Map<Int, List<Rect>>
+        val erasers: Map<Int, List<EraserMark>>
     )
 
     fun load(ctx: Context): Snapshot? {
@@ -159,7 +163,8 @@ object DraftStore {
                     rect = rect,
                     note = e.optString("note", ""),
                     suspect = e.optBoolean("suspect", false),
-                    id = e.optInt("id", -1)
+                    id = e.optInt("id", -1),
+                    seq = e.optInt("seq", 0)
                 )
             }
 
@@ -168,15 +173,23 @@ object DraftStore {
             for (i in 0 until selArr.length()) sel += selArr.getInt(i)
 
             val esObj = o.optJSONObject("erasers") ?: JSONObject()
-            val es = HashMap<Int, List<Rect>>()
+            val es = HashMap<Int, List<EraserMark>>()
             for (key in esObj.keys()) {
                 val pageNo = key.toIntOrNull() ?: continue
                 val list = esObj.optJSONArray(key) ?: continue
-                val rects = mutableListOf<Rect>()
+                val marks = mutableListOf<EraserMark>()
                 for (i in 0 until list.length()) {
-                    rectFromJson(list.optJSONArray(i))?.let { rects += it }
+                    // 旧草稿：数组是纯矩形；新草稿：{r:[...], seq:n}
+                    val obj = list.optJSONObject(i)
+                    if (obj != null) {
+                        rectFromJson(obj.optJSONArray("r"))?.let {
+                            marks += EraserMark(it, obj.optInt("seq", 1))
+                        }
+                    } else {
+                        rectFromJson(list.optJSONArray(i))?.let { marks += EraserMark(it, 1) }
+                    }
                 }
-                if (rects.isNotEmpty()) es[pageNo] = rects
+                if (marks.isNotEmpty()) es[pageNo] = marks
             }
 
             Snapshot(

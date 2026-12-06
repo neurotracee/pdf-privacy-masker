@@ -16,6 +16,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.neurotracee.pdfmask.core.Detector
 import com.neurotracee.pdfmask.core.DraftStore
+import com.neurotracee.pdfmask.core.EraserMark
 import com.neurotracee.pdfmask.core.Finding
 import com.neurotracee.pdfmask.core.JobCancelled
 import com.neurotracee.pdfmask.core.JobControl
@@ -191,12 +192,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * 橡皮擦：只记「页面 pt 坐标的小矩形」，打码时把这些小块从打码范围里**减掉**。
-     * 不删除任何标记框，也不会越过矩形边界——例如只恢复「公民身份证号：」
-     * 这几个字，后面的号码仍保持打码。
+     * 橡皮擦：只记「页面 pt 坐标的小矩形 + 操作序号」，打码时把这些小块从
+     * **更早画下的**打码范围里减掉。不删除任何标记框，也不会越过矩形边界。
+     *
+     * 序号是关键：先擦一大片、再在同一片里手动画框时，新框的序号更大，
+     * 不会被旧擦除减掉——否则表现为「擦完之后框不进去」。
      */
-    var erasers by mutableStateOf<Map<Int, List<Rect>>>(emptyMap())
+    var erasers by mutableStateOf<Map<Int, List<EraserMark>>>(emptyMap())
         private set
+
+    /** 手动框选 / 橡皮擦共用的操作序号，单调递增 */
+    private var editSeq = 0
+
+    private fun nextSeq(): Int = ++editSeq
 
     /**
      * 当前文档身份（文件名 + 字节数）。换文件时 [load] 会换掉它，
@@ -207,7 +215,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 上一份文档的编辑快照：只有勾了「保留上次编辑/橡皮擦状态」才会回填 */
     private var lastKey: String = ""
-    private var lastErasers: Map<Int, List<Rect>> = emptyMap()
+    private var lastErasers: Map<Int, List<EraserMark>> = emptyMap()
     private var lastManuals: List<Pair<Int, Rect>> = emptyList()
     private var lastDeselected: Set<String> = emptySet()
 
@@ -243,7 +251,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addEraser(page: Int, rect: Rect) {
-        erasers = erasers + (page to (erasers[page].orEmpty() + rect))
+        erasers = erasers + (page to (erasers[page].orEmpty() + EraserMark(rect, nextSeq())))
     }
 
     fun undoEraser(page: Int) {
@@ -261,7 +269,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             rect = rect,
             note = tr("手动框选", "Manual"),
             suspect = false,
-            id = id
+            id = id,
+            seq = nextSeq()
         )
         findings = findings + f
         selected = selected + id
@@ -313,6 +322,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // 套到新文档的同一坐标上，看起来像「默认继承了上次的编辑」。
         erasers = emptyMap()
         nextManualId = -1
+        editSeq = 0
         val job = beginJob(JobKind.SCAN, tr("正在读取文件", "Reading file"))
         viewModelScope.launch {
             runCatching {
@@ -394,6 +404,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // 「保留上次编辑/橡皮擦状态」、且确实是同一份文档，才把上次的编辑接回来。
                 if (AppPrefs.keepLastEdit && lastKey == key) {
                     erasers = lastErasers.filterKeys { it in pages.indices }
+                    editSeq = erasers.values.flatten().map { it.seq }.maxOrNull() ?: 0
                     for ((p, rect) in lastManuals) if (p in pages.indices) addManual(p, rect)
                     if (lastDeselected.isNotEmpty()) {
                         val off = findings.filter { findingKey(it) in lastDeselected }.map { it.id }
@@ -515,6 +526,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         thumbs.clear()
         erasers = emptyMap()
         nextManualId = -1
+        editSeq = 0
         beginJob(JobKind.SCAN, tr("正在恢复编辑", "Restoring"))
         viewModelScope.launch {
             runCatching {
@@ -537,6 +549,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 findings = s.findings.filter { it.page in pageText.indices }
                 selected = s.selected.filter { id -> findings.any { it.id == id } }.toSet()
                 erasers = s.erasers.filterKeys { it in pageText.indices }
+                // 草稿里的序号决定「谁盖谁」：新画的框必须比已恢复的都大
+                editSeq = (findings.map { it.seq } +
+                        erasers.values.flatten().map { it.seq }).maxOrNull() ?: 0
                 // 手动框的 id 从 -1 往下走，接着草稿里最小的那个继续
                 nextManualId = ((findings.minOfOrNull { it.id } ?: 0).coerceAtMost(0)) - 1
                 current = s.current.coerceIn(0, (pageText.size - 1).coerceAtLeast(0))
@@ -567,6 +582,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         selected = emptySet()
         erasers = emptyMap()
         nextManualId = -1
+        editSeq = 0
         thumbs.clear()
         summary = null
         current = 0

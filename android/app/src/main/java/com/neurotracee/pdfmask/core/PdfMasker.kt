@@ -39,7 +39,7 @@ object PdfMasker {
         findings: List<Finding>,
         out: OutputStream,
         options: Options = Options(),
-        erasers: Map<Int, List<Rect>> = emptyMap(),
+        erasers: Map<Int, List<EraserMark>> = emptyMap(),
         job: JobControl? = null,
         onPage: (Int, Float) -> Unit = { _, _ -> },
         onProgress: (Float) -> Unit = {}
@@ -222,15 +222,19 @@ object Mosaic {
         items: List<Finding>,
         sx: Float,
         sy: Float,
-        erasers: List<Rect> = emptyList()
+        erasers: List<EraserMark> = emptyList()
     ) {
         val W = bmp.width
         val H = bmp.height
         for (f in items) {
             // 先减掉被擦掉的小块，再对剩下的每一块做马赛克。
             // 擦干净的地方不会被写入，原文原样保留，不存在「贴回一份副本」。
-            val parts = if (erasers.isEmpty()) listOf(f.rect)
-                        else MaskRegion.subtract(f.rect, erasers)
+            // 只减「比这一块更早」的擦除：先擦一片、再在里面手动画框时，
+            // 新框的 seq 更大，不会被旧擦除减掉，表现就是「框得进去」。
+            val cuts = if (erasers.isEmpty()) emptyList()
+                       else erasers.filter { it.seq > f.seq }.map { it.rect }
+            val parts = if (cuts.isEmpty()) listOf(f.rect)
+                        else MaskRegion.subtract(f.rect, cuts)
             for (r in parts) {
                 val x0 = (r.x0 * sx - 1.5f).toInt().coerceIn(0, W - 1)
                 val y0 = (r.y0 * sy - 1.5f).toInt().coerceIn(0, H - 1)

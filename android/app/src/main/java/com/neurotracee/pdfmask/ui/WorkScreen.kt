@@ -856,7 +856,12 @@ private fun PreviewPane(
                                 val on = f.id in vm.selected
                                 val parts =
                                     if (ers.isEmpty()) listOf(f.rect)
-                                    else com.neurotracee.pdfmask.core.MaskRegion.subtract(f.rect, ers)
+                                    else {
+                                        // 只减比自己早的擦除：后画的框盖住之前的擦除区
+                                        val cuts = ers.filter { it.seq > f.seq }.map { it.rect }
+                                        if (cuts.isEmpty()) listOf(f.rect)
+                                        else com.neurotracee.pdfmask.core.MaskRegion.subtract(f.rect, cuts)
+                                    }
                                 for (r in parts) {
                                     val tl = Offset(r.x0 * sx, r.y0 * sy)
                                     val sz = Size(
@@ -898,7 +903,8 @@ private fun PreviewPane(
                             }
                             // 橡皮擦只画一圈淡绿虚线：区域里的内容是页面位图本身，
                             // 不需要（也不允许）再从别处复制像素过来
-                            for (r in ers) {
+                            for (m in ers) {
+                                val r = m.rect
                                 if (r.width <= 0f || r.height <= 0f) continue
                                 val dx0 = r.x0 * sx
                                 val dy0 = r.y0 * sy

@@ -100,8 +100,22 @@ data class Finding(
     val note: String = "",
     /** 证据不足、默认不打码，只列出来让用户勾选 */
     var suspect: Boolean = false,
-    var id: Int = -1
+    var id: Int = -1,
+    /**
+     * 编辑序号：0 = 自动识别（永远最先），手动框选/橡皮擦按操作先后递增。
+     * 橡皮擦只擦「比它早画下」的打码块，所以擦完还能在同一块里重新框选。
+     */
+    val seq: Int = 0
 )
+
+/**
+ * 一次橡皮擦操作：矩形 + 操作序号。
+ *
+ * 早先只存矩形，打码时无条件从所有命中里减掉——用户先擦一大片、再在
+ * 里面手动画框时，新框立刻被同一块擦除区减掉，看起来像「框不进去」。
+ * 带上序号后，只有「擦除之前的打码块」会被减掉，后画的框覆盖擦除。
+ */
+data class EraserMark(val rect: Rect, val seq: Int = 1)
 
 /** 打码后的统计 */
 data class MaskSummary(

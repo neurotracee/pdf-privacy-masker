@@ -572,7 +572,7 @@ RE_ADDR_HEAD = re.compile(
     r"[\u4e00-\u9fa5]{2,8}(?:市|自治州|地区)"
     r"[\u4e00-\u9fa5]{1,8}(?:区|县|市|旗)"
     + _ADDR_STREET +
-    r"[\u4e00-\u9fa50-9A-Za-z]{0,16}"
+    r"[\u4e00-\u9fa50-9A-Za-z\-]{0,16}"
 )
 # 「联系地址与联系方式均真实有效」这类句子：标签后面的值根本不是地址。
 # 值里必须至少有一个行政区划 / 道路 / 门牌特征，且不能以虚词开头。
@@ -997,16 +997,152 @@ def _addr_continuation(next_text, next_entries, max_chars=40):
     if end < 2:
         return None
     seg = next_text[:end]
-    # 「住示例省示例 / 市城区示例北路429-2-4-11」这种：承接行是从行政层级
-    # 中间切开的，开头是「市/区/县…」，没有门牌也没有楼盘词，旧判据整条拒掉，
-    # 结果住址只剩前半截在页面上。行首就是行政层级字时直接认作续行。
-    if (not _ADDR_CONT_HINT.search(seg) and not seg[:1].isdigit()
-            and seg[:1] not in "市区县镇乡村街路巷号"):
+    # 承接段必须是地址形态（路名+门牌、小区/单元，或行政层级链）。
+    # 旧判据「出现层/路/区三字之一」把「2层多功能厅」也当地址，
+    # 新判据统一走 _addr_wrap_head：既接受「市示例区示例北路429」，
+    # 也拒绝「市场监督管理局」这类只是以行政区字开头的普通词。
+    if _addr_wrap_head(next_text) is None:
         return None
     r = _span_rect(next_entries, 0, end)
     if r is None or r.width < 2:
         return None
     return seg
+
+
+# 地址前半截的锚点：住址类标签，或「住在 / 居住于」这类动词。
+# 扫描件的地址常常写成「…，住示例省示例」然后折到下一行「市示例区示例北路…」，
+# 前半截既没有门牌号、也不够「省+市+区+路」四段，单行规则完全不认，
+# 于是整条住址原样留在页面上（实测 2026-11-22 仲裁笔录第 1 页）。
+_ADDR_TAIL_ANCHOR = re.compile(
+    r"(?:家庭住址|现住址|通讯地址|联系地址|单位地址|邮寄地址|收货地址|户籍地址|注册地址|办公地址|"
+    r"居住地址|居住于|居住地|住址|地址|家住|住在|现住|居住在|位于|住)")
+# 续行（下一行开头）必须是「地址形态」，不能只是恰好以行政区字开头的普通词：
+#   · 路/街/道/巷 后面带门牌数字（示例北路429）
+#   · 数字 + 号/室/楼/座/栋（62号、1803室）
+#   · 小区/广场/花园/大厦/公寓/单元/新村/苑
+_ADDR_HEAD_STREET = re.compile(
+    r"(?:路|街|道|巷|胡同|大道|大街)[\u4e00-\u9fa5A-Za-z0-9]{0,12}[0-9]"
+    r"|[0-9]{1,5}\s*[号室楼座栋幢院]"
+    r"|小区|广场|花园|大厦|公寓|单元|新村|苑")
+# 续行里出现这些词，说明是单位/机构，不是住址
+_ADDR_HEAD_BAD = re.compile(
+    r"(?:公司|委员会|酒店|宾馆|银行|事务所|法院|检察院|管理局|学校|医院|政府|中心|有限)")
+
+
+def _addr_wrap_tail(text):
+    """本行末尾是否是一截「被折行截断的地址」，返回 (起点, 终点)。
+
+    只认「住址类标签/动词 + 至少一级行政区划或道路」的组合，
+    「居住环境良好」「记住这一点」这类没有行政区划特征的文本一律不认。
+    """
+    t = (text or "").rstrip()
+    if len(t) < 4:
+        return None
+    m = None
+    for mm in _ADDR_TAIL_ANCHOR.finditer(t):
+        m = mm
+    if m is None:
+        return None
+    s = m.end()
+    while s < len(t) and t[s] in " :：·，,、":
+        s += 1
+    if s <= m.start():          # 只有标签、没有值
+        return None
+    seg = t[s:]
+    if not (4 <= len(seg) <= 40):
+        return None
+    if seg[0] in _ADDR_VALUE_BAD_START:
+        return None
+    if not _ADDR_VALUE_HINT.search(seg):
+        return None
+    # 必须有行政区划或道路特征：否则「住在这里」「居住条件」也会被当成地址前半截
+    if not re.search(r"省|市|区|县|旗|路|街|道|巷|镇|乡|村", seg):
+        return None
+    return s, len(t)
+
+
+def _addr_wrap_head(next_text):
+    """下一行开头是否是地址的承接段；是则返回该段文字（不含行尾标点）。"""
+    t = (next_text or "").lstrip()
+    if len(t) < 3:
+        return None
+    end = 0
+    while end < len(t) and end < 40 and t[end] not in _ADDR_CONT_STOP:
+        end += 1
+    seg = t[:end].strip()
+    if len(seg) < 3 or _ADDR_HEAD_BAD.search(seg):
+        return None
+    # 行首是行政层级字：后面必须还跟着区/县/路/街/号等，
+    # 否则「市场监督管理局」「市委组织部」这类正常正文会被当成地址。
+    if seg[0] in "市区县镇乡村街路巷号":
+        if not re.search(r"[区县旗镇乡村路街道巷号室楼]", seg[1:]):
+            return None
+        return seg
+    if _ADDR_HEAD_STREET.search(seg):
+        return seg
+    return None
+
+
+def _span_rect_contig(entries, start, end):
+    """取 [start,end) 内**连续相邻**字符的包围盒。
+
+    OCR 偶尔把装订边上的残字挂到行尾（实测「…示例省示例」末尾多出一个
+    实际位于页面最左侧的「请」），直接 union 会把整行圈进去，后续去重时
+    还会把同一行的出生日期、性别当成重复项吃掉。遇到明显断开的字符就停。
+    """
+    rs = []
+    prev = None
+    used = 0
+    for i in range(start, min(end, len(entries))):
+        r = entries[i][1]
+        if r is None:
+            used = i - start + 1
+            continue
+        if prev is not None:
+            h = max(prev.height, r.height, 1.0)
+            gap = max(r.x0, prev.x0) - min(r.x1, prev.x1)
+            if gap > max(24.0, h * 2.5):
+                break
+        rs.append(r)
+        prev = r
+        used = i - start + 1
+    if not rs:
+        return None
+    out = rs[0]
+    for r in rs[1:]:
+        out = out | r
+    return out, used
+
+
+def _addr_wrap_findings(text, entries, nxt_text, nxt_entries, pno):
+    """把「本行末尾的半截地址 + 下一行开头的承接段」配成一对，各出一处命中。
+
+    两段分别用各自行的字符坐标算矩形，不会把两行之间的空白一起糊掉。
+    前半截必须含省/市/区/县，避免「地址：某某路」这种单段短地址被重复处理。
+    """
+    out = []
+    tail = _addr_wrap_tail(text)
+    if not tail:
+        return out
+    s, e = tail
+    seg = _addr_wrap_head(nxt_text)
+    if not seg:
+        return out
+    head = text[s:e].strip()
+    # 前半截必须有地址特征（行政区划或道路），「住在这里」「居住条件好」不配对
+    if not re.search(r"省|市|区|县|旗|路|街|道|巷|镇|乡|村", head):
+        return out
+    got = _span_rect_contig(entries, s, e)
+    if got is not None:
+        r, n = got
+        out.append({"type": "address", "text": text[s:s + n].strip(), "rect": Rect(r),
+                    "page": pno, "note": "跨行前半"})
+    got2 = _span_rect_contig(nxt_entries, 0, len(seg))
+    if got2 is not None:
+        r2, n2 = got2
+        out.append({"type": "address", "text": seg[:n2].strip(), "rect": Rect(r2),
+                    "page": pno, "note": "跨行承接"})
+    return out
 
 
 def _bank_across_lines(text, entries, nxt_text, nxt_entries):
@@ -1686,20 +1822,38 @@ def _scan_birth_across_lines(lines, pno):
     out = []
     for i in range(len(lines) - 1):
         t1, e1 = lines[i]
-        t2 = lines[i + 1][0].lstrip()
-        # 两种拆法都要认：「…日」+「出生，」  和  「…日出」+「生，」
-        if not (t2.startswith("生") or t2.startswith("出生")):
-            continue
+        t2raw, e2 = lines[i + 1]
+        t2 = t2raw.lstrip()
         body = t1.rstrip()
-        m = re.search(r"(%s)\s*出?$" % DATE_BODY, body)
-        if not m:
+        # 第一种：日期完整、出生词被换行拆开（「…日」+「出生，」/「…日出」+「生，」）
+        if t2.startswith("生") or t2.startswith("出生"):
+            m = re.search(r"(%s)\s*出?$" % DATE_BODY, body)
+            if m:
+                s, e = m.start(1), m.end(1)
+                r = _span_rect(e1, s, e)
+                if r is not None:
+                    out.append({"type": "birth", "text": m.group(1), "rect": r, "page": pno,
+                                "note": "跨行:出生"})
+                continue
+        # 第二种：日期自己被折行拆开（「…1983年8月」+「10日生」）。
+        # 窄栏表格和手写笔录里很常见；旧规则要求日期完整，整条生日就漏了。
+        mb = re.match(r"\s*([0-9]{1,2}\s*日?\s*(?:出生|生(?!\s*效|产|育|成|还|活)))", t2raw)
+        if not mb:
             continue
-        s, e = m.start(1), m.end(1)
-        r = _span_rect(e1, s, e)
-        if r is None:
+        md = re.search(r"((?:19|20)?[0-9]{2}\s*[年\-/\.]\s*[0-9]{1,2}\s*[月\-/\.]?)$", body)
+        if not md:
             continue
-        out.append({"type": "birth", "text": m.group(1), "rect": r, "page": pno,
-                    "note": "跨行:出生"})
+        # 只有「年+月」这种明确是日期的前半截才认，避免「第8条」「3月」
+        if not re.search(r"年", md.group(1)):
+            continue
+        r1 = _span_rect(e1, md.start(1), md.end(1))
+        r2 = _span_rect(e2, mb.start(1), mb.end(1))
+        if r1 is None or r2 is None:
+            continue
+        out.append({"type": "birth", "text": md.group(1), "rect": r1, "page": pno,
+                    "note": "跨行:日期前半"})
+        out.append({"type": "birth", "text": mb.group(1), "rect": r2, "page": pno,
+                    "note": "跨行:日期后半"})
     return out
 
 
@@ -1994,12 +2148,27 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                     nxt_text, nxt_entries = lines[i + 1]
                     seg = _addr_continuation(nxt_text, nxt_entries)
                     if seg:
-                        r = _span_rect(nxt_entries, 0, len(seg))
-                        if r is not None:
+                        got = _span_rect_contig(nxt_entries, 0, len(seg))
+                        if got is not None:
+                            r, n = got
                             findings.append({
-                                "type": "address", "text": seg, "rect": Rect(r),
+                                "type": "address", "text": seg[:n].strip(), "rect": Rect(r),
                                 "page": pno, "note": "跨行承接", "src": "ocr"})
                             line_findings.append(findings[-1])
+                # 地址折行（前半截无门牌、后半截从行政区中段开始）：
+                # 「…，住示例省示例 / 市示例区示例北路429-2-4-11」这类写法，
+                # 前半截单行规则不认，也就不会触发上面的「顶到行尾」分支，
+                # 整条住址会原样留下。这里专门配一次对。
+                if i + 1 < len(lines):
+                    nxt_text, nxt_entries = lines[i + 1]
+                    for extra in _addr_wrap_findings(
+                            text, entries, nxt_text, nxt_entries, pno):
+                        if any(f["type"] == "address" and f["text"] == extra["text"]
+                               for f in line_findings):
+                            continue
+                        extra["src"] = "ocr"
+                        findings.append(extra)
+                        line_findings.append(extra)
                 # 手机号折行：11 位断在倒数两三位，两段单看都不成立
                 nxt_text, nxt_entries = lines[i + 1]
                 gp = _phone_across_lines(text, entries, nxt_text, nxt_entries)

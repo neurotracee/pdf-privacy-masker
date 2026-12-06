@@ -202,6 +202,37 @@ object Detector {
         return r
     }
 
+    /**
+     * 取 [start,end) 内**连续相邻**字符的包围盒，返回 (矩形, 实际覆盖字数)。
+     *
+     * OCR 偶尔把装订边残字挂到行尾，直接 union 会把整行圈进去，
+     * 还会让后续去重把同一行的出生日期/性别当成重复项吃掉。
+     * 与桌面端 pdfmask._span_rect_contig 同构。
+     */
+    private fun spanRectContig(chars: List<CharBox?>, start: Int, end: Int): Pair<Rect, Int>? {
+        var r: Rect? = null
+        var prev: Rect? = null
+        var used = 0
+        val e = min(end, chars.size)
+        for (i in start until e) {
+            if (i < 0) continue
+            val c = chars[i]?.rect
+            if (c == null) {
+                used = i - start + 1
+                continue
+            }
+            if (prev != null) {
+                val h = maxOf(prev!!.height, c.height, 1f)
+                val gap = maxOf(c.x0, prev!!.x0) - minOf(c.x1, prev!!.x1)
+                if (gap > maxOf(24f, h * 2.5f)) break
+            }
+            r = if (r == null) c else r.union(c)
+            prev = c
+            used = i - start + 1
+        }
+        return if (r == null) null else Pair(r, used)
+    }
+
     private fun clipValue(text: String, valueStart: Int): Pair<Int, Int> {
         var s = valueStart.coerceIn(0, text.length)
         while (s < text.length && text[s] in " :：·") s++
@@ -723,13 +754,34 @@ object Detector {
                 val seg = t2.substring(0, end)
                 // 行首是行政层级字（市/区/县…）时也算续行：「住示例省示例 /
                 // 市城区示例北路…」这种从中间切开的写法，旧判据整条拒掉。
-                if (end >= 2 && (ADDR_CONT_HINT.containsMatchIn(seg) || seg[0].isDigit()
-                            || seg[0] in "市区县镇乡村街路巷号")
-                ) {
-                    spanRect(nxt.chars, 0, end)?.let {
-                        out.add(Finding(page.index, Kind.ADDRESS, seg.trim(), it, "跨行承接"))
+                // 统一走 addrWrapHead：既接受「市示例区示例北路429」，
+                // 也拒绝「市场监督管理局」这类只是以行政区字开头的普通词。
+                if (end >= 2 && addrWrapHead(t2) != null) {
+                    spanRectContig(nxt.chars, 0, end)?.let { (r, n) ->
+                        out.add(Finding(page.index, Kind.ADDRESS, seg.substring(0, n).trim(), r, "跨行承接"))
                     }
                     continue
+                }
+            }
+
+            // 1b) 地址前半截没有门牌号、后半截从行政层级中段开始（如
+            //     「…，住示例省示例」+「城区示例北路429-2-4-11」）。
+            //     前半截单行规则不认，也就不会触发上面的续行分支，整条住址会漏。
+            val tailStart = addrWrapTail(t1)
+            if (tailStart != null) {
+                val seg2 = addrWrapHead(t2)
+                if (seg2 != null) {
+                    val head = t1.substring(tailStart).trim()
+                    if (Regex("省|市|区|县|旗|路|街|道|巷|镇|乡|村").containsMatchIn(head)) {
+                        spanRectContig(cur.chars, tailStart, t1.length)?.let { (r1, n1) ->
+                            out.add(Finding(page.index, Kind.ADDRESS,
+                                t1.substring(tailStart, tailStart + n1).trim(), r1, "跨行前半"))
+                        }
+                        spanRectContig(nxt.chars, 0, seg2.length)?.let { (r2, n2) ->
+                            out.add(Finding(page.index, Kind.ADDRESS,
+                                seg2.substring(0, n2).trim(), r2, "跨行承接"))
+                        }
+                    }
                 }
             }
 
@@ -777,20 +829,88 @@ object Detector {
         """(?:[0-9０-９]{1,5}\s*[号室楼座栋幢院]|小区|广场|花园|大厦|公寓|写字楼|单元|胡同|大道|商厦|新村|苑)"""
     )
 
+    // 地址前半截的锚点与后半截形态，与桌面端 pdfmask._ADDR_WRAP_* 同构。
+    // 扫描件常写成「…，住示例省示例」折到下一行「市示例区示例北路…」，
+    // 前半截没有门牌、后半截从行政层级中段开始，单行规则都不认，整条住址会漏。
+    private val ADDR_TAIL_ANCHOR = Regex(
+        """(?:家庭住址|现住址|通讯地址|联系地址|单位地址|邮寄地址|收货地址|户籍地址|注册地址|办公地址|居住地址|居住于|居住地|住址|地址|家住|住在|现住|居住在|位于|住)"""
+    )
+    private val ADDR_HEAD_STREET = Regex(
+        """(?:路|街|道|巷|胡同|大道|大街)[\u4e00-\u9fa5A-Za-z0-9]{0,12}[0-9]|[0-9]{1,5}\s*[号室楼座栋幢院]|小区|广场|花园|大厦|公寓|单元|新村|苑"""
+    )
+    private val ADDR_HEAD_BAD = Regex(
+        """(?:公司|委员会|酒店|宾馆|银行|事务所|法院|检察院|管理局|学校|医院|政府|中心|有限)"""
+    )
+
+    /** 本行末尾是否是一截被折行截断的地址；返回地址的起始下标。 */
+    private fun addrWrapTail(text: String): Int? {
+        val t = text.trimEnd()
+        if (t.length < 4) return null
+        val m = ADDR_TAIL_ANCHOR.findAll(t).lastOrNull() ?: return null
+        var s = m.range.last + 1
+        while (s < t.length && t[s] in " :：·，,、") s++
+        if (s <= m.range.first) return null
+        val seg = t.substring(s)
+        if (seg.length !in 4..40) return null
+        if (seg[0] in T.ADDR_VALUE_BAD_START) return null
+        if (!T.ADDR_VALUE_HINT.containsMatchIn(seg)) return null
+        if (!Regex("省|市|区|县|旗|路|街|道|巷|镇|乡|村").containsMatchIn(seg)) return null
+        return s
+    }
+
+    /** 下一行开头是否是地址承接段；是则返回该段文字。 */
+    private fun addrWrapHead(nextText: String): String? {
+        val t = nextText.trimStart()
+        if (t.length < 3) return null
+        var end = 0
+        while (end < t.length && end < 40 && t[end] !in ADDR_CONT_STOP) end++
+        val seg = t.substring(0, end).trim()
+        if (seg.length < 3 || ADDR_HEAD_BAD.containsMatchIn(seg)) return null
+        if (seg[0] in "市区县镇乡村街路巷号") {
+            if (!Regex("[区县旗镇乡村路街道巷号室楼]").containsMatchIn(seg.substring(1))) return null
+            return seg
+        }
+        if (ADDR_HEAD_STREET.containsMatchIn(seg)) return seg
+        return null
+    }
+
     // ---------------------------------------------------------------- 跨行出生
 
     private fun scanBirthAcrossLines(page: PageText): List<Finding> {
         val out = mutableListOf<Finding>()
+        val reHead = Regex("""^\s*([0-9]{1,2}\s*日?\s*(?:出生|生(?!\s*效|产|育|成|还|活)))""")
+        val reTailDate = Regex("""((?:19|20)?[0-9]{2}\s*[年\-/\.]\s*[0-9]{1,2}\s*[月\-/\.]?)$""")
         for (i in 0 until page.lines.size - 1) {
-            val t1 = page.lines[i].text
-            val t2 = page.lines[i + 1].text.trimStart()
-            if (!(t2.startsWith("生") || t2.startsWith("出生"))) continue
+            val line1 = page.lines[i]
+            val line2 = page.lines[i + 1]
+            val t1 = line1.text
+            val t2raw = line2.text
+            val t2 = t2raw.trimStart()
             val body = t1.trimEnd()
-            val m = RE_BIRTH_ACROSS.find(body) ?: continue
-            val g = m.groups[1] ?: continue
-            if (g.value.isEmpty()) continue
-            val r = spanRect(page.lines[i].chars, g.range.first, g.range.last + 1) ?: continue
-            out.add(Finding(page.index, Kind.BIRTH, g.value, r, "跨行:出生"))
+            // 第一种：日期完整、出生词被换行拆开（「…日」+「出生，」）
+            if (t2.startsWith("生") || t2.startsWith("出生")) {
+                val m = RE_BIRTH_ACROSS.find(body)
+                if (m != null) {
+                    val g = m.groups[1]
+                    if (g != null && g.value.isNotEmpty()) {
+                        spanRect(line1.chars, g.range.first, g.range.last + 1)?.let {
+                            out.add(Finding(page.index, Kind.BIRTH, g.value, it, "跨行:出生"))
+                        }
+                    }
+                    continue
+                }
+            }
+            // 第二种：日期自己被折行拆开（「…1983年8月」+「10日生」）。
+            // 旧规则要求日期完整，窄栏表格里的生日会整条漏掉。
+            val mb = reHead.find(t2raw) ?: continue
+            val md = reTailDate.find(body) ?: continue
+            if (!md.value.contains("年")) continue
+            val g1 = md.groups[1] ?: continue
+            val g2 = mb.groups[1] ?: continue
+            val r1 = spanRect(line1.chars, g1.range.first, g1.range.last + 1) ?: continue
+            val r2 = spanRect(line2.chars, g2.range.first, g2.range.last + 1) ?: continue
+            out.add(Finding(page.index, Kind.BIRTH, g1.value, r1, "跨行:日期前半"))
+            out.add(Finding(page.index, Kind.BIRTH, g2.value, r2, "跨行:日期后半"))
         }
         return out
     }
