@@ -16,7 +16,7 @@
 <p align="center">  
   <picture>  
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/hero-zh-dark.webp">  
-    <img src="docs/img/shot/hero-zh-light.webp" width="100%" alt="PDF 隐私打码工具：把 PDF 拖进去，自动打上马赛克">  
+    <img src="docs/img/shot/hero-zh-light.webp" width="100%" alt="PDF 隐私打码工具：把 PDF 拖进去，自动打上马赛克；安卓端工作区与按页导出">  
   </picture>  
 </p>
 
