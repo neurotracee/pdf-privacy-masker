@@ -347,12 +347,6 @@ object Detector {
             val rect = if (full == null) null else run {
                 val f = full
                 val x0 = (surname?.x1 ?: f.x0).coerceAtMost(f.x1)
-                // OCR 漏字/认错字时（「杨利栋」读成「杨花」），候选末字的右边界
-                // 只到「花」为止，真正的「栋」还在框外——用户看到的就是「只打码
-                // 了中间那个字，最后一个字整个露着」。往右补到「姓氏之后这一串
-                // 汉字」的末尾：姓名后面紧跟的一定不是汉字（逗号、男、女、职务），
-                // 把它后面连续的汉字全算进来是安全的；再封顶三个字宽，防止整行
-                // 没有标点时吃进去太多。与桌面端 _name_rect 同构。
                 var x1 = f.x1
                 var k = s0 + keep
                 val stop = minOf(e + 4, chars.size)

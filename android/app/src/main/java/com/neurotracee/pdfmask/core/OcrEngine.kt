@@ -816,10 +816,10 @@ object OcrEngine {
                         // 反过来也兜一次底：检测头对小字给的框常常只有字高的一半
                         // （实测「何翠芳」框高 11.7pt，字高约 26pt），打码块只盖住
                         // 字的上半截，下半截露在外面照样认得出。只向下补。
-                        val add = cap * 0.80f - band.height
+                        val add = (cap * 0.80f - band.height) / 2f
                         items[idx] = Item(
                             it0.text,
-                            it0.chars.map { Rect(it.x0, it.y0, it.x1, it.y1 + add) },
+                            it0.chars.map { Rect(it.x0, it.y0 - add, it.x1, it.y1 + add) },
                             it0.tol, it0.hTop, it0.hBot
                         )
                     }

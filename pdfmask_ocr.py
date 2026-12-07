@@ -1080,7 +1080,12 @@ class OcrEngine(object):
                         # （安卓端就是这么丢的草字头）。
                         it["y1"] = it["y0"] + cap
                     elif h < minh:
-                        it["y1"] = it["y1"] + (minh - h)
+                        # 双向补：检测框可能贴着字顶掐着字底，也可能整体偏下
+                        # （实测刁难文档「吴强」框顶落在字身中间，只向下补会
+                        # 把字的上半截露在外面）。宁可上下都多盖一点。
+                        add = (minh - h) / 2.0
+                        it["y0"] = max(0, it["y0"] - add)
+                        it["y1"] = it["y1"] + add
 
         stage(0.95)
         out = _group_lines(items)
@@ -1157,7 +1162,10 @@ def _group_lines(items):
             glyph_h = gy1 - gy0
             # 单个字的 CTC 区间容易偏窄（模型把字挤在中间几步里），框会小得盖不住字形。
             # 给一个按字高算的下限：汉字宽约等于字高，宁可多盖一点，也不能露半个字。
-            min_w = min(glyph_h * 0.9, width * 0.6)
+            # 用「框宽 / 字数」估字宽，而不是用框高：检测框高含行距与 padding，
+            # 实测字高 27pt 的窄体字真实宽只有 9pt，按 0.9 字高强行扩到 24pt
+            # 会让相邻字符框互相压盖，姓/名边界整体右移，名字首字露在灰块外。
+            min_w = min(width / max(1, len(chars)) * 1.05, glyph_h * 0.9, width * 0.6)
             for ch, b0, b1 in spans:
                 cx0 = it["x0"] + width * b0
                 cx1 = it["x0"] + width * b1
