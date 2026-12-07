@@ -9,8 +9,8 @@ import org.junit.Test
  * 字框几何的回归测试（纯 JVM）。
  *
  * 这三条对应用户实测看到的三种「打码不准」：
- *  - 末字只盖住左半（「刘某东」的「东」露右边）；
- *  - 内部字符整体漂移半个字（「何某某」的框压在「何」上）；
+ *  - 末字只盖住左半（「某姓名」的「东」露右边）；
+ *  - 内部字符整体漂移半个字（「某姓名」的框压在「何」上）；
  *  - 字的底缘残留一条（检测概率图的紧框比字形矮）。
  */
 class CharLayoutTest {
@@ -74,7 +74,7 @@ class CharLayoutTest {
         val c = cjkLine(3)
         // 故意把内部两条边界给偏（0.22 / 0.34 → 分别落在第 1、2 个字里面）
         val s = CharLayout.split(
-            c.lum, 240, 60, "何某某",
+            c.lum, 240, 60, "某姓名",
             spansOf(0.05f to 0.15f, 0.15f to 0.22f, 0.22f to 0.34f),
             hintTop = 29f, hintBottom = 46f, contentLeft = 18f, contentRight = 90f
         )
@@ -122,7 +122,7 @@ class CharLayoutTest {
     /**
      * 汉字的上横 / 草字头 / 下框与字身之间有一道白缝，行投影会把它切成三段。
      * 只取「重叠最多的那一段」就会只剩中间的字身，上下各露一截——
-     * 实测的「范某某」上下各漏约 1/3、「郭艾平」草字头没盖到，都是这个形态。
+     * 实测的「某姓名」上下各漏约 1/3、「某姓名」草字头没盖到，都是这个形态。
      */
     @Test
     fun band_unions_every_ink_segment_touching_the_box() {

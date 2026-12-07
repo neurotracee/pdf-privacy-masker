@@ -65,12 +65,12 @@
 
 <h3 align="center">拖进去，自动标出每一处</h3>
 
-<p align="center">打开 PDF 就地分析：左边逐条列出识别到的敏感信息，右边预览里已经盖好马赛克，不想涂的取消勾选就行。</p>
+<p align="center">打开 PDF 就地分析：左边逐条列出识别到的敏感信息，右边预览里已经盖好马赛克，不想涂的取消勾选就行；底部还能只导出选中的几页。</p>
 
 <p align="center">  
   <picture>  
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-work-zh-dark.webp">  
-    <img src="docs/img/shot/win-work-zh-light.webp" width="100%" alt="Windows 工作区：左侧识别结果列表，右侧文档预览与马赛克">  
+    <img src="docs/img/shot/win-work-zh-light.webp" width="100%" alt="Windows 工作区：左侧识别结果列表，右侧文档预览与马赛克，底部可按页导出">
   </picture>  
 </p>
 
@@ -84,7 +84,7 @@
 <p align="center">  
   <picture>  
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/phone-feature-zh-dark.webp">  
-    <img src="docs/img/shot/phone-feature-zh-light.webp" width="100%" alt="安卓端：首页选文件、工作区、设置">  
+    <img src="docs/img/shot/phone-feature-zh-light.webp" width="100%" alt="安卓端：新版工作区、按页导出与设置">
   </picture>  
 </p>
 
@@ -98,7 +98,7 @@
 <p align="center">  
   <picture>  
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-settings-zh-dark.webp">  
-    <img src="docs/img/shot/win-settings-zh-light.webp" width="100%" alt="设置面板：保存位置、界面语言、更新检查方式">  
+    <img src="docs/img/shot/win-settings-zh-light.webp" width="100%" alt="设置面板：保存位置、界面语言、更新检查方式，版本号 1.4.11.0">
   </picture>  
 </p>
 
@@ -114,7 +114,7 @@
 <p align="center">  
   <picture>  
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/lang-zh-dark.webp">  
-    <img src="docs/img/shot/lang-zh-light.webp" width="100%" alt="同一份文件的中文界面与英文界面">  
+    <img src="docs/img/shot/lang-zh-light.webp" width="100%" alt="同一份文件的中文界面与英文界面，底部均有按页导出按钮">
   </picture>  
 </p>
 
@@ -560,12 +560,12 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 
 <h3 align="center">Drop it in, every match is marked</h3>
 
-<p align="center">The PDF is analyzed in place: detected items are listed one by one on the left, the preview on the right already shows the mosaic, and anything you'd rather keep is one checkbox away.</p>
+<p align="center">The PDF is analyzed in place: detected items are listed one by one on the left, the preview on the right already shows the mosaic, and anything you'd rather keep is one checkbox away. You can also export only the pages you pick.</p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-work-en-dark.webp">
-    <img src="docs/img/shot/win-work-en-light.webp" width="100%" alt="Windows work screen: detection list on the left, document preview with mosaic on the right">
+    <img src="docs/img/shot/win-work-en-light.webp" width="100%" alt="Windows work screen: detection list on the left, document preview with mosaic on the right, page-by-page export at the bottom">
   </picture>
 </p>
 
@@ -578,7 +578,7 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/phone-feature-en-dark.webp">
-    <img src="docs/img/shot/phone-feature-en-light.webp" width="100%" alt="Android: home screen, work screen, settings">
+    <img src="docs/img/shot/phone-feature-en-light.webp" width="100%" alt="Android: updated work screen, page-by-page export, settings">
   </picture>
 </p>
 
@@ -591,7 +591,7 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-settings-en-dark.webp">
-    <img src="docs/img/shot/win-settings-en-light.webp" width="100%" alt="Settings panel: save folder, language, update checking">
+    <img src="docs/img/shot/win-settings-en-light.webp" width="100%" alt="Settings panel: save folder, language, update checking, version 1.4.11.0">
   </picture>
 </p>
 
@@ -606,14 +606,14 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/lang-en-dark.webp">
-    <img src="docs/img/shot/lang-en-light.webp" width="100%" alt="The same file in the Chinese and English interfaces">
+    <img src="docs/img/shot/lang-en-light.webp" width="100%" alt="The same file in Chinese and English, both with page-by-page export">
   </picture>
 </p>
 
 <br>
 
 <p align="center">
-  <sub>Captured from the real UI, not mock drawings. On desktop, the frame around it is a <strong>browser window</strong>: the program serves the page locally and opens <code>127.0.0.1</code> in your default browser (Edge / Chrome …) — it is not a standalone desktop window app. More Android shots (loupe, scanned-PDF recognition, in-app update) are in <a href="docs/02-使用说明-安卓.md">the Android guide</a>.</sub>
+  <sub>The browser frames and documents are real captures; the added buttons are UI illustrations for the current version. On desktop, the frame around it is a <strong>browser window</strong>: the program serves the page locally and opens <code>127.0.0.1</code> in your default browser (Edge / Chrome …) — it is not a standalone desktop window app. More Android shots (loupe, scanned-PDF recognition, in-app update) are in <a href="docs/02-使用说明-安卓.md">the Android guide</a>.</sub>
 </p>
 
 ---

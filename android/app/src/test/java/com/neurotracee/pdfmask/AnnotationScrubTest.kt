@@ -27,8 +27,8 @@ class AnnotationScrubTest {
 
     @Test
     fun namesAndAddressesAreSensitive() {
-        assertTrue(Detector.looksSensitive("复核：赵子墨"))
-        assertTrue(Detector.looksSensitive("复核：赵子墨 江苏省苏州市姑苏区干将东路88号"))
+        assertTrue(Detector.looksSensitive("复核：陈志远"))
+        assertTrue(Detector.looksSensitive("复核：陈志远 示例省示例市示例区示例路100号"))
         assertTrue(Detector.looksSensitive("家庭住址：浙江省杭州市西湖区文三路100号"))
     }
 

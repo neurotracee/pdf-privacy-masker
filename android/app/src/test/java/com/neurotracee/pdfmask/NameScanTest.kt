@@ -12,7 +12,7 @@ import org.junit.Test
 /**
  * 姓名/证件号在一行里的覆盖范围。
  *
- * 这几个用例来自实测反馈：第 4 页「证人:何翠芳,公民身份证号码:…」的「翠芳」
+ * 这几个用例来自实测反馈：第 4 页「证人:李小雨,公民身份证号码:…」的「小雨」
  * 没有打码，而同一份文档在桌面端正常。这里固定几种真实行形态，
  * 保证规则层本身不漏——漏的时候能立刻分辨是「规则没认出」还是「框画歪了」。
  */
@@ -35,19 +35,19 @@ class NameScanTest {
     @Test
     fun name_after_colon_is_masked_without_surname() {
         val fs = Detector.detect(listOf(
-            page(line("证人:何翠芳,公民身份证号码:14062119770719402X。"))
+            page(line("证人:李小雨,公民身份证号码:11000019920718000X。"))
         ))
         fs.forEach { println("${it.type}\t${it.text}\t${it.rect}\t${it.note}") }
         val name = fs.firstOrNull { it.type == Kind.NAME }
         assertTrue("整行姓名都没识别出来", name != null)
-        // 只打名（保留姓氏）是两端一致的设计：何翠芳 → 打「翠芳」
-        assertTrue("名没有完整覆盖：「${name!!.text}」", name.text.contains("翠芳"))
+        // 只打名（保留姓氏）是两端一致的设计：李小雨 → 打「小雨」
+        assertTrue("名没有完整覆盖：「${name!!.text}」", name.text.contains("小雨"))
     }
 
     @Test
     fun id_card_18_digits_is_masked_as_a_whole() {
         val fs = Detector.detect(listOf(
-            page(line("证人:何翠芳,公民身份证号码:14062119770719402X。"))
+            page(line("证人:李小雨,公民身份证号码:11000019920718000X。"))
         ))
         val id = fs.firstOrNull { it.type == Kind.IDCARD }
         assertTrue("18 位身份证没识别", id != null)
@@ -59,11 +59,11 @@ class NameScanTest {
     fun name_after_long_label_gone_is_still_found() {
         // 「证人：」被认成「:」这种残片，靠右侧证件号锚点反推
         val fs = Detector.detect(listOf(
-            page(line(":郭艾平,公民身份证号码:1402118208160530。"))
+            page(line(":王小明,公民身份证号码:110000199001010005。"))
         ))
         fs.forEach { println("${it.type}\t${it.text}\t${it.rect}") }
         val name = fs.firstOrNull { it.type == Kind.NAME }
         assertTrue("锚点后姓名漏了", name != null)
-        assertTrue("名没覆盖：「${name!!.text}」", name.text.contains("艾平"))
+        assertTrue("名没覆盖：「${name!!.text}」", name.text.contains("小明"))
     }
 }

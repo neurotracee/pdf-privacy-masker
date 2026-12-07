@@ -24,8 +24,8 @@ ID18 = "320582199207180000"
 PHONE = "13812346780"
 NAME = "张伟"
 # 下面这两个只在注释/书签里出现，正文完全没有——用来验证「不靠正文命中也能认出来」
-NAME_ONLY = "赵子墨"
-ADDR_ONLY = "江苏省苏州市姑苏区干将东路88号"
+NAME_ONLY = "陈志远"
+ADDR_ONLY = "示例省示例市示例区示例路100号"
 MAIL = "zhangwei1992@example.com"
 
 ok_all = True
@@ -96,7 +96,7 @@ def main():
     check("书签标题里不再出现手机号", PHONE not in titles, titles.replace("\n", " / "))
     check("干净书签标题被保留", "第二章 正常章节" in titles)
     check("书签名里只出现的姓名也被打码", NAME_ONLY not in titles, titles.replace("\n", " / "))
-    check("书签名保留姓氏", "赵" in titles, titles.replace("\n", " / "))
+    check("书签名保留姓氏", "陈" in titles, titles.replace("\n", " / "))
     check("书签条数不变", len(toc) == 3, "共 %d 条" % len(toc))
     d.close()
 

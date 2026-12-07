@@ -320,14 +320,14 @@ Update level: **strongly recommended** (fixes two false signals: updates that we
 
 更新级别：建议（缺陷修复，两端同步）
 
-> **一句话**：扫描件里那些「被保险人：险人：林志强」的重复标签，以前会把「险人」涂掉、真名漏掉；现在认得出来。
+> **一句话**：扫描件里那些「被保险人：险人：某姓名」的重复标签，以前会把「险人」涂掉、真名漏掉；现在认得出来。
 
 **开发模型**：本次改动由 **DeepSeek-V4.1-Flash** 完成。
 
 ## 修复
 
-- **扫描件重复标签导致真名漏打、标签被误打**。OCR 会把长标签的末尾两字再吐一遍（「被保险人：险人：林志强」），程序按「标签后那串字就是值」取值，取到「险人」；前面有冒号时姓氏校验会放宽，于是它被当成人名。现在若取到的这一串正好是前面标签自己的结尾，就判定为 OCR 重复、跳过，从下一个冒号之后重新取值。
-- **字段名被当成姓名涂掉**。「申请人签字：林志强」里的「申请人」以「申」开头、「请人」不像地名后缀，整串被判成人名。已把申请人 / 被保险人 / 投保人 / 受益人 / 委托人 / 经办人 / 收件人等角色词加入姓名停用词表。
+- **扫描件重复标签导致真名漏打、标签被误打**。OCR 会把长标签的末尾两字再吐一遍（「被保险人：险人：某姓名」），程序按「标签后那串字就是值」取值，取到「险人」；前面有冒号时姓氏校验会放宽，于是它被当成人名。现在若取到的这一串正好是前面标签自己的结尾，就判定为 OCR 重复、跳过，从下一个冒号之后重新取值。
+- **字段名被当成姓名涂掉**。「申请人签字：某姓名」里的「申请人」以「申」开头、「请人」不像地名后缀，整串被判成人名。已把申请人 / 被保险人 / 投保人 / 受益人 / 委托人 / 经办人 / 收件人等角色词加入姓名停用词表。
 - **自检一项检查长期误报**。不是打码问题，是脚本问题：上一版把矩形换成本项目自有类型，而底层渲染接口只认自己的矩形与元组，收到别的一律**静默忽略并渲染整页**，一小块区域被放大成整页来算边缘密度（1.3%），于是长期报「边缘密度未下降」。新增 `pdfengine.raw_rect()` 转换后，同一区域真实数值 8.7% → 2.3%。
 
 ## 内部
@@ -422,7 +422,7 @@ Verified by the new `JobControlTest` (Android), two UI screenshots (running / pa
 
 - 应用不关，处理完一份文档导出后再导入同一份（或换一份），上次的橡皮擦框、手动框仍然留在页面上，坐标还按旧文件算；
 - 在橡皮擦区域反复框选、叠好几层，局部会冒出「被复制粘贴」的重复内容，像多了一层；
-- 打码覆盖不准：第 4 页「乙方签字 刘某东」的「东」右半部分裸露，「甲方签字 郑某某」后两个字底部残留；第 5 页家庭住址的打码随文字从左向右上偏移、下方内容漏打；「担保人 何某某」的「何」偏左下。
+- 打码覆盖不准：第 4 页「乙方签字 某姓名」的「东」右半部分裸露，「甲方签字 某姓名」后两个字底部残留；第 5 页家庭住址的打码随文字从左向右上偏移、下方内容漏打；「担保人 某姓名」的「何」偏左下。
 
 ## 根因
 
@@ -642,7 +642,7 @@ Gitee 附件总额度只有 1 GB（按仓库所有版本累计），现在**只�
 
 ### 1. 乡村地址完全匹配不上
 
-地址规则原来只认「路 / 街 / 道 / 巷 / 大道」后面的门牌。而「××省××市云冈区口泉乡赵家小村62号」是乡镇村后面直接跟门牌，一位都匹配不上，整句留在页面上。现在街道段同时接受乡、镇、村、屯、组、嘎查、苏木。
+地址规则原来只认「路 / 街 / 道 / 巷 / 大道」后面的门牌。而「××省××市云冈区口泉乡某村门牌」是乡镇村后面直接跟门牌，一位都匹配不上，整句留在页面上。现在街道段同时接受乡、镇、村、屯、组、嘎查、苏木。
 
 ### 2. 跨行折断的地址，前半截不进规则
 
@@ -671,7 +671,7 @@ Gitee 附件总额度只有 1 GB（按仓库所有版本累计），现在**只�
 
 - 车牌需要「车辆 / 名下 / 行驶证」这类语境，单独一串车牌样式的编号不会打；
 - 只有村名、没有任何行政区划前缀的片段（如「朱家村62号」）仍然不认；
-- 正文提到的机构名（如「中国建设银行北京建国路支行」）会被当作地址打码——它同样能定位到人，属有意保留。
+- 正文提到的机构名（如「某银行网点」）会被当作地址打码——它同样能定位到人，属有意保留。
 
 # v1.4.6.3 版本说明（Windows + 安卓）
 
@@ -806,7 +806,7 @@ A user reported that addresses were still left readable. Page-by-page review fou
 boundary problems in the rules (not the model):
 
 1. **Rural addresses never matched.** The street segment only accepted 路 / 街 / 道 / 巷 / 大道
-   followed by a house number. "××省××市云冈区口泉乡赵家小村62号" puts the number right
+   followed by a house number. "××省××市云冈区口泉乡某村门牌" puts the number right
    after the township/village, so nothing matched and the whole address stayed on the page.
    The street segment now also accepts 乡 / 镇 / 村 / 屯 / 组 / 嘎查 / 苏木.
 2. **Wrapped addresses were missed entirely.** "住××省××市××区××路× /
@@ -954,7 +954,7 @@ reports versions that actually have a package for your platform.
 | 单行宽度上限 1280 | 一行同时有手机号和邮箱时，号码被压变形 | 上限提到 2560 |
 | 检测框外扩 0.45 倍字高 | `139-1111-2222` 读成 `139-1111-222` | 外扩提到 0.85 倍字高（两端同步） |
 | 号码少一位就整条不认 | 标签明明写着「手机」，号码差一位就漏 | 新增标签兜底：手机/联系电话后 9~12 位数字形态一律按手机号打 |
-| 姓名标签被字段名污染 | `派件员:吴强工号8823` 整段判成姓名不合法 | 在「工号/手机/电话…」处截断再判断 |
+| 姓名标签被字段名污染 | `派件员:某派件员工号8823` 整段判成姓名不合法 | 在「工号/手机/电话…」处截断再判断 |
 
 另外补了「邮箱」标签兜底（域名被认丢一个点 `example.cn → example.n` 时仍整段打），
 以及 `寄件人 / 派件员 / 接收人 / 受益人 / 监护人 / 接送人 / 学生姓名` 等 13 个姓名标签。
@@ -1418,8 +1418,8 @@ Install straight over the previous version. **When upgrading from v1.4.3 / v1.4.
 上一版清洗注释和书签时，只把「正文已经命中的值」当匹配表。问题是注释和书签是独立对象——正文里压根没出现过的姓名、地址，根本不会进这张表，于是原样留着：
 
 ```
-书签: 附件：赵子墨 体检报告                ← 没打
-注释: 复核：赵子墨 江苏省苏州市姑苏区干将东路88号   ← 整条保留
+书签: 附件：某姓名 体检报告                ← 没打
+注释: 复核：某姓名 某住址   ← 整条保留
 ```
 
 现在把注释的正文 / 主题 / 标题、以及书签标题本身，直接喂给行内识别器（`_scan_line`）跑一遍，号码、姓名、地址、出生日期都能就地认出来，不再依赖正文命中：
@@ -1441,11 +1441,11 @@ Install straight over the previous version. **When upgrading from v1.4.3 / v1.4.
 
 ## 3. 新增：认得出「4 位一组」印法的银行卡号（Windows + 安卓）
 
-真实卡面和银行回单几乎都是 `6222 0212 3456 7890` 这种 4 位一组的写法，原来只认连续 16~19 位数字，整串被漏掉。现在两种写法都认，去掉分隔符后仍然要过 Luhn 和「至少 5 种不同数字」两道校验，所以订单号之类的不会被误判（实测「订单号 2026 1112 3344 5566」不打码）。另外标签兜底里补上了「银行卡 / 储蓄卡 / 信用卡」这几种写法。
+真实卡面和银行回单几乎都是 `某银行卡号` 这种 4 位一组的写法，原来只认连续 16~19 位数字，整串被漏掉。现在两种写法都认，去掉分隔符后仍然要过 Luhn 和「至少 5 种不同数字」两道校验，所以订单号之类的不会被误判（实测「订单号 2026 1112 3344 5566」不打码）。另外标签兜底里补上了「银行卡 / 储蓄卡 / 信用卡」这几种写法。
 
 ## 4. 修复：座机号在列表里没有被遮住（Windows + 安卓）
 
-掩码函数里没有座机号分支，`0512-66881234` 会原样显示在结果列表和注释打码里。现在与手机号一致：`0512****1234`。
+掩码函数里没有座机号分支，`某座机号` 会原样显示在结果列表和注释打码里。现在与手机号一致：`0512****1234`。
 
 ## 5. 工程：注释 / 书签回归并进主自检
 
@@ -1492,8 +1492,8 @@ This release closes the three related gaps left by the previous one: names and a
 The previous release scrubbed annotations and bookmarks by reusing only the values already found in the body text. Annotations and bookmarks are separate objects, so a name or address that never appeared in the body was not in that list and stayed untouched:
 
 ```
-bookmark: 附件：赵子墨 体检报告                <- not masked
-annotation: 复核：赵子墨 江苏省苏州市姑苏区干将东路88号   <- kept as is
+bookmark: 附件：某姓名 体检报告                <- not masked
+annotation: 复核：某姓名 某住址   <- kept as is
 ```
 
 The scrubber now feeds the annotation's contents / subject / title and the bookmark title through the same line scanner used for the body (`_scan_line`), so numbers, names, addresses and birth dates are recognised in place, with no dependency on the body:
@@ -1515,11 +1515,11 @@ The fix reads each page's annotation contents, subject and title with PDFBox bef
 
 ## 3. New: bank cards printed in groups of four (Windows + Android)
 
-Real cards and bank receipts almost always read `6222 0212 3456 7890`; only contiguous 16–19 digit runs were detected before, so the whole number was missed. Both forms are accepted now, and the digits still have to pass Luhn plus the "at least 5 distinct digits" check, so order numbers are not flagged (measured: `订单号 2026 1112 3344 5566` stays untouched). The label fallback also accepts 银行卡 / 储蓄卡 / 信用卡.
+Real cards and bank receipts almost always read `某银行卡号`; only contiguous 16–19 digit runs were detected before, so the whole number was missed. Both forms are accepted now, and the digits still have to pass Luhn plus the "at least 5 distinct digits" check, so order numbers are not flagged (measured: `订单号 2026 1112 3344 5566` stays untouched). The label fallback also accepts 银行卡 / 储蓄卡 / 信用卡.
 
 ## 4. Fixed: landline numbers were not masked in the result list (Windows + Android)
 
-The masking helper had no landline branch, so `0512-66881234` was displayed verbatim in the result list and in annotation scrubbing. It now matches the mobile rule: `0512****1234`.
+The masking helper had no landline branch, so `某座机号` was displayed verbatim in the result list and in annotation scrubbing. It now matches the mobile rule: `0512****1234`.
 
 ## 5. Engineering: annotation/bookmark regression joined the main self-check
 
