@@ -33,104 +33,19 @@ object PdfMasker {
 
     data class Options(val dpi: Int = 160, val quality: Int = 78)
 
-    fun mask(
-        context: Context,
-        src: File,
-        findings: List<Finding>,
-        out: OutputStream,
-        options: Options = Options(),
-        erasers: Map<Int, List<EraserMark>> = emptyMap(),
-        job: JobControl? = null,
-        onPage: (Int, Float) -> Unit = { _, _ -> },
-        onProgress: (Float) -> Unit = {}
-    ): MaskSummary {
-        PDFBoxResourceLoader.init(context.applicationContext)
-        val pfd = ParcelFileDescriptor.open(src, ParcelFileDescriptor.MODE_READ_ONLY)
-        val renderer = PdfRenderer(pfd)
-        // 注释（批注、便签、FreeText）不在正文文字流里，PdfRenderer 会把它们
-        // 连同文字一起画进位图——号码就成了像素，永远不会被识别到。所以先用
-        // PDFBox 读出注释文字，命中敏感内容就把该注释整块区域也盖上马赛克。
-        val srcDoc: PDDocument? = try {
-            PDDocument.load(src)
-        } catch (_: Exception) {
-            null
-        }
-        val total = renderer.pageCount
-        val doc = PDDocument()
-        val stats = LinkedHashMap<String, Int>()
-        val hitPages = HashSet<Int>()
-        var count = 0
-        try {
-            for (i in 0 until total) {
-                // 页与页之间是安全点：上一页已经写进 PDF 了，停下来不会留下半页
-                job?.checkpoint()
-                onPage(i, 0f)
-                val page = renderer.openPage(i)
-                val pw = page.width.toFloat()
-                val ph = page.height.toFloat()
-                val scale = options.dpi / 72f
-                val w = max(1, (pw * scale).roundToInt())
-                val h = max(1, (ph * scale).roundToInt())
+    /**
+     * 源文件句柄：渲染器 + 只读的 PDFBox 文档（用来读注释文字），一次打开多页复用。
+     */
+    private class Source(
+        val pfd: ParcelFileDescriptor,
+        val renderer: PdfRenderer,
+        val doc: PDDocument?
+    ) : java.io.Closeable {
+        val pages: Int get() = renderer.pageCount
 
-                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                bmp.eraseColor(Color.WHITE)
-                page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                page.close()
-                onPage(i, 0.25f)
-
-                // 橡皮擦：从「要打码的区域」里减掉用户划过的小块。
-                // 减法的好处是那些像素**从来没被写过**，显示的就是原图，
-                // 反复叠划也不会出现错位副本（以前从备份回贴会有重影）。
-                val eraserRects = erasers[i].orEmpty()
-
-                val items = findings.filter { it.page == i && !it.suspect }
-                if (items.isNotEmpty()) {
-                    hitPages.add(i)
-                    count += items.size
-                    for (f in items) {
-                        val lab = if (com.neurotracee.pdfmask.AppPrefs.isEn) Kind.labelEn(f.type)
-                        else Kind.label(f.type)
-                        stats[lab] = (stats[lab] ?: 0) + 1
-                    }
-                    Mosaic.apply(bmp, items, w / pw, h / ph, eraserRects)
-                }
-
-                val annotRects = annotationRects(srcDoc, i)
-                if (annotRects.isNotEmpty()) {
-                    hitPages.add(i)
-                    count += annotRects.size
-                    val lab = if (com.neurotracee.pdfmask.AppPrefs.isEn) Kind.labelEn(Kind.ANNOT)
-                    else Kind.label(Kind.ANNOT)
-                    stats[lab] = (stats[lab] ?: 0) + annotRects.size
-                    Mosaic.apply(
-                        bmp, annotRects.map { Finding(i, Kind.ANNOT, "", it) },
-                        w / pw, h / ph, eraserRects
-                    )
-                }
-
-                val bos = ByteArrayOutputStream()
-                bmp.compress(Bitmap.CompressFormat.JPEG, options.quality, bos)
-                bmp.recycle()
-                onPage(i, 0.7f)
-                val img = JPEGFactory.createFromStream(
-                    doc, ByteArrayInputStream(bos.toByteArray())
-                )
-                val pdfPage = PDPage(PDRectangle(pw, ph))
-                doc.addPage(pdfPage)
-                PDPageContentStream(doc, pdfPage).use { cs ->
-                    cs.drawImage(img, 0f, 0f, pw, ph)
-                }
-                onPage(i, 1f)
-                onProgress((i + 1f) / total)
-            }
-            doc.save(out)
-        } finally {
+        override fun close() {
             try {
-                doc.close()
-            } catch (_: Exception) {
-            }
-            try {
-                srcDoc?.close()
+                doc?.close()
             } catch (_: Exception) {
             }
             try {
@@ -142,7 +57,260 @@ object PdfMasker {
             } catch (_: Exception) {
             }
         }
-        return MaskSummary(total, count, stats, hitPages.size)
+    }
+
+    private fun openSource(src: File): Source {
+        val pfd = ParcelFileDescriptor.open(src, ParcelFileDescriptor.MODE_READ_ONLY)
+        val renderer = try {
+            PdfRenderer(pfd)
+        } catch (t: Throwable) {
+            try {
+                pfd.close()
+            } catch (_: Exception) {
+            }
+            throw t
+        }
+        // 注释（批注、便签、FreeText）不在正文文字流里，PdfRenderer 会把它们
+        // 连同文字一起画进位图——号码就成了像素，永远不会被识别到。所以先用
+        // PDFBox 读出注释文字，命中敏感内容就把该注释整块区域也盖上马赛克。
+        val srcDoc: PDDocument? = try {
+            PDDocument.load(src)
+        } catch (_: Exception) {
+            null
+        }
+        return Source(pfd, renderer, srcDoc)
+    }
+
+    /**
+     * 渲染一页并把马赛克打进像素。
+     * @param items 本页要打码的自动/手动命中
+     * @param annots 本页涉敏注释的整块区域
+     */
+    private fun renderMasked(
+        source: Source,
+        index: Int,
+        items: List<Finding>,
+        annots: List<Rect>,
+        erasers: Map<Int, List<EraserMark>>,
+        dpi: Int,
+        onFrac: (Float) -> Unit
+    ): Bitmap {
+        val page = source.renderer.openPage(index)
+        val pw = page.width.toFloat()
+        val ph = page.height.toFloat()
+        val scale = dpi / 72f
+        val w = max(1, (pw * scale).roundToInt())
+        val h = max(1, (ph * scale).roundToInt())
+
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        try {
+            bmp.eraseColor(Color.WHITE)
+            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        } finally {
+            page.close()
+        }
+        onFrac(0.25f)
+
+        // 橡皮擦：从「要打码的区域」里减掉用户划过的小块。
+        // 减法的好处是那些像素**从来没被写过**，显示的就是原图，
+        // 反复叠划也不会出现错位副本（以前从备份回贴会有重影）。
+        val eraserRects = erasers[index].orEmpty()
+        if (items.isNotEmpty()) {
+            Mosaic.apply(bmp, items, w / pw, h / ph, eraserRects)
+        }
+        if (annots.isNotEmpty()) {
+            Mosaic.apply(
+                bmp, annots.map { Finding(index, Kind.ANNOT, "", it) },
+                w / pw, h / ph, eraserRects
+            )
+        }
+        return bmp
+    }
+
+    /** 把一页位图压成 JPEG 并挂到一个新页面上 */
+    private fun addImagePage(doc: PDDocument, bmp: Bitmap, pw: Float, ph: Float, quality: Int) {
+        val bos = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.JPEG, quality, bos)
+        val img = JPEGFactory.createFromStream(doc, ByteArrayInputStream(bos.toByteArray()))
+        val pdfPage = PDPage(PDRectangle(pw, ph))
+        doc.addPage(pdfPage)
+        PDPageContentStream(doc, pdfPage).use { cs ->
+            cs.drawImage(img, 0f, 0f, pw, ph)
+        }
+    }
+
+    private fun pageSize(source: Source, index: Int): Pair<Float, Float> {
+        val p = source.renderer.openPage(index)
+        return try {
+            p.width.toFloat() to p.height.toFloat()
+        } finally {
+            p.close()
+        }
+    }
+
+    fun mask(
+        context: Context,
+        src: File,
+        findings: List<Finding>,
+        out: OutputStream,
+        options: Options = Options(),
+        erasers: Map<Int, List<EraserMark>> = emptyMap(),
+        job: JobControl? = null,
+        onPage: (Int, Float) -> Unit = { _, _ -> },
+        onProgress: (Float) -> Unit = {},
+        /**
+         * 要写进输出的页（0 基、**按给定顺序**）。null = 原文档全部页按原顺序。
+         * 按页导出就靠它：顺序即用户点选顺序，重复/越界的页由调用方先清洗。
+         */
+        pageOrder: List<Int>? = null
+    ): MaskSummary {
+        PDFBoxResourceLoader.init(context.applicationContext)
+        val source = openSource(src)
+        val total = source.pages
+        val order = (pageOrder ?: (0 until total).toList()).filter { it in 0 until total }
+        val doc = PDDocument()
+        val stats = LinkedHashMap<String, Int>()
+        val hitPages = HashSet<Int>()
+        var count = 0
+        try {
+            for ((k, i) in order.withIndex()) {
+                // 页与页之间是安全点：上一页已经写进 PDF 了，停下来不会留下半页
+                job?.checkpoint()
+                onPage(k, 0f)
+                val items = findings.filter { it.page == i && !it.suspect }
+                if (items.isNotEmpty()) {
+                    hitPages.add(i)
+                    count += items.size
+                    for (f in items) {
+                        val lab = if (com.neurotracee.pdfmask.AppPrefs.isEn) Kind.labelEn(f.type)
+                        else Kind.label(f.type)
+                        stats[lab] = (stats[lab] ?: 0) + 1
+                    }
+                }
+                val annotRects = annotationRects(source.doc, i)
+                if (annotRects.isNotEmpty()) {
+                    hitPages.add(i)
+                    count += annotRects.size
+                    val lab = if (com.neurotracee.pdfmask.AppPrefs.isEn) Kind.labelEn(Kind.ANNOT)
+                    else Kind.label(Kind.ANNOT)
+                    stats[lab] = (stats[lab] ?: 0) + annotRects.size
+                }
+
+                // 页尺寸按渲染器报的值来定（与渲染位图同一套坐标，不会出现半页白边）
+                val (pw, ph) = pageSize(source, i)
+                val bmp = renderMasked(source, i, items, annotRects, erasers, options.dpi) { fr ->
+                    onPage(k, fr)
+                }
+                try {
+                    addImagePage(doc, bmp, pw, ph, options.quality)
+                } finally {
+                    bmp.recycle()
+                }
+                onPage(k, 0.7f)
+                onPage(k, 1f)
+                if (order.isNotEmpty()) onProgress((k + 1f) / order.size)
+            }
+            doc.save(out)
+        } finally {
+            try {
+                doc.close()
+            } catch (_: Exception) {
+            }
+            source.close()
+        }
+        return MaskSummary(order.size, count, stats, hitPages.size)
+    }
+
+    /**
+     * 逐页导出为图片：一次打开源文件，按 [pages] 的顺序逐页渲染并打码，
+     * 把位图交给 [sink] 去压缩写出。[sink] 负责回收位图（返回后这里也会兜底）。
+     */
+    fun exportImages(
+        context: Context,
+        src: File,
+        pages: List<Int>,
+        findings: List<Finding>,
+        options: Options = Options(),
+        erasers: Map<Int, List<EraserMark>> = emptyMap(),
+        job: JobControl? = null,
+        onPage: (Int, Float) -> Unit = { _, _ -> },
+        onProgress: (Float) -> Unit = {},
+        sink: (orderIndex: Int, pageIndex: Int, bmp: Bitmap) -> Unit
+    ) {
+        PDFBoxResourceLoader.init(context.applicationContext)
+        val source = openSource(src)
+        val order = pages.filter { it in 0 until source.pages }
+        try {
+            for ((k, i) in order.withIndex()) {
+                job?.checkpoint()
+                onPage(k, 0f)
+                val items = findings.filter { it.page == i && !it.suspect }
+                val annots = annotationRects(source.doc, i)
+                val bmp = renderMasked(source, i, items, annots, erasers, options.dpi) { fr ->
+                    onPage(k, fr)
+                }
+                try {
+                    sink(k, i, bmp)
+                } finally {
+                    if (!bmp.isRecycled) bmp.recycle()
+                }
+                onPage(k, 1f)
+                if (order.isNotEmpty()) onProgress((k + 1f) / order.size)
+            }
+        } finally {
+            source.close()
+        }
+    }
+
+    /**
+     * 逐页导出为独立 PDF：一次打开源文件，每页打码后单独存成一个文档，
+     * 输出流由 [sink] 提供（SAF 的 createDocument 结果）。
+     */
+    fun exportPagePdfs(
+        context: Context,
+        src: File,
+        pages: List<Int>,
+        findings: List<Finding>,
+        options: Options = Options(),
+        erasers: Map<Int, List<EraserMark>> = emptyMap(),
+        job: JobControl? = null,
+        onPage: (Int, Float) -> Unit = { _, _ -> },
+        onProgress: (Float) -> Unit = {},
+        sink: (orderIndex: Int, pageIndex: Int) -> OutputStream
+    ) {
+        PDFBoxResourceLoader.init(context.applicationContext)
+        val source = openSource(src)
+        val order = pages.filter { it in 0 until source.pages }
+        try {
+            for ((k, i) in order.withIndex()) {
+                job?.checkpoint()
+                onPage(k, 0f)
+                val items = findings.filter { it.page == i && !it.suspect }
+                val annots = annotationRects(source.doc, i)
+                val (pw, ph) = pageSize(source, i)
+                val bmp = renderMasked(source, i, items, annots, erasers, options.dpi) { fr ->
+                    onPage(k, fr)
+                }
+                val doc = PDDocument()
+                try {
+                    try {
+                        addImagePage(doc, bmp, pw, ph, options.quality)
+                    } finally {
+                        bmp.recycle()
+                    }
+                    sink(k, i).use { doc.save(it) }
+                } finally {
+                    try {
+                        doc.close()
+                    } catch (_: Exception) {
+                    }
+                }
+                onPage(k, 1f)
+                if (order.isNotEmpty()) onProgress((k + 1f) / order.size)
+            }
+        } finally {
+            source.close()
+        }
     }
 
     /**
@@ -241,14 +409,12 @@ object Mosaic {
             val parts = if (cuts.isEmpty()) listOf(f.rect)
                         else MaskRegion.subtract(f.rect, cuts)
             for (r in parts) {
-                // 与桌面端 _mask_pad 同一套几何：只向上 16%、下 12% 放一圈。
-                // 左右不放：横向文字框本来就贴合，再放会切到相邻的字——
-                // 半个字印在灰块边上比露一圈抗锯齿更好认，等于白打。
-                val eh = r.y1 - r.y0
-                val bx0 = r.x0
-                val by0 = r.y0 - eh * 0.16f
-                val bx1 = r.x1
-                val by1 = r.y1 + eh * 0.12f
+                // 余量几何只有一份（MaskGeom），预览画的就是这里涂的
+                val m = MaskGeom.pad(r)
+                val bx0 = m.x0
+                val by0 = m.y0
+                val bx1 = m.x1
+                val by1 = m.y1
                 val x0 = (bx0 * sx - 1.5f).toInt().coerceIn(0, W - 1)
                 val y0 = (by0 * sy - 1.5f).toInt().coerceIn(0, H - 1)
                 val x1 = (bx1 * sx + 1.5f).toInt().coerceIn(x0 + 1, W)

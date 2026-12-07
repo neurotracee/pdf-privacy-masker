@@ -23,6 +23,7 @@ import com.neurotracee.pdfmask.core.JobControl
 import com.neurotracee.pdfmask.core.Kind
 import com.neurotracee.pdfmask.core.MaskSummary
 import com.neurotracee.pdfmask.core.PageText
+import com.neurotracee.pdfmask.core.PageExport
 import com.neurotracee.pdfmask.core.PdfMasker
 import com.neurotracee.pdfmask.core.OcrEngine
 import com.neurotracee.pdfmask.core.PdfTextExtractor
@@ -37,6 +38,19 @@ enum class Stage { HOME, LOADING, READY, MASKING, DONE }
 
 /** 当前跑的是哪一类长任务（决定底部面板的标题与按钮可用性） */
 enum class JobKind { NONE, SCAN, MASK }
+
+/**
+ * 一次「按页导出」的计划：选页（已清洗、按用户点选顺序）、模式、目标文件名、文件数。
+ * 由 [AppViewModel.prepareExport] 生成，界面据此决定走「保存单个文件」还是「选目录批量写」。
+ */
+data class ExportPlan(
+    val pages: List<Int>,
+    val mode: Int,
+    val fileName: String,
+    val fileCount: Int,
+    /** 图片模式的格式：PageExport.FMT_PNG / FMT_JPG（PDF 模式忽略） */
+    val imageFormat: Int = 0
+)
 
 /** 一次成功的打开：名字、缓存文件、页面文字、命中列表、文档身份 */
 private data class Loaded(
@@ -70,6 +84,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var summary by mutableStateOf<MaskSummary?>(null)
         private set
     var savedName by mutableStateOf("")
+        private set
+
+    // ------------------------------------------------------------ 按页导出状态
+    //
+    // 导出和「生成打码 PDF」共用同一条流水线（同一套识别结果、橡皮擦、马赛克），
+    // 区别只在于写哪些页、写几个文件。这里只记住「待执行的那一份计划」：
+    // 用户点确定后先生成计划，再由界面去要保存位置（单个文件走系统保存框，
+    // 多个文件走目录），中途取消保存框就把计划清掉，不会留下半截状态。
+    var exportPlan by mutableStateOf<ExportPlan?>(null)
+        private set
+
+    /** 导出完成后实际写出的文件名（DoneDialog 列表用） */
+    var exportedNames by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** 当前 DONE 界面是「导出完成」还是「打码完成」 */
+    var doneIsExport by mutableStateOf(false)
         private set
 
     // ------------------------------------------------------------ 任务进度面板
@@ -318,6 +349,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         stage = Stage.LOADING
         progress = 0f
         thumbs.clear()
+        synchronized(thumbWant) { thumbWant.clear(); thumbBusy.clear() }
         // 换文档先归零：以前这里不清 erasers，上一份划过的擦除框会原地
         // 套到新文档的同一坐标上，看起来像「默认继承了上次的编辑」。
         erasers = emptyMap()
@@ -398,6 +430,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 selected = r.findings.filter { !it.suspect }.map { it.id }.toSet()
                 summary = null
                 savedName = ""
+                doneIsExport = false
+                exportedNames = emptyList()
+                exportPlan = null
                 current = 0
                 docKey = key
                 // 默认永远是「刚识别完」的干净状态；只有用户显式勾了
@@ -524,6 +559,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         stage = Stage.LOADING
         progress = 0f
         thumbs.clear()
+        synchronized(thumbWant) { thumbWant.clear(); thumbBusy.clear() }
         erasers = emptyMap()
         nextManualId = -1
         editSeq = 0
@@ -557,6 +593,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 current = s.current.coerceIn(0, (pageText.size - 1).coerceAtLeast(0))
                 summary = null
                 savedName = ""
+                doneIsExport = false
+                exportedNames = emptyList()
+                exportPlan = null
                 docKey = "$docName|${tmp.length()}"
                 stage = Stage.READY
                 toast(tr("已恢复上次未完成的编辑", "Restored your unfinished edits"))
@@ -584,6 +623,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         nextManualId = -1
         editSeq = 0
         thumbs.clear()
+        synchronized(thumbWant) {
+            thumbWant.clear()
+            thumbBusy.clear()
+        }
         summary = null
         current = 0
     }
@@ -604,12 +647,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    /** 渲染某一页缩略图（用于预览） */
-    fun ensureThumb(page: Int, maxWidthPx: Int) {        if (thumbs.containsKey(page)) return
+    /**
+     * 渲染某一页缩略图（预览区与「按页导出」弹窗共用同一个缓存）。
+     *
+     * 不能只判断「缓存里有没有」：导出弹窗先要 320px 的小图，预览区随后要
+     * 1200px，早退就会把 320px 的小图拉满全屏、字糊成一片。所以按**宽度**判断，
+     * 缓存够大才复用；同一页同一时间只跑一个渲染任务，渲染期间来的更大请求
+     * 会排在它后面补一张（[thumbWant] 里取最大值）。
+     */
+    private val thumbWant = HashMap<Int, Int>()
+    private val thumbBusy = HashSet<Int>()
+
+    fun ensureThumb(page: Int, maxWidthPx: Int) {
         val f = docFile ?: return
+        if (page < 0) return
+        val cached = thumbs[page]
+        if (cached != null && cached.width >= maxWidthPx * 0.9f) return
+        val started = synchronized(thumbWant) {
+            val prev = thumbWant[page] ?: 0
+            thumbWant[page] = if (maxWidthPx > prev) maxWidthPx else prev
+            thumbBusy.add(page)
+        }
+        if (!started) return
         viewModelScope.launch {
-            val bmp = withContext(Dispatchers.IO) { renderPage(f, page, maxWidthPx) }
-            if (bmp != null) thumbs[page] = bmp
+            while (true) {
+                val want = synchronized(thumbWant) {
+                    val w = thumbWant.remove(page)
+                    if (w == null) thumbBusy.remove(page)
+                    w
+                } ?: break
+                val bmp = withContext(Dispatchers.IO) { renderPage(f, page, want) }
+                val old = thumbs[page]
+                if (bmp != null && (old == null || bmp.width > old.width)) thumbs[page] = bmp
+            }
         }
     }
 
@@ -708,6 +778,238 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---------------------------------------------------------------- 按页导出
+
+    /**
+     * 生成导出计划（不做 IO）：清洗选页、算文件名、算文件数。
+     *
+     * @return null 表示没有可导出的页（调用方不要继续走保存流程）
+     */
+    fun prepareExport(pages0: List<Int>, mode: Int, imageFormat: Int = 0): ExportPlan? {
+        val total = pages.size
+        val clean = PageExport.sanitize(pages0, total)
+        if (clean.isEmpty()) {
+            toast(
+                if (total <= 0) tr("这份文档没有可导出的页面", "This document has no pages to export")
+                else tr("请先选择要导出的页码", "Pick at least one page first")
+            )
+            return null
+        }
+        val dropped = PageExport.droppedCount(pages0, total)
+        if (dropped > 0) {
+            toast(
+                tr(
+                    "有 $dropped 个重复或超出范围的页码，已自动跳过",
+                    "$dropped duplicate or out-of-range page(s) were skipped"
+                )
+            )
+        }
+        val plan = ExportPlan(
+            pages = clean,
+            mode = mode,
+            fileName = PageExport.mergedName(docName, clean, mode, imageFormat),
+            fileCount = PageExport.fileCount(clean, mode),
+            imageFormat = imageFormat
+        )
+        exportPlan = plan
+        return plan
+    }
+
+    /** 用户在保存框里取消了：把计划清掉，界面留在原状态 */
+    fun cancelExport() {
+        exportPlan = null
+    }
+
+    private fun bitmapFormat(fmt: Int): Bitmap.CompressFormat =
+        if (fmt == PageExport.FMT_JPG) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG
+
+    /** JPEG 用 95 保住字形边缘，PNG 的 quality 参数会被忽略 */
+    private fun imageQuality(fmt: Int): Int = if (fmt == PageExport.FMT_JPG) 95 else 100
+
+    /** 当前选中的命中（导出与打码用同一份口径） */
+    private fun selectedFindings(): List<Finding> = findings.filter { it.id in selected }
+
+    /** 把计划写进一个输出流（单个文件：合并 PDF / 单页 PDF / 单页图片共用） */
+    private fun writeExportPlan(
+        ctx: Context,
+        src: File,
+        plan: ExportPlan,
+        os: java.io.OutputStream,
+        job: JobControl
+    ) {
+        val total = plan.pages.size.coerceAtLeast(1)
+        if (PageExport.isImage(plan.mode)) {
+            val page = plan.pages.first()
+            var ok = false
+            PdfMasker.exportImages(
+                ctx, src, listOf(page), selectedFindings(),
+                erasers = erasers,
+                job = job,
+                onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
+                onProgress = { p -> progress = p }
+            ) { _, _, bmp ->
+                ok = bmp.compress(bitmapFormat(plan.imageFormat), imageQuality(plan.imageFormat), os)
+            }
+            if (!ok) error(tr("图片编码失败", "Could not encode the image"))
+        } else {
+            PdfMasker.mask(
+                ctx, src, selectedFindings(), os,
+                erasers = erasers,
+                job = job,
+                pageOrder = plan.pages,
+                onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
+                onProgress = { p -> progress = p }
+            )
+        }
+    }
+
+    private fun finishExport(names: List<String>) {
+        endJob()
+        exportedNames = names
+        savedName = names.firstOrNull().orEmpty()
+        summary = null
+        doneIsExport = true
+        stage = Stage.DONE
+        LogStore.info("按页导出完成，共 ${names.size} 个文件")
+    }
+
+    private fun failExport(e: Throwable) {
+        endJob()
+        stage = Stage.READY
+        if (e is JobCancelled) {
+            LogStore.warn("用户中止了导出")
+            toast(tr("已停止", "Stopped"))
+        } else {
+            LogStore.exception("按页导出", e)
+            toast(tr("导出失败：", "Export failed: ") + (e.message ?: tr("未知错误", "unknown error")))
+        }
+    }
+
+    /** 单个文件（合并 PDF / 单页 PDF / 单页图片）：写到系统保存框选定的 Uri */
+    fun exportTo(uri: Uri) {
+        val plan = exportPlan ?: return
+        val f = docFile ?: return
+        stage = Stage.MASKING
+        progress = 0f
+        doneIsExport = false
+        val job = beginJob(JobKind.MASK, tr("正在导出", "Exporting"))
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val ctx = getApplication<Application>()
+                    ctx.contentResolver.openOutputStream(uri)?.use { os ->
+                        writeExportPlan(ctx, f, plan, os, job)
+                    } ?: error(tr("无法写入这个位置", "Cannot write to this location"))
+                    queryName(ctx, uri) ?: plan.fileName
+                }
+            }.onSuccess { name ->
+                exportPlan = null
+                finishExport(listOf(name))
+            }.onFailure { e ->
+                // 写了一半失败：把刚建出来的空壳删掉，别在用户目录里留坏文件
+                runCatching { DocumentsContract.deleteDocument(getApplication<Application>().contentResolver, uri) }
+                exportPlan = null
+                failExport(e)
+            }
+        }
+    }
+
+    /**
+     * 多个文件（逐页 PDF / 逐页图片）：写到用户授权过的目录里。
+     * 每个文件都单独建、单独写；任何一个失败就把本次已建的文件全删掉再报错。
+     */
+    fun exportToTree(treeUri: Uri) {
+        val plan = exportPlan ?: return
+        val f = docFile ?: return
+        val ctx = getApplication<Application>()
+        stage = Stage.MASKING
+        progress = 0f
+        doneIsExport = false
+        val job = beginJob(JobKind.MASK, tr("正在导出", "Exporting"))
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) { exportBatch(ctx, f, plan, treeUri, job) }
+            }.onSuccess { names ->
+                exportPlan = null
+                finishExport(names)
+            }.onFailure { e ->
+                exportPlan = null
+                failExport(e)
+            }
+        }
+    }
+
+    private fun exportBatch(
+        ctx: Context,
+        src: File,
+        plan: ExportPlan,
+        treeUri: Uri,
+        job: JobControl
+    ): List<String> {
+        val total = plan.pages.size.coerceAtLeast(1)
+        val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
+        val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
+        val names = ArrayList<String>(total)
+        val created = ArrayList<Uri>(total)
+        fun create(name: String, mime: String): Uri {
+            val uri = DocumentsContract.createDocument(ctx.contentResolver, parent, mime, name)
+                ?: error(tr("无法在该目录创建文件", "Cannot create file in that folder"))
+            created.add(uri)
+            return uri
+        }
+        try {
+            if (PageExport.isImage(plan.mode)) {
+                PdfMasker.exportImages(
+                    ctx, src, plan.pages, selectedFindings(),
+                    erasers = erasers,
+                    job = job,
+                    onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
+                    onProgress = { p -> progress = p }
+                ) { _, page, bmp ->
+                    val name = uniqueName(
+                        ctx, treeUri, parentDocId,
+                        PageExport.pageName(docName, page, plan.mode, plan.imageFormat)
+                    )
+                    val uri = create(name, PageExport.imageMime(plan.imageFormat))
+                    ctx.contentResolver.openOutputStream(uri)?.use { os ->
+                        if (!bmp.compress(
+                                bitmapFormat(plan.imageFormat),
+                                imageQuality(plan.imageFormat),
+                                os
+                            )
+                        ) {
+                            error(tr("图片编码失败", "Could not encode the image"))
+                        }
+                    } ?: error(tr("无法写入这个位置", "Cannot write to this location"))
+                    names.add(name)
+                }
+            } else {
+                PdfMasker.exportPagePdfs(
+                    ctx, src, plan.pages, selectedFindings(),
+                    erasers = erasers,
+                    job = job,
+                    onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
+                    onProgress = { p -> progress = p }
+                ) { _, page ->
+                    val name = uniqueName(
+                        ctx, treeUri, parentDocId,
+                        PageExport.pageName(docName, page, plan.mode, plan.imageFormat)
+                    )
+                    val uri = create(name, "application/pdf")
+                    names.add(name)
+                    ctx.contentResolver.openOutputStream(uri)
+                        ?: error(tr("无法写入这个位置", "Cannot write to this location"))
+                }
+            }
+        } catch (t: Throwable) {
+            for (u in created) {
+                runCatching { DocumentsContract.deleteDocument(ctx.contentResolver, u) }
+            }
+            throw t
+        }
+        return names
+    }
+
     /** 同目录下重名自动加序号 */
     private fun uniqueName(ctx: Context, treeUri: Uri, parentDocId: String, base: String): String {
         val stem = base.substringBeforeLast('.', base)
@@ -768,6 +1070,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         selected = sel
         summary = null
         savedName = ""
+        doneIsExport = false
+        exportedNames = emptyList()
+        exportPlan = null
         current = 0
         stage = Stage.READY
         for ((k, v) in thumbBitmaps) thumbs[k] = v

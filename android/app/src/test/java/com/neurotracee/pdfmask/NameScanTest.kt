@@ -1,0 +1,69 @@
+package com.neurotracee.pdfmask
+
+import com.neurotracee.pdfmask.core.CharBox
+import com.neurotracee.pdfmask.core.Detector
+import com.neurotracee.pdfmask.core.Kind
+import com.neurotracee.pdfmask.core.Line
+import com.neurotracee.pdfmask.core.PageText
+import com.neurotracee.pdfmask.core.Rect
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * 姓名/证件号在一行里的覆盖范围。
+ *
+ * 这几个用例来自实测反馈：第 4 页「证人:何翠芳,公民身份证号码:…」的「翠芳」
+ * 没有打码，而同一份文档在桌面端正常。这里固定几种真实行形态，
+ * 保证规则层本身不漏——漏的时候能立刻分辨是「规则没认出」还是「框画歪了」。
+ */
+class NameScanTest {
+
+    /** 按字符铺出一行的逐字框；半角字符窄、全角字符宽，贴近真实排版 */
+    private fun line(text: String, y: Float = 100f, left: Float = 40f): Line {
+        var x = left
+        val boxes = ArrayList<CharBox?>(text.length)
+        for (ch in text) {
+            val w = if (ch.code < 0x2E80) 7f else 22f
+            boxes.add(CharBox(ch, Rect(x, y, x + w, y + 22f)))
+            x += w
+        }
+        return Line(text, boxes)
+    }
+
+    private fun page(vararg lines: Line) = PageText(0, 595f, 842f, lines.toList())
+
+    @Test
+    fun name_after_colon_is_masked_without_surname() {
+        val fs = Detector.detect(listOf(
+            page(line("证人:何翠芳,公民身份证号码:14062119770719402X。"))
+        ))
+        fs.forEach { println("${it.type}\t${it.text}\t${it.rect}\t${it.note}") }
+        val name = fs.firstOrNull { it.type == Kind.NAME }
+        assertTrue("整行姓名都没识别出来", name != null)
+        // 只打名（保留姓氏）是两端一致的设计：何翠芳 → 打「翠芳」
+        assertTrue("名没有完整覆盖：「${name!!.text}」", name.text.contains("翠芳"))
+    }
+
+    @Test
+    fun id_card_18_digits_is_masked_as_a_whole() {
+        val fs = Detector.detect(listOf(
+            page(line("证人:何翠芳,公民身份证号码:14062119770719402X。"))
+        ))
+        val id = fs.firstOrNull { it.type == Kind.IDCARD }
+        assertTrue("18 位身份证没识别", id != null)
+        assertTrue("证件号被截断：「${id!!.text}」", id.text.replace(" ", "").length >= 18)
+        assertTrue("证件号框太窄：${id.rect.width}", id.rect.width > 100f)
+    }
+
+    @Test
+    fun name_after_long_label_gone_is_still_found() {
+        // 「证人：」被认成「:」这种残片，靠右侧证件号锚点反推
+        val fs = Detector.detect(listOf(
+            page(line(":郭艾平,公民身份证号码:1402118208160530。"))
+        ))
+        fs.forEach { println("${it.type}\t${it.text}\t${it.rect}") }
+        val name = fs.firstOrNull { it.type == Kind.NAME }
+        assertTrue("锚点后姓名漏了", name != null)
+        assertTrue("名没覆盖：「${name!!.text}」", name.text.contains("艾平"))
+    }
+}

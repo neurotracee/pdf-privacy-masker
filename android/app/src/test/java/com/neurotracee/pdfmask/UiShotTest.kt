@@ -37,6 +37,7 @@ import com.neurotracee.pdfmask.ui.JobPanel
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.neurotracee.pdfmask.ui.PdfMaskTheme
 import com.neurotracee.pdfmask.ui.AboutPanel
+import com.neurotracee.pdfmask.ui.PageExportPanel
 import com.neurotracee.pdfmask.ui.SaveTargetPanel
 import com.neurotracee.pdfmask.ui.SettingsPanel
 import com.neurotracee.pdfmask.ui.UpdateNotesBlock
@@ -297,6 +298,7 @@ class UiShotTest {
                             fold = fold,
                             onPickAnother = {},
                             onGenerate = {},
+                            onExport = {},
                             onOpenFile = {},
                             initialListOpen = listOpen,
                             testDragAt = testDragAt
@@ -314,14 +316,19 @@ class UiShotTest {
 
 
     /** 把对话框/面板内容放在圆角卡片里单独渲染 */
-    private fun shootPanel(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
+    private fun shootPanel(
+        name: String,
+        dark: Boolean = false,
+        fill: Boolean = false,
+        content: @Composable () -> Unit
+    ) {
         render(name, dark) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().padding(14.dp), contentAlignment = Alignment.Center) {
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = if (fill) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
                     ) {
                         content()
                     }
@@ -617,6 +624,61 @@ class UiShotTest {
     @Config(qualifiers = "w360dp-h800dp-xxhdpi")
     fun save_target_panel() = shootPanel("19-save-target") {
         SaveTargetPanel(onPickDir = {}, onCancel = {}, onConfirm = {})
+    }
+
+    /** 按页导出：选了 3 页（角标是排列顺序） */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    fun page_export_panel() {
+        val t = demoThumb()
+        shootPanel("21-page-export", fill = true) {
+            PageExportPanel(
+                total = 12, initial = listOf(0, 2, 3),
+                thumb = { t }, onCancel = {}, onConfirm = { _, _, _ -> }
+            )
+        }
+    }
+
+    /** 按页导出：小屏 + 一页都没选（确认按钮应为灰） */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun page_export_panel_small_empty() {
+        val t = demoThumb()
+        shootPanel("22-page-export-small", fill = true) {
+            PageExportPanel(
+                total = 48, initial = emptyList(),
+                thumb = { t }, onCancel = {}, onConfirm = { _, _, _ -> }
+            )
+        }
+    }
+
+    /** 按页导出：深色 */
+    @Test
+    @Config(qualifiers = "w411dp-h914dp-xxhdpi")
+    fun page_export_panel_dark() {
+        val t = demoThumb()
+        shootPanel("23-page-export-dark", dark = true, fill = true) {
+            PageExportPanel(
+                total = 20, initial = listOf(19, 0, 5, 6, 7),
+                thumb = { t }, onCancel = {}, onConfirm = { _, _, _ -> }
+            )
+        }
+    }
+
+    /** 按页导出：图片模式（多页 JPG）+ 格式选择 */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    fun page_export_panel_images() {
+        val t = demoThumb()
+        shootPanel("24-page-export-jpg", fill = true) {
+            PageExportPanel(
+                total = 12, initial = listOf(0, 3, 7),
+                thumb = { t },
+                initialMode = com.neurotracee.pdfmask.core.PageExport.MODE_PAGE_IMAGES,
+                initialFormat = com.neurotracee.pdfmask.core.PageExport.FMT_JPG,
+                onCancel = {}, onConfirm = { _, _, _ -> }
+            )
+        }
     }
 
     /** 深色主题下的首页 */

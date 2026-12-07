@@ -239,6 +239,11 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .result .path{font-size:12px;color:var(--ink2);background:#f4f6f9;border:1px solid var(--line);
   border-radius:9px;padding:10px;word-break:break-all;margin:12px 0 18px;text-align:left;
   font-family:ui-monospace,Consolas,monospace}
+.filelist{max-height:180px;overflow:auto;text-align:left;margin:10px 0 4px;
+  border:1px solid var(--line2);border-radius:9px;background:#fafbfd;padding:6px 10px}
+.fileline{font-size:12px;color:var(--ink2);line-height:1.85;word-break:break-all;
+  font-family:ui-monospace,Consolas,monospace}
+.fileline + .fileline{border-top:1px solid var(--line2)}
 .ok-ico{width:56px;height:56px;border-radius:50%;background:#e7f8ef;color:var(--ok);
   display:grid;place-items:center;margin:0 auto}
 .res-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -277,6 +282,34 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .modal-note{margin-top:15px;padding:9px 12px;background:#f7f9fc;border-radius:9px;
   font-size:11.5px;color:var(--ink3);line-height:1.7}
 .modal-note em{font-style:normal;color:var(--ink2)}
+/* ---------- 按页导出：两列大缩略图 ---------- */
+.modal.page-exp{width:min(760px,100%);max-height:92vh}
+.px-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.px-count{font-size:12.5px;color:var(--ink2)}
+.px-count b{color:var(--ink);font-size:13.5px;font-variant-numeric:tabular-nums}
+.btn.tiny{padding:5px 11px;font-size:12px;border-radius:8px}
+.px-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  max-height:46vh;overflow-y:auto;padding:3px;margin-bottom:14px}
+.px-card{position:relative;border:1.5px solid var(--line);border-radius:11px;background:#fafbfd;
+  overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.px-card:hover{border-color:#c3cee3}
+.px-card.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,107,255,.13)}
+.px-card img,.px-card .px-ph{width:100%;aspect-ratio:210/297;display:block;background:#fff;
+  object-fit:contain}
+.px-card .px-ph{display:flex;align-items:center;justify-content:center;
+  color:var(--ink3);font-size:12px}
+.px-card .px-tag{position:absolute;left:7px;top:7px;background:rgba(0,0,0,.72);color:#fff;
+  font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;letter-spacing:.2px}
+.px-card.on .px-tag{background:var(--accent)}
+.px-card .px-ord{position:absolute;right:7px;top:7px;width:21px;height:21px;border-radius:50%;
+  background:var(--accent);color:#fff;font-size:11.5px;font-weight:700;display:none;
+  align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(15,24,40,.35)}
+.px-card.on .px-ord{display:flex}
+.px-card .px-hit{position:absolute;left:7px;bottom:7px;background:rgba(255,255,255,.92);
+  color:var(--ink2);font-size:10.5px;padding:1px 6px;border-radius:5px;
+  border:1px solid var(--line2)}
+.px-grid::-webkit-scrollbar{width:9px}
+.px-grid::-webkit-scrollbar-thumb{background:#d7dde7;border-radius:5px}
 /* ---------- 设置：语言 / 检查更新 ---------- */
 .set-sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line2)}
 .seg{display:flex;gap:3px;background:#f1f3f7;border-radius:10px;padding:3px}
@@ -505,6 +538,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     <div class="sum">已选 <b id="selCount">0</b> 处 · 生成后原文将被永久打散</div>
     <div class="spacer"></div>
     <button class="btn" id="backBtn">重新选择文件</button>
+    <button class="btn" id="pageExportBtn">按页导出</button>
     <button class="btn primary" id="goBtn">生成打码 PDF</button>
   </div>
 </div>
@@ -531,7 +565,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 <div class="about-mask" id="aboutMask" hidden>
   <div class="about-box">
     <h3>PDF 隐私打码工具</h3>
-    <div class="ver">版本 __VERSION__ · <span id="verNote">本地离线运行</span></div>
+    <div class="ver">版本 __VERSION__ · <span id="verNote">本地处理 · 不上传文件</span></div>
     <dl>
       <dt>指导作者</dt><dd>__AUTHOR__。<br>需求、识别规则的设计、验收测试全部由本人完成。</dd>
       <dt>开发</dt><dd>__DEVELOPER__<br><span data-en-html='Note: DeepSeek-V4.1-Flash is the model we usually and mainly rely on - the core backbone for most scenarios and maintenance; other models such as GLM 5.3 Flash and Hy4 Flash are used occasionally.'>说明：常用、惯用、主要是 DeepSeek-V4.1-Flash——大多数场景和功能维护升级都由它作核心骨架；偶尔也会用其他模型，如 GLM 5.3 Flash、Hy4 Flash。</span></dd>
@@ -688,7 +722,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 <div class="modal-mask" id="saveMask" hidden>
   <div class="modal">
     <h3>选择保存位置</h3>
-    <p class="sub">打码后的 PDF 会存到这个文件夹，原文件不会被改动。</p>
+    <p class="sub" id="saveSub">打码后的 PDF 会存到这个文件夹，原文件不会被改动。</p>
     <label class="field-label">保存到</label>
     <div class="path-row">
       <input class="path-input" id="savePath" spellcheck="false" placeholder="点右侧「浏览」选一个文件夹">
@@ -700,6 +734,39 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     <div class="modal-actions">
       <button class="btn ghost" id="saveCancel">取消</button>
       <button class="btn primary" id="saveOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="pageExpMask" hidden>
+  <div class="modal page-exp">
+    <h3>按页导出</h3>
+    <p class="sub">点缩略图选页，右上角的小数字就是导出顺序（先点 3 再点 1，就是 3、1）。只导一两页、或整份重排都可以。</p>
+    <div class="px-bar">
+      <span class="px-count" id="pxCount">共 0 页 · 已选 0 页</span>
+      <div class="spacer"></div>
+      <button class="btn tiny" id="pxAll">全选</button>
+      <button class="btn tiny" id="pxRev">倒序</button>
+      <button class="btn tiny" id="pxNone">清空</button>
+    </div>
+    <div class="px-grid" id="pxGrid"></div>
+    <label class="field-label">导出方式</label>
+    <div class="seg" id="pxModeSeg">
+      <button class="seg-btn on" data-pxmode="0">合并成一个 PDF</button>
+      <button class="seg-btn" data-pxmode="1">每页一个 PDF</button>
+      <button class="seg-btn" data-pxmode="2">每页一张图片</button>
+    </div>
+    <div id="pxFmtWrap" hidden>
+      <label class="field-label">图片格式</label>
+      <div class="seg" id="pxFmtSeg">
+        <button class="seg-btn on" data-pxfmt="0">PNG 无损</button>
+        <button class="seg-btn" data-pxfmt="1">JPG 小体积</button>
+      </div>
+    </div>
+    <div class="modal-note" id="pxNote">还没有选择页面，先点上面的缩略图。</div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="pxCancel">取消</button>
+      <button class="btn primary" id="pxOk" disabled>导出</button>
     </div>
   </div>
 </div>
@@ -833,6 +900,15 @@ const DICT = {
   '· 保存位置可自定义':'· Choose where to save',
   '换':'Swap', '识别结果 ':'Detected ', ' 处':' items',
   '全选':'All', '全不选':'None',
+  '按页导出':'Export pages',
+  '点缩略图选页，右上角的小数字就是导出顺序（先点 3 再点 1，就是 3、1）。只导一两页、或整份重排都可以。':
+    'Click previews to pick pages; the small number at the top right is the export order (tap 3 then 1 → 3, 1). Export one page, two, or reorder the whole file.',
+  '倒序':'Reverse', '清空':'Clear',
+  '导出方式':'Export as',
+  '合并成一个 PDF':'Merge into one PDF', '每页一个 PDF':'One PDF per page', '每页一张图片':'One image per page',
+  '图片格式':'Image format', 'PNG 无损':'PNG (lossless)', 'JPG 小体积':'JPG (smaller)',
+  '还没有选择页面，先点上面的缩略图。':'No page picked yet — click a preview above.',
+  '导出':'Export',
   '框选手动打码':'Draw a box',
   '拖动框选 · 双击取消 · Ctrl+滚轮缩放 · 右键平移':'Drag to box · double-click to mute · Ctrl+wheel zoom · right-drag to pan',
   '预览打码效果':'Preview mosaic',
@@ -841,7 +917,7 @@ const DICT = {
   '处理中…':'Working…',
   '指导作者':'Advisor', '开发':'Built by', '开源协议':'License', '原项目地址':'Upstream',
   'Gitee 镜像':'Gitee mirror',
-  '本地离线运行':'runs fully offline',
+  '本地处理 · 不上传文件':'runs locally · no file uploads',
   '腾讯 WorkBuddy × DeepSeek-V4.1-Flash':'Tencent WorkBuddy × DeepSeek-V4.1-Flash',
   '需求、识别规则的设计、验收测试全部由本人完成。':
     'Requirements, detection rule design and acceptance testing were all done by the author.',
@@ -1515,23 +1591,178 @@ async function saveCopyAs(token, initial){
 }
 
 async function doRender(opt){
-  if(!S.sel.size) return;
-  jobShow(T('正在生成打码 PDF…', 'Generating masked PDF…'));
+  if(!S.sel.size && !PENDING) return;
+  jobShow(PENDING ? T('正在按页导出…', 'Exporting selected pages…')
+                  : T('正在生成打码 PDF…', 'Generating masked PDF…'));
   try{
     const body = {doc:S.docId, ids:[...S.sel], erasers:S.erasers};
+    if(PENDING){
+      // 按页导出：pages 是点选顺序（0 基），后端去重、保序、剔越界
+      body.pages = PENDING.pages;
+      body.mode = PENDING.mode;
+      body.format = PENDING.format;
+    }
     if(opt){ body.dir = opt.dir || ''; body.remember = !!opt.remember; body.noAsk = !!opt.noAsk; }
     const d = await api('/api/render', {method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify(body)});
     jobHide();
+    PENDING = null;
     if(opt) await loadCfg();
     showResult(d);
-  }catch(e){ jobHide(); toast(e.message, true); }
+  }catch(e){ jobHide(); PENDING = null; toast(e.message, true); }
 }
+
+/* ---------- 按页导出 ----------
+   与安卓端 core/PageExport.kt 同一套规则：点选顺序就是输出顺序、重复点=取消、
+   越界页剔除；三种方式（合并 PDF / 每页 PDF / 每页图片）、PNG 或 JPG。
+   缩略图走 /api/preview 同一条渲染路径，看到的就是打码后的样子。 */
+let PENDING = null;             // 待执行的按页导出 {pages, mode, format}
+const PX = {pages:[], mode:0, fmt:0};
+const PX_MERGED = 0, PX_PDFS = 1, PX_IMAGES = 2;
+
+function pxExt(){ return PX.mode === PX_IMAGES ? (PX.fmt === 1 ? 'jpg' : 'png') : 'pdf'; }
+function pxCountFiles(){ return PX.mode === PX_MERGED ? 1 : PX.pages.length; }
+
+function pxFill(){
+  const n = PX.pages.length, files = pxCountFiles();
+  $('pxCount').textContent = T('共 ' + S.pages.length + ' 页 · 已选 ' + n + ' 页',
+                               S.pages.length + ' pages · ' + n + ' picked');
+  let note;
+  if(!n) note = T('还没有选择页面，先点上面的缩略图。', 'No page picked yet — tap a preview above.');
+  else if(n === 1 && PX.mode === PX_IMAGES)
+    note = T('将导出 1 张 ' + pxExt().toUpperCase() + ' 图片。', '1 ' + pxExt().toUpperCase() + ' image will be created.');
+  else if(n === 1 && PX.mode === PX_MERGED)
+    note = T('将导出 1 个单页 PDF。', '1 single-page PDF will be created.');
+  else if(files === 1)
+    note = T('将导出 1 个 PDF（共 ' + n + ' 页）。', '1 PDF with ' + n + ' pages.');
+  else
+    note = T('将导出 ' + n + ' 个文件，保存时选一个文件夹。',
+             n + ' files will be created in one folder you choose.');
+  $('pxNote').textContent = note;
+  $('pxNote').style.color = n ? '' : 'var(--danger)';
+  $('pxOk').disabled = !n;
+  $('pxOk').textContent = files > 1 ? T('导出 ' + files + ' 个文件', 'Export ' + files + ' files')
+                                    : T('导出', 'Export');
+  $('pxFmtWrap').hidden = PX.mode !== PX_IMAGES;
+}
+
+function pxPaint(){
+  document.querySelectorAll('#pxGrid .px-card').forEach(card=>{
+    const k = PX.pages.indexOf(+card.dataset.page);
+    card.classList.toggle('on', k >= 0);
+    const ord = card.querySelector('.px-ord');
+    if(ord) ord.textContent = k >= 0 ? String(k + 1) : '';
+  });
+}
+
+function pxBuildGrid(){
+  const g = $('pxGrid'); g.innerHTML = '';
+  const selIds = [...S.sel].join(',');
+  const hits = {};
+  S.findings.forEach(f=>{ hits[f.page] = (hits[f.page] || 0) + 1; });
+  for(let i = 0; i < S.pages.length; i++){
+    const card = document.createElement('div');
+    card.className = 'px-card'; card.dataset.page = i;
+    const img = document.createElement('img');
+    img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+    // boxes=0：缩略图里不画彩色标记框，只显示打码后的页面本身
+    img.src = '/api/preview?' + new URLSearchParams({doc:S.docId, page:i, zoom:0.5,
+      sel:selIds, mask:'1', boxes:'0', t:Date.now()}).toString();
+    img.onerror = ()=>{ img.replaceWith(pxPlaceholder(i)); };
+    card.appendChild(img);
+    const tag = document.createElement('span');
+    tag.className = 'px-tag'; tag.textContent = T('第 ' + (i + 1) + ' 页', 'P' + (i + 1));
+    card.appendChild(tag);
+    const ord = document.createElement('span');
+    ord.className = 'px-ord'; card.appendChild(ord);
+    if(hits[i]){
+      const h = document.createElement('span');
+      h.className = 'px-hit';
+      h.textContent = T(hits[i] + ' 处打码', hits[i] + ' masked');
+      card.appendChild(h);
+    }
+    card.addEventListener('click', ()=>pxToggle(i));
+    g.appendChild(card);
+  }
+}
+
+function pxPlaceholder(i){
+  const d = document.createElement('div');
+  d.className = 'px-ph'; d.textContent = T('第 ' + (i + 1) + ' 页', 'P' + (i + 1));
+  return d;
+}
+
+function pxToggle(i){
+  const k = PX.pages.indexOf(i);
+  if(k >= 0) PX.pages.splice(k, 1); else PX.pages.push(i);   // 点选顺序 = 输出顺序
+  pxPaint(); pxFill();
+}
+
+function pxOpen(){
+  if(!S.docId) return;
+  PX.pages = []; PX.mode = PX_MERGED; PX.fmt = 0;
+  document.querySelectorAll('#pxModeSeg .seg-btn').forEach(b=>
+    b.classList.toggle('on', +b.dataset.pxmode === PX.mode));
+  document.querySelectorAll('#pxFmtSeg .seg-btn').forEach(b=>
+    b.classList.toggle('on', +b.dataset.pxfmt === PX.fmt));
+  pxBuildGrid(); pxFill();
+  $('pageExpMask').hidden = false;
+}
+
+$('pageExportBtn').addEventListener('click', pxOpen);
+$('pxCancel').addEventListener('click', ()=>{ $('pageExpMask').hidden = true; });
+$('pageExpMask').addEventListener('click', e=>{
+  if(e.target === $('pageExpMask')) $('pageExpMask').hidden = true;
+});
+$('pxAll').addEventListener('click', ()=>{
+  PX.pages = S.pages.map((_, i)=>i); pxPaint(); pxFill();
+});
+$('pxNone').addEventListener('click', ()=>{ PX.pages = []; pxPaint(); pxFill(); });
+$('pxRev').addEventListener('click', ()=>{
+  PX.pages.reverse(); pxPaint(); pxFill();
+});
+$('pxModeSeg').addEventListener('click', e=>{
+  const b = e.target.closest('.seg-btn'); if(!b) return;
+  PX.mode = +b.dataset.pxmode;
+  document.querySelectorAll('#pxModeSeg .seg-btn').forEach(x=>
+    x.classList.toggle('on', x === b));
+  pxFill();
+});
+$('pxFmtSeg').addEventListener('click', e=>{
+  const b = e.target.closest('.seg-btn'); if(!b) return;
+  PX.fmt = +b.dataset.pxfmt;
+  document.querySelectorAll('#pxFmtSeg .seg-btn').forEach(x=>
+    x.classList.toggle('on', x === b));
+  pxFill();
+});
+$('pxOk').addEventListener('click', async ()=>{
+  if(!PX.pages.length) return;
+  // 确认前再洗一次：越界页、重复页在这时候可能已经变了（同安卓端）
+  const pages = PX.pages.filter((p, i)=>p >= 0 && p < S.pages.length && PX.pages.indexOf(p) === i);
+  $('pageExpMask').hidden = true;
+  PENDING = {pages:pages, mode:PX.mode, format:PX.fmt};
+  await loadCfg();
+  if(CFG.noAsk && CFG.effectiveDir){
+    doRender({dir:CFG.effectiveDir, remember:true, noAsk:true});
+    return;
+  }
+  const def = CFG.saveDir || S.outDir || CFG.defaultDir || '';
+  $('savePath').value = def;
+  $('optRemember').checked = CFG.rememberDir !== false;
+  $('optNoAsk').checked = !!CFG.noAsk;
+  $('saveSub').textContent = T('导出的文件会存到这个文件夹，原文件不会被改动。',
+                               'Exported files go into this folder; the original is never modified.');
+  $('saveMask').hidden = false;
+  $('savePath').focus();
+});
 
 /* 生成：先决定要不要问保存位置 */
 $('goBtn').addEventListener('click', async ()=>{
   if(!S.sel.size) return;
+  PENDING = null;                     // 普通「生成打码 PDF」永远整份导出
   await loadCfg();
+  $('saveSub').textContent = T('打码后的 PDF 会存到这个文件夹，原文件不会被改动。',
+                               'The masked PDF goes into this folder; the original is never modified.');
   if(CFG.noAsk && CFG.effectiveDir){
     doRender({dir:CFG.effectiveDir, remember:true, noAsk:true});
     return;
@@ -1545,8 +1776,13 @@ $('goBtn').addEventListener('click', async ()=>{
 });
 
 $('saveBrowse').addEventListener('click', ()=>pickDir('savePath'));
-$('saveCancel').addEventListener('click', ()=>{ $('saveMask').hidden = true; });
-$('saveMask').addEventListener('click', e=>{ if(e.target === $('saveMask')) $('saveMask').hidden = true; });
+$('saveCancel').addEventListener('click', ()=>{
+  $('saveMask').hidden = true;
+  PENDING = null;                 // 取消保存 = 这次按页导出也取消，别留给下一次
+});
+$('saveMask').addEventListener('click', e=>{
+  if(e.target === $('saveMask')){ $('saveMask').hidden = true; PENDING = null; }
+});
 $('saveOk').addEventListener('click', async ()=>{
   const dir = ($('savePath').value || '').trim();
   if(!dir) return toast(T('请先选一个保存文件夹', 'Pick a folder first'), true);
@@ -1936,30 +2172,51 @@ $('updCopy').addEventListener('click', ()=>{
 });
 
 function showResult(d){
-  const stats = Object.keys(d.stats).map(k=>T(k, STAT_EN[k]||k)+' '+d.stats[k]).join(' · ');
-  const wrap = document.createElement('div');
-  wrap.className = 'result';
-  wrap.innerHTML = '<div class="card">'
+  const stats = Object.keys(d.stats || {}).map(k=>T(k, STAT_EN[k]||k)+' '+d.stats[k]).join(' · ');
+  const files = d.files || [];
+  const multi = files.length > 1;
+  const isExport = d.mode !== undefined;      // 按页导出与整份打码用同一张结果卡
+  let html = '<div class="card">'
     + '<div class="ok-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
     + 'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>'
-    + '<h3>' + T('打码完成', 'Masking done') + '</h3>'
-    + '<div style="color:var(--ink2);font-size:13px">' +
-      T('共处理 ' + d.count + ' 处：', 'Masked ' + d.count + ' items: ') + esc(stats) + '</div>'
-    + '<div style="color:var(--ink3);font-size:12px;margin-top:2px">' + T(
-      '全文 ' + (d.pages||'-') + ' 页，其中 ' + (d.hitPages||'-') + ' 页有打码，其余页面原样保留',
-      (d.pages||'-') + ' pages in total, ' + (d.hitPages||'-') + ' of them masked, the rest untouched') + '</div>'
-    + '<div class="path">' + esc(d.path) + '</div>'
+    + '<h3>' + (isExport ? T('导出完成', 'Export done') : T('打码完成', 'Masking done')) + '</h3>';
+  if(multi){
+    html += '<div style="color:var(--ink2);font-size:13px">'
+      + T('共导出 ' + files.length + ' 个文件，按你选的顺序排列：',
+          files.length + ' files exported, in the order you picked:') + '</div>'
+      + '<div class="filelist">'
+      + files.map(f=>'<div class="fileline">' + esc(f.name) + '</div>').join('')
+      + '</div>';
+  }else{
+    html += '<div style="color:var(--ink2);font-size:13px">'
+      + T('共处理 ' + (d.count||0) + ' 处：', 'Masked ' + (d.count||0) + ' items: ') + esc(stats) + '</div>';
+  }
+  html += '<div style="color:var(--ink3);font-size:12px;margin-top:2px">'
+    + (isExport
+        ? T('本次导出 ' + (d.pageCount||0) + ' 页，原文件没有被改动，其余页面不在这个文件里',
+            (d.pageCount||0) + ' pages exported; the original file is untouched')
+        : T('全文 ' + (d.pages||'-') + ' 页，其中 ' + (d.hitPages||'-') + ' 页有打码，其余页面原样保留',
+            (d.pages||'-') + ' pages in total, ' + (d.hitPages||'-') + ' of them masked, the rest untouched'))
+    + '</div>'
+    + '<div class="path">' + esc(multi ? d.dir : d.path) + '</div>'
     + '<div class="res-actions">'
-    + '<button class="btn primary" id="rOpen">' + T('打开 PDF', 'Open PDF') + '</button>'
-    + '<button class="btn" id="rFolder">' + T('打开所在文件夹', 'Open containing folder') + '</button>'
-    + '<button class="btn" id="rDl">' + T('另存到别处…', 'Save a copy…') + '</button>'
+    + (multi ? '' : '<button class="btn primary" id="rOpen">'
+        + T(d.mode === 2 ? '打开图片' : '打开 PDF', d.mode === 2 ? 'Open image' : 'Open PDF') + '</button>')
+    + '<button class="btn' + (multi ? ' primary' : '') + '" id="rFolder">'
+    + T('打开所在文件夹', 'Open containing folder') + '</button>'
+    + (multi ? '' : '<button class="btn" id="rDl">' + T('另存到别处…', 'Save a copy…') + '</button>')
     + '<button class="btn ghost" id="rClose">' + T('关闭', 'Close') + '</button>'
     + '</div></div>';
+  const wrap = document.createElement('div');
+  wrap.className = 'result';
+  wrap.innerHTML = html;
   document.body.appendChild(wrap);
   wrap.querySelector('#rClose').onclick = ()=>wrap.remove();
-  wrap.querySelector('#rOpen').onclick = ()=>post('/api/openfile', {token:d.token});
+  const rOpen = wrap.querySelector('#rOpen');
+  if(rOpen) rOpen.onclick = ()=>post('/api/openfile', {token:d.token});
   wrap.querySelector('#rFolder').onclick = ()=>post('/api/showfolder', {token:d.token});
-  wrap.querySelector('#rDl').onclick = ()=>saveCopyAs(d.token, d.dir);
+  const rDl = wrap.querySelector('#rDl');
+  if(rDl) rDl.onclick = ()=>saveCopyAs(d.token, d.dir);
   async function post(p, body){
     try{ await api(p, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}); }
     catch(e){ toast(e.message, true); }

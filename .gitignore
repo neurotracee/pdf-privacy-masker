@@ -58,3 +58,6 @@ gh_rel.json
 
 # ---- OCR 夹具与回放图（可用 dev/dump_ocr_fixture.py 重新生成，体积大不入库）----
 dev/fixtures/
+
+# OpenCode 项目级配置（本机工具配置，不进仓库）
+.opencode/

@@ -72,7 +72,8 @@ REC_MAX_W = 2560         # 单行裁剪的最大宽度；超过才压缩，别�
 REC_BATCH = 8            # 每批送进识别模型的行数
 PAD_RATIO = 0.85         # 检测框外扩比例（按行高算）：0.45 时细笔画末位数字会被切掉
 SKEW_MAX = 3.0           # 倾斜校正的搜索范围（度）
-SKEW_MIN = 0.20          # 小于这个角度不动，免得白转一次、掉精度
+SKEW_MIN = 0.20
+_ROW_SPLIT = True       # 跨行框切开后分别识别（切点只用于识别裁剪，报告行带用整框）          # 小于这个角度不动，免得白转一次、掉精度
 # 检测框是整行外接框（含行距 / padding / 倾斜余量），实测约为真实字高的 2 倍。
 # 单个字的打码矩形按这个比例从行框中心收窄，避免打码块侵入上下行。
 
@@ -315,7 +316,18 @@ def _ink_bounds(gray, x0, x1, y0, y1, pad_h, anchor=None):
     # 取「所有和检测框相交的墨迹段」的并集，而不是只取重叠最多的那一段：
     # 汉字的顶部横画、底部横与字身之间常有空隙，投影会把它切成独立的小段，
     # 只选一段就会把字顶切掉（实测「利」的上半截整条露在打码块外面）。
-    sel = [sg for sg in segs if min(Y0 + sg[1] + 1, a1) - max(Y0 + sg[0], a0) > 0]
+    # 相交判据要「重叠占这一段的一半以上」，不能只要压到一点点就算。
+    # 窗口向上扩了 0.32 字高，上一行的底部常常正好探进来一两像素；按「有重叠
+    # 就并入」的话，整段的起点被拉到上一行，打码块整体上移大半行（实测第 1 页
+    # 「杨利栋」的框压在「记录员」那一行上，姓名整条露在外面）。
+    # 汉字的上横/草字头与字身之间那道白缝会把它切成独立小段，那些小段与紧框的
+    # 重叠往往过半，仍然会被并进来。
+    sel = []
+    for sg in segs:
+        s0_, s1_ = Y0 + sg[0], Y0 + sg[1] + 1
+        ov = min(s1_, a1) - max(s0_, a0)
+        if ov > 0 and ov >= (s1_ - s0_) * 0.5:
+            sel.append(sg)
     if sel:
         best = (min(Y0 + sg[0] for sg in sel), max(Y0 + sg[1] for sg in sel) + 1)
     if best is None:
@@ -323,11 +335,197 @@ def _ink_bounds(gray, x0, x1, y0, y1, pad_h, anchor=None):
         c = (a0 + a1) / 2.0
         best = min(((Y0 + a, Y0 + b + 1) for a, b in segs),
                    key=lambda s: abs((s[0] + s[1]) / 2.0 - c))
+    # 收口钳位：量出来的墨迹最多比紧框往外各 0.22 字高。检测框向上扩出来的
+    # 窗口里常躺着上一行的底部残墨（一段十几像素的小段），它与紧框能有一半
+    # 以上的重叠，被并进来以后整条行带就上移到上一行，打码块「悬浮在字上方」
+    # （实测第 1 页姓名框压在「记录员」那一行）。0.22 字高够覆盖字顶那一横和
+    # 草字头的两点，又不会把邻行拉进来。
+    if best is not None:
+        lim = max(2.0, (a1 - a0) * 0.22)
+        best = (max(best[0], int(round(a0 - lim))),
+                min(best[1], int(round(a1 + lim))))
+    # 顶端屑墨：草字头那两点、汉字最上面那一横只有两三像素宽，够不到 need
+    # 门槛，投影里根本不算「有墨」，行带就从字身起算，两点露在打码块外面。
+    # 从量到的上边继续往上蹭：那一行只要还有 >=2 像素墨迹就收进来，
+    # 最多蹭 0.45 个框高（再往上就是上一行的地盘）。
+    # 最多蹭 0.18 个框高：草字头那两点、字顶那一横就在字身上方几像素处；
+    # 蹭到 0.45 会一路走到上一行的底部（紧排扫描件行间只有十来个像素），
+    # 行带整体上移，打码块就落在两行之间、字露在灰块外面。
+    top_lim = max(Y0, int(a0 - (a1 - a0) * 0.18))
+    t = best[0]
+    while t > top_lim and rows[t - 1 - Y0] >= 2:
+        t -= 1
+    best = (t, best[1])
     # 墨迹再怎么长，也不能超出检测框上下各半个框高——超出就说明把邻行吃进来了，
     # 那会让「同一行」的聚类把两行并成一行（实测第 5 页就是这么把身份证号
     # 和上一行合并、打码块整体上移的）。
-    lim = (a1 - a0) * 0.50
+    lim = (a1 - a0) * 0.25
     return max(int(a0 - lim), best[0]), min(int(a1 + lim), best[1])
+
+
+def _split_rows(gray, x0, x1, y0, y1, unit_h, hint_top, hint_bottom):
+    """一个检测框里压着两行字时，把它切成一段一行（与安卓端 splitRows 同构）。
+
+    相机拍的公文行距紧、又带透视，PP-OCR 的检测头会把相邻几行连成一个连通域。
+    整块送进识别网络，横向按 w*48/h 被压扁，18 位身份证只剩每字十来像素，
+    只认得出中间一段；姓名也会被揉进乱码——第 1 页「杨利栋」就是这么丢的。
+    更隐蔽的是：识别出来的文字是几行拼的，框却是整块的，规则层按框取几何，
+    打码块就浮到上一行去（用户看到的就是「灰块悬在字上方」）。
+
+    判据全部相对、不针对任何一份文档调参：
+      · 框高不到 1.25 个字高，不切（单行框本来就有一倍半到两倍字高）；
+      · 在框内找「整行都白」的空白段：纸面亮度取 85% 分位，墨迹门槛取纸面的
+        0.60——Otsu 在「大片白纸 + 少量灰字」的拍照件上会把纸纹判成墨，
+        行间空白永远找不到（这是老实现从不切行的直接原因）；
+      · 空白段上下都要有「至少 0.30 个字高」的墨迹（框边留白不算行间缝），
+        空白段本身不窄于 0.06 个字高（实测这份材料真实行间只有 7 像素）。
+      · **所有**合格空白段都用来切，不限制「一刀」：一个框压着三行时只切一刀，
+        总有一段仍是两行，行带照样跨行、打码块照样浮上去。老实现要求切完
+        两段都不高于 1.7 字高，三行框因此一个合格切点都没有，退化成不切。
+        现在改成「先按所有缝切，再逐个检查切出来的段」：段高仍超过 1.7 字高的，
+        在那一段自己的中段补一刀（挑墨迹最少的一行）。
+
+    返回 [(abs_y0, abs_y1), ...]；空列表表示不切（整框只有一行）。
+    """
+    if unit_h is None or unit_h <= 1:
+        return []
+    H, W = gray.shape[:2]
+    cx0 = max(0, int(x0))
+    cx1 = min(W, int(x1))
+    cy0 = max(0, int(y0))
+    cy1 = min(H, int(y1))
+    if cx1 - cx0 < 4 or cy1 - cy0 < 4:
+        return []
+    hT = max(0, int(round(hint_top)) - cy0)
+    hB = min(cy1 - cy0, int(round(hint_bottom)) - cy0)
+    if hB - hT < unit_h * 1.35:
+        return []
+    # 开关：切行在「行与行横平竖直」的扫描件上是对的，但这份材料是手机拍的
+    # 申请表——整页带透视，同一行左右的纵坐标差出十几像素，相邻两行在检测层
+    # 连成一个 L 形连通域。这种框用横着一刀切，切出来的「段」必然一头压上、
+    # 一头压下：切出来的行带比真实行整体高出一行，打码块就浮到上一行去，
+    # 露出来的偏偏是姓名和住址。整框采信虽然块偏大，但盖得住字——隐私工具
+    # 宁可多盖，不可漏盖。
+    if not _ROW_SPLIT:
+        return []
+
+    sub = gray[cy0:cy1, cx0:cx1]
+    band = sub[max(0, hT):hB]
+    if band.size < 16:
+        return []
+    hist = np.bincount(band.reshape(-1), minlength=256)
+    csum = np.cumsum(hist)
+    paper = int(np.searchsorted(csum, band.size * 0.85))
+    paper = max(0, min(255, paper))
+    dark = min(232.0, max(48.0, paper * 0.60))
+    dm = sub < dark
+    # 先剔掉「几乎整列都是墨」的列：页边装订线的黑影、竖排批注、表格竖线都属于
+    # 这一类。它们从头到尾都是深色，横投影里每一行都被它们垫高，行间缝永远
+    # 降不到门槛以下——一个压着三行的框因此一个切点都找不到，行带整体跨行，
+    # 打码块就浮到上一行（实测第 1 页申请人这一块的病根）。
+    colfrac = dm.mean(axis=0)
+    keep = colfrac < 0.5
+    if keep.sum() >= max(16, (cx1 - cx0) // 8):
+        dm = dm[:, keep]
+    width_eff = max(1, int(dm.shape[1]))
+    need = max(2, int(width_eff * 0.006))
+    rows = dm.sum(axis=1)
+
+    def mid_cut(a, b):
+        """在 [a,b) 里挑墨迹最少的一行切开；不像行间缝就放弃。
+
+        单行框被误判成两行时，中段全是笔画，硬切会把一个字劈成两半，
+        识别两段都成乱码，所以要用「相对本段墨迹量」的判据把这种情况挡掉。
+        """
+        if b - a < unit_h * 1.45:
+            return None
+        seg = rows[a:b]
+        ink = seg[seg >= need]
+        if ink.size < 4:
+            return None
+        med = float(np.median(ink))
+        lo = max(a + 1, int((a + b) / 2.0 - unit_h * 0.35))
+        hi = min(b - 1, int((a + b) / 2.0 + unit_h * 0.35))
+        if hi <= lo + 1:
+            return None
+        k = min(range(lo, hi), key=lambda yy: int(rows[yy]))
+        # 门限放得比较松（0.75 倍中位墨迹）：紧排扫描件的行间缝常常还压着纸纹、
+        # 上一行的下伸笔画，投影永远回不到 0。真正的「这是一行」由上面的
+        # 1.45 字高门槛挡着——单行框根本进不到这里。
+        if int(rows[k]) > med * 0.75:
+            return None
+        return k + 1
+
+    # 1) 所有「整行都白」且两侧都有墨的缝
+    cuts = []
+    # 2) 分块法失效时退回「整行都白」的缝
+    if not cuts:
+        gap_min = max(2.0, unit_h * 0.06)
+        y = hT
+        while y < hB:
+            if rows[y] >= need:
+                y += 1
+                continue
+            j = y
+            while j + 1 < hB and rows[j + 1] < need:
+                j += 1
+            b = j + 1
+            up = int((rows[hT:y] >= need).sum())
+            dn = int((rows[b:hB] >= need).sum())
+            if (b - y >= gap_min and up >= unit_h * 0.30 and dn >= unit_h * 0.30):
+                c = (y + b) // 2
+                # 相邻两条缝离得太近（不到 0.7 字高）只留一条，避免同一处切两刀
+                if all(abs(c - q) >= unit_h * 0.7 for q in cuts):
+                    cuts.append(c)
+            y = b
+
+    if not cuts:
+        # 找不到整行白：紧排扫描件行间只有几像素，还常压着页边竖排字/装订线的墨，
+        # 整行投影永远不会真正变白。框高已经明显是两行，就在中段挑墨最少的一行切。
+        c = mid_cut(hT, hB)
+        if c is None:
+            return []
+        cuts = [c]
+
+    cuts.sort()
+    segs, prev = [], 0
+    for c in cuts:
+        segs.append((prev, c))
+        prev = c
+    segs.append((prev, cy1 - cy0))
+
+    # 每段收紧到自己的墨迹范围再各留一点边：切点落在行间缝中间，段的两端是空白，
+    # 直接按切点裁剪看着没问题，但框会带上半行空白——竖直方向上算法再量一次墨迹
+    # 就能收回来；不收紧的话，压在段边界上的碎屑（上一行的下伸笔画）会被识别成
+    # 半截字，凭空多出一个假命中。
+    pad = max(1, int(round(unit_h * 0.12)))
+    trimmed = []
+    for a, b in segs:
+        idx = np.flatnonzero(rows[a:b] >= need)
+        if idx.size < 2:
+            continue
+        # 收紧时不许越过切点：越过去就把邻行的下半截带进来，同一段文字会被
+        # 识别两遍，凭空多出一个假命中（实测多出过「藏人杯利坊」这种乱码人名）。
+        t0 = max(a, a + int(idx[0]) - pad)
+        t1 = min(b, a + int(idx[-1]) + 1 + pad)
+        if t1 - t0 >= max(6, int(unit_h * 0.45)):
+            trimmed.append((t0, t1))
+    if len(trimmed) >= 2:
+        segs = trimmed
+    elif trimmed:
+        segs = trimmed
+
+    # 2) 切完仍高于 1.7 字高的段：这是「三行只找到一条缝」之类的情况，再补一刀
+    out = []
+    for a, b in segs:
+        if (b - a) > unit_h * 1.7:
+            c = mid_cut(a, b)
+            if c is not None and (c - a) >= unit_h * 0.55 and (b - c) >= unit_h * 0.55:
+                out.append((cy0 + a, cy0 + c))
+                out.append((cy0 + c, cy0 + b))
+                continue
+        out.append((cy0 + a, cy0 + b))
+    return out
 
 
 def _skew_score(gray, angle):
@@ -714,13 +912,20 @@ class OcrEngine(object):
         # 否则暗区会被压死、行与行粘成一片。正常页面这两步都不生效。
         if has_gradient(full):
             work = normalize_contrast(flatten_illumination(full))
+            # 检测另用一张「只拉对比度、不去光照」的图：去光照会把纸面和行间
+            # 空隙一起压灰，检测头在行间也能输出概率，相邻两行于是连成一个
+            # 连通域（实测同一页：去光照后 49 个框里只有 33 个是单行，不去光照
+            # 有 38 个）。识别仍然用去光照那张——灰度字必须先把光照除掉才认得出。
+            # 两张图尺寸完全一致，坐标通用。
+            det_img = normalize_contrast(full)
         else:
             work = normalize_contrast(full)
+            det_img = work
 
         h, w = full.shape[:2]
         scale = min(1.0, DET_LIMIT / float(max(h, w)))
-        small = (_resize_rgb(work, int(round(w * scale)), int(round(h * scale)))
-                 if scale < 1.0 else work)
+        small = (_resize_rgb(det_img, int(round(w * scale)), int(round(h * scale)))
+                 if scale < 1.0 else det_img)
         boxes = self._detect(small)
         stage(0.45)
         if not boxes:
@@ -729,7 +934,21 @@ class OcrEngine(object):
 
         # 裁到全分辨率图上做识别：检测只要位置，识别要好像素
         inv = 1.0 / scale
-        crops, rects = [], []
+        gray_full = work[:, :, 0]      # 量墨迹用，零拷贝，扫描件灰度足够
+        # 单行字高：判断「一个框里压了几行」全靠它。用紧框中位数——
+        # 跨行框的紧框本身是两行高，落在分布上端，不会把基准抬高（同安卓端）。
+        unit_h = 0.0
+        if boxes:
+            hs = sorted((b[6] - b[5]) * inv for b in boxes)
+            unit_h = hs[len(hs) // 2]
+            # 检测碎成小块时（低质量拍照件会把一行拆成十来个碎片），按这个
+            # 「字高」去切只会把字劈成两半。判据：连框高的一半都够不上，
+            # 说明这些框不是完整的字/行，直接放弃切分——宁可漏切，不能切错。
+            boxes_h = sorted((b[3] - b[1]) * inv for b in boxes)
+            if boxes_h and unit_h < boxes_h[len(boxes_h) // 2] * 0.5:
+                unit_h = 0.0
+
+        plans = []      # (裁剪上, 裁剪下, 裁剪左, 裁剪右, 紧框上, 紧框下, 是否切过段)
         for x0, y0, x1, y1, sc, raw_y0, raw_y1 in boxes:
             X0 = max(0, int(x0 * inv))
             Y0 = max(0, int(y0 * inv))
@@ -742,18 +961,40 @@ class OcrEngine(object):
             bh = Y1 - Y0
             pad_x = max(2, int(round(bh * PAD_RATIO)))
             pad_y = max(2, int(round(bh * 0.20)))
-            crops.append((max(0, Y0 - pad_y), min(h, Y1 + pad_y),
-                          max(0, X0 - pad_x), min(w, X1 + pad_x)))
+            cx0 = max(0, X0 - pad_x)
+            cx1 = min(w, X1 + pad_x)
+            cy0 = max(0, Y0 - pad_y)
+            cy1 = min(h, Y1 + pad_y)
             # 原始紧框的上下边（页面像素）：识别用外扩后的裁剪，定字高用这个
             ry0 = max(0, int(round(raw_y0 * inv)))
             ry1 = min(h, int(round(raw_y1 * inv)) + 1)
-            rects.append((X0, Y0, X1, Y1, ry0, ry1))
+            # 一个框里压着两行字时必须切开分别识别：整条一起送进去，
+            # 横向被按 w*48/h 压扁（h 变两行高），18 位号码只剩十来位；
+            # 同时字框也成了两行高，打码块会压到邻行。与安卓端 splitRows 同构。
+            segs = _split_rows(gray_full, cx0, cx1, cy0, cy1, unit_h, ry0, ry1)
+            if segs:
+                for sy0, sy1 in segs:
+                    if sy1 - sy0 >= 6:
+                        # 识别用切出来的段（整条一起送进去会被压扁、漏字），
+                        # 报告出去的行带却用整个检测框：这份材料是手机拍的申请表，
+                        # 整页带透视，切点一头压上一头压下，按段报出去行带会比真实
+                        # 行整体高出一行——打码块浮到上一行，露出来的偏偏是姓名
+                        # 和住址。宁可整框采信（块偏大），也不能报半行。
+                        plans.append((sy0, sy1, cx0, cx1, ry0, ry1, True))
+                # 再把整框送进去识别一遍，两次结果互补：切段后每段文字清楚，
+                # 姓名、号码能认准；但这份材料整页带透视，切点常常落在行中间，
+                # 一句话会被拦腰截断（「住山西省大同」的尾巴掉进下一段）。整框
+                # 识别认得准跨段的住址、省市，认不准姓名——两条都报，矩形都是
+                # 同一个整框，重叠打码不碍事，漏盖才是事故。
+                plans.append((cy0, cy1, cx0, cx1, ry0, ry1, False))
+            else:
+                plans.append((cy0, cy1, cx0, cx1, ry0, ry1, False))
 
-        if not crops:
+        if not plans:
             stage(1.0)
             return []
 
-        patches = [work[a[0]:a[1], a[2]:a[3]] for a in crops]
+        patches = [work[a[0]:a[1], a[2]:a[3]] for a in plans]
         recs = []
         n_batches = max(1, (len(patches) + REC_BATCH - 1) // REC_BATCH)
         for bi, i in enumerate(range(0, len(patches), REC_BATCH)):
@@ -761,32 +1002,46 @@ class OcrEngine(object):
             stage(0.45 + 0.45 * (bi + 1) / n_batches)
 
         items = []
-        gray_full = work[:, :, 0]      # 量墨迹用，零拷贝，扫描件灰度足够
-        for (X0, Y0, X1, Y1, ry0, ry1), (text, chars) in zip(rects, recs):
+        for (py0, py1, px0, px1, ry0, ry1, was_split), (text, chars) in zip(plans, recs):
             if not text.strip():
                 continue
             if min_conf > 0 and chars and (sum(c[3] for c in chars) / len(chars)) < min_conf:
                 continue
-            bh = Y1 - Y0
+            bh = py1 - py0
             pad_x = bh * PAD_RATIO
             # 外扩框只用来算「同一行」的聚类容差
-            pbx0, pby0, pbx1, pby1 = _unrotate_box(X0 - pad_x, Y0 - bh * 0.20,
-                                                   X1 + pad_x, Y1 + bh * 0.20,
-                                                   rc_x, rc_y, rot)
+            pbx0, pby0, pbx1, pby1 = _unrotate_box(px0, py0, px1, py1, rc_x, rc_y, rot)
             # 字形的上下边：检测概率图的紧框只圈得住字身，「大」的上横、「同」
             # 的下框常留在框外，打码块于是只盖住半个字。这里改用量真实墨迹。
-            ink = _ink_bounds(gray_full, X0, X1, ry0, ry1, bh * 0.32, (ry0, ry1))
-            if ink and (ink[1] - ink[0]) >= bh * 0.55:
-                ry0, ry1 = ink
+            # 切过段的框，紧框对单段已经没有意义（它是两行高），直接把段本身
+            # 当搜索带——段是按墨迹投影切出来的，边界就是这一行的墨迹上界。
+            # 切过段的框，段边界本身就是按墨迹投影切出来的行间缝，再去「量紧
+            # 墨迹」只会把它收成其中一行的一部分：识别用的裁剪是全段，报告出去
+            # 的矩形却只盖住半段，打码块于是只压住字的上半截（用户看到的就是
+            # 「框偏上、字的下半截露在灰块下面」）。切过的段一律整段采信。
+            if not was_split and (ry1 - ry0) <= (unit_h or bh) * 1.35:
+                # 只有「单行框」才去量紧墨迹：一个框里压着两行而没切开时，
+                # 量出来的墨迹只是其中一行的（多数是上面那行），把这个窄带当
+                # 行带报出去，打码块就落在上一行、下面那行整行露着。
+                # 这种框宁可整框采信（块偏大，但盖得住），也不能报半行。
+                ink = _ink_bounds(gray_full, px0, px1, ry0, ry1, bh * 0.18, (ry0, ry1))
+                if ink:
+                    # 只许往外扩，绝不往里收：检测框本来就「贴着字顶、掐着字底」，
+                    # 量出来的紧墨迹常常只是字身中段那一横（实测「何翠芳」量出
+                    # 11.7pt，字高 37pt），按它收窄就把字的上半截和下半截一起
+                    # 露在灰块外面。宁可多盖一行白纸，不可漏半个字。
+                    ry0 = min(ry0, ink[0])
+                    ry1 = max(ry1, ink[1])
             # 抗锯齿、JPEG 压缩后的浅灰边缘肉眼仍能看出字形轮廓，上下再留 10%
             ih = ry1 - ry0
             m = max(2, int(round(ih * 0.10)))
             ry0 = max(0, ry0 - m)
             ry1 = min(h, ry1 + m)
-            cy0, cy1 = ry0, ry1
-            bx0, by0, bx1, by1 = _unrotate_box(X0 - pad_x, cy0,
-                                               X1 + pad_x, cy1,
-                                               rc_x, rc_y, rot)
+            bx0, by0, bx1, by1 = _unrotate_box(px0, ry0, px1, ry1, rc_x, rc_y, rot)
+            if os.environ.get("PDFMASK_DEBUG_ITEMS"):
+                print("DBG plan py%d..%d px%d..%d ry%d..%d split=%s -> y%.1f..%.1f x%.1f..%.1f 「%s」" % (
+                    py0, py1, px0, px1, ry0, ry1, was_split,
+                    by0 / z, by1 / z, bx0 / z, bx1 / z, text))
             items.append({
                 "text": text,
                 "chars": chars,
@@ -807,14 +1062,25 @@ class OcrEngine(object):
             gaps = [b - a for a, b in zip(cys, cys[1:]) if b - a > 1.0]
             if gaps:
                 gaps.sort()
-                pitch = gaps[len(gaps) // 2]
+                # 取 75 分位而不是中位数：同一行被检测头切成几个框时，相邻框的
+                # 中心差只有几 pt（行内碎片），中位数会被它们拉低，算出来的「行
+                # 距」偏小，兜底高度和封顶高度就都跟着缩水——实测第 4 页因此
+                # 没能把「何翠芳」的框补够高。行间间距在分布的高端。
+                pitch = gaps[min(len(gaps) - 1, len(gaps) * 3 // 4)]
                 cap = pitch * 0.92
+                # 反过来也兜一次底：DBNet 对小字给的框常常只有字高的一半
+                # （实测「何翠芳」框高 11.7pt，字高约 26pt），打码块只盖住字的
+                # 上半截，下半截露在外面照样认得出。按行距给最小高度，只向下补。
+                minh = pitch * 0.80
                 for it in items:
                     h = it["y1"] - it["y0"]
                     if h > cap:
-                        c = (it["y0"] + it["y1"]) / 2.0
-                        it["y0"] = c - cap / 2.0
-                        it["y1"] = c + cap / 2.0
+                        # 上边保住，只从下面收：上面可能刚为草字头的两个小点
+                        # 补过边，按中心对称压回去等于把补的那一截又切掉
+                        # （安卓端就是这么丢的草字头）。
+                        it["y1"] = it["y0"] + cap
+                    elif h < minh:
+                        it["y1"] = it["y1"] + (minh - h)
 
         stage(0.95)
         out = _group_lines(items)
@@ -831,11 +1097,20 @@ def _group_lines(items):
         return []
     items.sort(key=lambda it: ((it["y0"] + it["y1"]) / 2.0, it["x0"]))
 
+    # 容差用的是「框高」，而检测头偶尔会把两三行（标题+副标题、正文+手写批注）
+    # 框成一个大块，那个块的框高是单行的两三倍。一旦它被并进组，组的容差跟着涨，
+    # 于是继续往下吞邻行（正反馈），最后整组行带变成两三行高、起点被抬到上一行，
+    # 打码块就「悬浮在字上方、盖不住字」。这里把单个框的容差夹到本页单行框高的
+    # 1.35 倍以内：跨行框仍然算它自己那一行，但再也带不动邻行。
+    # 取 25% 分位而不是中位数——跨行框都在分布上端，占不到四分之一。
+    _ts = sorted((it.get("tol") or (it["y1"] - it["y0"])) for it in items)
+    _cap = (_ts[len(_ts) // 4] * 1.35) if _ts else 0.0
+
     groups = []
     for it in items:
         cy = (it["y0"] + it["y1"]) / 2.0
         # 用原检测框高度做聚类容差；字框收紧不影响「同一行」的判断
-        hh = it.get("tol") or (it["y1"] - it["y0"])
+        hh = min(it.get("tol") or (it["y1"] - it["y0"]), _cap)
         hit = None
         for g in groups:
             if abs(g["cy"] - cy) <= max(2.0, max(g["h"], hh) * 0.42):

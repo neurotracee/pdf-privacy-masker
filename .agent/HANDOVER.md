@@ -19,6 +19,30 @@
 
 ---
 
+## 2026-12-07 · 1.4.11.0（未发版）：打码块悬浮/漏字修复 + 导出命名 + 三端出包
+- 做了什么：①**根因**——这份材料是手机拍的申请表，整页带透视，检测头把相邻两行连成一个 L 形连通域；旧 `_split_rows` 横着一刀切出来的「段」一头压上一头压下，行带整体高出一行，打码块就浮到上一行（住址与证人两处**同因**）；②修法（两端同构）：切段**只用于识别裁剪**，报告矩形按真实墨迹给；切段后再把**整框也识别一遍**、两次结果互补（切段认得准姓名号码，整框认得准跨段住址省市）；墨迹范围**只扩不缩**（检测框掐字底，实测「何翠芳」框高 11.7pt、字高 26pt）；行距改取 **75 分位**并按 `0.80×pitch` 给**最小行高兜底**（原中位数被行内碎片拉低）；`_ink_env` 重叠判据从「碰到 1 像素」改成「压住 ≥35% 框高且 ≥40% 段高」，未压住时向下取最近段；③姓名遮罩右边界补到「姓氏之后连续汉字串」末尾（OCR 漏字时不再只盖半截）+ 0.18 字宽；身份证左右各补一字宽；新增「省+市」两级地址规则与「住址尾部兜底」；④导出命名：非连续页用顿号（英文逗号），只有连续段用 `-`（`[0,3]`→`第1、4页`，`[0,1,2]`→`第1-3页`）；⑤版本号三处统一 **1.4.11.0**（从 1.4.12.0 降回）。
+- 改了哪些文件：`pdfmask_ocr.py`（切段/整框双识别、墨迹只扩不缩、pitch 75 分位、最小行高）、`pdfmask.py`（`_ink_env` 判据、`_name_rect`、`_id_rect`、`_page_tag`/`_merged_file_name`、省+市规则、住址尾部兜底、VERSION）、`version_info.txt`、`android/.../core/OcrEngine.kt`（同构：双识别、pitch 分位、最小行高、`ROW_SPLIT=true`）、`Detector.kt`（姓名/身份证范围）、`Tables.kt`、`PageExport.kt`、`MaskGeom.kt`、对应单测。
+- 怎么验证的：原文档第 1、4 页叠加框目视——「杨利栋」三字全覆盖、住址盖住、身份证整条盖住且块压在字上不再悬浮；第 4 页「何翠芳」+ 身份证完整盖住。Python 侧 `test_ocr` / `test_name_rules`(44/44) / `test_no_false_positive`(0 误报) / `test_ocr_redact` / `test_addr_wrap`(12/12) / `test_hard4`(86/86) / `test_fp_extra` / 规则一致性全通过；安卓 `testDebugUnitTest` 158 项全通过。三端包均已产出并核对版本号 1.4.11.0（APK versionCode 1041100）。
+- 本次未做，留待下次：**未发 Release**（用户明确要求）；APK 未安装到手机（需用户授权）；README/CHANGELOG 未动。
+
+## 2026-12-07 · 1.4.12.0（未发版）：桌面端（Win+Linux）补齐按页导出；三端版本统一
+- 做了什么：①桌面端新增「按页导出」——与安卓端 core/PageExport.kt 同一套规则：点选顺序=输出顺序、重复点取消、越界页剔除（`_sanitize_pages`），三种方式（合并 PDF / 每页 PDF / 每页图片）+ PNG/JPG，文件名同规则（`_第3页`、`_第3-1页`、>6 页 `_已选N页`，重名加 ` (2)`）；②界面是两列大缩略图（走 `/api/preview` 同一条渲染路径，`boxes=0` 不画标记框），全选/倒序/清空，未选禁用确认；③后端 `_build_page_export` 先写目标目录下临时文件夹、全部成功才搬进目标目录，任一步失败删干净；只打「要导出的那几页」的命中，页数多不再白等；④`/api/render` 新增 pages/mode/format，结果卡支持多文件（列文件名 + 打开文件夹）；⑤桌面 OCR 几何与安卓同构：移植 `_split_rows`（纸面 85% 分位×0.60、0.08 字高空白门槛、两段各到裁剪框两端）+ `_ink_bounds` 顶端屑墨补边（≥2 像素、最多 0.45 框高）+ 行距封顶改成「上边保住、只从下面收」；加护栏：检测碎成小块（字高中位数 < 框高中位数×0.5）时不做切分，宁可漏切不切错；⑥三处版本号 1.4.11.0 → 1.4.12.0。
+- 改了哪些文件：`pdfmask.py`（`PAGE_*` 常量、`_unique_file`、`_build_page_export`、`/api/render` 分派、`_preview_jpeg(show_boxes)`）、`pdfmask_ocr.py`（`_split_rows`、`_ink_bounds` 补边、封顶、page_lines 切段识别）、`pdfmask_webui.py`（按页导出弹窗/网格/三种方式/结果卡多文件/英文词条）、`version_info.txt`、`android/app/build.gradle.kts`。
+- 怎么验证的：①端到端冒烟（真起服务 → 上传真 PDF → 四种导出 → PIL 校验 PNG/JPG 尺寸、fitz 校验 PDF 页数）；②合并顺序：三页样品选 [2,0] 导出，文本层读出 PAGE-3 / PAGE-1；③文件名与越界：`[0,0,5,-1]` → dropped=3；④Python 测试：check_rule_parity_text（两端规则文本一致）、test_ocr、test_ocr_redact、test_no_false_positive、test_name_rules(44/44)、test_hard4(86/86) 全过；⑤真实两页夹具改动前后命中一致（第1页 name「杨刊栋」1 条、第5页 0 条），未因切行引入回归。
+- 本次未发版：APK 1.4.12.0 已 `assembleRelease`（49.3MB，versionCode 1041200）**未安装**（用户在核验 1.4.11.0 现场，不能换包）；Windows/Linux 安装包未打包；README/CHANGELOG/站点版本未动。
+- 本次未做，留待下次：①桌面端没有 `blankEdge`——横向 pad 是 0.85 字高，裁切边离字身够远，未复现「行首 1 被切掉半个」；若真机出现再补。②`test_hard3` 有 2 处姓名漏检（董叶珍 / 卢玲珍），是文本层规则 + 随机种子的既有问题，与本次无关，未动。③桌面端缩略图按页请求 `/api/preview`，几百页文档首屏会并发几十个渲染请求，暂未做串行/缓存，真实大文档再优化。
+
+---
+
+## 2026-12-07 · 1.4.11.0（未发版）：按页导出 + 拍照件漏打修复（切行/字顶/身份证首尾/预览一致/暗色页码）
+- 做了什么：①新增「按页导出」（多选页合并 PDF / 逐页 PDF / 逐页图片，PNG/JPG，两列大缩略图）；②`splitRows` 重写（纸面 85% 分位×0.60 相对阈值、只看检测框内容范围、两段各延伸到 crop 两端、空白段门槛 0.08 字高）——两行挤成一个检测框时切开分别识别，第 1 页姓名「利栋」由此重新识别出来；③`CharLayout` 加「顶端屑墨」补边（`rowInk>=2` 就往上蹭，最多 0.45 字高）；④页级行距封顶改为「补过边的上边保住、只从下面收」，否则草字头会被封顶重新切掉；⑤识别裁切不再从字中间起止（`blankEdge`：首/末列有墨就往空白列退，最多 1.2 字高）——身份证号行首「1」就是被切掉半个才整字丢失；⑥打码余量抽出 `MaskGeom.pad`（上 16%/下 12%），预览与导出共用一份几何；⑦按页导出页码角标改死黑底白字+白描边；⑧新增 `RE_ADDR_STREET_NUM`+`ADDR_REGION_HINT` 兜「只剩路名+门牌」的住址，并把字段名前缀从匹配里剔掉。
+- 改了哪些文件：`android/.../core/{OcrEngine,CharLayout,Detector,Tables,PdfMasker,MaskGeom(新)}.kt`、`core/PageExport.kt`(新)、`ui/{WorkScreen,PageExportDialog(新),HomeScreen,AppInfoDialog}.kt`、`App.kt`、`AppViewModel.kt`、`test/.../{PageExport,AddressChain,NameScan,SplitRows,CharLayout}Test.kt`；`version_info.txt`、`pdfmask.py`、`android/app/build.gradle.kts` 版本号一并 1.4.11.0。
+- 怎么验证的：全量单测 158 项通过（含新 `SplitRowsTest`）；用真实页夹具跑产品几何（Robolectric 探针）+ 在原始页图上按命中重画打码块逐像素核对：第1页姓名「杨利栋」恢复命中且只露姓氏、住址命中、身份证 17/18 位被打码、第5页「郭艾平」行带上边从 1922 上移到 1885（草字头进块内）。
+- 本次未发版：APK 已 `assembleRelease` 出包（49.3 MB），当前**没有设备连接**，待用户开无线调试/USB 后再装。发版（双平台+site+CHANGELOG）未做。
+- 本次未做，留待下次：①拍照件里 DB 头偶尔对同一处出两个重叠检测框（226 高与 205 高），同一行文字被识别两遍 → 住址块偏宽（x512..2008）且部分行带偏高；治法：按「被另一个框几乎完全包住且宽度相近」去重，需真机/新夹具验证后再上。②桌面端 `pdfmask_ocr.py` 还没有 `split_rows`、`blankEdge` 与 9.1 路名门牌规则，两端几何尚未同构（`RuleParityTest` 只校正则，不校几何）。③第5页 `idcard` 只认出 16 位（末两位「30」在裁剪边界外），同属①的重复框问题。
+
+---
+
 ## 2026-12-06 · 1.4.10.8：exe 数值版号补齐 + GitHub 历代安装包全量回填 + 双平台发版
 - 做了什么：`version_info.txt` 的 `filevers`/`prodvers` 从 `(1,4,10,6)` 补到 `(1,4,10,8)`（此前 exe 显示 1.4.10.7、winget/杀软读到的却是 1.4.10.6）；GitHub 公开仓库把 `v1.3.0` 起 31 个版本、102 个附件全部补齐（此前只有最后三版有安装包，老用户检查更新会因缺包走不下去）。三端出包并同版本发布。
 - 改了哪些文件：`version_info.txt`、`pdfmask.py`、`android/app/build.gradle.kts`、`CHANGELOG.md`、`release/v1.4.10.8/RELEASE-NOTES.md`、`site/{index.html,en/index.html,assets/site.js,build_en.py}`、`.github/workflows/linux-appimage.yml`（CI 只兜底：Release 已有 AppImage 就跳过上传，别再 `--clobber` 覆盖本机产物）、`dev/publish_github_release.py`（附件过滤补 `.appimage`）。
@@ -76,104 +100,3 @@
 - 改了哪些文件：`dev/release_stamp.py`（新增 `README_URL`/`readme_footer`/`with_readme_footer`，`stamp_body` 出口统一调用，幂等）、`dev/sync_gitee_releases.py`（新增 `ge_body`，Gitee 侧把 README 链接换成本站，创建与更新两条路径都走它）。
 - 怎么验证的：`test_release_stamp` 6 项 + `test_release_digest` 全过；线上 GitHub 7770 字符 / Gitee 7758 字符且含 gitee 链接；提交 `ee1f4e1` 的 selfcheck、mirror-gitee 均 success，邮箱无失败通知。
 - 本次未做，留待下次：工作区有未跟踪的根目录 `index.html`、`docs/img/{before,after}.jpg`，非本任务产物，未动。
-
----
-
-## 2026-12-03 · 强化离线/轻量/低配置卖点（Bing 抓取前优化）
-- 背景：Bing 已发现官网链接、尚未索引，用户要求在 48h 抓取窗口前强化“离线/轻量/低配置”，离线为核心特色。
-- README（中英）：开头新增 `<h3>全程离线 · 不联网 · 不上传</h3>` + 双段强调（离线为核心、轻量不挑配置）；“能识别什么”末尾补一句全程离线；新增“三大特色”中英小节（表格：完全离线/轻量部署/低配置可跑，含适用场景与目标用户）。
-- 官网（中英）：首屏加醒目离线强调块 `.offline-band`（大标题+说明+三标签：不联网·不上传/轻量免安装/低配置可跑），eyebrow 改“核心特色：全程离线”；why 区后新增 `#edge` 三卡区（离线卡带绿色“核心特色”标签与浅绿底突出）；steps/why 文案自然补离线。所有新文案进 I18N.zh/en 双词典，英文页重建。
-- 准确性把控：轻量明确限定为“部署与使用方式——下载即用、不装环境”，未宣称安装包小（exe 73MB/AppImage 88MB）；离线说明唯一联网为可选更新检查、断网静默跳过。
-- 新文件无需新增；改动文件：`README.md`、`site/index.html`、`site/en/index.html`、`site/assets/site.css`、`site/assets/site.js`（顺手清掉上轮 CSS 抽取残留的 `</style>`）。
-- 验证：build_en --check / build_en_pages --check / seo --check 全过；1440 与 500 宽中英截图目视（首屏强调块、三大特色卡、手机单列均正常，无溢出/中文残留）；线上 / 与 /en/ 均 200（96.8/98KB，仍低于 Bing 125KB）；提交 `fc281d7` 的 pages/selfcheck/mirror-gitee 全 success，Gitee 同 SHA；IndexNow 6 条两端点 200；邮箱无失败通知。
-
----
-
----
-
-## 2026-12-03 · 首页 CSS/JS 外链（Bing 125KB 警告）
-- 背景：必应站长后台报首页 HTML 超过 125KB 软限制，建议把代码与样式移到单独文件。首页实测 157.6KB（样式 26.5KB + 主脚本 36.5KB + 下载脚本 3.2KB + 正文 86KB）。
-- 做法：样式内联块 -> `site/assets/site.css`；两段脚本 -> `site/assets/site.js`（含 I18N 字典）与 `site/assets/dl.js`；HTML 改外链引用。正文与链接仍全部内嵌 HTML，结构化数据保持内联（爬虫要读）。
-- `build_en.py` 的 `load_en_dict()` 改从 `assets/site.js` 读字典（原来从 index.html 读），英文件外链路径经 Translator 自动变 `../assets/`。详情页走独立 `en_texts.py`，不受影响。
-- 效果：中文 / 与英文 /en/ 均从约 158KB 降到 92KB；线上实测 93.7KB / 94.6KB，三个外链资源全 200。
-- 验证：`build_en --check`、`build_en_pages --check`、`seo --check` 全过；实渲染 DOM 确认语言按钮（EN/中文）、下载链接解析（dl.js 降级到 GitHub）都正常；1440 与 500 宽中英截图目视样式无丢失；提交 `1d4e827` 的 pages / selfcheck / mirror-gitee 三条流水线 success，Gitee 同步到同一 SHA；IndexNow 6 条 URL 两个端点均 200。
-- 经验：只推 GitHub 让 mirror 自动同步 Gitee，避免本地推 Gitee 与 mirror 并发撞车（见上一条踩坑 2）。
-
----
-
----
-
-## 2026-12-03 · 详情页也出英文版（六页中英一一对应）
-- 做了什么：`limits.html` 与 `faq.html` 各有静态英文页 `/en/limits.html`、`/en/faq.html`。中文页仍是唯一结构来源，译文集中在 `site/en_texts.py`，生成器 `build_en_pages.py` 换文本/属性/站内链接/JSON-LD，不重写结构；中文页新增 EN 按钮与 hreflang，英文页按钮点「中文」回来。
-- 改了哪些文件：`site/en_texts.py`(新)、`site/build_en_pages.py`(新)、`site/en/limits.html`(新)、`site/en/faq.html`(新)、`site/limits.html`、`site/faq.html`、`site/index.html`、`site/en/index.html`、`site/build_en.py`、`site/seo.py`、`site/sitemap.xml`、`site/indexnow.py`、`site/README.md`、`site/SITE-SEO.md`、`.github/workflows/pages.yml`。
-- 怎么验证的：`build_en_pages.py --check` 无未译中文、`build_en.py --check`、`seo.py --check`（6 页 / 6 条 sitemap）全过；sitemap XML 与英文页 JSON-LD 均可解析；1440 与 500 宽实渲染截图逐块目视（中英六页，表格/导航/页脚正常）；线上四页与 sitemap 均 200，title/canonical/hreflang/JSON-LD 正确；pages/selfcheck/mirror-gitee（`7035c45`）全 success，邮箱无失败通知；IndexNow 提交 6 条 URL，两端点均 200。
-- 踩坑 1：生成器第一版用「替换第一块 JSON-LD 再删剩余块」，删掉了刚插入的英文块；改成先删全部中文块，再在 `</head>` 前插入英文块。
-- 踩坑 2：推送最后一次交接记录时，本地 Gitee 推送与 mirror-gitee 流水线撞在一起，流水线 exit 128、收到失败邮件；两端内容实际已一致。改用「只推 GitHub，让 mirror 自己推 Gitee」重跑，避免并发推同一远端。
-- 本次未做，留待下次：暂无已知遗留；若中文详情页再加新段落，需同步在 `en_texts.py` 补译文，否则 CI 会拦下。
-
----
-
-## 2026-12-03 · 英文页换成英文截图
-- 做了什么：英文页 `/en/` 的界面截图、打码前后示例、分享封面全部换成英文版；`build_en.py` 增加资源映射（`assets/x` → `../assets/x-en`），图片 `alt` 改由 `data-i18n-alt` 提供并随语言切换。
-- 新增资产：`hero-app-en.webp`、`platform-windows-en.webp`、`platform-android-en.webp`、`wipe-before/after-en.jpg`、`demo-doc-en.png`、`og-cover-en.png`（复用 `docs/img/shot/*-en-light.webp` 与 `docs/img/对比_打码*_en.png`、`comparison-en.png`）。
-- 新增 `dev/make_og_cover.py`：无头 Edge 渲染 1200×630 分享封面，中英各一张，顺手修掉旧封面上的过期域名 pdf-site。
-- 改了哪些文件：`site/index.html`、`site/en/index.html`、`site/build_en.py`、`site/README.md`、`site/og-cover.png`、`site/assets/*-en.*`、`dev/make_og_cover.py`。
-- 怎么验证的：`build_en --check` / `seo --check` 通过；1440 宽分段实渲染目视（首屏主视觉、SCREENS、RESULT、下半部分全英文）；线上 `/en/` 及 4 个 `-en` 资产均 200，og:image 指向 `og-cover-en.png`；pages/selfcheck/mirror-gitee 全 success，邮箱无失败通知；IndexNow 4 条 200。
-- 本次未做，留待下次：微信赞赏码仍是中文图（微信支付场景，判定保留）；`limits.html` / `faq.html` 仍只有中文。
-
----
-
-## 2026-12-03 · 官网中英双 URL + 英文静态页
-- 做了什么：英文正文从 JS 字典里搬进静态 HTML——新增 `site/build_en.py` 从 `I18N.en` 生成 `site/en/index.html`；语言按钮改为跳转 `/` 与 `/en/`；两页互标 hreflang，sitemap 增 `/en/` 并用 xhtml:link 互标；`seo.py` 覆盖英文页，`pages.yml` 增加英文页同步检查。
-- 同时修掉了语言混用：Support 与「详细说明」两块补 `data-i18n`，中文页不再出现英文句子，英文页也不再出现中文段落；修正 en 字典里残留的中文样例（性别年龄、命名示例）。
-- 改了哪些文件：`site/build_en.py`(新)、`site/en/index.html`(新)、`site/index.html`、`site/seo.py`、`site/sitemap.xml`、`site/README.md`、`site/SITE-SEO.md`、`.github/workflows/pages.yml`。
-- 怎么验证的：`build_en.py --check` 幂等、`seo.py --check` 4 页一致；中英页标签数完全相同（222 div/30 section/124 p）；1440 与 500 宽实渲染截图逐块目视；线上 `/` 与 `/en/` 均 200，title/canonical/hreflang 正确；pages、selfcheck、mirror-gitee 三个 workflow 全 success，邮箱无失败通知。
-- 本次未做，留待下次：`limits.html` / `faq.html` 仍只有中文，英文页的这两处入口标注了「(Chinese)」；是否补英文子页待定。
-
----
-
-## 2026-12-02 · Release 双语补全 + 发布时间标注规则
-- 做了什么：两端各 28 条 Release 全部补「发布时间」标注（日/时/分三级精度，按北京时间），顶部统一 `**发布时间：…** ｜ **中文** ｜ [English](#锚点)`；补写 GitHub/Gitee 的 v1.4.1、v1.4.0、v1.3.0 与 Gitee v1.4.7.1 的 English 段，修正失效锚点。
-- 改了哪些文件：新增 `dev/release_stamp.py`（发版时自动算时间标注、更新旧版保留原日期）+ `dev/test_release_stamp.py`（6 例全绿）；`dev/publish_github_release.py` 与 `dev/sync_gitee_releases.py` 接入；`docs/06-发布Release操作指南.md` 写清精度规则。
-- 怎么验证的：56 条 English 锚点校验全部可跳转；6 项时间戳测试全绿；GitHub 28 条 API 复核已全带标注。
-- 本次未做，留待下次：无。
-
----
-
-## 2026-11-30 · 发版 v1.4.10.3（官网地址统一 + 更新弹窗去噪）
-- 做了什么：三端出包发 1.4.10.3。内容是官网换地址后的收尾（程序内 `SITE_URL` 与安卓常量已在上一提交改好）加一个更新弹窗修复——发布正文里「升级需手动下载」的段落不再被当成更新条目列出来。
-- 改了哪些文件：`pdfmask_update.py` + `ReleaseDigest.kt`（同改跳过规则：含升级/手动下载 **且不含变更动词** 才跳）、两端各加 2 条回归测试、三处版本号、`CHANGELOG.md`、`llms.txt`、`site/index.html`（16 处版本与下载链接）、`site/llms.txt`。`RELEASE-NOTES.md` 在 `release/` 下，按惯例不入库。
-- 怎么验证的：自检 20 项全绿（第 13 项转绿）；安卓单测通过；exe 属性 1.4.10.3 且 SHA256 与本机副本一致、冒烟 263 项无残留；本机页面实测官网显示新地址、被强杀后 `prevCrashed=false`；GitHub 5 个附件齐全（含 CI 的 AppImage 88.28MB），Gitee 三端 ✅。
-- 踩到的坑：Gitee **附件总配额 1GB**，发版时 exe 传不上去（已占 630MB）。跑 `sync_gitee_releases.py --prune-old-assets` 清掉 v1.4.9.1/1.4.10.0/1.4.10.1 的附件（正文保留并自动补「去 GitHub 下载」说明）后重跑发布即成功，现占用 345MB。以后每次大版本前先看一眼配额。
-- 本次未做，留待下次：手机（无线调试端口 39963 已失效、mdns 也发现不到）尚未装 1.4.10.3，等用户开无线调试给新端口。
-
-## 2026-11-30 · 官网地址统一到 /pdf-privacy-masker/
-- 做了什么：GitHub Pages 已从 `/pdf-site/` 迁到主仓库 `/pdf-privacy-masker/`（远端已有 `site/` 与 pages.yml）。把代码与文档里残留的旧地址全部换新，共 13 处：`pdfmask.py` 的 `SITE_URL`、安卓 `OFFICIAL_SITE` 与关于面板显示文本、README 中英双语链接 + shields 徽章（文案改 `pdf--privacy--masker`）、`docs/01`、`docs/02`、`llms.txt`、CHANGELOG、本文件。
-- 未改：`site/` 里描述「本站原在独立仓库 pdf-site」的 3 处历史沿革（改了反而是错的）；`release/` 里旧版发布正文（历史存档）。
-- 验证：全仓库已无可点击的旧链接；安卓 `compileDebugKotlin` 通过；GitHub/Gitee 远端 HEAD 均 `f1c8b0c`。
-- 本次未做，留待下次：程序内 `SITE_URL` 已改但**未出包**，已装的 1.4.10.2 仍指旧地址（会跳转，不影响使用），下次发版自然带上。
-- 顺带发现（未修）：`dev/selfcheck.py` 第 13 项红——1.4.10.2 正文里「需要手动下载这一次」标题含「下载」，被 `parse_digest` 当成更新条目列进弹窗，需让解析跳过下载/校验章节。
-
-## 2026-11-29 · 发版 v1.4.10.2（更新检查翻页 + 崩溃误报）
-- 做了什么：把上一轮两个误报修复正式发出——`1.4.10.2` 三端出包，GitHub Release 3 包 + 2 校验（CI 自动出 AppImage），Gitee 同步 5 个附件；本机副本与本机手机均已覆盖升级。发布正文写明「从 1.4.10.1 及更早版本升级必须手动下载一次」。
-- 改了哪些文件：`pdfmask.py`、`android/app/build.gradle.kts`、`version_info.txt`（三处 1.4.10.2）、`llms.txt`、`CHANGELOG.md`、新增 `release/v1.4.10.2/RELEASE-NOTES.md`。
-- 怎么验证的：exe 属性 1.4.10.2 / SHA256 与本机副本一致，冒烟 263 项打码无残留；手机 `versionCode 1041001→1041002` 覆盖安装成功、`firstInstallTime` 未变（数据保留）、无 crash 日志；Gitee 三附件字节数与本地完全一致（49244591 / 92563960 / 78141838）；新逻辑实测能从 1.4.10.1 查到 1.4.10.2。
-- 本次未做，留待下次：旧版客户端仍看不到本版（第一页只到 v1.4.8.0，必须手动下一次），这是设计使然，不是新问题。
-
----
-
-## 2026-11-29 · 崩溃提示过敏：正常退出被误报成崩溃
-- 做了什么：桌面端判据原本是「上次会话最后一行不是『程序正常退出』就判崩溃」，于是关控制台窗口、任务管理器结束进程、关机、系统清后台全被当成崩溃，下次一开就弹「去看日志」。改成「上一会话日志里真的写了 FATAL 才算崩溃」（与安卓一致），ERROR / 被强杀都不算；另外同一个崩溃只提示一次（桌面 `crashSeen` 设置 + `/api/logs/crash_seen`，安卓 `seenCrashSession`），转屏 / 刷新页面 / 切回前台不再重复弹。
-- 改了哪些文件：`pdfmask_log.py`（`_detect_prev_crash`）、`pdfmask.py`（`crashSeen` 设置 + 接口 + meta）、`pdfmask_webui.py`、`android/.../App.kt`、`AppPrefs.kt`、`ui/LogDialog.kt`；新增 `dev/test_crash_detect.py`、`android/.../AppPrefsCrashTest.kt`，`dev/selfcheck.py` 加第 20 项。
-- 怎么验证的：`test_crash_detect.py` 6 项全过（正常退出 / 被强杀 / ERROR / 只有最后会话算数 / 提示一次）；selfcheck 20 项全绿；安卓单测 136 个全过。
-- 本次未做，留待下次：没升版本、没出包（用户明确说先别动），改动只在仓库里。
-
----
-
-## 2026-11-29 · 日常排查：修「检查更新查不到新版」
-- 做了什么：发现并修掉更新检查只看第一页的 bug——Gitee 的 releases 是旧→新排的、接口写死 `per_page=20`，仓库有 26 个版本时程序认定最新是 1.4.8.0，用户点「检查更新」永远「已是最新」（不报错、不弹窗）。两端同时改成「取满一页才翻页、最多 5 页，翻页失败不判死」。
-- 改了哪些文件：`pdfmask_update.py`、`android/.../Updater.kt`、`dev/test_update_paging.py`（新增）、`dev/selfcheck.py`（第 19 项）、`android/.../UpdaterTest.kt`；顺带修 `UiShotTest.kt`（少 `onShowLogs`，安卓单测整体编译不过）、`pdfmask_ocr.py`（1 像素高页面刷 numpy 警告）。
-- 怎么验证的：`selfcheck` 全绿（含新第 19 项）；安卓单测 135 个全过（需 `-Dorg.gradle.jvmargs=-Xmx2048m`，默认堆会崩）；真实调用 Gitee 已能查到 1.4.10.1（`hasUpdate=true`）。
-- 本次未做，留待下次：未升版本、未出包——**旧版客户端各自跑着旧代码，看不到任何新版本**，这版修复必须靠手动下载一次才能到达用户，发版时正文要写清楚。
-
----

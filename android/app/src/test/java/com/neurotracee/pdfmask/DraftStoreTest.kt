@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.neurotracee.pdfmask.core.DraftStore
 import com.neurotracee.pdfmask.core.Finding
 import com.neurotracee.pdfmask.core.Kind
+import com.neurotracee.pdfmask.core.EraserMark
 import com.neurotracee.pdfmask.core.Rect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,7 +54,7 @@ class DraftStoreTest {
         val ok = DraftStore.save(
             ctx, fakeSource(), "测试.pdf", pagesCount = 3,
             findings = sampleFindings(), selected = setOf(7, -1),
-            erasers = mapOf(0 to listOf(Rect(1f, 2f, 3f, 4f))), current = 1
+            erasers = mapOf(0 to listOf(EraserMark(Rect(1f, 2f, 3f, 4f)))), current = 1
         )
         assertTrue("保存应当成功", ok)
 
@@ -69,7 +70,7 @@ class DraftStoreTest {
     @Test
     fun load_round_trips_every_field() {
         val findings = sampleFindings()
-        val erasers = mapOf(0 to listOf(Rect(1f, 2f, 3f, 4f), Rect(5f, 6f, 7f, 8f)), 2 to listOf(Rect(9f, 9f, 10f, 10f)))
+        val erasers = mapOf(0 to listOf(EraserMark(Rect(1f, 2f, 3f, 4f)), EraserMark(Rect(5f, 6f, 7f, 8f))), 2 to listOf(EraserMark(Rect(9f, 9f, 10f, 10f))))
         DraftStore.save(ctx, fakeSource(), "round.pdf", 3, findings, setOf(7, -1), erasers, 2)
 
         val s = DraftStore.load(ctx)
@@ -91,7 +92,7 @@ class DraftStoreTest {
         assertEquals(setOf(7, -1), s.selected)
         assertEquals(2, s.erasers[0]?.size)
         assertEquals(1, s.erasers[2]?.size)
-        assertEquals(9f, s.erasers[2]!![0].x0, 0.001f)
+        assertEquals(9f, s.erasers[2]!![0].rect.x0, 0.001f)
     }
 
     @Test

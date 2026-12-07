@@ -128,8 +128,8 @@ fun AboutPanel(
         Spacer(Modifier.height(4.dp))
         Text(
             T(
-                "本地离线运行的 PDF 隐私信息自动打码工具",
-                "Offline PDF privacy masking tool"
+                "本地处理、不上传文件的 PDF 隐私信息自动打码工具",
+                "PDF privacy masking tool that runs locally and never uploads files"
             ),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -165,18 +165,17 @@ fun AboutPanel(
         Note(T("隐私", "Privacy"))
         Text(
             T(
-                "没有存储权限，也没有后台联网。唯一的网络权限只用在检查更新：默认启动时自动查一次，" +
+                "不申请存储权限：选文件和保存都走系统文件选择器，只在你当场挑中的那一个文件上有临时读写权，" +
+                    "存到哪个文件夹由你决定。网络权限只用在检查更新：默认启动时自动查一次，" +
                     "也可以在设置里改成纯手动，那样只有你点「检查更新」才联网。联网时只向 Gitee（国内默认）" +
                     "或 GitHub 读一个公开的版本号，不传文件、不传任何个人信息。断网时直接跳过，不会卡住也不会提示。" +
-                    "选文件走系统文件选择器，只拿到你挑中的那一个文件的临时读取权；" +
-                    "保存时由你当场决定写到哪里。识别和打码全程本地完成。",
-                "No storage permission, no background networking. The single network permission is used for the " +
-                    "update check only — once at launch by default, or only when you tap Check for updates if you " +
-                    "switch to manual in Settings. It just reads one public version number from Gitee (the default " +
-                    "in mainland China) or GitHub: no files, no personal data. Offline, the check is skipped " +
-                    "silently. Files come through the system picker, so the app only gets " +
-                    "temporary read access to the one file you chose, and you decide where output is written. " +
-                    "Detection and masking always run on-device."
+                    "识别和打码全程本地完成。",
+                "No storage permission. Files are picked and saved through the system picker, so the app only " +
+                    "gets temporary access to the one file you chose, and you decide where output goes. " +
+                    "Network access is used for the update check only — once at launch by default, or only when " +
+                    "you tap Check for updates if you switch to manual in Settings. It just reads one public " +
+                    "version number from Gitee (the default in mainland China) or GitHub: no files, no personal " +
+                    "data. Offline, the check is skipped silently. Detection and masking always run on-device."
             ),
             fontSize = 11.5.sp,
             lineHeight = 18.sp,

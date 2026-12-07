@@ -48,7 +48,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.neurotracee.pdfmask.core.PageExport
 import com.neurotracee.pdfmask.ui.AppInfoDialog
+import com.neurotracee.pdfmask.ui.PageExportDialog
 import com.neurotracee.pdfmask.ui.LogDialog
 import com.neurotracee.pdfmask.ui.AutoUpdateGate
 import com.neurotracee.pdfmask.ui.HomeScreen
@@ -78,6 +80,18 @@ class CreatePdfDocument : ActivityResultContract<Pair<String, Uri?>, Uri?>() {
         if (resultCode == Activity.RESULT_OK) intent?.data else null
 }
 
+/** 导出单张图片：与创建 PDF 同一套 SAF 流程，只换 MIME（PNG / JPEG） */
+class CreateImageDocument : ActivityResultContract<Pair<String, String>, Uri?>() {
+    override fun createIntent(context: Context, input: Pair<String, String>): Intent =
+        Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(input.second)
+            .putExtra(Intent.EXTRA_TITLE, input.first)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
+        if (resultCode == Activity.RESULT_OK) intent?.data else null
+}
+
 @Composable
 fun AppRoot(vm: AppViewModel = viewModel()) {
     val ctx = LocalContext.current
@@ -96,6 +110,9 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
         }
     }
     var showSaveAsk by remember { mutableStateOf(false) }
+    // 按页导出：选页弹窗、以及「这次选目录是为了批量导出」的标记
+    var showPageExport by remember { mutableStateOf(false) }
+    var pendingExportTree by remember { mutableStateOf(false) }
     // 手里还有文件时按返回：先问一句，别直接退出应用
     var showLeaveAsk by remember { mutableStateOf(false) }
 
@@ -135,6 +152,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
 
     // 选目录：拿持久授权，之后就能免弹窗直接存
     val dirPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        val forExport = pendingExportTree
+        pendingExportTree = false
         if (tree != null) {
             runCatching {
                 ctx.contentResolver.takePersistableUriPermission(
@@ -142,7 +161,11 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 )
             }
-            AppPrefs.updateSaveDir(tree.toString())
+            // 只为这一次导出挑的目录，不改变「默认保存目录」——那是设置里的另一个语义
+            if (forExport) vm.exportToTree(tree)
+            else AppPrefs.updateSaveDir(tree.toString())
+        } else if (forExport) {
+            vm.cancelExport()
         }
     }
 
@@ -180,6 +203,39 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             AppPrefs.noAsk && AppPrefs.saveTreeUri != null -> saveToDefaultDir()
             !AppPrefs.askedSaveOnce -> showSaveAsk = true
             else -> saver.launch(vm.suggestOutName() to null)
+        }
+    }
+
+    // 单个文件（合并 PDF / 单页 PDF）
+    val exportPdfSaver = rememberLauncherForActivityResult(CreatePdfDocument()) { uri ->
+        if (uri == null) vm.cancelExport() else vm.exportTo(uri)
+    }
+    // 单张图片
+    val exportImageSaver = rememberLauncherForActivityResult(CreateImageDocument()) { uri ->
+        if (uri == null) vm.cancelExport() else vm.exportTo(uri)
+    }
+
+    /**
+     * 按页导出的入口：先算计划，再决定保存方式。
+     * 一个文件 → 系统保存框（PDF 或 PNG）；多个文件 → 已有目录或现选一个目录。
+     */
+    fun beginExport(pages: List<Int>, mode: Int, imageFormat: Int) {
+        showPageExport = false
+        val plan = vm.prepareExport(pages, mode, imageFormat) ?: return
+        if (plan.fileCount <= 1) {
+            if (PageExport.isImage(plan.mode)) {
+                exportImageSaver.launch(plan.fileName to PageExport.imageMime(plan.imageFormat))
+            } else {
+                exportPdfSaver.launch(plan.fileName to null)
+            }
+        } else {
+            val tree = AppPrefs.saveTreeUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
+            if (tree != null) {
+                vm.exportToTree(tree)
+            } else {
+                pendingExportTree = true
+                dirPicker.launch(null)
+            }
         }
     }
 
@@ -224,6 +280,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     fold = fold,
                     onPickAnother = { vm.reset() },
                     onGenerate = { startSave() },
+                    onExport = { showPageExport = true },
                     onOpenFile = { name -> savedMsg(name) }
                 )
             }
@@ -315,6 +372,17 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
 
     // 启动先自动查一次版本：断网静默跳过，慢的话给一个能关掉的提示
     AutoUpdateGate()
+
+    if (showPageExport) {
+        PageExportDialog(
+            total = vm.pages.size,
+            initial = emptyList(),
+            thumb = { p -> vm.thumb(p) },
+            onNeedThumb = { p -> vm.ensureThumb(p, 320) },
+            onCancel = { showPageExport = false },
+            onConfirm = { pages, mode, imageFormat -> beginExport(pages, mode, imageFormat) }
+        )
+    }
 
     if (showSaveAsk) {
         SaveTargetDialog(

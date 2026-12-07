@@ -280,14 +280,17 @@ object Detector {
         val found = mutableListOf<Finding>()
         val taken = mutableListOf<IntRange>()
 
-        fun add(kind: String, start: Int, end: Int, raw: String? = null, note: String = "") {
+        fun add(
+            kind: String, start: Int, end: Int, raw: String? = null, note: String = "",
+            rectOverride: Rect? = null
+        ) {
             val s = start.coerceIn(0, text.length)
             val e = end.coerceIn(0, text.length)
             if (s >= e) return
             for (r in taken) {
                 if (s < r.last + 1 && e > r.first) return
             }
-            val rect = spanRect(chars, s, e) ?: return
+            val rect = rectOverride ?: spanRect(chars, s, e) ?: return
             if (rect.width < 0.8f && rect.height < 0.8f) return
             taken.add(s until e)
             found.add(Finding(page, kind, raw ?: text.substring(s, e).trim(), rect, note))
@@ -329,15 +332,64 @@ object Detector {
             if (cand.isEmpty() || !nameOk(cand, ctx)) return
             val keep = if (cand.length >= 3 && cand.substring(0, 2) in T.COMPOUND_SURNAME) 2 else 1
             if (cand.length - keep < 1) return
-            add(Kind.NAME, s0 + keep, e, cand, "保留姓氏:" + cand.substring(0, keep))
+            // 遮罩范围用「姓氏末字的右边界 → 候选末字的右边界」，而不是「姓氏之后第一个
+            // 字的左边界」。OCR 漏字时（「杨利栋」被认成「杨栋」）中间那个字在字符框
+            // 数组里根本没有位置，按字符下标取框就只能盖住后半截，「利」整个露在外面。
+            // 用两端的边界值取区间，漏掉的字形落在区间内，自然一起被盖住。
+            var full = spanRect(chars, s0, e)
+            val surname = spanRect(chars, s0 + keep - 1, s0 + keep)
+            if (full != null && surname != null && surname.x1 >= full.x1) {
+                // 姓氏已经是最后一个字（单名，或 OCR 只认出姓氏）：右边界退到
+                // 「姓氏右边再给一个字宽」，别把框缩成零宽——零宽框画不出灰块。
+                full = Rect(full.x0, full.y0,
+                    maxOf(full.x1, surname.x1 + (surname.x1 - surname.x0)), full.y1)
+            }
+            val rect = if (full == null) null else run {
+                val f = full
+                val x0 = (surname?.x1 ?: f.x0).coerceAtMost(f.x1)
+                // OCR 漏字/认错字时（「杨利栋」读成「杨花」），候选末字的右边界
+                // 只到「花」为止，真正的「栋」还在框外——用户看到的就是「只打码
+                // 了中间那个字，最后一个字整个露着」。往右补到「姓氏之后这一串
+                // 汉字」的末尾：姓名后面紧跟的一定不是汉字（逗号、男、女、职务），
+                // 把它后面连续的汉字全算进来是安全的；再封顶三个字宽，防止整行
+                // 没有标点时吃进去太多。与桌面端 _name_rect 同构。
+                var x1 = f.x1
+                var k = s0 + keep
+                val stop = minOf(e + 4, chars.size)
+                while (k < stop) {
+                    val ch = chars[k]
+                    if (ch == null) { k++; continue }
+                    val cr = ch.rect
+                    if (cr == null || ch.ch.isWhitespace()) { k++; continue }
+                    if (!isHan(ch.ch)) break
+                    x1 = maxOf(x1, cr.x1)
+                    k++
+                }
+                val cw = maxOf(4f, (f.x1 - f.x0) / maxOf(1, e - s0).toFloat())
+                x1 = minOf(x1, x0 + cw * 3.2f) + cw * 0.18f
+                Rect(x0, f.y0, maxOf(x1, x0 + cw), f.y1)
+            }
+            add(Kind.NAME, s0 + keep, e, cand, "保留姓氏:" + cand.substring(0, keep), rect)
         }
 
         // 1. 身份证
+        // 号码首尾各有半个字被裁在识别框外时（拍照件行首那个「1」常被裁掉），
+        // 识别结果少一位，打码块跟着短一截，首位/末位数字原样留在页面上。
+        // 这里按识别到位数算字宽，左右各补一个字宽，宁可多糊一个标点。
+        fun idRect(s0: Int, e0: Int): Rect? {
+            val r = spanRect(chars, s0, e0) ?: return null
+            val w = r.width / maxOf(1, e0 - s0).toFloat()
+            return Rect(r.x0 - w, r.y0, r.x1 + w, r.y1)
+        }
         for (m in T.RE_ID18.findAll(text)) {
-            if (id18Ok(m.value)) add(Kind.IDCARD, m.range.first, m.range.last + 1, m.value)
+            if (id18Ok(m.value)) {
+                add(Kind.IDCARD, m.range.first, m.range.last + 1, m.value, "", idRect(m.range.first, m.range.last + 1))
+            }
         }
         for (m in T.RE_ID15.findAll(text)) {
-            if (id15Ok(m.value)) add(Kind.IDCARD, m.range.first, m.range.last + 1, m.value)
+            if (id15Ok(m.value)) {
+                add(Kind.IDCARD, m.range.first, m.range.last + 1, m.value, "", idRect(m.range.first, m.range.last + 1))
+            }
         }
         for (m in T.RE_ID_LABEL_FB.findAll(text)) {
             val g = m.groups[1] ?: continue
@@ -346,7 +398,8 @@ object Detector {
             // 少打等于身份证号留在页面上。与 Windows 端口径一致。
             val digits = g.value.count { it.isDigit() || it == 'X' || it == 'x' }
             if (digits < 15) continue
-            add(Kind.IDCARD, g.range.first, g.range.last + 1, g.value, "标签兜底")
+            add(Kind.IDCARD, g.range.first, g.range.last + 1, g.value, "标签兜底",
+                idRect(g.range.first, g.range.last + 1))
         }
 
         // 2. 银行卡
@@ -553,6 +606,31 @@ object Detector {
             val (s0, e0) = addrTail(trimAddrPrefix(text, m.range.first, m.range.last + 1), m.range.last + 1)
             add(Kind.ADDRESS, s0, e0, text.substring(s0, e0).trimEnd(' ', ',', '，', ';', '；'), "无门牌·等续行")
         }
+        // 9.1 只剩「路名 + 门牌号」的住址：拍照件常把「省市区」认成半截词
+        // （「平城区」→「城区」），四段俱全的规则一律落空，住址就漏打了。
+        // 同一行必须还有行政区划/住址线索，正文里的「道路3个」才不会中招。
+        if (T.ADDR_REGION_HINT.containsMatchIn(text)) {
+            for (m in T.RE_ADDR_STREET_NUM.findAll(text)) {
+                // 「公民身份证同城区新开北路…」：匹配会把前面的字段名当前缀吃进来
+                // （「{2,10} 汉字」跨过了「公民身份证同」）。字段名右边才是地址值，
+                // 从第一个字段名之后起算；不修的话打码块会多盖一段标签文字。
+                var s1 = m.range.first
+                val lit = text.substring(m.range.first, m.range.last + 1)
+                val lab = T.RE_ANY_LABEL.find(lit)
+                if (lab != null && lab.range.first > 0) s1 = m.range.first + lab.range.last + 1
+                val (s0, e0) = addrTail(trimAddrPrefix(text, s1, m.range.last + 1), m.range.last + 1)
+                if (e0 - s0 < 6) continue
+                add(Kind.ADDRESS, s0, e0, text.substring(s0, e0).trimEnd(' ', ',', '，', ';', '；'), "路名+门牌")
+            }
+        }
+        // 9.2 只剩「省 + 市」两级的住址（「住山西省大同」）
+        if (T.ADDR_LIVE_HINT.containsMatchIn(text)) {
+            for (m in T.RE_ADDR_PROV_CITY.findAll(text)) {
+                val (s0, e0) = addrTail(trimAddrPrefix(text, m.range.first, m.range.last + 1), m.range.last + 1)
+                if (e0 - s0 < 4) continue
+                add(Kind.ADDRESS, s0, e0, text.substring(s0, e0).trimEnd(' ', ',', '，', ';', '；'), "省市兜底")
+            }
+        }
 
         // 10. 姓名（标签 / 签名 / 自指 / 称谓）
         for (rx in listOf(T.RE_NAME_LABEL, T.RE_NAME_LABEL_CUT, T.RE_NAME_SIGN, T.RE_NAME_SELF, T.RE_NAME_ROLE)) {
@@ -578,6 +656,28 @@ object Detector {
             if (g.value.isNotEmpty()) addName(g.range.first, g.range.last + 1, g.value)
         }
 
+        // 10.1 结构锚点取名：整段标签被 OCR 认烂时，靠右侧结构反推姓名。
+        // 实测「申请人：杨利栋，男，1983年…」被读成「城区新杨升托,男,1933年…」，
+        // 「申请人：」四个字全错，任何标签正则都匹配不上；但右边「，男，1983年」
+        // 「，公民身份证号码」这种结构极少认错。与桌面端 pdfmask.py 10.1 同构。
+        for (m in T.RE_ANCHOR_GENDER.findAll(text)) {
+            val got = nameLeftOf(text, m.range.first) ?: continue
+            addName(got.first, got.second, got.third, "strong")
+        }
+        for (m in T.RE_ANCHOR_ID.findAll(text)) {
+            val got = nameLeftOf(text, m.range.first) ?: continue
+            // 左侧必须是冒号（「证人：王秀兰，公民身份证号码」），
+            // 否则容易把正文里「本人，身份证号…」前面那截形容词当成姓名
+            if (got.first > 0 && text[got.first - 1] in ":：") {
+                addName(got.first, got.second, got.third, "strong")
+            }
+        }
+        // 10.2 行尾「员：姓名」：长标签被 OCR 吃成单个残字
+        for (m in T.RE_NAME_TAIL_COLON.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            if (g.value.isNotEmpty()) addName(g.range.first, g.range.last + 1, g.value, "strong")
+        }
+
         // 11a. 纯叙述文本里的姓名
         for ((s, e, cand) in scanNamesProse(text)) {
             val keep = if (cand.length >= 3 && cand.substring(0, 2) in T.COMPOUND_SURNAME) 2 else 1
@@ -589,6 +689,30 @@ object Detector {
             val g = m.groups[1] ?: continue
             if (g.value.isEmpty()) continue
             addName(g.range.first, g.range.last + 1, g.value)
+        }
+
+        // 11c. 住址尾部兜底：「…住山西省大同」被认成「…住小工」这类，
+        // 省名整段糊掉，省市级规则全部落空，住址就一位都不打。同行已经确认
+        // 有姓名时，「住」字之后到行末整段都当住址遮掉——字符框是按整段宽度
+        // 铺的，即使只认出两三个字，覆盖范围也是整段，真正的「山西省大同」
+        // 跟着被盖住。排除「居住」这种复合词，避免把正文里的动词当标签。
+        if (found.any { it.type == Kind.NAME }) {
+            val i = text.indexOf('住')
+            if (i >= 0 && (i == 0 || text[i - 1] != '居') &&
+                text.length - i - 1 in 2..12
+            ) {
+                // 范围取「同行姓名块的右边界 → 行尾」。OCR 把「住山西省大同」认成
+                // 「住小工」时，那几个字的字符框会落在整段宽度上，但单个字的框
+                // 未必压在真正的字形上；用整段区间才不会留下半截。
+                val nm = found.filter { it.type == Kind.NAME }.maxOf { it.rect.x1 }
+                val band = spanRect(chars, 0, text.length)
+                if (band != null) {
+                    add(
+                        Kind.ADDRESS, i + 1, text.length, null, "住址尾部兜底",
+                        Rect(minOf(nm, band.x1), band.y0, band.x1, band.y1)
+                    )
+                }
+            }
         }
 
         // 12. 人名枚举
@@ -634,6 +758,30 @@ object Detector {
     }
 
     // ---------------------------------------------------------------- 纯段落人名
+
+    /**
+     * 从 cut 位置向左取一个姓名（首字必须是姓氏）。
+     *
+     * 扫描件会把整段标签认烂：「申请人：杨利栋」被读成「城区新杨升托」，
+     * 标签正则全部失效，姓名整条漏打。但右边的结构锚点极少认错，
+     * 所以从锚点向左按姓氏表取人。与桌面端 pdfmask._name_left_of 逐行同构。
+     */
+    private fun nameLeftOf(text: String, cut: Int, maxLen: Int = 4): Triple<Int, Int, String>? {
+        for (k in maxLen downTo 2) {
+            val s = cut - k
+            if (s < 0) continue
+            val cand = text.substring(s, cut)
+            if (!cand.all { isHan(it) || it == '·' }) continue
+            // 首字也允许走形近字修复表：扫描件把「杨」认成「扬」时，
+            // 只认标准姓氏表就会把整条姓名漏掉。右侧锚点已经足够强，
+            // 这里放宽首字不会把普通词组认成人名（nameOk 的长度/末字/黑名单一条不放）。
+            val firstOk = cand[0] in T.SURNAME_1 ||
+                cand[0] in T.SURNAME_OCR_FIX ||
+                cand.substring(0, 2) in T.COMPOUND_SURNAME
+            if (firstOk && nameOk(cand, "strong")) return Triple(s, cut, cand)
+        }
+        return null
+    }
 
     private fun scanNamesProse(text: String): List<Triple<Int, Int, String>> {
         val out = mutableListOf<Triple<Int, Int, String>>()

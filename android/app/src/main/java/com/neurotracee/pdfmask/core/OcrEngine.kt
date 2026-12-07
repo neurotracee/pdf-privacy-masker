@@ -42,12 +42,45 @@ object OcrEngine {
     private const val UNCLIP_MAX_RATIO = 0.12f
     private const val MIN_BOX_SIDE = 3
 
-    private const val REC_HEIGHT = 48
-    private const val REC_MAX_W = 1280
+    /**
+     * 跨行框是否切开。
+     *
+     * 行与行横平竖直的扫描件上切开是对的；但手机拍的申请表整页带透视，
+     * 同一行左右的纵坐标差出十几像素，相邻两行在检测层连成一个 L 形连通域，
+     * 横着一刀切出来的「段」必然一头压上一头压下——切出来的行带比真实行
+     * 整体高出一行，打码块就浮到上一行，露出来的偏偏是姓名和住址。
+     * 整框采信虽然块偏大，但盖得住字：隐私工具宁可多盖，不可漏盖。
+     * 与桌面端 `pdfmask_ocr._ROW_SPLIT` 同一个开关。
+     */
+    private const val ROW_SPLIT = true
 
-    /** 渲染页面用的 DPI（180 相当于 2.5 倍缩放），识别裁剪要够清晰 */
+    private const val REC_HEIGHT = 48
+    /**
+     * 单行裁剪的最大宽度；超过才压缩，别把正常行长压变形。
+     *
+     * 必须与 Windows 端 pdfmask_ocr.REC_MAX_W 保持一致（2560）。
+     * 这里原本写的是 1280：180 dpi 下一行「标签：值，标签：值」常有 2000~2700 px 宽，
+     * 按 48 高归一化后 nw 会到 2500 以上，被压到 1280 等于横向砍掉一半多，整行糊掉。
+     * 实测后果是「证人：郭艾平，公民身份证号码：…」这类长行整行识别失败——
+     * 同一行上的姓名、出生日期、住址一起漏打，而短行（单独一列号码）仍然正常。
+     */
+    private const val REC_MAX_W = 2560
+
+    /** 渲染页面用的 DPI（180 相当于 2.5 倍缩放）。
+     *
+     *  曾试验按桌面端口径抬到 270~300 dpi：对同一份 300 dpi 扫描件实测，
+     *  长行识别不但没变准，反而多出噪声（「2城区新开北路」被读成「2区8新开北路」），
+     *  代价是耗时接近翻倍。所以维持 180 dpi——提高分辨率换不来准确率，
+     *  漏打与时序无关，问题在字框几何。
+     */
     const val RENDER_DPI = 180
     const val PAD_RATIO = 0.85f
+
+    /** 判断「这一列有墨」的亮度上限（0~255，纸面一般 150 以上） */
+    private const val INK_LUMA = 110
+
+    /** 裁切边找空白的最大回退量（折算成字高） */
+    private const val EDGE_BACK_UNIT = 1.2f
 
     private val MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
     private val STD = floatArrayOf(0.229f, 0.224f, 0.225f)
@@ -275,6 +308,149 @@ object OcrEngine {
         return boxes
     }
 
+    /**
+     * 把裁切边推到最近的空白列上（left：往左找；right：往右找）。
+     *
+     * 边上的第一列本来就没墨时原样返回；一路找不到空白列就退到 limit（最多 1.2 字高）。
+     * 返回的是新的裁切边（左边含、右边不含，与 [Bitmap.createBitmap] 一致）。
+     */
+    private fun blankEdge(
+        bmp: Bitmap, x: Int, y0: Int, y1: Int, limit: Int, bw: Int, right: Boolean
+    ): Int {
+        val hh = max(1, y1 - y0)
+        val room = (if (right) bw - x else x).coerceAtLeast(0)
+        val w = min(limit, room)
+        if (w <= 0) return x
+        val sx = if (right) x else x - w
+        val px = IntArray(w * hh)
+        bmp.getPixels(px, 0, w, sx, y0, w, hh)
+        for (k in 0 until w) {
+            val col = if (right) k else w - 1 - k
+            var ink = 0
+            for (r in 0 until hh) {
+                val c = px[r * w + col]
+                val l = ((((c shr 16) and 0xFF) * 299 + ((c shr 8) and 0xFF) * 587 +
+                    (c and 0xFF) * 114) / 1000)
+                if (l < INK_LUMA) ink++
+            }
+            if (ink <= 1) return if (right) sx + col else sx + col + 1
+        }
+        return if (right) sx + w else sx
+    }
+
+    /**
+     * 一个检测框里压着两行字时，把它切成两段，让两行各自识别。
+     *
+     * 为什么必须切：相机拍的公文，行距紧、又带透视，PP-OCR 的检测头会把
+     * 「申请人：杨利栋，男，1983年8月10日生，住山西省大同」和它下面那行
+     * 「平城区新开北路429-2-4-11，公民身份证号码：」连成一个连通域。整块
+     * 送进识别网络，读出来是「城区新利花,男,193年8月10日」这种把两行揉在
+     * 一起的乱码——姓名就此丢失，打码块也跟着落到行距里。
+     *
+     * 判据（全部相对，不针对任何一份文档调参）：
+     *  - 框高不到 1.45 个字高，不切（单行框常有 2~3 行高，不能按比例切）；
+     *  - 只在框内找「整行都白」的空白段：按纸面亮度取阈值（墨迹一般不到
+     *    纸面的六成），只看检测框的横向内容范围——crop 左右各有 0.85 字高的
+     *    留白，那里常常压着页面边缘的竖排字，按全宽投影永远找不到空白；
+     *  - 空白段上下都必须还剩至少 0.35 个字高的墨迹，两段各自不低于 0.55、
+     *    不超过 1.7 个字高——否则那是字的笔画间隙或者框外的空白，不是行间；
+     *  - 只切一刀（最多两段），宁可少切也不能把一个字切成两半。
+     *
+     * 返回空列表表示「不切」。元素是 [y0, y1)（crop 内像素），上下各留 4% 余量。
+     */
+    internal fun splitRows(
+        lum: IntArray,
+        w: Int,
+        h: Int,
+        unitH: Float,
+        xL: Int = 0,
+        xR: Int = -1,
+        hintTop: Float = 0f,
+        hintBottom: Float = h.toFloat(),
+        enabled: Boolean = ROW_SPLIT
+    ): List<IntArray> {
+        if (!enabled) return emptyList()
+        if (unitH <= 1f || lum.size < w * h) return emptyList()
+        val x0 = xL.coerceIn(0, w - 2)
+        val x1 = (if (xR < 0) w else xR).coerceIn(x0 + 1, w)
+        val hT = hintTop.toInt().coerceIn(0, h - 1)
+        val hB = hintBottom.roundToInt().coerceIn(hT + 1, h)
+        // 单行框的检测框常有一倍半到两倍字高（含行距与检测余量），按比例切会
+        // 把一个字劈开。只有「两行确实挤在一起」才值得动手。
+        if (hB - hT < unitH * 1.45f) return emptyList()
+
+        // 纸面亮度：处理过的扫描件墨迹亮度一般不到纸面的六成，
+        // 用 85% 分位当纸面，再取 0.60 倍当墨迹门槛。
+        // 这里不能沿用 Otsu + 往白侧推 35%：那种算法在「大片白纸 + 少量灰字」
+        // 的拍照件上会把纸面的纹理也判成墨，行间空白永远找不到（实测这份
+        // 材料上每一个框都「不切」，双行框全被整块识别成乱码）。
+        val hist = IntArray(256)
+        for (y in hT until hB) {
+            val row = y * w
+            for (x in x0 until x1) hist[lum[row + x].coerceIn(0, 255)]++
+        }
+        val total = (hB - hT) * (x1 - x0)
+        var acc = 0
+        var paper = 255
+        val want = total * 0.85f
+        for (v in 0..255) {
+            acc += hist[v]
+            if (acc >= want) { paper = v; break }
+        }
+        val dark = (paper * 0.60f).coerceIn(48f, 232f)
+        val need = max(2, ((x1 - x0) * 0.006f).toInt())
+        val rows = IntArray(h)
+        for (y in hT until hB) {
+            val row = y * w
+            var c = 0
+            for (x in x0 until x1) if (lum[row + x] < dark) c++
+            rows[y] = c
+        }
+
+        // 候选空白段：整行都几乎没墨
+        var cut = -1
+        var cutLen = 0
+        var y = hT
+        while (y < hB) {
+            if (rows[y] >= need) { y++; continue }
+            var j = y
+            while (j + 1 < hB && rows[j + 1] < need) j++
+            val a = y
+            val b = j + 1
+            var up = 0
+            for (k in hT until a) if (rows[k] >= need) up++
+            var dn = 0
+            for (k in b until hB) if (rows[k] >= need) dn++
+            val top = a - hT
+            val bot = hB - b
+            // 空白段太窄的不算行间：抗锯齿会在笔画之间留下 1~2 像素的白缝，
+            // 照着它切等于把一个字劈成两半。只挡「一两个像素的缝」——这份材料上
+            // 真实的行间空隙最窄只有 7 像素（行距紧、又带透视），门槛取到 0.28
+            // 个字高就把真正的双行框全挡掉了（那是老实现从不切行的直接原因）。
+            val gapMin = max(2f, unitH * 0.08f)
+            if (b - a >= gapMin &&
+                up >= unitH * 0.35f && dn >= unitH * 0.35f &&
+                top >= unitH * 0.55f && bot >= unitH * 0.55f &&
+                top <= unitH * 1.7f && bot <= unitH * 1.7f
+            ) {
+                // 多个候选时取最靠近框中间的那个
+                if (cut < 0 || abs((a + b) / 2f - (hT + hB) / 2f) <
+                    abs((cut + cutLen) / 2f - (hT + hB) / 2f)
+                ) {
+                    cut = a
+                    cutLen = b - a
+                }
+            }
+            y = b
+        }
+        if (cut < 0) return emptyList()
+
+        // 两段各自往 crop 的两端延伸：crop 上下各留了 0.2 字高的余量，
+        // 收在 hint 上会把第二行的下半截（「429-2-4-11」这类）连同识别一起切掉，
+        // 地址就退化成「429。口工」，规则匹配不上——省掉半行等于没修。
+        return listOf(intArrayOf(0, cut), intArrayOf(cut, h))
+    }
+
     /** 一行的识别结果：文本 + 每个字的 横向比例区间 [f0, f1] */
     private class Rec(val text: String, val spans: List<FloatArray>)
 
@@ -448,8 +624,13 @@ object OcrEngine {
         val map = AlignMap(bw, bh, skew, page.width, page.height)
         fun toPage(r: Rect): Rect = map.toPage(r)
 
-        // chars 是**页面坐标**下的逐字矩形；tol 是外扩框高度，只用于「同一行」的聚类容差
-        class Item(val text: String, val chars: List<Rect>, val tol: Float) {
+        // chars 是**页面坐标**下的逐字矩形；tol 是外扩框高度，只用于「同一行」的聚类容差。
+        // hTop/hBot 是检测紧框的上下边（页面坐标），封顶时要靠它判断「行带上边是不是
+        // 已经贴到字顶之上」——见下面按行距封顶那一段。
+        class Item(
+            val text: String, val chars: List<Rect>, val tol: Float,
+            val hTop: Float = 0f, val hBot: Float = 0f
+        ) {
             fun band(): Rect {
                 var r = chars[0]
                 for (k in 1 until chars.size) r = r.union(chars[k])
@@ -459,6 +640,12 @@ object OcrEngine {
 
         val items = ArrayList<Item>()
         val total = boxes.size
+        // 单行字高（摆正图像素）：判断「一个框里压了几行」全靠它。
+        // 用紧框中位数，跨行框的紧框本身就是两行高，落在分布上端，不会把基准抬高。
+        val unitHint = run {
+            val hs = boxes.map { (it[5] - it[4]) * inv }.sorted()
+            if (hs.isEmpty()) 0f else hs[hs.size / 2]
+        }
         for ((bi, b) in boxes.withIndex()) {
             // 逐框识别是整页里最慢的一段，按框数报进度（0.34 → 0.90）
             onStage(0.34f + 0.56f * bi / total.coerceAtLeast(1))
@@ -472,17 +659,30 @@ object OcrEngine {
             // 0.45 时末位数字常被切掉半个，放宽到 0.85（与 Windows 端 PAD_RATIO 对齐）
             val padX = max(2, (h * PAD_RATIO).roundToInt())
             val padY = max(2, (h * 0.20f).roundToInt())
-            val cx0 = (X0 - padX).coerceAtLeast(0)
+            var cx0 = (X0 - padX).coerceAtLeast(0)
             val cy0 = (Y0 - padY).coerceAtLeast(0)
-            val cx1 = (X1 + padX).coerceAtMost(bw)
+            var cx1 = (X1 + padX).coerceAtMost(bw)
             val cy1 = (Y1 + padY).coerceAtMost(bh)
+            // 裁切不能从字中间开始，也不能在字中间收尾：被切掉半个的字，识别网络会
+            // 当成噪声整字丢掉。第 1 页的身份证号就栽在这里——整串 140624198308101512
+            // 只认出 40624198308101512，打码块跟着短一位，最前面那个「1」留在页面上。
+            // 只看紧框那一条（hint 上下边之间）的像素，邻居行的墨不参与，所以最多
+            // 退 1.2 个字高，不会把上一行/下一行的字拉进裁剪框。
+            run {
+                val lim = max(6, (unitHint * EDGE_BACK_UNIT).roundToInt())
+                val ey0 = (b[4] * inv).toInt().coerceIn(0, bh - 1)
+                val ey1 = ((b[5] * inv).toInt() + 1).coerceIn(ey0 + 1, bh)
+                cx0 = blankEdge(bitmap, cx0, ey0, ey1, lim, bw, right = false)
+                cx1 = blankEdge(bitmap, cx1, ey0, ey1, lim, bw, right = true)
+            }
             val cw = cx1 - cx0
             val chh = cy1 - cy0
             if (cw < 6 || chh < 6) continue
 
             val crop = Bitmap.createBitmap(bitmap, cx0, cy0, cw, chh)
             val lum = IntArray(cw * chh)
-            val rec: Rec
+            val hintTopRaw = (b[4] * inv - cy0)
+            val hintBotRaw = max(hintTopRaw + 1f, (b[5] * inv - cy0))
             try {
                 crop.getPixels(lum, 0, cw, 0, 0, cw, chh)
                 for (i in lum.indices) {
@@ -491,29 +691,82 @@ object OcrEngine {
                         ((c shr 8) and 0xFF) * 587 +
                         (c and 0xFF) * 114) / 1000)
                 }
-                rec = recognize(crop)
+
+                // 一个检测框里压着两行字时，必须切开分别识别。
+                // 整条一起送进识别网络，横纵比被拉坏：输入宽度按 w*48/h 算，
+                // h 一旦变成两行高，18 位身份证只剩每字 10px，只能认出中间十来位
+                // ——打出来的块就是「只遮中间一段」；同时字框也成了两行高，
+                // 打码块压到邻行。切开之后两个毛病一起消失。
+                // 只在检测框的横向内容范围内找行间空白：crop 左右那圈留白里
+                // 常压着页面边缘的竖排字，按全宽投影永远等不到「空行」
+                val segs = splitRows(
+                    lum, cw, chh, unitHint,
+                    (X0 - cx0).coerceIn(0, cw - 1), (X1 - cx0).coerceIn(1, cw),
+                    hintTopRaw, hintBotRaw
+                )
+                val ranges = if (segs.size > 1) segs else listOf(intArrayOf(0, chh))
+                // 切段后再把整框也送进去识别一遍，两次结果互补：切段后每段文字
+                // 清楚，姓名、号码认得准；但拍照件整页带透视，切点常常落在行中间，
+                // 一句话被拦腰截断（「住山西省大同」的尾巴掉进下一段）。整框识别
+                // 认得准跨段的住址与省市，认不准姓名——两条都报，矩形各自按真实
+                // 墨迹给，重叠打码不碍事，漏盖才是事故。
+                val allRanges = if (ranges.size > 1) ranges + listOf(intArrayOf(0, chh)) else ranges
+                for (rg in allRanges) {
+                    val sy0 = rg[0]
+                    val sh = rg[1] - rg[0]
+                    if (sh < 6) continue
+                    val sub: Bitmap
+                    val subLum: IntArray
+                    if (rg[0] == 0 && rg[1] == chh) {
+                        sub = crop
+                        subLum = lum
+                    } else {
+                        sub = Bitmap.createBitmap(bitmap, cx0, cy0 + sy0, cw, sh)
+                        subLum = lum.copyOfRange(sy0 * cw, rg[1] * cw)
+                    }
+                    val rr: Rec
+                    try {
+                        rr = recognize(sub)
+                    } finally {
+                        if (sub !== crop) sub.recycle()
+                    }
+                    val n = min(rr.text.length, rr.spans.size)
+                    if (n <= 0) continue
+                    // 切过段的框，整框紧框对单段已经没有意义：hintTop 落在段外会被压成 0，
+                    // hintBot 又会顶到段底，等于给了一个「段高」的假 hint，行带搜索的
+                    // 窗口中心和重叠判据全部跟着错位（框整体偏移，甚至落到行距里）。
+                    // 段本身是按墨迹投影切出来的，段范围就是这一行的墨迹上下界，直接用。
+                    val hTop: Float
+                    val hBot: Float
+                    if (allRanges.size > 1) {
+                        hTop = 0f
+                        hBot = sh.toFloat()
+                    } else {
+                        hTop = (hintTopRaw - sy0).coerceAtLeast(0f)
+                        hBot = (hintBotRaw - sy0).coerceIn(hTop + 1f, sh.toFloat())
+                    }
+                    val sp = CharLayout.split(
+                        subLum, cw, sh, rr.text.substring(0, n), rr.spans.subList(0, n),
+                        hTop, hBot,
+                        (X0 - cx0).toFloat(), (X1 - cx0).toFloat()
+                    )
+                    val top = (cy0 + sy0 + sp.top).toFloat()
+                    val bot = (cy0 + sy0 + sp.bottom).toFloat()
+                    val cs = ArrayList<Rect>(n)
+                    for (k in 0 until n) {
+                        cs.add(toPage(Rect(cx0 + sp.xs[k], top, cx0 + sp.xs[k + 1], bot)))
+                    }
+                    items.add(
+                        Item(
+                            rr.text.substring(0, n), cs, sh * scaleY,
+                            map.toPage(Rect(cx0.toFloat(), cy0 + sy0 + hTop, cx1.toFloat(), cy0 + sy0 + hBot)).y0,
+                            map.toPage(Rect(cx0.toFloat(), cy0 + sy0 + hTop, cx1.toFloat(), cy0 + sy0 + hBot)).y1
+                        )
+                    )
+                }
             } finally {
                 crop.recycle()
             }
-            val n = min(rec.text.length, rec.spans.size)
-            if (n <= 0) continue
-
-            // 字形的上下边 = 概率图里外扩前那一段（笔画本身）；再按墨迹实测校正，
-            // 灰字/细笔画上概率图会偏矮，汉字的底下一横最容易漏。
-            val hintTop = (b[4] * inv - cy0)
-            val hintBottom = max(hintTop + 1f, (b[5] * inv - cy0))
-            val split = CharLayout.split(
-                lum, cw, chh, rec.text.substring(0, n), rec.spans.subList(0, n),
-                hintTop, hintBottom,
-                (X0 - cx0).toFloat(), (X1 - cx0).toFloat()
-            )
-            val top = (cy0 + split.top).toFloat()
-            val bot = (cy0 + split.bottom).toFloat()
-            val chars = ArrayList<Rect>(n)
-            for (k in 0 until n) {
-                chars.add(toPage(Rect(cx0 + split.xs[k], top, cx0 + split.xs[k + 1], bot)))
-            }
-            items.add(Item(rec.text.substring(0, n), chars, chh * scaleY))
         }
         if (items.isEmpty()) {
             onStage(0.95f)
@@ -531,16 +784,43 @@ object OcrEngine {
             }
             if (gaps.isNotEmpty()) {
                 gaps.sort()
-                val pitch = gaps[gaps.size / 2]
-                val cap = pitch * 0.92f
+                // 取 75 分位而不是中位数：同一行被切成几个框时，相邻框中心差只有
+                // 几 pt（行内碎片），中位数被它们拉低，兜底高度和封顶高度跟着缩水。
+                val pitch = gaps[minOf(gaps.size - 1, gaps.size * 3 / 4)]
+                // 行距中位数会被跨行的检测框带偏：跨行框的中心落在两行之间，
+                // 相邻中心的间距会被拉成半个行距，cap 反而缩小到把字裁掉。
+                // 所以再用「本页单行字高」兜一道：取 25% 分位（跨行框都在分布上端，
+                // 占不到四分之一），上限 1.35 倍、下限 0.9 倍，两头都不至于失真。
+                val hs = items.map { it.band().height }.sorted()
+                val unit = hs[hs.size / 4].coerceAtLeast(8f)
+                val cap = min(pitch * 0.92f, unit * 1.35f).coerceAtLeast(unit * 0.90f)
                 for (idx in items.indices) {
-                    val band = items[idx].band()
+                    val it0 = items[idx]
+                    val band = it0.band()
                     if (band.height > cap) {
+                        // 封顶从哪一头裁，差别很大：行带上边已经越过紧框上边时，说明
+                        // 「顶端屑墨」补边起了作用——草字头的两个点、汉字最上面那一横
+                        // 就压在那里，这一段一旦被平均掉，字顶又会露出来（第 5 页
+                        // 「郭艾平」的艹只有两三个像素宽，正是这样露的）。
+                        // 所以这种情况保住上边、只从下面收；否则按紧框中心对称收。
+                        val hintH = it0.hBot - it0.hTop
+                        val keepTop = hintH > 0f && band.y0 < it0.hTop - hintH * 0.05f
                         val c = (band.y0 + band.y1) / 2f
+                        val top = if (keepTop) band.y0 else c - cap / 2f
                         items[idx] = Item(
-                            items[idx].text,
-                            items[idx].chars.map { Rect(it.x0, c - cap / 2f, it.x1, c + cap / 2f) },
-                            items[idx].tol
+                            it0.text,
+                            it0.chars.map { Rect(it.x0, top, it.x1, top + cap) },
+                            it0.tol, it0.hTop, it0.hBot
+                        )
+                    } else if (band.height < cap * 0.80f) {
+                        // 反过来也兜一次底：检测头对小字给的框常常只有字高的一半
+                        // （实测「何翠芳」框高 11.7pt，字高约 26pt），打码块只盖住
+                        // 字的上半截，下半截露在外面照样认得出。只向下补。
+                        val add = cap * 0.80f - band.height
+                        items[idx] = Item(
+                            it0.text,
+                            it0.chars.map { Rect(it.x0, it.y0, it.x1, it.y1 + add) },
+                            it0.tol, it0.hTop, it0.hBot
                         )
                     }
                 }
@@ -549,28 +829,49 @@ object OcrEngine {
 
         // 按纵向中心分行，与文字层路径的口径一致
         items.sortWith(compareBy({ val r = it.band(); (r.y0 + r.y1) / 2f }, { it.band().x0 }))
+        // 聚类容差用的是「框高」，而检测头偶尔会把两三行（标题+副标题、正文+手写批注）
+        // 框成一个大块，那个块的框高是单行的两三倍。一旦它被并进组，组的容差跟着涨，
+        // 于是继续往下吞邻行（正反馈），最后整组 band 变成两三行高、起点被抬到上一行，
+        // 打码块就「悬浮在字上方、盖不住字」。这里把单个框的容差夹到本页单行框高的
+        // 1.35 倍以内：跨行框仍然算它自己那一行，但再也带不动邻行。
+        // 取 25% 分位而不是中位数——跨行框都在分布上端，占不到四分之一。
+        val tolCap = run {
+            val ts = items.map { it.tol }.sorted()
+            if (ts.isEmpty()) 0f else ts[ts.size / 4] * 1.35f
+        }
         val groups = ArrayList<MutableList<Item>>()
         val centers = ArrayList<Float>()
         val heights = ArrayList<Float>()
         for (it in items) {
             val r = it.band()
             val cy = (r.y0 + r.y1) / 2f
+            val tolUse = minOf(it.tol, tolCap)
             var hit = -1
             for (g in groups.indices) {
-                if (abs(centers[g] - cy) <= max(2f, max(heights[g], it.tol) * 0.30f)) { hit = g; break }
+                // 容差系数必须与 Windows 端 pdfmask_ocr._group_lines 一致（0.42）。
+                // 这里曾是 0.30：拍照件带透视变形和残余倾斜，同一行左右两端的中心 y 差
+                // 常落在 30%~42% 之间，0.30 会把一行拆成两段——「证人：」一段、
+                // 「XXX，公民身份证号码：…」另一段，标签和值分家，姓名/出生日期/住址
+                // 整行漏打，而页面中间那些行没事。实测第 5 页「证人：」开头的行就这样丢的。
+                if (abs(centers[g] - cy) <= max(2f, max(heights[g], tolUse) * 0.42f)) { hit = g; break }
             }
             if (hit < 0) {
                 groups.add(mutableListOf(it))
                 centers.add(cy)
-                heights.add(it.tol)
+                heights.add(tolUse)
             } else {
                 groups[hit].add(it)
-                heights[hit] = max(heights[hit], it.tol)
+                heights[hit] = max(heights[hit], tolUse)
             }
         }
 
         // 行带的上下各留一点抗锯齿余量，但绝不超过与邻行之间空隙的 45%，
         // 这样既不会留下一条灰边，也不会把上一行/下一行的字一起糊掉。
+        //
+        // 【不再往字符框里加】这段 pad 以前直接并进 CharBox，打码时 Mosaic.apply
+        // 又按「上 16%、下 12%」补一次，等于放了两遍：单行框变成 1.28×1.28≈1.64
+        // 倍字高，越过行距压到下一行正常文字（第 1 页出生日期就糊掉了下面一行）。
+        // 现在与桌面端同构：这里只产出字形本身的紧框，外扩统一由打码层做一次。
         fun bandOf(g: List<Item>): Rect {
             var r = g[0].band()
             for (k in 1 until g.size) r = r.union(g[k].band())
@@ -578,21 +879,6 @@ object OcrEngine {
         }
         val order = groups.indices.sortedBy { centers[it] }
         val bands = groups.map { bandOf(it) }
-        val padTop = FloatArray(groups.size)
-        val padBot = FloatArray(groups.size)
-        for ((oi, gi) in order.withIndex()) {
-            val bnd = bands[gi]
-            val bh2 = max(1f, bnd.height)
-            val prev = if (oi > 0) bands[order[oi - 1]] else null
-            val next = if (oi + 1 < order.size) bands[order[oi + 1]] else null
-            val gapT = if (prev != null) max(0f, bnd.y0 - prev.y1) else bh2
-            val gapB = if (next != null) max(0f, next.y0 - bnd.y1) else bh2
-            // 上下不对称：检测框系统性地「贴着字顶、掐着字底」，字顶露在块外
-            // 时人眼一眼就能补全。桌面端实测按「上 16%、下 12%」补最合适，
-            // 这里同步；两者都受行间空隙的 45% 约束，紧排行不会被压到。
-            padTop[gi] = max(0.6f, min(bh2 * 0.16f, gapT * 0.45f))
-            padBot[gi] = max(0.6f, min(bh2 * 0.12f, gapB * 0.45f))
-        }
 
         val out = ArrayList<Line>()
         for ((gi, g) in groups.withIndex()) {
@@ -612,12 +898,7 @@ object OcrEngine {
                 for ((k, ch) in it.text.withIndex()) {
                     val r = it.chars[k]
                     sb.append(ch)
-                    boxesOut.add(
-                        CharBox(
-                            ch,
-                            Rect(r.x0, r.y0 - padTop[gi], r.x1, r.y1 + padBot[gi])
-                        )
-                    )
+                    boxesOut.add(CharBox(ch, r))
                 }
                 prevX1 = band.x1
                 prevH = hgt

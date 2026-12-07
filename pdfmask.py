@@ -77,7 +77,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.10.8"
+VERSION = "1.4.11.0"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -599,6 +599,13 @@ _ADDR_VALUE_HINT = re.compile(
 )
 _ADDR_VALUE_BAD_START = "即为与和均是的了在有对按理"
 
+# 「住山西省大同」这类只有「省 + 市」两级的住址。与安卓 RE_ADDR_PROV_CITY 同构。
+RE_ADDR_PROV_CITY = re.compile(
+    r"[\u4e00-\u9fa5]{2,6}(?:省|自治区)[\u4e00-\u9fa5]{1,6}(?:市|自治州|地区|盟)"
+)
+# 省市兜底必须伴着的住址语境词（避免糊掉正文里的机构名）
+_ADDR_LIVE_HINT = re.compile(r"住|地址|现住|户籍|籍贯|迁往|居住")
+
 TYPE_NAME = {
     "phone": "手机号",
     "idcard": "身份证号",
@@ -718,7 +725,7 @@ NAME_TAIL_BAD = set("省市区县镇乡村街道路号楼层室幢园湖山河�
 
 NAME_TAIL_HARD = set("人员者比共计其此该各个位份项条款页次之们等么呢吧吗啊呀")
 NAME_TAIL_ROLE = set("方长会局所行委办厅署团社组队界性率度值量费价额类批期中前后内外上下左右多余")
-SURNAME_OCR_FIX = set("主住壬玉涨阵季")
+SURNAME_OCR_FIX = set("主住壬玉涨阵季扬")
 # weak 上下文兜底：这两个字是常见单名但不在 GIVEN_CHARS 里
 NAME_SINGLE_OK = set("方圆")
 
@@ -771,7 +778,11 @@ def _name_left_of(text, cut, maxlen=4):
         cand = text[s:cut]
         if not all(_is_han(c) or c == "·" for c in cand):
             continue
-        if (cand[0] in SURNAME_1 or cand[:2] in COMPOUND_SURNAME) \
+        # 首字也允许走形近字修复表：扫描件把「杨」认成「扬」时，只认标准
+        # 姓氏表就会把整条姓名漏掉。右侧锚点已经足够强，放宽首字不会把
+        # 普通词组认成人名（_name_ok 的长度/末字/黑名单一条不放）。
+        if (cand[0] in SURNAME_1 or cand[0] in SURNAME_OCR_FIX
+                or cand[:2] in COMPOUND_SURNAME) \
                 and _name_ok(cand, "strong"):
             return s, cut, cand
     return None
@@ -1258,13 +1269,14 @@ def _scan_line(text, entries, pno):
     found = []
     taken = []  # 已占用的 (start,end)，避免重复命中
 
-    def add(kind, start, end, raw=None, note=""):
+    def add(kind, start, end, raw=None, note="", rect_override=None):
         for (a, b) in taken:
             if start < b and end > a:
                 return
         # entries 为 None 表示这段文字没有版面坐标（注释正文、书签标题），
         # 只关心命中位置，不生成矩形。
-        r = _span_rect(entries, start, end) if entries is not None else None
+        r = rect_override if rect_override is not None else (
+            _span_rect(entries, start, end) if entries is not None else None)
         if entries is not None and (r is None or (r.width < 0.8 and r.height < 0.8)):
             return
         taken.append((start, end))
@@ -1282,12 +1294,21 @@ def _scan_line(text, entries, pno):
         found.append(item)
 
     # 1. 身份证
+    def _id_rect(s0, e0):
+        """号码首尾各有半个字被裁在识别框外时（拍照件行首那个「1」常被裁掉），
+        识别结果少一位、打码块跟着短一截，首位/末位数字原样留在页面上。
+        按识别到位数算字宽，左右各补一个字宽，宁可多糊一个标点。与安卓同构。"""
+        r = _span_rect(entries, s0, e0) if entries is not None else None
+        if r is None:
+            return None
+        w = r.width / max(1, e0 - s0)
+        return r.__class__(r.x0 - w, r.y0, r.x1 + w, r.y1)
     for m in RE_ID18.finditer(text):
         if _id18_ok(m.group(0)):
-            add("idcard", m.start(), m.end(), m.group(0))
+            add("idcard", m.start(), m.end(), m.group(0), "", _id_rect(m.start(), m.end()))
     for m in RE_ID15.finditer(text):
         if _id15_ok(m.group(0)):
-            add("idcard", m.start(), m.end(), m.group(0))
+            add("idcard", m.start(), m.end(), m.group(0), "", _id_rect(m.start(), m.end()))
     # 校验位不通过但字段名明确 → 照打（扫描/OCR 错一位很常见）
     # 只要字段名后面是 15 位以上的连续数字串，就整串盖掉：多打的代价是几个
     # 数字糊掉，少打的代价是身份证号留在页面上。实测刁难样本里 19~20 位的
@@ -1295,7 +1316,8 @@ def _scan_line(text, entries, pno):
     for m in RE_ID_LABEL_FB.finditer(text):
         val = re.sub(r"[^0-9Xx]", "", m.group(1))
         if 15 <= len(val) <= 30:
-            add("idcard", m.start(1), m.end(1), m.group(1), "标签兜底")
+            add("idcard", m.start(1), m.end(1), m.group(1), "标签兜底",
+                _id_rect(m.start(1), m.end(1)))
 
     # 2. 银行卡（16-19 位，Luhn 校验）
     for m in RE_BANK.finditer(text):
@@ -1476,7 +1498,64 @@ def _scan_line(text, entries, pno):
             continue
         add("address", s, e, seg, "无门牌·等续行")
 
+    # 9.2 只剩「省 + 市」两级的住址（「住山西省大同」）
+    # 扫描件里「省 + 市 + 区 + 路」常缺后两段（折到下一行，或被认成半截词），
+    # 而省市两级已经足够定位到人。上面几条都要求区县或路名，全都会落空。
+    # 要求同一行有住址语境词，避免把正文里的机构名一起糊掉。与安卓 9.2 同构。
+    if _ADDR_LIVE_HINT.search(text):
+        for m in RE_ADDR_PROV_CITY.finditer(text):
+            s, e = _addr_tail(_trim_addr_prefix(text, m.start(), m.end()), m.end())
+            if e - s < 4:
+                continue
+            add("address", s, e, text[s:e].rstrip(" ,，;；"), "省市兜底")
+
     # 10. 姓名：保留姓氏，只打码名字
+    def _name_rect(s, e, keep):
+        """姓名遮罩矩形：从姓氏末字的右边界到候选末字的右边界。
+
+        OCR 漏字时（「杨利栋」被认成「杨栋」）中间那个字在条目表里根本没有
+        位置，按字符下标取框只能盖住后半截。用两端边界取区间，漏掉的字形落在
+        区间内，一起被盖住。与安卓 Detector.addName 同构。
+        """
+        if entries is None:
+            return None
+        full = _span_rect(entries, s, e)
+        if full is None:
+            return None
+        sur = _span_rect(entries, s + keep - 1, s + keep)
+        if sur is not None and sur.x1 >= full.x1:
+            # 姓氏已经是最后一个字（单名、或 OCR 只认出姓氏）：右边界退到
+            # 「姓氏右边再给一个字宽」，别把框缩成零宽——零宽框画不出马赛克。
+            full = full.__class__(full.x0, full.y0,
+                                 max(full.x1, sur.x1 + (sur.x1 - sur.x0)),
+                                 full.y1)
+        x0 = full.x0 if sur is None else min(sur.x1, full.x1)
+        x1 = full.x1
+        # OCR 漏字/认错字时（「杨利栋」读成「杨花」），候选末字的右边界只到
+        # 「花」为止，真正的「栋」还在框外——用户看到的就是「只打码了中间
+        # 那个字，最后一个字整个露着」。往右补到「姓氏之后这一串汉字」的末尾：
+        # 姓名后面紧跟着的一定不是汉字（逗号、男、女、职务），所以把其后连续
+        # 汉字全部算进姓名区间是安全的；再封顶三个字宽，防止整行没标点时吃太多。
+        try:
+            for k in range(s + keep, min(e + 4, len(entries))):
+                it = entries[k]
+                if not it or it[1] is None:
+                    break
+                ch = it[0]
+                if not ch.strip():
+                    continue          # CTC 在窄字之间会插空格，别在这里断
+                if not _is_han(ch):
+                    break
+                x1 = max(x1, it[1].x1)
+        except Exception:
+            pass
+        cw = max(4.0, (full.x1 - full.x0) / max(1, e - s))
+        # 末字的右边界是 CTC 反推的，系统性偏里 1~3 pt，末字右沿的笔画常常
+        # 整条露在马赛克外面。往右再放 0.18 个字宽——不到半个字，不会咬到
+        # 后面的逗号，但足够盖住抗锯齿化的右沿。
+        x1 = min(x1, x0 + cw * 3.2) + cw * 0.18
+        return full.__class__(x0, full.y0, max(x1, x0 + cw), full.y1)
+
     def add_name(s, e, cand, ctx="weak"):
         cand = (cand or "").strip()
         # 「张伟先生」「李静女士」：称谓不是姓名的一部分，先剥掉再判形状。
@@ -1517,7 +1596,12 @@ def _scan_line(text, entries, pno):
         keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
         if len(cand) - keep < 1:
             return
-        add("name", s + keep, e, cand, "保留姓氏:%s" % cand[:keep])
+        # 遮罩范围用「姓氏末字的右边界 → 候选末字的右边界」，而不是「姓氏之后
+        # 第一个字的左边界」。OCR 漏字时（「杨利栋」被认成「杨栋」）中间那个字
+        # 在条目表里根本没有位置，按字符下标取框就只能盖住后半截，「利」整个
+        # 露在外面。用两端的边界值取区间，漏掉的字形落在区间内，一起被盖住。
+        rov = _name_rect(s, e, keep)
+        add("name", s + keep, e, cand, "保留姓氏:%s" % cand[:keep], rov)
 
     for rx in (RE_NAME_LABEL, RE_NAME_LABEL_CUT, RE_NAME_SIGN, RE_NAME_SELF, RE_NAME_ROLE):
         for m in rx.finditer(text):
@@ -1554,7 +1638,7 @@ def _scan_line(text, entries, pno):
             s, e, cand = got
             keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
             if len(cand) - keep >= 1:
-                add("name", s + keep, e, cand, "锚点·性别出生 保留姓氏:%s" % cand[:keep])
+                add("name", s + keep, e, cand, "锚点·性别出生 保留姓氏:%s" % cand[:keep], _name_rect(s, e, keep))
     for m in RE_ANCHOR_ID.finditer(text):
         got = _name_left_of(text, m.start(), 4)
         # 左侧必须是冒号（「证人：王秀兰，公民身份证号码」），否则容易把
@@ -1563,7 +1647,7 @@ def _scan_line(text, entries, pno):
             s, e, cand = got
             keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
             if len(cand) - keep >= 1:
-                add("name", s + keep, e, cand, "锚点·身份证 保留姓氏:%s" % cand[:keep])
+                add("name", s + keep, e, cand, "锚点·身份证 保留姓氏:%s" % cand[:keep], _name_rect(s, e, keep))
     # 10.2 行尾「员：姓名」：长标签被 OCR 吃成单个残字
     for m in RE_NAME_TAIL_COLON.finditer(text):
         add_name(m.start(1), m.end(1), m.group(1), "strong")
@@ -1574,10 +1658,28 @@ def _scan_line(text, entries, pno):
         keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
         if len(cand) - keep < 1:
             continue
-        add("name", s + keep, e, cand, "叙述·保留姓氏:%s" % cand[:keep])
+        add("name", s + keep, e, cand, "叙述·保留姓氏:%s" % cand[:keep], _name_rect(s, e, keep))
     #    11b 老的动词白名单规则，作为补充（末字/黑名单判断统一在 _name_ok 里）
     for m in RE_NAME_BARE.finditer(text):
         add_name(m.start(1), m.end(1), m.group(1))
+
+    #    11c 住址尾部兜底：「…住山西省大同」被认成「…住小工」这类，省名整段
+    #    糊掉，省市级规则全部落空，住址一位都不打。同行已经确认有姓名时，「住」
+    #    之后到行末整段都当住址遮掉——字符框按整段宽度铺，即使只认出两三个字，
+    #    覆盖范围也是整段，真正的「山西省大同」跟着被盖住。排除「居住」这种复合词。
+    if any(x["type"] == "name" for x in found):
+        i = text.find("住")
+        if i >= 0 and (i == 0 or text[i - 1] != "居") and 2 <= len(text) - i - 1 <= 12:
+            # 范围取「同行姓名块的右边界 → 行尾」：OCR 把「住山西省大同」认成
+            # 「住小工」时，单个字的框未必压在真正的字形上，用整段区间才不会
+            # 留下半截。
+            nm = max((x["rect"].x1 for x in found
+                      if x["type"] == "name" and x["rect"] is not None), default=None)
+            band = _span_rect(entries, 0, len(text)) if entries is not None else None
+            if band is not None:
+                x0 = band.x0 if nm is None else min(nm, band.x1)
+                add("address", i + 1, len(text), None, "住址尾部兜底",
+                    band.__class__(x0, band.y0, band.x1, band.y1))
 
     # 12. 人名枚举：「王欣、龚宇、姚玲三个人一起到了现场」
     for m in RE_NAME_LIST.finditer(text):
@@ -2476,18 +2578,43 @@ def _ink_env(page, r, reach=0.85, zoom=3.0):
         if not segs:
             return None
         # 只保留与框本身相交的段：上下各多取的 reach 里可能有人家的邻行
-        sel = [s for s in segs
-               if min(win.y0 + s[1] / zoom, r.y1) - max(win.y0 + s[0] / zoom, r.y0) > 0]
-        if not sel:
+        # 「压住」而不是「碰到」：以前只要重叠 1 像素就算入选，压在行与行之间
+        # 的框会和上下两段都「碰到」，并集起来又是一整块；和上一行重叠一丁点
+        # 的框则被整段拉到上一行去——这就是「打码框悬浮在字上方」的直接原因。
+        sel = []
+        for s in segs:
+            s0 = win.y0 + s[0] / zoom
+            s1 = win.y0 + s[1] / zoom
+            ov = min(s1, r.y1) - max(s0, r.y0)
+            if ov >= 0.35 * h and ov >= 0.40 * (s1 - s0):
+                sel.append((s0, s1))
+        if sel:
+            y0 = min(s[0] for s in sel)
+            y1 = max(s[1] for s in sel)
+            # 段被邻行带走时高度会明显超标，这种情况退回原框
+            if (y1 - y0) > h * 1.7:
+                return None
+            # 墨迹不可能比框还高出一大截：框本身就是行框，留 30% 余量足够，
+            # 再多就是把上下两行连成一片，白盖一大块正文
+            # 上留 35%、下留 55%：检测框「贴着字顶、掐着字底」是系统性的，
+            # 下边尤其短（汉字的横、捺、竖钩都压在框外）。上下对称只留 30%
+            # 时，字的下半截总有一线露在灰块外面，顺着一看就认得出是什么字。
+            return (max(r.y0 - h * 0.35, y0), min(r.y1 + h * 0.55, y1))
+        # 框整个压在字外面（OCR 把两行并成一个框时，报告出来的行带常落在
+        # 上面那一行甚至两行之间）：文字一定在框的下半部或下方，取「中心不
+        # 低于框中心」的最近一段，整段采信，不再做 ±30% 收口——那一步正是
+        # 把块又拉回上方、字继续露在外面的原因。
+        cand = [(win.y0 + s[0] / zoom, win.y0 + s[1] / zoom) for s in segs]
+        cand = [c for c in cand if (c[1] - c[0]) >= max(3.0, h * 0.35)]
+        if not cand:
             return None
-        y0 = win.y0 + min(s[0] for s in sel) / zoom
-        y1 = win.y0 + max(s[1] for s in sel) / zoom
-        # 段被邻行带走时高度会明显超标，这种情况退回原框
-        if (y1 - y0) > h * 1.7:
+        rc = (r.y0 + r.y1) / 2.0
+        below = [c for c in cand if (c[0] + c[1]) / 2.0 >= rc - h * 0.15]
+        pick = min(below or cand, key=lambda c: abs((c[0] + c[1]) / 2.0 - rc))
+        # 位移上限一个多字高：再多就不是「同一个字」，宁可不动
+        if pick[0] > r.y1 + h * 1.2 or pick[1] < r.y0 - h * 1.2:
             return None
-        # 墨迹不可能比框还高出一大截：框本身就是行框，留 30% 余量足够，
-        # 再多就是把上下两行连成一片，白盖一大块正文
-        return (max(r.y0 - h * 0.30, y0), min(r.y1 + h * 0.30, y1))
+        return pick
     except Exception:
         return None
 
@@ -2495,7 +2622,7 @@ def _ink_env(page, r, reach=0.85, zoom=3.0):
 def _mask_env(r, page):
     """把框的上下边界量到真实墨迹；量不出来就原样返回。"""
     r = Rect(r)
-    env = _ink_env(page, r)
+    env = _ink_env(page, r, reach=1.35)
     if env:
         return Rect(r.x0, min(r.y0, env[0]), r.x1, max(r.y1, env[1]))
     return r
@@ -2554,7 +2681,7 @@ def _mask_pad(r, left=0.0):
     """
     r = Rect(r)
     h = max(0.5, float(r.height))
-    return Rect(r.x0 - h * left, r.y0 - h * 0.16, r.x1, r.y1 + h * 0.12)
+    return Rect(r.x0 - h * left, r.y0 - h * 0.20, r.x1, r.y1 + h * 0.14)
 
 
 def _merge_rects(rects):
@@ -3491,11 +3618,22 @@ def _unique_path(folder, base, suffix):
     return p
 
 
+def _unique_file(folder, name):
+    """同目录下重名自动加序号，**保留原扩展名**（_unique_path 只认 .pdf）"""
+    stem, ext = os.path.splitext(name)
+    p = os.path.join(folder, name)
+    i = 2
+    while os.path.exists(p):
+        p = os.path.join(folder, "%s (%d)%s" % (stem, i, ext))
+        i += 1
+    return p
+
+
 def _output_dir(src_path):
     return _default_out_dir(src_path)
 
 
-def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None):
+def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes=True):
     """渲染预览页，编码成 JPEG 返回。
 
     以前走 PNG：2 倍缩放下实测 172 ms / 1166 KB，3 倍放大 399 ms。预览是
@@ -3558,23 +3696,253 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None):
                           (int(round(piece.x0 * zoom)), int(round(piece.y0 * zoom))))
             except Exception:
                 pass
-    dr = ImageDraw.Draw(img, "RGBA")
-    for f in state.findings:
-        if f["page"] != pno:
-            continue
-        r = f["rect"]
-        box = [r.x0 * zoom, r.y0 * zoom, r.x1 * zoom, r.y1 * zoom]
-        c = TYPE_COLOR.get(f["type"], (120, 120, 120))
-        if f["id"] in sel:
-            dr.rectangle(box, outline=c + (255,), width=2, fill=c + (34,))
-        else:
-            dr.rectangle(box, outline=(160, 166, 178, 210), width=1)
-        if hi and f["id"] == hi:
-            dr.rectangle([box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3],
-                         outline=(255, 64, 96, 255), width=2)
+    if show_boxes:
+        dr = ImageDraw.Draw(img, "RGBA")
+        for f in state.findings:
+            if f["page"] != pno:
+                continue
+            r = f["rect"]
+            box = [r.x0 * zoom, r.y0 * zoom, r.x1 * zoom, r.y1 * zoom]
+            c = TYPE_COLOR.get(f["type"], (120, 120, 120))
+            if f["id"] in sel:
+                dr.rectangle(box, outline=c + (255,), width=2, fill=c + (34,))
+            else:
+                dr.rectangle(box, outline=(160, 166, 178, 210), width=1)
+            if hi and f["id"] == hi:
+                dr.rectangle([box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3],
+                             outline=(255, 64, 96, 255), width=2)
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=90, subsampling=0)
     return buf.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# 按页导出：与安卓端 core/PageExport.kt 同一套规则
+#
+# 三种方式、两种图片格式、同一套文件名，两端行为必须一致——用户在电脑上
+# 看到「第 1-3-4 页.pdf」，在手机上导出同样的选择，应该拿到同名的文件。
+# ---------------------------------------------------------------------------
+PAGE_MERGED = 0          # 选中的页按顺序合并成一个 PDF
+PAGE_PDFS = 1            # 每页一个独立 PDF
+PAGE_IMAGES = 2          # 每页一张图片
+PAGE_FMT_PNG = 0
+PAGE_FMT_JPG = 1
+IMAGE_EXPORT_DPI = 200   # 单页图片的分辨率（安卓端 160 dpi，桌面屏大、按 200 出图更清楚）
+
+
+def _page_bad_chars(name):
+    return re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", name or "")
+
+
+def _page_base_name(doc_name):
+    raw = os.path.splitext(os.path.basename(doc_name or ""))[0]
+    s = _page_bad_chars(raw).strip().strip(".")
+    if not s:
+        s = "PDF"
+    # 各家文件系统的名字长度限制不一致，中文按 3 字节算很容易越界
+    return s[:48]
+
+
+def _sanitize_pages(pages, total):
+    """去重、保序（点选顺序）、剔除越界——与安卓 PageExport.sanitize 一致。
+
+    顺序就是用户点选顺序：先点 3 再点 1，导出来就是 3、1。
+    越界页码（恢复草稿后文档变短）直接丢掉，绝不把 -1 传进渲染器。
+    """
+    out, seen = [], set()
+    for p in pages or []:
+        try:
+            p = int(p)
+        except Exception:
+            continue
+        if 0 <= p < total and p not in seen:
+            seen.add(p)
+            out.append(p)
+    return out
+
+
+def _page_ext(mode, fmt):
+    if mode == PAGE_IMAGES:
+        return "jpg" if int(fmt) == PAGE_FMT_JPG else "png"
+    return "pdf"
+
+
+def _page_file_name(base, page0, mode, fmt):
+    return "%s_第%d页.%s" % (base, page0 + 1, _page_ext(mode, fmt))
+
+
+def _page_tag(pages, sep="、"):
+    """页码串：连续页写区间，断开的地方用 sep。
+
+    只导出第 1 页和第 4 页时不能写「第1-4页」——那读起来像 1 到 4 页全都导出了。
+    连续性按**列表里的相邻两项**判断（列表是点选顺序），所以点 2、3、1 得「2-3、1」。
+    """
+    if not pages:
+        return ""
+    segs = []
+    start = prev = pages[0]
+    for p in pages[1:]:
+        if p == prev + 1:
+            prev = p
+            continue
+        segs.append((start, prev))
+        start = prev = p
+    segs.append((start, prev))
+    return sep.join("%d" % (a + 1) if a == b else "%d-%d" % (a + 1, b + 1)
+                    for a, b in segs)
+
+
+def _merged_file_name(base, pages, mode, fmt):
+    ext = _page_ext(mode, fmt)
+    # 只选了一页时不留「第3-3页」这种别扭名字
+    if mode != PAGE_IMAGES and len(pages) == 1:
+        if _L("", "1"):
+            return "%s_p%d.%s" % (base, pages[0] + 1, ext)
+        return "%s_第%d页.%s" % (base, pages[0] + 1, ext)
+    if len(pages) <= 6:
+        # 非连续页不能用「第1-4页」：只选了第 1、4 页时，这个名字会被读成
+        # 「第 1 页到第 4 页」。连续的才用「-」，断开的用顿号（英文用逗号）。
+        if _L("", "1"):
+            return "%s_p%s.%s" % (base, _page_tag(pages, ","), ext)
+        return "%s_第%s页.%s" % (base, _page_tag(pages), ext)
+    if _L("", "1"):
+        return "%s_%dpages.%s" % (base, len(pages), ext)
+    return "%s_已选%d页.%s" % (base, len(pages), ext)
+
+
+def _build_page_export(state, ids, pages, mode, fmt, out_dir="", erasers=None, job=None):
+    """按页导出：合并 PDF / 逐页 PDF / 逐页图片。
+
+    先全部写进目标目录下的临时文件夹，**全部成功**才改名搬进目标目录；
+    中途失败把临时文件夹整个删掉。安卓端是「建一个记一个、失败全删」，
+    这里用临时目录达到同样效果，且不会在用户目录里留下半截文件。
+    """
+    total = state.doc.page_count if hasattr(state, "doc") and state.doc is not None else 0
+    clean = _sanitize_pages(pages, total)
+    if not clean:
+        raise ValueError("请先选择要导出的页码" if total > 0 else "这份文档没有可导出的页面")
+    mode = int(mode)
+    fmt = int(fmt)
+    if mode not in (PAGE_MERGED, PAGE_PDFS, PAGE_IMAGES):
+        mode = PAGE_MERGED
+    if fmt not in (PAGE_FMT_PNG, PAGE_FMT_JPG):
+        fmt = PAGE_FMT_PNG
+
+    folder, err = _ensure_dir(out_dir or _default_out_dir(state.path))
+    if err:
+        raise ValueError(err)
+    sel = [f for f in state.findings
+           if f["id"] in set(ids) and f["page"] in set(clean)]
+    # 只打要导出的那几页：整份重打一遍再抽页，页数多时白等很久。
+    # 没被导出的页上的命中与成品无关，不计进这次的「处理 N 处」。
+    base = _page_base_name(state.name)
+
+    src = open_doc(state.path)
+    work, made = load_normalized(src)
+    if not made:
+        work = src
+    else:
+        src.close()
+
+    tmp = ""
+    final = []
+    try:
+        if sel:
+            # 打码范围 = 当前勾选的全部命中，与「生成打码 PDF」完全同一口径；
+            # 选页只决定输出哪些页，不改变打哪几处。
+            redact(work, sel, erasers=erasers, job=job)
+        if job is not None:
+            job.title = "正在导出…"
+            job.title_en = "Exporting…"
+            job.report(frac=1.0, overall=0.93)
+
+        tmp = tempfile.mkdtemp(prefix=".pdfmask_export_", dir=folder)
+        made_paths = []
+        if mode == PAGE_MERGED:
+            out = new_doc()
+            for p in clean:
+                out.insert_pdf(work, from_page=p, to_page=p)
+            path = os.path.join(tmp, _merged_file_name(base, clean, mode, fmt))
+            out.save(path, garbage=4, deflate=True, clean=True)
+            out.close()
+            made_paths.append(path)
+        elif mode == PAGE_PDFS:
+            for k, p in enumerate(clean):
+                if job is not None:
+                    job.checkpoint()
+                    job.begin_page(k + 1, len(clean))
+                d = new_doc()
+                d.insert_pdf(work, from_page=p, to_page=p)
+                path = os.path.join(tmp, _page_file_name(base, p, mode, fmt))
+                d.save(path, garbage=4, deflate=True, clean=True)
+                d.close()
+                made_paths.append(path)
+                if job is not None:
+                    job.report(
+                        frac=1.0, overall=0.30 + 0.60 * (k + 1) / len(clean))
+        else:
+            for k, p in enumerate(clean):
+                if job is not None:
+                    job.checkpoint()
+                    job.begin_page(k + 1, len(clean))
+                zoom = IMAGE_EXPORT_DPI / 72.0
+                pix = work[p].get_pixmap(matrix=Matrix(zoom, zoom), alpha=False)
+                img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+                path = os.path.join(tmp, _page_file_name(base, p, mode, fmt))
+                if fmt == PAGE_FMT_JPG:
+                    img.save(path, "JPEG", quality=95, subsampling=0)
+                else:
+                    img.save(path, "PNG", optimize=True)
+                made_paths.append(path)
+                if job is not None:
+                    job.report(
+                        frac=1.0, overall=0.30 + 0.60 * (k + 1) / len(clean))
+
+        # 全部成功：搬进目标目录（重名自动加序号，与安卓 uniqueName 一致）
+        for p in made_paths:
+            dst = _unique_file(folder, os.path.basename(p))
+            shutil.move(p, dst)
+            final.append(dst)
+    except Exception:
+        for p in final:      # 已经搬过去的也删掉，别留半套文件
+            try:
+                os.remove(p)
+            except Exception:
+                pass
+        raise
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, True)
+        try:
+            work.close()
+        except Exception:
+            pass
+
+    if job is not None:
+        job.report(frac=1.0, overall=1.0)
+    tok = uuid.uuid4().hex[:16]
+    stats = {}
+    for f in sel:
+        lab = TYPE_NAME.get(f["type"], f["type"])
+        stats[lab] = stats.get(lab, 0) + 1
+    OUTS[tok] = final[0] if final else folder
+    return {
+        "token": tok,
+        "path": final[0] if final else folder,
+        "dir": folder,
+        "name": os.path.basename(final[0]) if final else "",
+        "files": [{"name": os.path.basename(p), "size": os.path.getsize(p)}
+                  for p in final],
+        "size": sum(os.path.getsize(p) for p in final),
+        "count": len(sel),
+        "stats": stats,
+        "pages": total,
+        "hitPages": len(set(f["page"] for f in sel)),
+        "pageCount": len(clean),
+        "mode": mode,
+        "format": fmt,
+        "dropped": len(list(pages or [])) - len(clean),
+    }
 
 
 def _build_output(state, ids, out_dir="", erasers=None, job=None):
@@ -3801,7 +4169,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                        int(vals[4]) if len(vals) > 4 else 1 << 30))
                     except Exception:
                         continue
-                img_bytes = _preview_jpeg(st, pno, zoom, sel, mask, hi, er)
+                img_bytes = _preview_jpeg(
+                    st, pno, zoom, sel, mask, hi, er,
+                    show_boxes=q.get("boxes", ["1"])[0] != "0")
                 self._send(200, img_bytes, "image/jpeg")
             except Exception as e:
                 self._err(e, 500)
@@ -3895,7 +4265,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         continue
                 job = job_new("mask", "正在打码", "Masking")
                 try:
-                    res = _build_output(st, data.get("ids", []), out_dir, erasers, job=job)
+                    if data.get("pages") is not None:
+                        # 按页导出：pages 是用户点选的页（0 基，顺序即输出顺序），
+                        # mode/fmt 见 PAGE_* 常量
+                        res = _build_page_export(
+                            st, data.get("ids", []), data.get("pages") or [],
+                            data.get("mode", PAGE_MERGED),
+                            data.get("format", PAGE_FMT_PNG),
+                            out_dir, erasers, job=job)
+                    else:
+                        res = _build_output(st, data.get("ids", []), out_dir, erasers, job=job)
                 except JobCancelled:
                     job.finish()
                     _log.warn("用户中止了打码")

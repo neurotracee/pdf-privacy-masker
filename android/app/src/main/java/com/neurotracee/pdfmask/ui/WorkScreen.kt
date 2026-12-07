@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -112,6 +113,7 @@ fun WorkScreen(
     fold: FoldInfo,
     onPickAnother: () -> Unit,
     onGenerate: () -> Unit,
+    onExport: () -> Unit,
     onOpenFile: (String) -> Unit,
     /** 仅截图测试用：让识别结果面板一开始就是展开的 */
     initialListOpen: Boolean = false,
@@ -128,7 +130,7 @@ fun WorkScreen(
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            DocHeader(vm, onPickAnother)
+            DocHeader(vm, onPickAnother, onExport)
             WorkHintBar(editMode)
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
@@ -236,7 +238,7 @@ fun WorkScreen(
 }
 
 @Composable
-private fun DocHeader(vm: AppViewModel, onPickAnother: () -> Unit) {
+private fun DocHeader(vm: AppViewModel, onPickAnother: () -> Unit, onExport: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -276,6 +278,17 @@ private fun DocHeader(vm: AppViewModel, onPickAnother: () -> Unit) {
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        // 按页导出：只在可编辑（识别完成、没在跑任务）时出现，
+        // 打码进行中/完成弹窗时没有意义，也别让人点出并发任务
+        if (vm.stage == Stage.READY) {
+            TextButton(
+                onClick = onExport,
+                enabled = vm.pages.isNotEmpty(),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(T("按页导出", "Export"), fontSize = 12.5.sp)
+            }
         }
     }
 }
@@ -862,7 +875,10 @@ private fun PreviewPane(
                                         if (cuts.isEmpty()) listOf(f.rect)
                                         else com.neurotracee.pdfmask.core.MaskRegion.subtract(f.rect, cuts)
                                     }
-                                for (r in parts) {
+                                for (part in parts) {
+                                    // 画「最终会被涂掉的矩形」，不是字框：
+                                    // 两者差着一圈上下余量，画小了一直被当成没修好
+                                    val r = com.neurotracee.pdfmask.core.MaskGeom.pad(part)
                                     val tl = Offset(r.x0 * sx, r.y0 * sy)
                                     val sz = Size(
                                         (r.width * sx).coerceAtLeast(1f),
@@ -1226,23 +1242,55 @@ private fun BottomBar(vm: AppViewModel, onGenerate: () -> Unit) {
 @Composable
 private fun DoneDialog(vm: AppViewModel, onOpen: () -> Unit) {
     val s = vm.summary
+    val exporting = vm.doneIsExport
     Dialog(onDismissRequest = { vm.reset() }) {
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.padding(22.dp)) {
                 Text(
-                    T("打码完成", "Done"),
+                    if (exporting) T("导出完成", "Exported") else T("打码完成", "Done"),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(10.dp))
-                Text(
-                    vm.savedName,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 2
-                )
-                if (s != null) {
+                if (exporting) {
+                    // 多文件时逐个列出来（最多 6 条），用户能一眼确认导出了哪几页
+                    val names = vm.exportedNames
+                    Text(
+                        if (names.size == 1) names[0]
+                        else T("共 ${names.size} 个文件：", "${names.size} files:"),
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 2
+                    )
+                    if (names.size > 1) {
+                        Spacer(Modifier.height(6.dp))
+                        names.take(6).forEach { n ->
+                            Text(
+                                "· $n",
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                        if (names.size > 6) {
+                            Text(
+                                T("…等 ${names.size} 个文件", "…and ${names.size - 6} more"),
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        vm.savedName,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 2
+                    )
+                }
+                if (!exporting && s != null) {
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                         Stat(T("页数", "Pages"), "${s.pages}")
@@ -1262,7 +1310,10 @@ private fun DoneDialog(vm: AppViewModel, onOpen: () -> Unit) {
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    T(
+                    if (exporting) T(
+                        "导出的是打码后的页面，原文件没有被改动。",
+                        "Exported pages are masked; the original file was not changed."
+                    ) else T(
                         "输出为图片型 PDF，文字层已完全移除。",
                         "Output is an image-only PDF; the text layer is gone."
                     ),

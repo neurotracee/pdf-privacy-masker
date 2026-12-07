@@ -252,7 +252,7 @@ private fun PickerCard(onPick: () -> Unit) {
                     .padding(horizontal = 26.dp, vertical = 11.dp)
             ) {
                 Text(
-                    T("选好了，去处理", "Pick a file"),
+                    T("选择文件", "Choose a file"),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onPrimary
@@ -359,9 +359,11 @@ private fun HintCard() {
             Spacer(Modifier.height(9.dp))
             TipLine(
                 T(
-                    "① 识别和打码全程在本机完成，文件不上传。唯一的网络权限只用于你手动点「检查更新」。",
+                    "① 识别和打码全程在本机完成，文件不上传。网络权限只用于检查更新：默认每次启动自动查一次，" +
+                        "也可以在设置里改成只手动查。",
                     "① Detection and masking run entirely on this device — files are never uploaded. " +
-                        "The single network permission is only used when you tap Check for updates."
+                        "Network access is used only to check for updates: once at launch by default, " +
+                        "and you can switch it to manual-only in Settings."
                 )
             )
             TipLine(

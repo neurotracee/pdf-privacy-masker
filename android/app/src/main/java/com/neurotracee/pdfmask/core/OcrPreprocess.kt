@@ -61,19 +61,36 @@ object OcrPreprocess {
                 (p and 0xFF) * 0.114f)
         }
 
+        // 与 Windows 端对齐：pdfmask_ocr 里 flatten_illumination 与 normalize_contrast
+        // 是先后两步，且 normalize_contrast 无条件调用（内部自己判断要不要拉伸）。
+        // 这里曾写成「不需要拉对比度就 return null」，会把刚做完的光照展平一起丢掉：
+        // 拍照件左侧装订阴影带 hasGradient=true，但整页中位灰度偏低 needsContrast=false，
+        // 于是整页退回原图，贴着阴影带的行首标签（证人：/申请人：…）成片漏识别。
         var work = gray
-        if (hasGradient(work, w, h)) work = flatten(work, w, h)
-        if (!needsContrast(work, w, h)) return null
+        val hadGrad = hasGradient(work, w, h)
+        if (hadGrad) work = flatten(work, w, h)
+        val needC = needsContrast(work, w, h)
+        if (!hadGrad && !needC) return null
 
-        val (lo, hi) = percentileRange(work, LO_P, HI_P)
-        if (hi - lo < 2f) return null
-        val scale = 255f / (hi - lo)
         val out = IntArray(w * h)
-        for (i in out.indices) {
-            var v = ((work[i] - lo) * scale).roundToInt()
-            if (v < 0) v = 0
-            if (v > 255) v = 255
-            out[i] = (0xFF shl 24) or (v shl 16) or (v shl 8) or v
+        if (needC) {
+            val (lo, hi) = percentileRange(work, LO_P, HI_P)
+            if (hi - lo < 2f) return null
+            val scale = 255f / (hi - lo)
+            for (i in out.indices) {
+                var v = ((work[i] - lo) * scale).roundToInt()
+                if (v < 0) v = 0
+                if (v > 255) v = 255
+                out[i] = (0xFF shl 24) or (v shl 16) or (v shl 8) or v
+            }
+        } else {
+            // 只做了光照展平：work 已是 0..255 灰度，直接还原成图
+            for (i in out.indices) {
+                var v = work[i].roundToInt()
+                if (v < 0) v = 0
+                if (v > 255) v = 255
+                out[i] = (0xFF shl 24) or (v shl 16) or (v shl 8) or v
+            }
         }
         return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
     }

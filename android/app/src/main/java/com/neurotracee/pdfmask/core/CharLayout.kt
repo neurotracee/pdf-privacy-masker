@@ -82,7 +82,15 @@ object CharLayout {
 
         val t = if (thr in 1..254) thr else otsu(lum, w, h)
 
-        // ---- 1. 行带：只在紧框附近找，避免吞邻行/表格线 ----
+        // ---- 1. 行带：取「与紧框相交的全部墨迹段」的并集 ----
+        // 这段必须和桌面端 _ink_bounds 保持同构，两处都是实测改出来的：
+        //
+        //  (a) 判「这一行有墨」的门槛取宽度的 0.6%，不是 1.5%。汉字最上面那一横
+        //      往往只有十来像素，1.5% 的门槛（宽 600 时就到 25 像素）根本达不到，
+        //      字顶被整条切掉——「利」的上半截、草字头就是这么露在打码块外面的。
+        //  (b) 取「所有与紧框相交的墨迹段的并集」，不是「重叠最多的那一段」。
+        //      汉字的上横/草字头/下框与字身之间常有一道白缝，投影会把它切成
+        //      独立小段；只选一段，框就只剩中间一截，上下各露三分之一。
         val winLo = (hintTop - hh * 0.55f).toInt().coerceIn(0, h - 1)
         val winHi = (hintBottom + hh * 0.55f).roundToInt().coerceIn(winLo + 1, h)
 
@@ -102,41 +110,67 @@ object CharLayout {
             }
             rowInk[y] = c
         }
-        val rowNeed = max(2, ((mR - mL) * 0.015f).roundToInt())
+        val rowNeed = max(2, ((mR - mL) * 0.006f).roundToInt())
 
         var bandTop = hintTop.toInt().coerceIn(0, h - 1)
         var bandBottom = ceil(hintBottom).toInt().coerceIn(bandTop + 1, h)
         run {
-            var bestScore = -1f
-            var bestTop = -1
-            var bestBot = -1
+            // 连续「有墨」行切段；允许带高 4% 的白缝，抗锯齿常把一行断成两截
+            val gapMin = max(2, ((winHi - winLo) * 0.04f).roundToInt())
+            val segs = ArrayList<IntArray>()
             var y = winLo
             while (y < winHi) {
                 if (rowInk[y] < rowNeed) { y++; continue }
-                var e = y
-                while (e + 1 < winHi && rowInk[e + 1] >= rowNeed) e++
-                val ry0 = y
-                val ry1 = e + 1                      // [ry0, ry1)
-                // 与紧框的重叠长度；完全不重叠时退化成「离紧框中心最近」
-                val ov = min(ry1.toFloat(), hintBottom) - max(ry0.toFloat(), hintTop)
-                val score = if (ov > 0f) ov * 10f + (ry1 - ry0)
-                else 1f / (1f + abs((ry0 + ry1) / 2f - cymid))
-                if (score > bestScore) {
-                    bestScore = score
-                    bestTop = ry0
-                    bestBot = ry1
+                var last = y
+                var probe = y + 1
+                while (probe < winHi) {
+                    if (rowInk[probe] >= rowNeed) {
+                        last = probe
+                        probe++
+                    } else {
+                        var g = probe
+                        while (g < winHi && rowInk[g] < rowNeed) g++
+                        if (g < winHi && g - probe <= gapMin) {
+                            last = g
+                            probe = g + 1
+                        } else break
+                    }
                 }
-                y = e + 1
+                segs.add(intArrayOf(y, last + 1))
+                y = last + 1
             }
-            if (bestTop >= 0) {
-                val bh = bestBot - bestTop
-                // 墨迹段太厚（可能是两条线粘在一起）就退回检测紧框，宁可保守
-                if (bh >= hh * 0.45f && bh <= hh * 1.75f) {
-                    bandTop = bestTop
-                    bandBottom = bestBot
+            if (segs.isNotEmpty()) {
+                val sel = segs.filter {
+                    min(it[1].toFloat(), hintBottom) - max(it[0].toFloat(), hintTop) > 0f
                 }
+                val pick = if (sel.isEmpty()) {
+                    // 一段都不与紧框重叠：取离框中心最近的那段，别把整条带都算进来
+                    segs.minByOrNull { abs((it[0] + it[1]) / 2f - cymid) }!!
+                } else {
+                    intArrayOf(sel.minOf { it[0] }, sel.maxOf { it[1] })
+                }
+                // 墨迹再长也不许超出紧框上下各半个框高：超出说明吞进了邻行，
+                // 那会把「同一行」的聚类并成两行，打码块整体压到邻行上去。
+                val lim = hh * 0.5f
+                val lo = max((hintTop - lim).toInt(), pick[0]).coerceIn(0, h - 1)
+                val hi = min(ceil((hintBottom + lim).toDouble()).toInt(), pick[1])
+                    .coerceIn(lo + 1, h)
+                bandTop = lo
+                bandBottom = hi
             }
         }
+        // ---- 1b. 顶端屑墨：草字头的两个点、汉字最上面那一横 ----
+        // 这些笔画只有两三个像素宽，按宽度 0.6% 的投影门槛根本达不到（一行
+        // 1700px 时门槛是 10 个像素），于是行带从字身顶上才开始——「郭艾平」的
+        // 草字头就这么露出两个小点。这里再往上「蹭」：只要上一行还有墨（哪怕
+        // 只有 2 个像素）就并进来，遇到真正全白的一行才停，且最多蹭半行。
+        run {
+            val lim = max(2f, hh * 0.45f)
+            var t2 = bandTop
+            while (t2 > winLo && bandTop - t2 < lim && rowInk[t2 - 1] >= 2) t2--
+            bandTop = t2
+        }
+
         if (bandBottom <= bandTop) {
             bandTop = hintTop.toInt().coerceIn(0, h - 1)
             bandBottom = ceil(hintBottom).toInt().coerceIn(bandTop + 1, h)

@@ -118,4 +118,39 @@ class CharLayoutTest {
         assertEquals(2, s.xs.size)
         assertTrue(s.bottom > s.top)
     }
+
+    /**
+     * 汉字的上横 / 草字头 / 下框与字身之间有一道白缝，行投影会把它切成三段。
+     * 只取「重叠最多的那一段」就会只剩中间的字身，上下各露一截——
+     * 实测的「范某某」上下各漏约 1/3、「郭艾平」草字头没盖到，都是这个形态。
+     */
+    @Test
+    fun band_unions_every_ink_segment_touching_the_box() {
+        val c = Canvas(200, 70)
+        c.block(40, 20, 140, 24)      // 上横（草字头）
+        c.block(40, 28, 140, 44)      // 字身（重叠最多，旧逻辑只会选它）
+        c.block(40, 48, 140, 52)      // 下框
+        val s = CharLayout.split(
+            c.lum, 200, 70, "翠",
+            listOf(floatArrayOf(0.3f, 0.7f)),
+            hintTop = 19f, hintBottom = 53f, contentLeft = 38f, contentRight = 142f
+        )
+        assertEquals("上横必须被盖住", 20, s.top)
+        assertEquals("下框必须被盖住", 52, s.bottom)
+    }
+
+    /** 并集不能变成「把带里所有东西都算进来」：与紧框不相交的段必须排除。 */
+    @Test
+    fun band_excludes_segments_outside_the_hint() {
+        val c = Canvas(200, 90)
+        c.block(40, 28, 140, 44)      // 这一行
+        c.block(40, 66, 140, 68)      // 下方表格线，与紧框不相交
+        val s = CharLayout.split(
+            c.lum, 200, 90, "一",
+            listOf(floatArrayOf(0.3f, 0.7f)),
+            hintTop = 27f, hintBottom = 45f, contentLeft = 38f, contentRight = 142f
+        )
+        assertEquals(28, s.top)
+        assertEquals(44, s.bottom)
+    }
 }
