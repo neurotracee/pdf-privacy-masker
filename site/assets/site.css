@@ -224,6 +224,20 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .badge.g{background:#eefaf4;color:#0b7a4d;border-color:#d4eee2}
 .pbody p{margin:0;font-size:13.5px;line-height:1.8;color:var(--ink2)}
 
+/* feature columns (界面一览：按主要功能分列展示) */
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
+.fcard{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;
+  display:flex;flex-direction:column;transition:transform .42s var(--ease),box-shadow .42s}
+.fcard:hover{transform:translateY(-6px);box-shadow:0 28px 54px -38px rgba(16,26,46,.6)}
+.fcard .fshot{background:#eef1f6;display:flex;justify-content:center;align-items:flex-start;
+  padding:18px 18px 0;overflow:hidden}
+.fcard .fshot img{width:100%;height:auto;display:block;object-fit:contain}
+.fcard .fbody{padding:18px 20px 22px}
+.fcard .fbody h3{margin:0 0 5px;font-size:16px}
+.fcard .fbody p{margin:0;font-size:12.5px;line-height:1.7;color:var(--ink2)}
+.fcard.hl{border-color:#dbe6ff;box-shadow:0 18px 40px -30px rgba(47,107,255,.55)}
+.fcard.hl .fbody h3{color:var(--accent-d)}
+
 /* shots */
 .shots{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}
 .shotcard{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;
@@ -369,9 +383,9 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
   h2{font-size:clamp(26px,4.8vw,52px)}
   .sec-head p{font-size:clamp(14.5px,2.7vw,30px);max-width:none}
 
-  .steps,.detect,.manual,.privacy,.plat,.shots,.effect,.oss,.dl-in,.foot-in{grid-template-columns:1fr}
+  .steps,.detect,.manual,.privacy,.plat,.feat,.shots,.effect,.oss,.dl-in,.foot-in{grid-template-columns:1fr}
   .steps,.detect,.manual,.privacy,.plat,.oss{gap:12px}
-  .step,.dcard,.mcard,.pcard,.pwrap,.shotcard,.otile{border-radius:clamp(14px,2.4vw,22px)}
+  .step,.dcard,.mcard,.pcard,.pwrap,.fcard,.shotcard,.otile{border-radius:clamp(14px,2.4vw,22px)}
   .step{padding:20px 18px}
   .step .n{font-size:clamp(11px,1.9vw,21px)}
   .step .ic{width:clamp(40px,6vw,60px);height:clamp(40px,6vw,60px);border-radius:clamp(11px,2vw,16px)}
