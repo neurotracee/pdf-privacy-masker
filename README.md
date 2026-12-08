@@ -1,7 +1,7 @@
 <a id="top-zh"></a>
 
-<p align="center">  
-  <b>简体中文</b> · <a href="#pdf-privacy-masker">English</a>  
+<p align="center">
+  <b>简体中文</b> · <a href="#pdf-privacy-masker">English</a>
 </p>
 
 <p align="center">
@@ -13,11 +13,11 @@
   <sub>仓库创建：GitHub 2026/11/1 · Gitee 2026/11/6</sub>
 </p>
 
-<p align="center">  
-  <picture>  
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/hero-zh-dark.webp">  
-    <img src="docs/img/shot/hero-zh-light.webp" width="100%" alt="PDF 隐私打码工具：把 PDF 拖进去，自动打上马赛克；安卓端工作区与按页导出">  
-  </picture>  
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/hero-zh-dark.webp">
+    <img src="docs/img/shot/hero-zh-light.webp" width="100%" alt="PDF 隐私打码工具：把 PDF 拖进去，自动打上马赛克；安卓端主界面与打码效果">
+  </picture>
 </p>
 
 <h3 align="center">全程离线 · 不联网 · 不上传</h3>
@@ -27,22 +27,22 @@
   <b>轻量、不挑配置。</b> Windows 单文件 exe、Linux AppImage、安卓 apk，下载即用，免安装、不装 Python、不用显卡；普通办公电脑就能跑。
 </p>
 
-<p align="center">  
-  把 PDF 拖进去，自动认出手机号、身份证号、银行卡、姓名等敏感信息，用不可还原的马赛克盖掉；三端用同一套识别规则，全程不联网、不上传。  
+<p align="center">
+  把 PDF 拖进去，自动认出手机号、身份证号、银行卡、姓名等敏感信息，用不可还原的马赛克盖掉；三端用同一套识别规则，全程不联网、不上传。
 </p>
 
-<p align="center">  
-  <a href="https://neurotracee.github.io/pdf-privacy-masker/" title="官网，2026/11/28 正式启用"><img alt="官方网站" src="https://img.shields.io/badge/%E5%AE%98%E6%96%B9%E7%BD%91%E7%AB%99-pdf--privacy--masker-2563EB?style=flat-square&labelColor=1E293B"></a>  
-  <a href="https://github.com/neurotracee/pdf-privacy-masker/blob/main/LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-2563EB?style=flat-square\&labelColor=1E293B"></a>  
-  <a href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/neurotracee/pdf-privacy-masker?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC\&color=2563EB\&labelColor=1E293B\&style=flat-square"></a>  
-  <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="总下载量" src="https://img.shields.io/github/downloads/neurotracee/pdf-privacy-masker/total?label=%E4%B8%8B%E8%BD%BD\&color=2563EB\&labelColor=1E293B\&style=flat-square"></a>  
-  <a href="https://github.com/neurotracee/pdf-privacy-masker/blob/main/requirements.txt"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-2563EB?style=flat-square\&logo=python\&logoColor=white\&labelColor=1E293B"></a>  
-  <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="平台 Windows / Android / Linux" src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%7C%20Android%20%7C%20Linux-2563EB?style=flat-square\&labelColor=1E293B"></a>  
-  <a href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest"><img alt="Gitee 发布页" src="https://img.shields.io/badge/Gitee-%E5%8F%91%E5%B8%83%E9%A1%B5-C71D23?style=flat-square\&labelColor=1E293B"></a>  
-  <a href="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml"><img alt="selfcheck" src="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml/badge.svg"></a>  
+<p align="center">
+  <a href="https://neurotracee.github.io/pdf-privacy-masker/" title="官网，2026/11/28 正式启用"><img alt="官方网站" src="https://img.shields.io/badge/%E5%AE%98%E6%96%B9%E7%BD%91%E7%AB%99-pdf--privacy--masker-2563EB?style=flat-square&labelColor=1E293B"></a>
+  <a href="https://github.com/neurotracee/pdf-privacy-masker/blob/main/LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-2563EB?style=flat-square\&labelColor=1E293B"></a>
+  <a href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/neurotracee/pdf-privacy-masker?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC\&color=2563EB\&labelColor=1E293B\&style=flat-square"></a>
+  <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="总下载量" src="https://img.shields.io/github/downloads/neurotracee/pdf-privacy-masker/total?label=%E4%B8%8B%E8%BD%BD\&color=2563EB\&labelColor=1E293B\&style=flat-square"></a>
+  <a href="https://github.com/neurotracee/pdf-privacy-masker/blob/main/requirements.txt"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-2563EB?style=flat-square\&logo=python\&logoColor=white\&labelColor=1E293B"></a>
+  <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="平台 Windows / Android / Linux" src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%7C%20Android%20%7C%20Linux-2563EB?style=flat-square\&labelColor=1E293B"></a>
+  <a href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest"><img alt="Gitee 发布页" src="https://img.shields.io/badge/Gitee-%E5%8F%91%E5%B8%83%E9%A1%B5-C71D23?style=flat-square\&labelColor=1E293B"></a>
+  <a href="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml"><img alt="selfcheck" src="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
-  
+
 
 
 > **本项目先在 GitHub 发布，后于 2026/11/7 首次同步至国内开源平台 Gitee（<https://gitee.com/bio234/pdf-privacy-masker>）。**
@@ -67,42 +67,42 @@
 
 <p align="center">打开 PDF 就地分析：左边逐条列出识别到的敏感信息，右边预览里已经盖好马赛克，不想涂的取消勾选就行；底部还能只导出选中的几页。</p>
 
-<p align="center">  
-  <picture>  
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-work-zh-dark.webp">  
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-work-zh-dark.webp">
     <img src="docs/img/shot/win-work-zh-light.webp" width="100%" alt="Windows 工作区：左侧识别结果列表，右侧文档预览与马赛克，底部可按页导出">
-  </picture>  
+  </picture>
 </p>
 
-  
+
 
 
 <h3 align="center">安卓端，该有的都有</h3>
 
 <p align="center">首页选文件、工作区手动框选与橡皮擦、设置里切换语言与主题；识别规则与电脑端逐条对齐——同一份测试文档在两端跑，452 条识别结果全部一致。</p>
 
-<p align="center">  
-  <picture>  
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/phone-feature-zh-dark.webp">  
-    <img src="docs/img/shot/phone-feature-zh-light.webp" width="100%" alt="安卓端：新版工作区、按页导出与设置">
-  </picture>  
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/phone-feature-zh-dark.webp">
+    <img src="docs/img/shot/phone-feature-zh-light.webp" width="100%" alt="安卓端：打开应用主界面、打码实际效果与按页导出">
+  </picture>
 </p>
 
-  
+
 
 
 <h3 align="center">设置是勾选框，不是配置文件</h3>
 
 <p align="center">保存位置、更新检查方式、界面语言都在同一个面板里，勾完立即生效，不用记命令、不用改 JSON。</p>
 
-<p align="center">  
-  <picture>  
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-settings-zh-dark.webp">  
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-settings-zh-dark.webp">
     <img src="docs/img/shot/win-settings-zh-light.webp" width="100%" alt="设置面板：保存位置、界面语言、更新检查方式，版本号 1.4.11.0">
-  </picture>  
+  </picture>
 </p>
 
-  
+
 
 
 <h3 align="center">中文，也说 English</h3>
@@ -111,18 +111,18 @@
 
 <p align="center"><sub>说明：英文的识别准确率与功能完整度目前仍弱于中文，进度和时间表见下方「<a href="#语言支持english-能用但还不算好">语言支持</a>」。</sub></p>
 
-<p align="center">  
-  <picture>  
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/lang-zh-dark.webp">  
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/lang-zh-dark.webp">
     <img src="docs/img/shot/lang-zh-light.webp" width="100%" alt="同一份文件的中文界面与英文界面，底部均有按页导出按钮">
-  </picture>  
+  </picture>
 </p>
 
-  
 
 
-<p align="center">  
-  <sub>截图取自程序真实渲染，非示意图。桌面端外面那层是<strong>浏览器窗口</strong>：程序在本机起一个服务，再用系统默认浏览器（Edge / Chrome 等）打开 <code>127.0.0.1</code> 的本地页面，不是独立安装的桌面窗口程序。安卓端的放大镜、扫描件识别、应用内更新实拍图见 <a href="docs/02-使用说明-安卓.md">使用说明 · 安卓</a>。</sub>  
+
+<p align="center">
+  <sub>截图取自程序真实渲染，非示意图。桌面端外面那层是<strong>浏览器窗口</strong>：程序在本机起一个服务，再用系统默认浏览器（Edge / Chrome 等）打开 <code>127.0.0.1</code> 的本地页面，不是独立安装的桌面窗口程序。安卓端的放大镜、扫描件识别、应用内更新实拍图见 <a href="docs/02-使用说明-安卓.md">使用说明 · 安卓</a>。</sub>
 </p>
 
 ---
@@ -578,7 +578,7 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/phone-feature-en-dark.webp">
-    <img src="docs/img/shot/phone-feature-en-light.webp" width="100%" alt="Android: updated work screen, page-by-page export, settings">
+    <img src="docs/img/shot/phone-feature-en-light.webp" width="100%" alt="Android: home screen, masked work area, and page-by-page export">
   </picture>
 </p>
 

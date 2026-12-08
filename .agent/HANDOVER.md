@@ -19,6 +19,29 @@
 
 ---
 
+## 2026-12-08 · 修复真机带壳侧键压进屏幕（本地已改，未提交）
+- 用户指出：带壳截图的电源键/音量键有一半画进了屏幕显示区，不正常；要求检查所有安卓带壳截图一并修。
+- 根因：两个合成脚本按键内端坐标越过了屏幕边界——三屏脚本 `make_realframe_v3.py` 左键 `OUT+BEZEL+4`/右键 `bx1-BEZEL-4`（各进屏幕4px）；横幅脚本 `make_hero_real.py` 各进2px。
+- 修复：按键内端停在屏幕显示区之外（左 `bx0+BEZEL-1/2`、右 `bx1-BEZEL+1/2`），只压黑边并向外凸。放大复核左右键均不压画面、边界自然。
+- 已重生成：`docs/img/shot/phone-feature-{zh,en}-{light,dark}.webp`、`hero-{zh,en}-{light,dark}.webp`、`site/assets/platform-android{,-en}.webp`、`hero-app{,-en}.webp`。脚本同步已改。
+- 本次未做，留待下次：`docs/img/android-interface-framed.png` 是另一张独立旧文档配图（旧版界面+状态栏/手势条，但无按键压屏问题），此前用户说过「先不动」，如需换真机新版待明确要求。
+
+## 2026-12-08 · 横幅主视觉两台手机换真机带壳（本地已改，未提交）
+- 用户澄清之前说的「Redmi」是语音误转，实为「README」；要求 README 与官网**置顶横幅主视觉**里两台旧合成手机换成真机带壳（新壳含侧边按键）。
+- 脚本 `D:/1-临时备份/make_hero_real.py`：保留左侧文案+Windows浏览器+渐变底，只覆盖两台手机。左手机初版误用按页导出`17_export_final`，用户纠正后改为**打开应用主界面**`01_home`（选择 PDF 文件），右=工作区打码`11_stable`。细窄黑边+挖孔+侧边按键，裁状态栏/手势条；底图取自最初原始横幅`hero_backup/`避免旧壳重影；底部说明真机口径。备份 `D:/1-临时备份/hero_real_backup/` 与 `hero_backup/`。
+- 已改：`docs/img/shot/hero-{zh,en}-{light,dark}.webp` + `site/assets/hero-app{,-en}.webp`；dark 复制 light。中英文案 `site.js` 的 `hero.note`/`platforms.lead` 与 `site/index.html` 改真机口径，`site/build_en.py` 重建英文页并 `--check` 通过。
+- 未提交未推送：与 v3 三屏图一起等用户复核后再决定 commit/push。
+- 备注：`docs/img/android-interface-framed.png`（安卓文档里的旧带壳图，带状态栏+手势条+旧「选好了去处理」）**本次未动**——用户澄清不是 Redmi，暂未点名要换它；如要换待明确要求。
+
+## 2026-12-08 · 真机带壳重截安卓配图 v3（本地已改，未提交，待复核）
+- 用户要求：无线调试重截安卓真实界面做带壳图，去状态栏 + 底部白色手势横条。v1 套壳错→v2 手搓细窄壳被认可但「只是重套黑框」→v3 按用户要求补回**侧边按键**。
+- 连线：配对码 892969 + 192.168.31.12:42343 配对，连 192.168.31.12:40459。截图源 `D:/1-临时备份/android_shots/`。
+- 三屏（用户明确，勿改）：左=打开应用主界面(`01_home`)、中=处理文档打码效果(`11_stable`，用户说中间这张不要动)、右=按页导出选第1/4页(`17_export_final`)；设置图去掉。裁 y<105 状态栏、y≥3110 底部导航。
+- 脚本：`D:/1-临时备份/make_realframe_v3.py`（v2 基础上加侧边按键：左侧音量+/音量- 两段、右侧电源键，深灰小凸条；机身画布左右各留 OUT=8 给按键凸出）。旧壳备份 `D:/1-临时备份/realframe_backup/`。
+- 已改：`docs/img/shot/phone-feature-{zh,en}-{light,dark}.webp` + `site/assets/platform-android{,-en}.webp`；dark 复制 light 统一亮色。已目视复核：按键自然、顺序对、单挖孔、圆角平滑、无状态栏/手势条。
+- 未提交未推送：等用户复核后再决定 commit/push（不要擅自提交）。
+- 本次未做，留待下次：hero 横幅（hero-zh/en、hero-app）两台手机是否也换真机带壳图——待问；README/site 文案仍写“界面示意”，待定。
+
 ## 2026-12-08 · 隐私零容忍入必读 + Windows 图补齐新版功能
 - 做了什么：①用户明确 Release / README / 官网 / 代码与测试夹具**一律不得出现真实姓名、证件号、手机号、住址**，已写进 `AGENTS.md` 第 3 节第 7 条和长期记忆；仓库内命中全部改成中性/脱敏写法，两端各 33 个 Release 正文已 PATCH 并复核 0 命中。②Windows 工作区 / 中英对比 / 设置图保留原浏览器窗口，只按真实 UI 补「按页导出」按钮，设置版本号改 1.4.11.0，深浅统一亮色；README 中英 alt/文案与官网 `platform-windows*` 同步。
 - 改了哪些文件：`AGENTS.md`、`.agent/HANDOVER.md`、`release/*/RELEASE-NOTES.md`、`CHANGELOG.md`、`docs/03`、`pdfmask.py`、`pdfmask_ocr.py`、安卓 `Detector/OcrEngine/Tables/CharLayout` 与相关单测、`dev/*` 夹具脚本、`test/测试文档_含隐私.pdf` + `rules_golden.json`、12 张 `docs/img/shot/*.webp`、`site/assets/platform-windows*.webp`、`README.md`、`site/index.html`、`site/en/index.html`、`site/assets/site.js`。
