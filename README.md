@@ -98,7 +98,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-settings-zh-dark.webp">
-    <img src="docs/img/shot/win-settings-zh-light.webp" width="100%" alt="设置面板：保存位置、界面语言、更新检查方式，版本号 1.4.11.0">
+    <img src="docs/img/shot/win-settings-zh-light.webp" width="100%" alt="设置面板：保存位置、界面语言、更新检查方式，版本号 1.4.11.5">
   </picture>
 </p>
 
@@ -231,9 +231,7 @@
 2. 点开安装；系统提示「未知来源」时，允许当前文件管理器安装即可。
 3. 打开后在首页点一下选 PDF，确认勾选，点「生成打码 PDF」再选保存目录。
 
-> **装的时候也可能看到「信息将被第三方收集」这类提示。** 这句话同样来自手机系统的安装器，是所有非应用商店安装包都会显示的模板文案，不是本程序弹的；本程序没有任何第三方 SDK，不上传任何内容（详见本文开头第 ② 点）。
-
-> **装的时候弹「开发者身份未验证」是正常的，不是包坏了。** 2026 年 11 月起，OPPO / vivo / 小米 / 荣耀对侧载安装的 apk 增加了一道开发者实名校验（ADV），本项目从 Gitee / GitHub 直接分发、没有在国内应用商店上架，所以会被标成「未验证」。处理办法：**勾选「已知悉应用风险」→ 点「仍然安装」**（部分机型还要再输一次锁屏密码），功能一点不受影响。国内这套目前只提醒、不拦截，也不需要像海外 Google 那套等 24 小时；每次装新版本都会再提示一次，属正常现象。若按钮一直是灰的，先确认勾选框已勾上，再检查「设置 → 应用 → 特殊应用权限 → 安装未知应用」里，打开 apk 的那个浏览器或文件管理是否被允许。
+> **装的时候弹「开发者身份未验证」「信息将被第三方收集」都是正常的，不是包坏了。** 两者的原因、装法（勾选「已知悉应用风险」→「仍然安装」）和本程序唯一的联网行为，都写在 👉 [安装前须知](docs/before-install.md)，不必在这里重复。
 
 权限两个，都只服务于更新：`INTERNET` 用来读公开的版本号、下载安装包；`REQUEST_INSTALL_PACKAGES`（「安装应用」）只把安装包交给系统安装器，系统还会再问你一次。没有存储权限，选文件走系统文件选择器，打码全程本地完成。
 
@@ -418,16 +416,9 @@ pyinstaller pdfmask.spec --noconfirm --clean
 - **安卓端输出的是整页图片。** 打码时每页重绘为 JPEG 再组装成新 PDF，所以打码后的文件**不能搜索、不能复制文字**，体积通常也比原先大；Windows 版保留矢量版面，只抹掉命中处的文字层。这是为了「彻底抹除文字层」有意做的取舍（v1.4.4 起写进说明）。
 - **注释是整块处理的。** Windows 端会删掉含敏感内容的整条注释，安卓端会把该注释的矩形整块盖成马赛克；若一条注释里既有敏感内容又有要保留的说明，整条都会没，需要的话请另写一条干净的注释。
 
-## 装之前要知道的三件事
+## 装之前看一眼
 
-> **① 「开发者身份未验证」——正常提示，不阻止安装。**
-> 2026 年 11 月起，OPPO / vivo / 小米 / 荣耀对侧载 apk 加了开发者实名校验（ADV，四家互认）。作者是未成年人，缺其中最关键的本人实名银行卡，这条路走不通，所以提示会一直存在。处理只有两步：勾选「已知悉应用风险」→「立即安装」（个别机型再输一次锁屏密码），功能不受影响；每次更新会再提示一次。
-
-> **② 「信息将被第三方收集」是手机系统的话，不是本程序的。**
-> 所有非应用商店来源的安装包都会显示这句模板文案，与包是谁做的无关。本程序里没有任何第三方 SDK——不统计、不埋点、不广告、不上报崩溃、不登录账号，代码全部公开可查。
-
-> **③ 唯一的联网只用于检查更新。**
-> 启动时静默读一次公开发布的版本号，设置里可以改成只手动查；下载的也只是你选择更新的安装包，不传文件、不传文档内容。断网就静默跳过，打码完全不依赖网络。
+> 安卓可能提示「开发者身份未验证」或「信息将被第三方收集」，Windows 可能提示「已保护你的电脑」——**都是正常的，不是病毒**，装法、原因和本程序唯一的联网行为都写在 **👉 [安装前须知](docs/before-install.md)** 里，两分钟看完，后面每个版本都通用。
 
 ## 依赖与许可
 
@@ -596,7 +587,7 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-settings-en-dark.webp">
-    <img src="docs/img/shot/win-settings-en-light.webp" width="100%" alt="Settings panel: save folder, language, update checking, version 1.4.11.0">
+    <img src="docs/img/shot/win-settings-en-light.webp" width="100%" alt="Settings panel: save folder, language, update checking, version 1.4.11.5">
   </picture>
 </p>
 
@@ -718,9 +709,7 @@ The UI opens automatically in your browser at a random `127.0.0.1` port. Close t
 2. Tap to install; allow "unknown sources" for your file manager if the system asks.
 3. Tap a PDF on the home screen, confirm the detections, then tap "Mask PDF" and pick a folder.
 
-> **You may also see a notice that information may be collected by third parties.** That sentence again comes from the phone's package installer and is boilerplate for any apk outside an app store — this app does not show it. The app bundles no third-party SDKs and uploads nothing (see note ② at the top).
-
-> **An "unverified developer" warning during install is expected — your download is not broken.** Since November 2026, OPPO / vivo / Xiaomi / HONOR run an Android Developer Verification (ADV) check on sideloaded apks. This project ships straight from Gitee / GitHub and is not listed on the Chinese app stores, so it is flagged as unverified. To proceed: **tick "I understand the risk" and tap "Install anyway"** (some models then ask for your screen-lock PIN). Nothing else changes. On the mainland this is a warning, not a block, and there is no 24-hour wait like Google's flow abroad; the prompt reappears on every update, which is normal. If "Install anyway" stays greyed out, make sure the risk checkbox is ticked, then check Settings → Apps → Special app access → Install unknown apps and allow the browser or file manager you opened the apk with.
+> **An "unverified developer" or "information may be collected by third parties" warning is expected — your download is not broken.** What each one means, how to install (tick "I understand the risk", then "Install anyway"), and the only network access this app performs are all covered in 👉 [Before You Install](docs/before-install.md), so they are not repeated here.
 
 Two permissions, both only for updates: `INTERNET` reads the public version number and downloads the installer; `REQUEST_INSTALL_PACKAGES` hands the installer to the system installer, which asks you once more. No storage permission — files are picked through the system file picker, and all masking happens on device.
 
@@ -899,16 +888,9 @@ Many detection rules were written against Chinese documents and simply fail when
 - **On Android the output is full-page images.** Each page is re-rendered as JPEG and assembled into a new PDF, so the redacted file **cannot be searched and its text cannot be copied**; it is usually larger too. The Windows build keeps the vector layout and only removes the text layer at the hits. This is a deliberate trade for wiping the text layer (spelled out since v1.4.4).
 - **Annotations are handled as a whole.** On Windows an annotation containing sensitive content is deleted entirely; on Android its whole rectangle is mosaicked. If one annotation holds both sensitive content and text worth keeping, all of it goes — write a separate clean note instead.
 
-## Three things to know before installing
+## Before you install
 
-> **① "Unverified developer" — a normal warning, not a block.**
-> Since November 2026, OPPO / vivo / Xiaomi / HONOR have added Android Developer Verification (ADV, mutually recognised) for sideloaded apks. The author is a minor and cannot obtain the key requirement — a bank card registered in their own name — so this warning will stay. Two steps: tick "I understand the risk", then tap "Install anyway" (some phones ask for the screen-lock PIN). Nothing is blocked; it reappears on every update.
-
-> **② "Information may be collected by third parties" comes from the phone, not this app.**
-> That sentence is boilerplate shown for every apk installed outside an app store, whoever built it. This app bundles no third-party SDKs — no analytics, no tracking, no ads, no crash reporting, no account. The source is public.
-
-> **③ The only network access is the update check.**
-> One silent read of the public version number at launch, or manual only if you prefer; the only file ever downloaded is the installer you choose. Nothing is uploaded. Offline it is skipped silently and redaction never depends on the network.
+> Android may say "unverified developer" or warn that information may be collected by third parties; Windows may say "Windows protected your PC". **All three are normal and none of them means malware.** How to get past them, why they appear, and the only network access this app performs are in 👉 **[Before You Install](docs/before-install.md)** — two minutes, and it applies to every future version.
 
 
 ## Dependencies & License

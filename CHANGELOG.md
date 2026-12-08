@@ -1,3 +1,52 @@
+# 1.4.11.5（2026-12-08）
+
+**中文** | [English](#14115)
+
+更新级别：建议（新增邮编识别 + 擦除残留修复 + 三端翻页导航）
+
+> **一句话**：以前**整条邮编根本不会被打码**——识别类型里就没有它，一张表单上那 6 位数字原样留在 PDF 里。这一版补上了；同时修掉了「橡皮擦擦过的地方预览还残留红框、导出却是干净的」这种前后不一致。
+
+> 装之前请看 **[安装前须知](docs/before-install.md)**：为什么安卓会提示「开发者身份未验证」、为什么提示「信息将被第三方收集」、Windows 为什么会提示「已保护你的电脑」，以及本程序唯一的联网行为。这些事情不随版本变化，以后不再写进每次的更新说明。
+
+## 新增
+
+- **邮编识别**。旧版的识别类型里**没有邮编**，所以「邮政编码：100000」这类字段的 6 位数字一直留在导出文件上。现在只认**字段标签后面**的 6 位数字，且数字不能全同（`111111` 这类占位符跳过）——满页乱找 6 位数字会把金额、编号、日期片段一起打花，所以必须有标签才动手。桌面端与安卓端同步实现，规则文本一致性测试全绿。条目列表新增「邮编」类型，可单独勾选；打码保留前 2 位（`100000` → `10****`），核对时仍能辨认地址版本。
+- **三端翻页导航**。左右边缘各一个大圆按钮，右下角操作区上方一组「上一页 / 页码 / 下一页」，页码实时更新，首末页按钮自动置灰；单页文档不显示。安卓端是顶部翻页条加左右大箭头，竖屏单手可及。
+
+## 修复
+
+- **橡皮擦擦过的地方，预览还残留红框/黑框**。擦除后导出是干净的，但预览仍画着边框，用户以为没擦掉。根因是预览没有跳过被擦除覆盖的条目，导出路径跳过了。现在预览按同一条擦除时间线判断，与导出同一份结果。
+- **双击已擦除区域被当成「取消打码」**。界面显示已取消、导出却仍是擦除结果，状态对不上。该位置不再响应取消操作。
+
+## 说明
+
+- 三端版本号统一 **1.4.11.5**：程序 `VERSION`、exe 数值版号、exe 字符串版号、安卓 `versionName` 四处对齐。
+- 上一版 1.4.11.0 的内容（按页导出、打码悬浮修复、导出命名）见那一版的说明，本版不重复。
+
+## English
+
+**English** | [中文](#14115)
+
+Update level: recommended (postcode detection + eraser preview fix + page navigation)
+
+> **One line**: postcodes were **never masked at all** — the type did not exist, so the six digits on a form stayed in the exported PDF. This release adds it, and fixes the case where erasing a mask left a red frame in the preview while the export was already clean.
+
+> Before installing, read **[Before You Install](docs/before-install.md)**: why Android says "unverified developer", why it warns about third-party data collection, why Windows shows "Windows protected your PC", and the only network access this app performs. None of this changes between versions, so it is no longer repeated in every release.
+
+### Added
+- **Postcode detection.** The old type list had **no postcode**, so the six digits of a "Postcode: 100000" field stayed in the export. Six-digit numbers are now matched only **after a field label**, and all-identical digits (`111111`, an obvious placeholder) are skipped — hunting six-digit numbers across a page would ruin amounts, reference numbers and date fragments, so a label is required. Desktop and Android are implemented identically and the rule parity test is green. "Postcode" is a separate, toggleable entry type; the first two digits are kept (`100000` → `10****`) so the address version remains recognisable.
+- **Page navigation on all three platforms.** Large circular buttons on the left and right edges, plus a "previous / page number / next" group above the bottom-right action area; the counter updates live and arrows grey out at the ends. Hidden for single-page documents. On Android it is a top bar plus large arrows, reachable one-handed.
+
+### Fixed
+- **Eraser left a frame behind in the preview.** The export was clean but the preview still drew a frame, so users could not tell the erase had worked. The preview did not skip entries covered by an eraser while the export path did. Both now share the same erase timeline.
+- **Double-clicking an already-erased area was treated as "cancel this mask".** The UI showed it cancelled while the export still had the erase. That area no longer responds to cancel.
+
+### Notes
+- All three platforms are at **1.4.11.5**: program `VERSION`, exe numeric version, exe string version and Android `versionName`.
+- The changes in 1.4.11.0 (page-by-page export, floating-mask fix, export naming) are documented in that release.
+
+---
+
 # 1.4.10.8（2026-12-06）
 
 **中文** | [English](#14108)

@@ -472,17 +472,27 @@ def main():
         return open(fp, encoding="utf-8").read() if os.path.exists(fp) else ""
 
     # 2026-11 起 OPPO/vivo/小米/荣耀 对侧载 apk 做 ADV 校验，本项目必弹「未验证」。
-    # 提示必须同时在下载说明（中英）、常见问题、应用内更新弹窗里，少一处就有人以为包坏了。
+    # 2026-12-08 起用户要求那些长提示从 README / 发布正文里收走，集中到
+    # docs/before-install.md 一份（见下方），README 只留一句 + 链接。
     readme_txt = _read("README.md")
-    check("README 中文段写了怎么装", "已知悉应用风险" in readme_txt)
-    check("README 英文段写了怎么装", "Install anyway" in readme_txt)
-    check("README 解释了「信息将被第三方收集」", "信息将被第三方收集" in readme_txt
-          and "third parties" in readme_txt)
+    check("README 中文段链到安装前须知", "docs/before-install.md" in readme_txt
+          and "已知悉应用风险" in readme_txt)
+    check("README 英文段链到安装前须知", "Before You Install" in readme_txt
+          and "Install anyway" in readme_txt)
     check("README 写明只连两个仓库", "gitee.com" in readme_txt and "github.com" in readme_txt)
+    # 2026-12-08 用户要求：那段「安装前须知」不再每次抄进发布正文，改成一句话 + 一个
+    # 指向 docs/before-install.md 的链接（正文里重抄只会把更新内容挤掉）。
+    # 所以这里守两件事：①那份独立文件本身必须讲全；②正文只留一句链接话术。
+    bi_txt = _read("docs/before-install.md")
+    check("安装前须知独立文件存在且讲全",
+          "已知悉应用风险" in bi_txt and "安装未知应用" in bi_txt
+          and "信息将被第三方收集" in bi_txt and "已保护你的电脑" in bi_txt
+          and "不上传" in bi_txt and "Install anyway" in bi_txt)
+    check("安装前须知里写明只连两个仓库", "Gitee" in bi_txt and "GitHub" in bi_txt)
     # 发布正文放在 release/<版本>/RELEASE-NOTES.md，而 release/ 是发版暂存目录（不进仓库），
     # CI 上取不到这个文件；写死版本号还会在下次升版后悄悄查旧正文。所以分两路：
-    #   本机有正文 → 正文开头必须带这三段（发版前真守一次）
-    #   仓库里没有 → 守发布指南里「正文必须带这三件事」这条规定（CI 走这条）
+    #   本机有正文 → 正文必须是「一句话 + 链接」形态，且必须真的链到那份文件
+    #   仓库里没有 → 守发布指南里那条同样的规定（CI 走这条）
     def _tag_key(name):
         nums = re.findall(r"\d+", name)[:4]
         return tuple([int(x) for x in nums] + [0] * (4 - len(nums)))
@@ -496,14 +506,17 @@ def main():
                 rel_notes, rel_tag = open(fp, encoding="utf-8").read(), name
                 break
     if rel_notes:
-        check("发布正文开头也带这三段（%s）" % rel_tag,
-              "信息将被第三方收集" in rel_notes
-              and "不上传" in rel_notes and "gitee.com" in rel_notes)
+        # 只要求「链接在 + 长文搬走了」。「信息将被第三方收集」这种词会出现在那句
+        # 一句话里（「为什么提示『信息将被第三方收集』」），所以拿「不上传任何文件」
+        # 这类只有长文才有的表述来判断是否还在重抄。
+        check("发布正文链到安装前须知、且不再重抄长文（%s）" % rel_tag,
+              "docs/before-install.md" in rel_notes
+              and "不上传任何文件" not in rel_notes
+              and "Install anyway" not in rel_notes)
     else:
         guide = _read("docs/06-发布Release操作指南.md")
-        check("发布指南要求正文带这三段（本机无 release/ 正文，改查指南）",
-              "信息将被第三方收集" in guide and "不上传" in guide
-              and "Gitee" in guide and "GitHub" in guide)
+        check("发布指南要求正文用「一句话 + 链接」而非重抄",
+              "docs/before-install.md" in guide and "不再写进正文" in guide)
     faq_txt = _read("docs/04-常见问题.md")
     check("常见问题里有 ADV 词条", "ADV" in faq_txt and "未验证" in faq_txt)
     notes_kt = _read("android/app/src/main/java/com/neurotracee/pdfmask/ui/UpdateNotes.kt")

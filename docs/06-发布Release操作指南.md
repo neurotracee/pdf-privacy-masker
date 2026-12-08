@@ -113,13 +113,23 @@ v<版本号> 这一版最要紧的那件事 · 本次更新：安卓端
 
 > RELEASE-NOTES 底部有一小段「不要粘」的提示，那一段自己会写明怎么改，粘的时候别把它一起框进去（多粘了也不影响，只是难看）。
 
-**正文里要带三段「安装提示」。** 2026 年 11 月起 OPPO / vivo / 小米 / 荣耀对侧载 apk 做开发者实名校验，本项目没在国内商店上架，装的时候必定弹「开发者身份未验证」。发布页是用户下载前一定看得到的地方，正文开头必须写清三件事：
+**「安装前须知」不再写进正文，只留一句话 + 一个链接。** 2026 年 12 月 8 日起用户明确要求：那段说明不随版本变化，每次正文里重抄一遍只会把更新内容挤到看不见的地方。
 
-1. **为什么会提示「开发者身份未验证」**——作者未成年，ADV 需要本人身份证、本人实名银行卡与人脸活体，这一关过不去；提示只是提醒，勾选「已知悉应用风险」→「仍然安装」即可；
-2. **为什么提示「信息将被第三方收集」**——系统安装器对所有非商店包的模板文案，本程序没有第三方 SDK；
-3. **唯一联网行为**——自动/手动检查更新，只连 Gitee 与 GitHub 两个仓库，不上传任何东西。
+正文里固定写这一句（放在「一句话」之后、「更新内容」之前）：
 
-应用内的更新弹窗也会显示同样的安装提示（`ui/UpdateNotes.kt` 的 `InstallHint()`），两处都要有，缺一处就会有用户以为包坏了。`release/<版本号>/RELEASE-NOTES.md` 的模板已经包含这三段，照抄即可。
+```
+> 装之前请看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)：为什么安卓会提示「开发者身份未验证」、为什么提示「信息将被第三方收集」、Windows 为什么会提示「已保护你的电脑」，以及本程序唯一的联网行为。
+```
+
+英文正文对应：
+
+```
+> Before installing, read [Before You Install](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md): why Android says "unverified developer", why it warns about third-party data collection, why Windows shows "Windows protected your PC", and the only network access this app performs.
+```
+
+- 正文内容维护在 `docs/before-install.md`（中英双语，一份文件），改一次全版本通用。
+- GitHub 上的这个链接走 `blob/main`，**不需要**每次发版改版本号。
+- 应用内的更新弹窗仍保留精简版安装提示（`ui/UpdateNotes.kt` 的 `InstallHint()`）——那是用户点「下载」前唯一一定会看到的地方，不能只靠链接。
 
 ### 第 5 步 传附件（最容易出错的一步）
 
