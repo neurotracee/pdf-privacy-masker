@@ -51,7 +51,7 @@
 
 ---
 
-本地离线运行的 PDF 隐私信息自动打码工具，不联网也能用，无需 AI 大模型。把 PDF 拖进去，自动认出手机号、身份证号、银行卡号、邮箱、姓名、座机、地址、出生日期、性别年龄，用**不可还原的马赛克**盖掉，同时把底层的文字层一并抹除，另存为一个新文件。
+本地离线运行的 PDF 隐私信息自动打码工具，不联网也能用，无需 AI 大模型。把 PDF 拖进去，自动认出手机号、身份证号、银行卡号、邮箱、姓名、座机、地址与邮编、出生日期、性别年龄，用**不可还原的马赛克**盖掉，同时把底层的文字层一并抹除，另存为一个新文件。
 
 自动认不出来的部分可以**框选手动打码**，一样是像素级不可还原。
 
@@ -125,6 +125,10 @@
   <sub>截图取自程序真实渲染，非示意图。桌面端外面那层是<strong>浏览器窗口</strong>：程序在本机起一个服务，再用系统默认浏览器（Edge / Chrome 等）打开 <code>127.0.0.1</code> 的本地页面，不是独立安装的桌面窗口程序。安卓端的放大镜、扫描件识别、应用内更新实拍图见 <a href="docs/02-使用说明-安卓.md">使用说明 · 安卓</a>。</sub>
 </p>
 
+<p align="center">
+  <sub>顶部横幅与安卓三屏：屏幕内的界面都是程序真实运行画面（真机 / 真程序实截）；外层手机外壳、圆角边框、渐变底与投影为 AI 辅助合成，只是展示用的外壳，不是真实机器外观。</sub>
+</p>
+
 ---
 
 <h3 align="center">处理效果，打码前后</h3>
@@ -160,6 +164,7 @@
 | 邮箱      | 常见邮箱格式                        | 整段覆盖 |
 | 座机号     | `区号-号码`、`区号 号码`               | 整段覆盖 |
 | 地址      | 省市区 + 街道门牌，含「XX路XX号XX室」       | 整段覆盖 |
+| 邮编      | 只认「邮编 / 邮政编码」标签后的 6 位数字      | 整段覆盖 |
 | 出生日期    | 只有带「出生 / 生日 / 生于」语义的日期才打码     | 整段覆盖 |
 | 性别 / 年龄 | `性别：女`、`，女，`、`今年 30 岁`等写法     | 覆盖   |
 | 姓名      | 保留姓氏，只遮名字：`张伟` → `张██`       | 姓氏保留 |
@@ -396,8 +401,8 @@ pyinstaller pdfmask.spec --noconfirm --clean
 | 项目 | 现状 | 预估时间 |
 | --- | --- | --- |
 | 英文界面与英文文档 | 已可用 | 已上线 |
-| 英语版功能补齐 | 开发中 | 2026/12/17 前 |
-| 英语识别准确率提升 | 计划中 | 2027/01/03 前 |
+| 英语版功能补齐 | 开发中 | 2027/01/10 前上线 |
+| 英语识别准确率提升 | 计划中 | 2027 年 3 月前 |
 | 其他语言（先界面、后功能） | 仅为计划，是否做未定 | 若开工，2027/06/03 – 2027/12/03 |
 
 **其他语言目前只在计划层面。** 做不做、做哪些，要看当时的实际情况和作者本人的决定，现在无法保证。如果决定开发，会在未来半年到一年内，为全球使用人数前五的语言中占比更高的其他语言提供支持；形式可能和英语一样：**先让软件能切换到那个语言，但这不等于功能与效果也支持**，之后在官网和程序里逐步补齐功能。开工日期暂未确定。
@@ -649,6 +654,7 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 | Emails | Common email formats | Full coverage |
 | Landline numbers | `area-code-number`, `area-code number` | Full coverage |
 | Addresses | Province/city/district + street, including "XX Road XX No. XX Room" | Full coverage |
+| Postcodes | 6-digit code after a "postcode / postal code" label | Full coverage |
 | Birth dates | Only dates with "born / birthday / born on" context | Full coverage |
 | Gender / age | `Gender: female`, `, female,`, `30 years old` patterns | Covered |
 | Names | Keep surname, redact given name: `张伟` → `张██` | Surname kept |
@@ -876,8 +882,8 @@ Many detection rules were written against Chinese documents and simply fail when
 | Item | Status | Estimate |
 | --- | --- | --- |
 | English UI and English docs | available | shipped |
-| English feature gaps closed | in development | by 2026/12/17 |
-| English detection accuracy improved | planned | by 2027/01/03 |
+| English feature gaps closed | in development | expected by 2027/01/10 |
+| English detection accuracy improved | planned | expected by March 2027 |
 | Other languages (UI first, features later) | planning only, not decided | if started, 2027/06/03 – 2027/12/03 |
 
 **Other languages are at the planning stage only.** Whether we do it, and which languages, depends on how things stand at the time and on the author's own decision — no guarantee can be given now. If we do go ahead, within the next six months to a year we would support the higher-share languages among the world's top five by number of speakers, likely in the same shape as English: **the app can switch to that language, which does not mean features and results are supported yet** — those would be filled in on the site and in the app step by step. No start date has been set.

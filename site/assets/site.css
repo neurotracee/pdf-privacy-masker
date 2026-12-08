@@ -208,34 +208,34 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .pnote{margin-top:16px;padding:13px 18px;border-radius:12px;background:rgba(255,255,255,.7);
   border:1px dashed #d9e0ec;font-size:12.5px;color:var(--ink3)}
 
-/* platforms */
-.plat{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+/* platforms：标题/副标题居中在上，主视觉在下（参照官网界面一览版式） */
+.plat{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
 .effect{display:grid;grid-template-columns:.72fr 1.28fr;gap:18px;align-items:start}
 .pwrap{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;
   display:flex;flex-direction:column;transition:transform .42s var(--ease),box-shadow .42s}
 .pwrap:hover{transform:translateY(-6px);box-shadow:0 28px 54px -38px rgba(16,26,46,.6)}
-.pwrap .shot{background:#eef1f6;border-bottom:1px solid var(--line2);padding:16px 16px 0}
-.pwrap .shot img{border-radius:10px 10px 0 0;width:100%;height:auto;object-fit:cover}
-.pbody{padding:22px 24px 26px}
-.pbody .top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.pbody .top h3{margin:0;font-size:17px}
+.pwrap .shot{background:#eef1f6;border-top:1px solid var(--line2);padding:0 16px 16px}
+.pwrap .shot img{border-radius:0 0 10px 10px;width:100%;height:auto;object-fit:cover}
+.pbody{padding:24px 24px 10px;text-align:center}
+.pbody .top{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px}
+.pbody .top h3{margin:0;font-size:18px}
 .badge{font-size:10.5px;font-weight:700;letter-spacing:.5px;padding:3px 9px;border-radius:6px;
   background:#eef3ff;color:var(--accent-d);border:1px solid #dbe6ff}
 .badge.g{background:#eefaf4;color:#0b7a4d;border-color:#d4eee2}
 .pbody p{margin:0;font-size:13.5px;line-height:1.8;color:var(--ink2)}
 
-/* feature columns (界面一览：按主要功能分列展示) */
-.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
-.fcard{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;
-  display:flex;flex-direction:column;transition:transform .42s var(--ease),box-shadow .42s}
-.fcard:hover{transform:translateY(-6px);box-shadow:0 28px 54px -38px rgba(16,26,46,.6)}
-.fcard .fshot{background:#eef1f6;display:flex;justify-content:center;align-items:flex-start;
-  padding:18px 18px 0;overflow:hidden}
-.fcard .fshot img{width:100%;height:auto;display:block;object-fit:contain}
-.fcard .fbody{padding:18px 20px 22px}
-.fcard .fbody h3{margin:0 0 5px;font-size:16px}
-.fcard .fbody p{margin:0;font-size:12.5px;line-height:1.7;color:var(--ink2)}
-.fcard.hl{border-color:#dbe6ff;box-shadow:0 18px 40px -30px rgba(47,107,255,.55)}
+/* feature columns：标题/副标题居中悬浮在手机上方，不再压在图片下方 */
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;align-items:start}
+.fcard{background:transparent;border:0;border-radius:0;overflow:visible;
+  display:flex;flex-direction:column;transition:transform .42s var(--ease)}
+.fcard:hover{transform:translateY(-5px)}
+.fcard .fshot{background:transparent;display:flex;justify-content:center;align-items:flex-start;
+  padding:0;overflow:visible}
+.fcard .fshot img{width:100%;height:auto;display:block;object-fit:contain;
+  border-radius:18px;box-shadow:0 26px 52px -34px rgba(16,26,46,.55)}
+.fcard .fbody{padding:0 10px 18px;text-align:center}
+.fcard .fbody h3{margin:0 0 8px;font-size:clamp(17px,1.55vw,20px);font-weight:800;letter-spacing:-.01em}
+.fcard .fbody p{margin:0 auto;font-size:13px;line-height:1.75;color:var(--ink3);max-width:31ch}
 .fcard.hl .fbody h3{color:var(--accent-d)}
 
 /* shots */
@@ -410,8 +410,10 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
   .pcard .pi{width:clamp(38px,5.6vw,56px);height:clamp(38px,5.6vw,56px)}
   .pcard h3,.pbody .top h3{font-size:clamp(15.5px,2.9vw,32px)}
   .pnote{font-size:clamp(12.5px,2.3vw,26px);padding:12px 14px}
-  .pwrap .shot{padding:12px 12px 0}
-  .pbody{padding:18px 18px 22px}
+  .pwrap .shot{padding:0 12px 12px}
+  .pbody{padding:20px 18px 8px}
+  .feat{gap:20px}
+  .fcard .fbody{padding:0 8px 12px}
   .badge{font-size:clamp(10.5px,1.8vw,20px)}
   .shotcard.tall img{max-height:none}
   .otile b{font-size:clamp(22px,4vw,44px)}

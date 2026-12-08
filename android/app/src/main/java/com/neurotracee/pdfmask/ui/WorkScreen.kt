@@ -47,6 +47,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -220,6 +222,7 @@ fun WorkScreen(
                 }
             }
 
+            if (vm.pages.size > 1) PageNavBar(vm)
             BottomBar(vm, onGenerate)
         }
 
@@ -605,9 +608,8 @@ private fun PreviewPane(
             // 页面等比例「完整放进」预览区：不裁切、不变形
             val wh = if (pageText.height > 0f) pageText.width / pageText.height else 0.707f
             val pad = 8.dp
-            val navH = if (maxHeight > 170.dp) 44.dp else 0.dp
             val availW = (maxWidth - pad * 2).coerceAtLeast(40.dp)
-            val availH = (maxHeight - pad * 2 - navH).coerceAtLeast(40.dp)
+            val availH = (maxHeight - pad * 2).coerceAtLeast(40.dp)
             var bw = availW
             var bh = bw / wh
             if (bh > availH) {
@@ -651,9 +653,18 @@ private fun PreviewPane(
                 val padX = if (scaleX > 0f) touchPadPx / scaleX else 0f
                 val padY = if (scaleY > 0f) touchPadPx / scaleY else 0f
                 vm.findings.lastOrNull {
-                    it.page == page &&
-                        x >= it.rect.x0 - padX && x <= it.rect.x1 + padX &&
-                        y >= it.rect.y0 - padY && y <= it.rect.y1 + padY
+                    if (it.page != page) return@lastOrNull false
+                    if (x < it.rect.x0 - padX || x > it.rect.x1 + padX ||
+                        y < it.rect.y0 - padY || y > it.rect.y1 + padY
+                    ) return@lastOrNull false
+                    // 点在已经被橡皮擦恢复的区域上：这里本来就没有马赛克，
+                    // 不能再当成「取消这处打码」——否则界面显示已取消、
+                    // 导出却仍是擦除结果，两边状态对不上。
+                    !vm.erasers[page].orEmpty().any { e ->
+                        e.seq > it.seq &&
+                            x >= e.rect.x0 && x <= e.rect.x1 &&
+                            y >= e.rect.y0 && y <= e.rect.y1
+                    }
                 }
             }
 
@@ -984,26 +995,45 @@ private fun PreviewPane(
                     }
                 }
 
-                if (navH > 0.dp) {
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { vm.goPage(page - 1) }, enabled = page > 0) {
-                            Text(T("上一页", "Prev"), fontSize = 12.sp)
-                        }
-                        Text(
-                            "${page + 1} / ${vm.pages.size}",
-                            fontSize = 11.5.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        TextButton(
-                            onClick = { vm.goPage(page + 1) },
-                            enabled = page < vm.pages.size - 1
-                        ) {
-                            Text(T("下一页", "Next"), fontSize = 12.sp)
-                        }
-                    }
-                }
             }
+            if (vm.pages.size > 1) {
+                PageArrow(
+                    left = true,
+                    enabled = page > 0,
+                    onClick = { vm.goPage(page - 1) },
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp)
+                )
+                PageArrow(
+                    left = false,
+                    enabled = page < vm.pages.size - 1,
+                    onClick = { vm.goPage(page + 1) },
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)
+                )
+            }
+        }
+    }
+}
+
+/** 预览区左右边缘的大翻页按钮；样式与桌面端圆形按钮保持一致 */
+@Composable
+private fun PageArrow(
+    left: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.size(42.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = if (enabled) 0.94f else 0.55f),
+        shadowElevation = if (enabled) 4.dp else 0.dp
+    ) {
+        IconButton(onClick = onClick, enabled = enabled) {
+            Icon(
+                if (left) Icons.Filled.KeyboardArrowLeft else Icons.Filled.KeyboardArrowRight,
+                contentDescription = if (left) T("上一页", "Previous page") else T("下一页", "Next page"),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -1178,6 +1208,48 @@ private fun ModeChip(on: Boolean, label: String, onClick: () -> Unit) {
         colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
     ) {
         Text(label, fontSize = 12.sp)
+    }
+}
+
+/** 右下角操作区上方的「上一页 / 当前页 / 下一页」，与桌面端浮动条位置一致 */
+@Composable
+private fun PageNavBar(vm: AppViewModel) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.End
+    ) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 3.dp
+        ) {
+            Row(
+                Modifier.padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = { vm.goPage(vm.current - 1) },
+                    enabled = vm.current > 0,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(T("上一页", "Prev"), fontSize = 11.5.sp)
+                }
+                Text(
+                    "${vm.current + 1} / ${vm.pages.size}",
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(
+                    onClick = { vm.goPage(vm.current + 1) },
+                    enabled = vm.current < vm.pages.size - 1,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(T("下一页", "Next"), fontSize = 11.5.sp)
+                }
+            }
+        }
     }
 }
 

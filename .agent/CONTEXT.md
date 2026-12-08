@@ -54,6 +54,12 @@
 - 本机 safe-delete 会拦 `Remove-Item -Recurse`；要删目录用重命名或移到临时目录。
 - 生成 README 配图（`dev/make_readme_shots.py`）依赖无头 Edge + 真实样例 PDF，
   图下小字统一在 `dev/shot_note.py`，别在别处另写一套文案。
+- **发布页的「最早版本」错觉**：GitHub Releases 网页一页 10 条（第一页止于 v1.4.9.1），
+  Gitee 一页 20 条（第一页止于 v1.4.7.x），要翻页；用 API 分页核对才是全量。
+- **Gitee API 的 `/releases/latest` 会被改正文的旧版顶掉**：用 `update_release_notes.py`
+  改任意旧版正文后，Gitee API latest 可能落到那个旧版（网页 302 跳转仍正确）。
+  修法：对真正的最新版正文做一次**实质性**改动再 PATCH（仅加换行不算），
+  确认 API latest 回到最新 tag 后把正文改回；两端 `/releases/latest` 都要复核。
 
 ## 4. 测试与自检
 

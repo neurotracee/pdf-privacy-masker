@@ -77,7 +77,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.11.0"
+VERSION = "1.4.12.0"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -559,6 +559,11 @@ RE_ADDR_LABEL = re.compile(
     r"(?:家庭住址|现住址|通讯地址|联系地址|单位地址|邮寄地址|收货地址|户籍地址|注册地址|办公地址|"
     r"居住地址|住\s*址|地\s*址|居住地)\s*[:：]?\s*([^\s]{4,80})"
 )
+# 邮编：只认字段名后面的 6 位数字。单独一个 6 位数字可能是金额、编号、
+# 日期片段，不能满页乱打；有「邮编/邮政编码」标签才动手。
+RE_POSTCODE_LABEL = re.compile(
+    r"(?:邮政编码|邮\s*政?\s*编\s*码?|邮\s*编)\s*[:：]?\s*([0-9]{6})(?![0-9])"
+)
 # 地址里的「街道段」有两种写法：
 #   · 城市道路：「某道路」「某大街」+ 门牌；
 #   · 乡村地址：「某乡村住址」——乡镇村组后面直接跟门牌，没有「路」。
@@ -615,12 +620,13 @@ TYPE_NAME = {
     "name": "姓名",
     "tel": "座机号",
     "address": "地址",
+    "postcode": "邮编",
     "birth": "出生日期",
     "gender": "性别",
     "age": "年龄",
     "manual": "手动框选",
 }
-TYPE_ORDER = ["idcard", "bankcard", "phone", "tel", "email", "address", "plate", "name", "birth", "gender", "age", "manual"]
+TYPE_ORDER = ["idcard", "bankcard", "phone", "tel", "email", "address", "postcode", "plate", "name", "birth", "gender", "age", "manual"]
 
 
 # ---------------------------------------------------------------------------
@@ -1508,6 +1514,12 @@ def _scan_line(text, entries, pno):
             if e - s < 4:
                 continue
             add("address", s, e, text[s:e].rstrip(" ,，;；"), "省市兜底")
+
+    # 9.3 邮编：只认「邮编/邮政编码」后面的 6 位数字，不碰普通 6 位金额/编号
+    for m in RE_POSTCODE_LABEL.finditer(text):
+        val = m.group(1)
+        if len(set(val)) >= 2:
+            add("postcode", m.start(1), m.end(1), val, "标签:邮编")
 
     # 10. 姓名：保留姓氏，只打码名字
     def _name_rect(s, e, keep):
@@ -2455,6 +2467,8 @@ def _mask_text(kind, s):
         return s[0] + "*" * (len(s) - 1)
     if kind == "address":
         return s[:3] + "……（共 %d 字）" % len(s)
+    if kind == "postcode" and len(s) >= 4:
+        return s[:2] + "****"
     if kind == "birth":
         return s[:4] + "年**月**日"
     return s
@@ -3175,6 +3189,7 @@ TYPE_COLOR = {
     "name": (47, 107, 255),
     "tel": (234, 88, 12),
     "address": (10, 162, 192),
+    "postcode": (13, 148, 136),
     "birth": (214, 64, 159),
     "gender": (120, 128, 140),
     "age": (120, 128, 140),
@@ -3225,6 +3240,7 @@ class DocState:
                 "mask": _mask_text(f["type"], f["text"]) if f["type"] != "manual" else "手动框选区域",
                 "page": f["page"],
                 "rect": [round(v, 2) for v in f["rect"]],
+                "seq": int(f.get("seq", 0)),
                 "note": f.get("note", ""),
                 "suspect": bool(f.get("suspect")),
             })
@@ -3649,6 +3665,16 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes
     zoom = max(0.5, min(3.0, float(zoom)))
     pix = page.get_pixmap(matrix=Matrix(zoom, zoom), alpha=False)
     img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    # 橡皮擦统一解析成 (矩形, 序号)：后面的「恢复像素」和「标记框挖空」
+    # 必须用同一份，否则会出现「导出已擦、预览还留着红框」的两套结果。
+    eraser_items = []
+    for item in (erasers or []):
+        if isinstance(item, (tuple, list)) and len(item) == 2 \
+                and not isinstance(item[0], (int, float)):
+            rr, eseq = Rect(item[0]), int(item[1])
+        else:
+            rr, eseq = Rect(item), 1 << 30
+        eraser_items.append((rr, eseq))
     if show_mask:
         paint = []
         for f in state.findings:
@@ -3675,12 +3701,7 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes
     # 橡皮擦：只把划过的小块恢复成打码前的样子，标记框与相邻号码都还在。
     # 与 redact 同一套规则——擦除不越过「画它之后才出现的框」，否则预览与
     # 导出会给出两个不同的结果（预览看着打了码、导出其实没打）。
-    for item in (erasers or []):
-        if isinstance(item, (tuple, list)) and len(item) == 2 \
-                and not isinstance(item[0], (int, float)):
-            rr, eseq = Rect(item[0]), int(item[1])
-        else:
-            rr, eseq = Rect(item), 1 << 30
+    for rr, eseq in eraser_items:
         clip = rr & page.rect
         if clip.is_empty or clip.width < 0.5 or clip.height < 0.5:
             continue
@@ -3701,16 +3722,24 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes
         for f in state.findings:
             if f["page"] != pno:
                 continue
-            r = f["rect"]
-            box = [r.x0 * zoom, r.y0 * zoom, r.x1 * zoom, r.y1 * zoom]
+            # 被橡皮擦恢复的区域不再画边框/底色：预览与导出一致，
+            # 也避免用户看到「已经擦掉了，却还残留一圈红/黑框」。
+            fseq = int(f.get("seq", 0))
+            cuts = [rr for rr, eseq in eraser_items
+                    if eseq > fseq and not (Rect(f["rect"]) & rr).is_empty]
+            parts = _rect_subtract(Rect(f["rect"]), cuts) if cuts else [Rect(f["rect"])]
+            if not parts:
+                continue
             c = TYPE_COLOR.get(f["type"], (120, 120, 120))
-            if f["id"] in sel:
-                dr.rectangle(box, outline=c + (255,), width=2, fill=c + (34,))
-            else:
-                dr.rectangle(box, outline=(160, 166, 178, 210), width=1)
-            if hi and f["id"] == hi:
-                dr.rectangle([box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3],
-                             outline=(255, 64, 96, 255), width=2)
+            for r in parts:
+                box = [r.x0 * zoom, r.y0 * zoom, r.x1 * zoom, r.y1 * zoom]
+                if f["id"] in sel:
+                    dr.rectangle(box, outline=c + (255,), width=2, fill=c + (34,))
+                else:
+                    dr.rectangle(box, outline=(160, 166, 178, 210), width=1)
+                if hi and f["id"] == hi:
+                    dr.rectangle([box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3],
+                                 outline=(255, 64, 96, 255), width=2)
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=90, subsampling=0)
     return buf.getvalue()

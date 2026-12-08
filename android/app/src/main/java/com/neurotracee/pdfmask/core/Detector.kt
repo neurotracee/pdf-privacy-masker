@@ -626,6 +626,14 @@ object Detector {
             }
         }
 
+        // 9.3 邮编：只认标签后的 6 位数字，不碰普通金额/编号
+        for (m in T.RE_POSTCODE_LABEL.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            if (g.value.toSet().size >= 2) {
+                add(Kind.POSTCODE, g.range.first, g.range.last + 1, g.value, "标签:邮编")
+            }
+        }
+
         // 10. 姓名（标签 / 签名 / 自指 / 称谓）
         for (rx in listOf(T.RE_NAME_LABEL, T.RE_NAME_LABEL_CUT, T.RE_NAME_SIGN, T.RE_NAME_SELF, T.RE_NAME_ROLE)) {
             for (m in rx.findAll(text)) {

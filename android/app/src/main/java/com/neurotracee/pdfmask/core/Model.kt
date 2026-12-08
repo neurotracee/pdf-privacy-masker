@@ -41,6 +41,9 @@ object Kind {
     const val EMAIL = "email"
     const val ADDRESS = "address"
 
+    /** 邮编：只在「邮编/邮政编码」标签后识别，单独 6 位数字不乱打 */
+    const val POSTCODE = "postcode"
+
     /** 车牌号：执行裁定、事故认定、快递单上常见，可定位到个人 */
     const val PLATE = "plate"
     const val NAME = "name"
@@ -54,7 +57,7 @@ object Kind {
     /** 注释区域：内容涉敏、整块盖掉（打码阶段生成，不出现在识别列表里） */
     const val ANNOT = "annot"
 
-    val ORDER = listOf(IDCARD, BANKCARD, PHONE, TEL, EMAIL, ADDRESS, PLATE, NAME, BIRTH, GENDER, AGE, MANUAL, ANNOT)
+    val ORDER = listOf(IDCARD, BANKCARD, PHONE, TEL, EMAIL, ADDRESS, POSTCODE, PLATE, NAME, BIRTH, GENDER, AGE, MANUAL, ANNOT)
 
     fun labelEn(k: String): String = when (k) {
         IDCARD -> "ID number"
@@ -63,6 +66,7 @@ object Kind {
         TEL -> "Landline"
         EMAIL -> "Email"
         ADDRESS -> "Address"
+        POSTCODE -> "Postcode"
         PLATE -> "Plate"
         NAME -> "Name"
         BIRTH -> "Birth date"
@@ -80,6 +84,7 @@ object Kind {
         TEL -> "座机号"
         EMAIL -> "邮箱"
         ADDRESS -> "地址"
+        POSTCODE -> "邮编"
         PLATE -> "车牌号"
         NAME -> "姓名"
         BIRTH -> "出生日期"

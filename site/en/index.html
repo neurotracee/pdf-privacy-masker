@@ -244,7 +244,7 @@
 
       <figure class="hero-banner">
         <img src="../assets/hero-app-en.webp" data-i18n-alt="img.hero" alt="PDF Privacy Masker main window: the Windows work screen flags sensitive items automatically; on Android the home screen and masked work area">
-        <figcaption class="media-note" data-i18n="hero.note">Real on-device captures: desktop, documents and phones are all actual app screens. Status and gesture bars removed; frames and shadows are composited.</figcaption>
+        <figcaption class="media-note" data-i18n="hero.note">Real on-device captures: desktop, documents and phones are actual app screens. Phone shells, gradients and shadows are AI-assisted display composites.</figcaption>
       </figure>
     </section>
   </div>
@@ -305,18 +305,18 @@
       </div>
       <div class="plat">
         <article class="pwrap">
-          <div class="shot"><img src="../assets/platform-windows-en.webp" data-i18n-alt="img.win" alt="Windows work screen: detected items listed on the left, document preview with mosaic on the right, page-by-page export at the bottom" loading="lazy"></div>
           <div class="pbody">
             <div class="top"><h3>Windows</h3><span class="badge" data-i18n="platforms.tagWin">Recommended</span></div>
             <p data-i18n="platforms.wd">Hits listed on the left, mosaic preview on the right, page-by-page export at the bottom — uncheck anything you want to keep. Single-file exe, no install; the output stays searchable.</p>
           </div>
+          <div class="shot"><img src="../assets/platform-windows-en.webp" data-i18n-alt="img.win" alt="Windows work screen: detected items listed on the left, document preview with mosaic on the right, page-by-page export at the bottom" loading="lazy"></div>
         </article>
         <article class="pwrap">
-          <div class="shot"><img src="../assets/platform-android-en.webp" data-i18n-alt="img.android" alt="Android: home screen, masked work area, and page-by-page export" loading="lazy"></div>
           <div class="pbody">
             <div class="top"><h3>Android</h3><span class="badge g" data-i18n="platforms.tagAnd">Mobile</span></div>
             <p data-i18n="platforms.ad">Home screen, actual masking result, and page-by-page export — all three screens at a glance. Output is image-based PDF, so the text layer cannot be recovered.</p>
           </div>
+          <div class="shot"><img src="../assets/platform-android-en.webp" data-i18n-alt="img.android" alt="Android: home screen, masked work area, and page-by-page export" loading="lazy"></div>
         </article>
       </div>
       <p class="pnote" data-i18n="platforms.linux">Linux: single-file AppImage (Ubuntu 22.04+), on the same release page, with exactly the same detection rules.</p>
@@ -329,23 +329,23 @@
       <div class="sec-head">
         <span class="kicker" data-i18n="feat.kicker">FEATURES</span>
         <h2 data-i18n="feat.h2">Main features at a glance</h2>
-        <p data-i18n="feat.lead">Three screens you use most: open the app, auto-redact, export selected pages. All are real on-device captures with the status and gesture bars removed.</p>
+        <p data-i18n="feat.lead">Three screens you use most: open the app, auto-redact, export selected pages. Captured on a real Android phone — only the phone shell and bezel framing them are AI-composited.</p>
       </div>
       <div class="feat">
         <article class="fcard">
-          <div class="fshot"><img src="../assets/feature-home.webp" data-i18n-alt="feat.f1img" alt="Android home screen: choose a PDF file" loading="lazy"></div>
           <div class="fbody"><h3 data-i18n="feat.f1t">Open and go</h3><p data-i18n="feat.f1d">Pick a PDF to start — the original stays read-only and untouched. Scans and photos work too.</p></div>
+          <div class="fshot"><img src="../assets/feature-home.webp" data-i18n-alt="feat.f1img" alt="Android home screen: choose a PDF file" loading="lazy"></div>
         </article>
         <article class="fcard">
-          <div class="fshot"><img src="../assets/feature-mask.webp" data-i18n-alt="feat.f2img" alt="Work screen: sensitive items detected and masked" loading="lazy"></div>
           <div class="fbody"><h3 data-i18n="feat.f2t">Auto-redact, review each hit</h3><p data-i18n="feat.f2d">Hits listed on the left, mosaic preview on the right. Uncheck anything to keep, or draw a box over what was missed.</p></div>
+          <div class="fshot"><img src="../assets/feature-mask.webp" data-i18n-alt="feat.f2img" alt="Work screen: sensitive items detected and masked" loading="lazy"></div>
         </article>
         <article class="fcard hl">
-          <div class="fshot"><img src="../assets/feature-export.webp" data-i18n-alt="feat.f3img" alt="Page-by-page export: pick the pages to export" loading="lazy"></div>
           <div class="fbody"><h3 data-i18n="feat.f3t">Page-by-page / custom page export</h3><p data-i18n="feat.f3d">Pick pages in a two-column thumbnail grid; click order defines output order. Merge into one PDF, one PDF per page, or one image per page — only the pages you choose.</p></div>
+          <div class="fshot"><img src="../assets/feature-export.webp" data-i18n-alt="feat.f3img" alt="Page-by-page export: pick the pages to export" loading="lazy"></div>
         </article>
       </div>
-      <p class="pnote" data-i18n="feat.note">These three screens are real Android captures; the page-export screen is the same on Windows and Linux, with identical rules and version numbers.</p>
+      <p class="pnote" data-i18n="feat.note">All three are real captures from an Android phone: everything inside the screen is the app actually running. Only the phone shell, rounded bezel and shadow around them are AI-composited display framing — not a photograph of real hardware. The page-export screen is the same on Windows and Linux, with identical rules and version numbers.</p>
     </section>
   </div>
 
@@ -424,8 +424,8 @@
       </div>
       <ol class="roadmap">
         <li><b data-i18n="lg.s1t">English UI and English docs</b><span data-i18n="lg.s1d">available · shipped</span></li>
-        <li><b data-i18n="lg.s2t">English feature gaps closed</b><span data-i18n="lg.s2d">in development · by 2026/12/17</span></li>
-        <li><b data-i18n="lg.s3t">English detection accuracy improved</b><span data-i18n="lg.s3d">planned · by 2027/01/03</span></li>
+        <li><b data-i18n="lg.s2t">English feature gaps closed</b><span data-i18n="lg.s2d">in development · expected by 2027/01/10</span></li>
+        <li><b data-i18n="lg.s3t">English detection accuracy improved</b><span data-i18n="lg.s3d">planned · expected by March 2027</span></li>
         <li><b data-i18n="lg.s4t">Other languages (UI first, features later)</b><span data-i18n="lg.s4d">planning only, not decided · if started, 2027/06/03 – 2027/12/03</span></li>
       </ol>
       <p class="pnote" data-i18n="lg.foot">All dates above are estimates made on 2026/12/03. Other languages are at the planning stage only; whether we do it, and which ones, depends on how things stand at the time and on the author's own decision. If we do go ahead, within the next six months to a year we would support the higher-share languages among the world's top five by number of speakers, likely in the same shape as English — the app can switch to that language, which does not mean features and results are supported yet; those would be filled in step by step. No start date has been set.</p>
@@ -463,7 +463,7 @@
         </div>
         <div class="dcard">
           <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg></span>
-          <div><h4 data-i18n="detect.n6">Address</h4><p data-i18n="detect.d6">Province/city/district, street, room</p></div>
+          <div><h4 data-i18n="detect.n6">Address & postcode</h4><p data-i18n="detect.d6">Province/city/district, street, room; 6-digit postcode after a label</p></div>
         </div>
         <div class="dcard">
           <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9.5h18"/><path d="M7.5 3v3M16.5 3v3"/><circle cx="8.5" cy="14" r="1" fill="currentColor" stroke="none"/></svg></span>

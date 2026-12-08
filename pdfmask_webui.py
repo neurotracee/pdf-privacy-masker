@@ -144,7 +144,26 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .pg{font-size:10.5px;color:var(--ink3);flex:0 0 auto}
 .empty{padding:40px 18px;text-align:center;color:var(--ink3);font-size:12.5px}
 /* viewer */
-.viewer{flex:1;min-width:0;display:flex;flex-direction:column;background:#eceef2}
+.viewer{flex:1;min-width:0;display:flex;flex-direction:column;background:#eceef2;position:relative}
+/* 翻页：左右边缘大按钮 + 右下角操作区上方的上一页/下一页 */
+.page-side{position:absolute;top:50%;transform:translateY(-50%);z-index:8;width:46px;height:46px;
+  border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.93);color:#3d4655;
+  display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 26px -16px rgba(15,24,40,.65);
+  transition:transform .18s,box-shadow .18s,background .18s}
+.page-side:hover{background:#fff;box-shadow:0 14px 30px -18px rgba(15,24,40,.7);transform:translateY(-50%) scale(1.04)}
+.page-side:active{transform:translateY(-50%) scale(.96)}
+.page-side:disabled{opacity:.25;cursor:default;box-shadow:none;transform:translateY(-50%)}
+.page-side svg{width:20px;height:20px}
+.page-side.left{left:14px}
+.page-side.right{right:14px}
+.page-float{position:absolute;right:18px;bottom:14px;z-index:9;display:flex;align-items:center;gap:2px;
+  padding:4px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 12px 28px -18px rgba(15,24,40,.6);backdrop-filter:blur(8px)}
+.page-float button{border:0;background:transparent;color:#3d4655;font-size:11.5px;font-weight:600;
+  padding:6px 9px;border-radius:8px;cursor:pointer}
+.page-float button:hover{background:#f4f6f9}
+.page-float button:disabled{opacity:.32;cursor:default;background:transparent}
+.page-float .pgnum{font-size:11.5px;color:var(--ink2);min-width:46px;text-align:center}
 .toolbar{height:48px;flex:0 0 48px;background:#fff;border-bottom:1px solid var(--line);
   display:flex;align-items:center;gap:8px;padding:0 16px}
 .tb-group{display:flex;align-items:center;gap:4px;background:#f4f6f9;border:1px solid var(--line);
@@ -529,6 +548,17 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
         </div>
         <div class="canvas-wrap" id="canvasWrap">
           <img id="pageImg" alt="页面预览">
+        </div>
+        <button class="page-side left" id="prevPageSide" title="上一页" aria-label="上一页">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button class="page-side right" id="nextPageSide" title="下一页" aria-label="下一页">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <div class="page-float" id="pageFloat">
+          <button id="prevPageBar">上一页</button>
+          <span class="pgnum" id="pgNum2">1 / 1</span>
+          <button id="nextPageBar">下一页</button>
         </div>
       </div>
     </section>
@@ -986,11 +1016,11 @@ const PREFIX = [
   ['原项目地址：', 'Upstream: ']
 ];
 const TYPE_EN = {phone:'Phone', idcard:'ID number', bankcard:'Bank card', email:'Email',
-  name:'Name', tel:'Landline', address:'Address', birth:'Birth date', gender:'Gender',
-  age:'Age', manual:'Manual box'};
+  name:'Name', tel:'Landline', address:'Address', postcode:'Postcode', birth:'Birth date',
+  gender:'Gender', age:'Age', manual:'Manual box'};
 const STAT_EN = {'身份证号':'ID number','银行卡号':'Bank card','手机号':'Phone','座机号':'Landline',
-  '邮箱':'Email','姓名':'Name','地址':'Address','出生日期':'Birth date','性别':'Gender',
-  '年龄':'Age','手动框选':'Manual','橡皮擦':'Eraser'};
+  '邮箱':'Email','姓名':'Name','地址':'Address','邮编':'Postcode','出生日期':'Birth date',
+  '性别':'Gender','年龄':'Age','手动框选':'Manual','橡皮擦':'Eraser'};
 
 function T(zh, en){ return LANG === 'en' ? en : zh; }
 function labelOf(f){
@@ -1045,8 +1075,8 @@ function applyLang(){
 }
 
 const TYPE_COLOR = {phone:'#f59e0b', idcard:'#e5484d', bankcard:'#7c5cff', email:'#12a150',
-  name:'#2f6bff', tel:'#ea580c', address:'#0aa2c0', birth:'#d6409f', gender:'#78808c',
-  age:'#78808c', manual:'#111827'};
+  name:'#2f6bff', tel:'#ea580c', address:'#0aa2c0', postcode:'#0d9488', birth:'#d6409f',
+  gender:'#78808c', age:'#78808c', manual:'#111827'};
 
 function esc(s){return (s+'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function toast(msg, err){
@@ -1233,14 +1263,14 @@ function renderMeta(){
 function renderStats(stats){
   const box = $('stats'); box.innerHTML = '';
   stats = stats || S.stats || {};
-  const order = ['身份证号','银行卡号','手机号','座机号','邮箱','姓名','地址','出生日期','性别','年龄','手动框选'];
+  const order = ['身份证号','银行卡号','手机号','座机号','邮箱','姓名','地址','邮编','出生日期','性别','年龄','手动框选'];
   let n = 0;
   order.forEach(k=>{
     if(!stats[k]) return;
     n += stats[k];
     const c = TYPE_COLOR[Object.keys(TYPE_COLOR).find(t=>(
       {'身份证号':'idcard','银行卡号':'bankcard','手机号':'phone','座机号':'tel','邮箱':'email',
-       '姓名':'name','地址':'address','出生日期':'birth','性别':'gender','年龄':'age',
+       '姓名':'name','地址':'address','邮编':'postcode','出生日期':'birth','性别':'gender','年龄':'age',
        '手动框选':'manual'}[k]))] || '#888';
     const el = document.createElement('span');
     el.className = 'chip';
@@ -1303,8 +1333,10 @@ function syncBar(){
   if (S.scanned.indexOf(S.page) >= 0) info += (S.ocrPages||[]).indexOf(S.page)>=0 ? T(' · OCR 已识别', ' · OCR read') : T(' · 无文字层', ' · no text layer');
   else info += T(' · 本页 ' + (cnt[S.page]||0) + ' 处', ' · ' + (cnt[S.page]||0) + ' here');
   $('pgNum').textContent = info;
-  $('prevPage').disabled = S.page <= 0;
-  $('nextPage').disabled = S.page >= S.pages.length-1;
+  const atFirst = S.page <= 0, atLast = S.page >= S.pages.length-1;
+  ['prevPage','prevPageSide','prevPageBar'].forEach(id=>{ const el=$(id); if(el) el.disabled = atFirst; });
+  ['nextPage','nextPageSide','nextPageBar'].forEach(id=>{ const el=$(id); if(el) el.disabled = atLast; });
+  const pg2 = $('pgNum2'); if(pg2) pg2.textContent = (S.page+1) + ' / ' + S.pages.length;
   $('zoomTxt').textContent = Math.round(S.zoom*100) + '%';
 }
 
@@ -1347,9 +1379,17 @@ $('selAll').addEventListener('click', ()=>{
 $('selNone').addEventListener('click', ()=>{
   S.sel.clear(); renderList(); syncBar(); refreshPreview();
 });
-$('prevPage').addEventListener('click', ()=>{ if(S.page>0){S.page--; S.hi=null; refreshPreview();} });
-$('nextPage').addEventListener('click', ()=>{
-  if(S.page < S.pages.length-1){ S.page++; S.hi=null; refreshPreview(); }
+function goPage(delta){
+  if(!S.pages || !S.pages.length) return;
+  const next = S.page + delta;
+  if(next < 0 || next >= S.pages.length) return;
+  S.page = next; S.hi = null; refreshPreview();
+}
+['prevPage','prevPageSide','prevPageBar'].forEach(id=>{
+  const el = $(id); if(el) el.addEventListener('click', ()=>goPage(-1));
+});
+['nextPage','nextPageSide','nextPageBar'].forEach(id=>{
+  const el = $(id); if(el) el.addEventListener('click', ()=>goPage(1));
 });
 $('zoomIn').addEventListener('click', ()=>{ S.zoom = Math.min(3, +(S.zoom+0.2).toFixed(2)); refreshPreview(); });
 $('zoomOut').addEventListener('click', ()=>{ S.zoom = Math.max(0.6, +(S.zoom-0.2).toFixed(2)); refreshPreview(); });
@@ -1427,6 +1467,17 @@ $('canvasWrap').addEventListener('dblclick', async e=>{
     if(x >= b[0]-pad && x <= b[2]+pad && y >= b[1]-pad && y <= b[3]+pad){ hit = f; break; }
   }
   if(!hit) return;
+  // 双击落在已经被橡皮擦恢复的区域上：这里本来就没有马赛克，不能再当成
+  // 「取消这处打码」——否则界面显示已取消，导出却仍是擦除结果，状态对不上。
+  const hitSeq = hit.seq == null ? 0 : hit.seq;
+  const erasedHere = (S.erasers[S.page] || []).some(en=>{
+    const eseq = en[4] == null ? 1e9 : en[4];
+    return eseq > hitSeq && x >= en[0]-pad && x <= en[2]+pad && y >= en[1]-pad && y <= en[3]+pad;
+  });
+  if(erasedHere){
+    toast(T('这里已经擦除，导出时保持原样', 'This spot is already erased'));
+    return;
+  }
   e.preventDefault();
   const wasOn = S.sel.has(hit.id);
   if(wasOn) S.sel.delete(hit.id); else S.sel.add(hit.id);
@@ -1504,7 +1555,8 @@ window.addEventListener('mouseup', async e=>{
       const res = await api('/api/manual', {method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({doc:S.docId, page:S.page, rect:rect})});
       S.findings.push({id:res.id, type:'manual', label:T('手动框选', 'Manual box'),
-        mask:T('手动框选区域', 'Manual area'), page:S.page, rect:rect, note:'manual'});
+        mask:T('手动框选区域', 'Manual area'), page:S.page, rect:rect, note:'manual',
+        seq:res.seq});
       S.sel.add(res.id); S.hi = res.id;
       renderList(); syncBar(); refreshPreview(); toast(T('已添加手动打码区域', 'Manual mask added'));
     }
