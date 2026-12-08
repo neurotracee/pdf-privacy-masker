@@ -555,7 +555,10 @@ def main():
     stale = []
     for ref, rel in (("assets/site.css", "site/assets/site.css"),
                      ("assets/site.js", "site/assets/site.js")):
-        hv = hashlib.sha1(open(os.path.join(repo, rel), "rb").read()).hexdigest()[:8]
+        # 与 dev/stamp_assets.py 保持同一口径：先按 LF 归一化再算哈希，
+        # 否则 Windows（CRLF 检出）与 Linux CI（LF 检出）得出的值不同会误报。
+        hv = hashlib.sha1(open(os.path.join(repo, rel), "rb").read()
+                          .replace(b"\r\n", b"\n")).hexdigest()[:8]
         if ref + "?v=" + hv not in html:
             stale.append(ref)
     check("站点 CSS/JS 的 ?v= 哈希与文件内容一致（防浏览器旧缓存）", not stale,

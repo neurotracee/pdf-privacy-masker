@@ -24,8 +24,10 @@ ASSETS = [
 
 
 def digest(path):
+    # 按 LF 归一化后再算：仓库里存 LF，Windows 检出为 CRLF、Linux 为 LF，
+    # 直接算字节哈希会让两端结果不同，CI 上的自检就会误报「哈希不一致」。
     with open(path, "rb") as f:
-        return hashlib.sha1(f.read()).hexdigest()[:8]
+        return hashlib.sha1(f.read().replace(b"\r\n", b"\n")).hexdigest()[:8]
 
 
 def main():
