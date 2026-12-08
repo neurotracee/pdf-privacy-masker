@@ -60,6 +60,13 @@
   改任意旧版正文后，Gitee API latest 可能落到那个旧版（网页 302 跳转仍正确）。
   修法：对真正的最新版正文做一次**实质性**改动再 PATCH（仅加换行不算），
   确认 API latest 回到最新 tag 后把正文改回；两端 `/releases/latest` 都要复核。
+- **改完 CSS/JS 必须重新打哈希参数，否则用户看到的是旧样式**：GitHub Pages 对
+  `assets/*` 有约 10 分钟缓存，HTML 是新的、CSS 是旧的，就会出现「版式明明改了、
+  用户那边还是没对齐」的假象（2026-12-08 真实踩坑：功能区三列文字行数不同导致图片
+  高低差 23px，线上 CSS 已修但用户浏览器仍在用旧 CSS）。
+  流程：改 `site/assets/site.css` 或 `site.js` → `python dev/stamp_assets.py`
+  （写入 `?v=<内容哈希>`）→ `python site/build_en.py`。
+  核对方法：`curl` 线上首页看 `site.css?v=` 的值，再 `curl` 该带参地址确认内容含新规则。
 
 ## 4. 测试与自检
 

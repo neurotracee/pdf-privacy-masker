@@ -535,6 +535,19 @@ def main():
     if not ok:
         print((r.stdout or "")[-900:])
 
+    # 站点资源哈希：改完 CSS/JS 忘了跑 dev/stamp_assets.py，线上 HTML 会继续指旧 URL，
+    # 用户浏览器就一直吃 10 分钟缓存的旧样式（2026-12-08 踩过：版式明明改了用户看不见）。
+    repo = os.path.abspath(os.path.join(HERE, ".."))
+    html = open(os.path.join(repo, "site", "index.html"), encoding="utf-8").read()
+    stale = []
+    for ref, rel in (("assets/site.css", "site/assets/site.css"),
+                     ("assets/site.js", "site/assets/site.js")):
+        hv = hashlib.sha1(open(os.path.join(repo, rel), "rb").read()).hexdigest()[:8]
+        if ref + "?v=" + hv not in html:
+            stale.append(ref)
+    check("站点 CSS/JS 的 ?v= 哈希与文件内容一致（防浏览器旧缓存）", not stale,
+          ("先跑 python dev/stamp_assets.py 再 python site/build_en.py：" + "、".join(stale)) if stale else "")
+
     print("\n" + "=" * 72)
     print("产物目录:", OUT_DIR, "（不在仓库内，git 工作区保持干净）")
     print("自检结论:", "全部通过" if ok_all else "存在未通过项")
