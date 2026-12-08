@@ -225,7 +225,7 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .pbody p{margin:0;font-size:13.5px;line-height:1.8;color:var(--ink2)}
 
 /* feature columns：标题/副标题居中悬浮在手机上方，不再压在图片下方 */
-.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;align-items:start}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;align-items:stretch}
 .fcard{background:transparent;border:0;border-radius:0;overflow:visible;min-width:0;
   display:flex;flex-direction:column;transition:transform .42s var(--ease)}
 .fcard:hover{transform:translateY(-5px)}
@@ -234,9 +234,9 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
   padding:0;overflow:visible;height:clamp(280px,46vh,400px)}
 .fcard .fshot img{height:100%;width:auto;max-width:100%;display:block;object-fit:contain;
   object-position:top center;border-radius:18px;box-shadow:0 26px 52px -34px rgba(16,26,46,.55)}
-.fcard .fbody{padding:0 10px 18px;text-align:center}
+.fcard .fbody{padding:0 10px 18px;text-align:center;flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-start}
 .fcard .fbody h3{margin:0 0 8px;font-size:clamp(17px,1.55vw,20px);font-weight:800;letter-spacing:-.01em}
-.fcard .fbody p{margin:0 auto;font-size:13px;line-height:1.75;color:var(--ink3);max-width:31ch}
+.fcard .fbody p{margin:0 auto;font-size:13px;line-height:1.75;color:var(--ink3);max-width:31ch;min-height:5.4em}
 .fcard.hl .fbody h3{color:var(--accent-d)}
 
 /* shots */
