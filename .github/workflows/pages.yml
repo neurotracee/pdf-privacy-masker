@@ -49,6 +49,19 @@ jobs:
         # 新增内容忘了写译文，--check 会直接报出未译中文并拦下部署。
         run: python3 site/build_en_pages.py --check
 
+      - name: 校验 sitemap lastmod 与各页 dateModified 一致
+        # 日期不再人工填：site/page_dates.py 按每页内容指纹判定「有没有实质变更」，
+        # 变了才滚到当天，没变就保持原值（不为了显得新而改）。
+        # 这里只校验三处（page-dates.json / sitemap / JSON-LD）是否同步，
+        # 不同步说明有人手改了日期或漏跑 --update，直接拦下部署。
+        run: python3 site/page_dates.py --check
+
+      - name: 对齐文件 mtime 到记录的变更日
+        # 站点是静态文件，GitHub Pages 的 Last-Modified 取部署时刻；
+        # 这里把产物 mtime 对齐到记录的日期，让本地打包/其他静态托管
+        # 看到的 Last-Modified 与 sitemap 的 lastmod 是同一个日期。
+        run: python3 site/page_dates.py --touch
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

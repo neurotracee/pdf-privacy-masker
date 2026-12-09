@@ -43,7 +43,9 @@ ROBOTS = os.path.join(ROOT, "robots.txt")
 # en/index.html 是 build_en.py 生成的静态英文页，地址为 /en/。
 PAGES = [("index.html", ""), ("en/index.html", "en/"),
          ("limits.html", "limits.html"), ("faq.html", "faq.html"),
-         ("en/limits.html", "en/limits.html"), ("en/faq.html", "en/faq.html")]
+         ("en/limits.html", "en/limits.html"), ("en/faq.html", "en/faq.html"),
+         ("redact-text-layer.html", "redact-text-layer.html"),
+         ("offline.html", "offline.html"), ("id-card.html", "id-card.html")]
 
 DEFAULT_BASE = "https://neurotracee.github.io/pdf-privacy-masker/"
 
@@ -183,11 +185,33 @@ def check() -> int:
     return 0
 
 
+def refresh_lastmod(today: str) -> bool:
+    """已废弃：lastmod 现在由 page_dates.py 按内容指纹统一维护。
+
+    保留这个函数只是为了向后兼容旧的调用点，实际逻辑转交给 page_dates，
+    避免「两套日期规则」互相打架。返回是否真的改了 sitemap。
+    """
+    import page_dates
+    before = read(SITEMAP)
+    page_dates.update()
+    return read(SITEMAP) != before
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="统一站点 canonical / sitemap / robots")
     ap.add_argument("--base", help="新的权威地址，例如 https://pdf.example.com/")
     ap.add_argument("--check", action="store_true", help="只检查一致性")
+    ap.add_argument("--touch-lastmod", action="store_true",
+                    help="把 sitemap 全部 lastmod 滚到今天（构建时用，日期自动写入）")
     args = ap.parse_args()
+
+    if args.touch_lastmod:
+        today = datetime.date.today().isoformat()
+        if refresh_lastmod(today):
+            print("sitemap.xml lastmod 已刷新为 %s" % today)
+        else:
+            print("lastmod 已是 %s，未改动" % today)
+        return 0
 
     if args.base:
         today = datetime.date.today().isoformat()

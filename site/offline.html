@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF 隐私打码工具会联网吗：是否上传、能否断网使用</title>
+<meta name="description" content="PDF 隐私打码工具全程本地运行、不上传任何文件；识别、打码、OCR 都在本机完成。唯一联网行为是启动时静默检查一次版本号，断网直接跳过，所有功能照常可用。">
+<meta name="theme-color" content="#f3f5f8">
+<link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/offline.html">
+<link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/offline.html">
+<link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/offline.html">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="author" content="neurotracee">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PDF 隐私打码工具会联网吗：是否上传、能否断网使用">
+<meta name="twitter:description" content="识别、打码、OCR 全在本机完成；唯一联网是静默检查版本号，断网跳过。">
+<meta name="twitter:image" content="https://neurotracee.github.io/pdf-privacy-masker/og-cover.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="PDF 隐私打码工具 · PDF Privacy Masker">
+<meta property="og:title" content="PDF 隐私打码工具会联网吗：是否上传、能否断网使用">
+<meta property="og:description" content="全程本地运行不上传；唯一联网是检查更新，断网跳过，功能照常。">
+<meta property="og:url" content="https://neurotracee.github.io/pdf-privacy-masker/offline.html">
+<meta property="og:image" content="https://neurotracee.github.io/pdf-privacy-masker/og-cover.png">
+<meta property="og:locale" content="zh_CN">
+<link rel="stylesheet" href="/pdf-privacy-masker/assets/pages.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "PDF 隐私打码工具会联网吗：是否上传、能否断网使用",
+      "description": "全程本地运行、不上传文件；唯一联网行为是静默检查版本号，断网跳过。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-09",
+      "dateModified": "2026-12-09",
+      "author": {"@type": "Person", "name": "neurotracee", "url": "https://github.com/neurotracee"},
+      "publisher": {"@type": "Organization", "name": "PDF 隐私打码工具", "url": "https://neurotracee.github.io/pdf-privacy-masker/"},
+      "mainEntityOfPage": {"@type": "WebPage", "@id": "https://neurotracee.github.io/pdf-privacy-masker/offline.html"}
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "zh-CN",
+      "mainEntity": [
+        {"@type": "Question", "name": "这个工具会把我的 PDF 上传到服务器吗？",
+         "acceptedAnswer": {"@type": "Answer", "text": "不会。识别、打码、OCR 全部在本机内存与临时目录完成，程序没有上传接口，也没有任何第三方 SDK 做统计、埋点或崩溃上报。"}},
+        {"@type": "Question", "name": "断网能正常使用吗？",
+         "acceptedAnswer": {"@type": "Answer", "text": "能。所有打码功能都离线工作；唯一的联网行为是启动时静默检查一次版本号，断网、超时、被拦截都会静默跳过，不弹窗、不报错、不重试。"}},
+        {"@type": "Question", "name": "扫描件 OCR 需要联网吗？",
+         "acceptedAnswer": {"@type": "Answer", "text": "不需要。OCR 模型随程序一起分发，推理在本机完成，全程离线。"}},
+        {"@type": "Question", "name": "怎么彻底杜绝它联网？",
+         "acceptedAnswer": {"@type": "Answer", "text": "可以在系统防火墙里禁止本程序联网，程序会把这当作「连不上」静默跳过，一切本地功能照常。设置里也可把检查更新切成手动。"}}
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "PDF 隐私打码工具", "item": "https://neurotracee.github.io/pdf-privacy-masker/"},
+        {"@type": "ListItem", "position": 2, "name": "联网行为与断网使用", "item": "https://neurotracee.github.io/pdf-privacy-masker/offline.html"}
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="top"><div class="bar">
+  <a class="b" href="/pdf-privacy-masker/"><i>PDF</i> 隐私打码工具</a>
+  <nav>
+    <a href="/pdf-privacy-masker/">首页</a>
+    <a href="/pdf-privacy-masker/limits.html">识别规则与限制</a>
+    <a href="/pdf-privacy-masker/faq.html">常见问题</a>
+    <a href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">下载</a>
+  </nav>
+</div></div>
+
+<main>
+<p class="crumbs"><a href="/pdf-privacy-masker/">首页</a><i>/</i>联网行为与断网使用</p>
+<h1>这个工具会联网吗？会上传我的 PDF 吗？</h1>
+<p class="lead">答案：不上传任何文件，断网也能正常用。识别、打码、OCR 全部在本机完成；程序唯一会联网的地方是启动时静默检查一次版本号，断网直接跳过。</p>
+
+<h2>唯一的联网行为：静默检查版本号</h2>
+<p>程序启动时会连一次公开的仓库页面，只读取一个版本号字符串，用来判断「有没有新版」。除此之外没有任何网络请求：没有统计、没有埋点、没有广告、没有崩溃上报、不需要登录，也没有上传接口。</p>
+<p>这次检查在断网、超时、被防火墙拦截时都是<strong>静默跳过</strong>——不弹窗、不报错、不重试，直接进入主程序。</p>
+
+<h2>FAQ</h2>
+<h3>这个工具会把我的 PDF 上传到服务器吗？</h3>
+<p>不会。识别、打码、OCR 全部在本机内存与临时目录完成，程序没有上传接口，也没有任何第三方 SDK 做统计、埋点或崩溃上报。</p>
+<h3>断网能正常使用吗？</h3>
+<p>能。所有打码功能都离线工作；唯一的联网行为是启动时静默检查一次版本号，断网、超时、被拦截都会静默跳过。</p>
+<h3>扫描件 OCR 需要联网吗？</h3>
+<p>不需要。OCR 模型随程序一起分发，推理在本机完成，全程离线。</p>
+<h3>怎么彻底杜绝它联网？</h3>
+<p>在系统防火墙里禁止本程序联网即可，程序会把这当作「连不上」静默跳过，本地功能照常。设置里也可把检查更新切成手动。</p>
+
+<div class="note">打码后原文为什么复制不出来？看<a href="/pdf-privacy-masker/redact-text-layer.html">文字层删除原理</a>；识别规则与已知限制见<a href="/pdf-privacy-masker/limits.html">专页</a>。</div>
+
+<div class="more">
+  <a class="btn p" href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">下载（Gitee，国内更快）</a>
+  <a class="btn" href="/pdf-privacy-masker/">返回首页</a>
+</div>
+</main>
+
+<footer>
+<p><strong>PDF 隐私打码工具</strong>（PDF Privacy Masker）· 本地离线 · Windows / Android / Linux · AGPL-3.0</p>
+<p><a href="https://neurotracee.github.io/pdf-privacy-masker/">回到首页看完整介绍与下载</a></p>
+</footer>
+</body>
+</html>

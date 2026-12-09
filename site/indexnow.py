@@ -21,7 +21,8 @@ ROOT = pathlib.Path(__file__).parent
 HOST = 'neurotracee.github.io'
 BASE = f'https://{HOST}/pdf-privacy-masker/'
 PAGES = [BASE, BASE + 'en/', BASE + 'limits.html', BASE + 'faq.html',
-         BASE + 'en/limits.html', BASE + 'en/faq.html']
+         BASE + 'en/limits.html', BASE + 'en/faq.html',
+         BASE + 'redact-text-layer.html', BASE + 'offline.html', BASE + 'id-card.html']
 
 ENDPOINTS = ['https://api.indexnow.org/indexnow', 'https://www.bing.com/indexnow']
 

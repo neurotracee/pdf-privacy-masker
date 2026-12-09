@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF 打码后原文还能复制出来吗：文字层删除原理</title>
+<meta name="description" content="PDF 隐私打码工具打码后原文不能被复制、搜索或提取：打码时删除该区域的文字层并重采样像素，复制粘贴拿不到原文，也无法反推还原。解释为什么盖图层/白块做不到这一点。">
+<meta name="theme-color" content="#f3f5f8">
+<link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html">
+<link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html">
+<link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="author" content="neurotracee">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PDF 打码后原文还能复制出来吗：文字层删除原理">
+<meta name="twitter:description" content="打码后复制、搜索、提取文字都拿不到原文：文字层已删除、像素已重采样。">
+<meta name="twitter:image" content="https://neurotracee.github.io/pdf-privacy-masker/og-cover.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="PDF 隐私打码工具 · PDF Privacy Masker">
+<meta property="og:title" content="PDF 打码后原文还能复制出来吗：文字层删除原理">
+<meta property="og:description" content="打码时删除文字层并重采样像素，复制粘贴拿不到原文，也无法反推还原。">
+<meta property="og:url" content="https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html">
+<meta property="og:image" content="https://neurotracee.github.io/pdf-privacy-masker/og-cover.png">
+<meta property="og:locale" content="zh_CN">
+<link rel="stylesheet" href="/pdf-privacy-masker/assets/pages.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "PDF 打码后原文还能复制出来吗：文字层删除原理",
+      "description": "打码时删除该区域文字层并重采样像素，复制、搜索、提取都拿不到原文，也无法反推还原。",
+      "inLanguage": "zh-CN",
+      "datePublished": "2026-12-09",
+      "dateModified": "2026-12-09",
+      "author": {"@type": "Person", "name": "neurotracee", "url": "https://github.com/neurotracee"},
+      "publisher": {"@type": "Organization", "name": "PDF 隐私打码工具", "url": "https://neurotracee.github.io/pdf-privacy-masker/"},
+      "mainEntityOfPage": {"@type": "WebPage", "@id": "https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html"}
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "zh-CN",
+      "mainEntity": [
+        {"@type": "Question", "name": "PDF 打码后原文还能复制出来吗？",
+         "acceptedAnswer": {"@type": "Answer", "text": "不能。打码时会把该区域的文字层一并删除，复制、搜索、提取文字都拿不到原文；像素也已重采样，无法反推还原。"}},
+        {"@type": "Question", "name": "和「画个白块盖住」有什么区别？",
+         "acceptedAnswer": {"@type": "Answer", "text": "白块或图层只是视觉遮挡，底层文字仍在 PDF 里，选中、复制、用文本提取工具都能绕过。本工具直接删除文字层，不存在可恢复的底稿。"}},
+        {"@type": "Question", "name": "打码能被「去马赛克」还原吗？",
+         "acceptedAnswer": {"@type": "Answer", "text": "不能。马赛克是重采样破坏像素后重建的，不保留与原图的对应关系；目前没有可靠技术能从这种马赛克恢复原文。"}}
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "PDF 隐私打码工具", "item": "https://neurotracee.github.io/pdf-privacy-masker/"},
+        {"@type": "ListItem", "position": 2, "name": "打码后原文能否复制", "item": "https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html"}
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="top"><div class="bar">
+  <a class="b" href="/pdf-privacy-masker/"><i>PDF</i> 隐私打码工具</a>
+  <nav>
+    <a href="/pdf-privacy-masker/">首页</a>
+    <a href="/pdf-privacy-masker/limits.html">识别规则与限制</a>
+    <a href="/pdf-privacy-masker/faq.html">常见问题</a>
+    <a href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">下载</a>
+  </nav>
+</div></div>
+
+<main>
+<p class="crumbs"><a href="/pdf-privacy-masker/">首页</a><i>/</i>打码后原文能否复制</p>
+<h1>PDF 打码后，原文还能复制出来吗？</h1>
+<p class="lead">答案：不能。打码区域不但被马赛克盖住，底下的文字层也被一并删除——复制、搜索、文本提取都拿不到原文，像素也无法反推还原。</p>
+
+<h2>为什么复制不出来：文字层被删除</h2>
+<p>PDF 里的每个字有两份：一份是给眼睛看的像素（或字形），另一份是给搜索、复制用的<em>文字层</em>。很多打码工具只在上面画个白块或图层，文字层还在 PDF 里——选中那块区域、直接复制，或用任何文本提取工具绕一圈，原文照样出来。</p>
+<p>本工具打码时做两件事：一是把该区域的<strong>文字层删除</strong>，PDF 结构里不再存在这段文字；二是把该区域像素<strong>重采样成马赛克</strong>。两条路都被切断，复制粘贴得到的只有色块。</p>
+
+<h2>FAQ</h2>
+<h3>打码后原文还能复制出来吗？</h3>
+<p>不能。文字层已删除，复制、搜索、提取文字都拿不到原文；像素已重采样，无法反推还原。</p>
+<h3>和「画个白块盖住」有什么区别？</h3>
+<p>白块或图层只是视觉遮挡，底层文字仍在 PDF 里，选中、复制、用文本提取工具都能绕过。本工具直接删除文字层，不存在可恢复的底稿。</p>
+<h3>打码能被「去马赛克」还原吗？</h3>
+<p>不能。马赛克是重采样破坏像素后重建的，不保留与原图的对应关系；目前没有可靠技术能从这种马赛克恢复原文。</p>
+
+<div class="note">想知道程序还认得出哪些信息、什么时候会漏？看<a href="/pdf-privacy-masker/limits.html">识别规则与已知限制</a>。</div>
+
+<div class="more">
+  <a class="btn p" href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">下载（Gitee，国内更快）</a>
+  <a class="btn" href="/pdf-privacy-masker/">返回首页</a>
+</div>
+</main>
+
+<footer>
+<p><strong>PDF 隐私打码工具</strong>（PDF Privacy Masker）· 本地离线 · Windows / Android / Linux · AGPL-3.0</p>
+<p><a href="https://neurotracee.github.io/pdf-privacy-masker/">回到首页看完整介绍与下载</a></p>
+</footer>
+</body>
+</html>

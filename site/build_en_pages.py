@@ -21,6 +21,7 @@ import re
 import sys
 from html.parser import HTMLParser
 
+from page_dates import date_for
 from en_texts import META, FAQ_LD, TEXTS
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -60,7 +61,7 @@ def en_jsonld(page: str) -> str:
             "description": desc,
             "inLanguage": "en",
             "datePublished": "2026-11-28",
-            "dateModified": "2026-12-03",
+            "dateModified": date_for("en/limits.html"),
             "author": {"@type": "Person", "name": "neurotracee", "url": "https://github.com/neurotracee"},
             "publisher": {"@type": "Organization", "name": "PDF Privacy Masker", "url": BASE + "en/"},
             "mainEntityOfPage": {"@type": "WebPage", "@id": BASE + "en/limits.html"},
@@ -70,6 +71,7 @@ def en_jsonld(page: str) -> str:
         graph = [{
             "@type": "FAQPage",
             "inLanguage": "en",
+            "dateModified": date_for("en/faq.html"),
             "mainEntity": [
                 {"@type": "Question", "name": q,
                  "acceptedAnswer": {"@type": "Answer", "text": a}}

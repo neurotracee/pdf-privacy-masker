@@ -31,6 +31,8 @@ import re
 import sys
 from html.parser import HTMLParser
 
+from page_dates import app_version, date_for
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 INDEX = os.path.join(ROOT, "index.html")
 SITE_JS = os.path.join(ROOT, "assets", "site.js")  # I18N 字典随脚本外链后的位置
@@ -168,7 +170,8 @@ def english_jsonld(table: dict) -> list:
         "description": strip_tags(EN_DESC),
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Windows, Android, Linux",
-        "softwareVersion": "1.4.10.8",
+        "softwareVersion": app_version(),
+        "dateModified": date_for("en/index.html"),
         "downloadUrl": "https://gitee.com/bio234/pdf-privacy-masker/releases/latest",
         "installUrl": "https://gitee.com/bio234/pdf-privacy-masker/releases/latest",
         "screenshot": BASE + "og-cover.png",

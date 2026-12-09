@@ -7,7 +7,8 @@
 > 文中所有地址均已按新地址更新；旧地址由 pdf-site 仓库保留一个跳转页兜底。
 > 因为地址变了，各站长平台的站点验证与 sitemap 提交需要重新做一遍（见第四、十三节）。
 
-- 站点：<https://neurotracee.github.io/pdf-privacy-masker/>（中英首页各一，中英详情页 limits / faq 各一，共六页）
+- 站点：<https://neurotracee.github.io/pdf-privacy-masker/>（中英首页各一，中英详情页 limits / faq 各一，
+  另加三个中文长尾问答页 redact-text-layer / offline / id-card，共九页）
   - 中英各占一个 URL：`/` 中文、`/en/` 英文，两页互相声明 hreflang，sitemap 用 `xhtml:link` 互标。
     英文正文由 `build_en.py` 生成为静态 HTML —— 之前靠 JS 换文字，英文内容对爬虫等于不存在。
 - 目标引擎（按优先级）：百度 → 搜狗 → 360 → 头条搜索（头条/抖音站内，豆包背后的真人可见索引）
@@ -72,6 +73,10 @@ python seo.py --check                       # 确认三处一致
 | `index.html` | 首页正文 + 全部元信息 | canonical / title / description / OG / JSON-LD / 内容改写 |
 | `limits.html` | 识别规则与八条已知限制（独立 URL） | 长尾词：扫描件漏认、姓名只遮名留姓、为什么不可还原 |
 | `faq.html` | 16 条问答（独立 URL，带 FAQPage 结构化数据） | 长尾词：已保护你的电脑、开发者身份未验证、要不要联网、存哪里 |
+| `redact-text-layer.html` | 打码后原文能否复制：文字层删除原理 | 长尾词：打码后能不能复制、白块打码为什么不算打码、能否去马赛克还原 |
+| `offline.html` | 会联网吗、会上传吗、能断网用吗 | 长尾词：PDF 打码要不要联网、文件会不会上传、断网能不能用 |
+| `id-card.html` | 身份证号怎么打码、要遮哪几位 | 长尾词：身份证号打码、身份证复印件怎么脱敏、要不要遮住后四位 |
+| `page_dates.py` | 每页最后实质变更日的唯一来源（内容指纹判定） | 让 sitemap `lastmod` 与各页 `dateModified` 同步，且**不为了显得新而改** |
 | `sitemap.xml` | 标准 sitemaps.org 0.9 | 百度、360、搜狗、头条都能直接解析同一份，无需分别做格式 |
 | `robots.txt` | 显式放行 9 个爬虫 + Sitemap 声明 | Baiduspider、Sogou web spider、360Spider、Bytespider、DeepSeekBot 等 |
 | `og-cover.png` | 1200×630 分享封面 | OG / Twitter 卡片、AI 摘要配图 |
@@ -180,10 +185,30 @@ AI 的引用是非确定性的，不能靠单次问答下结论。做法是固�
 ## 七、每次改站点后的自查清单
 
 ```bash
-python seo.py --check          # 各页 canonical / sitemap / robots 一致
-python build_en.py --check     # 英文首页是否与 index.html 的 en 字典同步
+python seo.py --check             # 各页 canonical / sitemap / robots 一致
+python build_en.py --check        # 英文首页是否与 index.html 的 en 字典同步
 python build_en_pages.py --check  # 英文详情页是否同步、有无未译中文
+python page_dates.py --check      # sitemap lastmod / 各页 dateModified / 记录值 三者一致
 ```
+
+### 日期怎么维护（不要手填）
+
+`sitemap.xml` 的 `lastmod` 与各页 JSON-LD 的 `dateModified` **都不手填**，由 `site/page_dates.py` 统一管：
+
+```bash
+python page_dates.py --update   # 内容改完后跑：重算每页内容指纹，变了才滚到今天
+python page_dates.py --check    # CI 用：三处不一致就拦下部署
+python page_dates.py --touch    # 打包前用：把文件 mtime 对齐到记录的日期
+```
+
+规则是**按内容指纹判定**，不是按构建时间：
+
+- 指纹取整页 HTML，先扣掉 `dateModified`、`<lastmod>`、`?v=<哈希>` 三类本来就会变的字段；
+- 指纹没变 → 日期保持原样，哪怕今天重新部署也不会动（避免「天天都像刚改过」）；
+- 指纹变了（正文 / schema / 导航 / 文案有实质增删）→ 滚到当天，同时写 `sitemap.xml` 与该页 JSON-LD；
+- 记录落在 `site/page-dates.json`，是唯一事实来源，其余两处由脚本写入。
+
+关于 **HTTP `Last-Modified`**：站点托管在 GitHub Pages，响应头里的 `Last-Modified` 由 CDN 按部署时间给出，静态站点无法逐页控制。所以口径定为——**`--touch` 把产物 mtime 对齐到记录日期**，这样本地打包、其他静态托管看到的 `Last-Modified` 与 `lastmod` 同一天；GitHub Pages 上则以「部署当日」为准。不需要为了对齐它去改日期。
 
 - [ ] `<title>` 与 `<meta name="description">` 是否仍然一句话说清「是什么 + 给谁 + 关键差异」；
 - [ ] `FAQPage` 结构化数据是否与页面可见问答**逐条一致**（改了页面没改 JSON 会被判不一致）；
@@ -192,7 +217,7 @@ python build_en_pages.py --check  # 英文详情页是否同步、有无未译�
 - [ ] 中文页里有没有漏网的英文句子（`data-i18n` 漏加、或文案直接塞了英文原句）；
 - [ ] 英文详情页有没有漏译的中文（`build_en_pages.py --check` 会列出）；
 - [ ] `robots.txt` 是否还在放行状态（不要为了「防抄袭」把爬虫挡在门外）；
-- [ ] `sitemap.xml` 的 `lastmod` 是否更新为实际修改日期；
+- [ ] 内容有实质改动后是否跑过 `python page_dates.py --update`，且 `--check` 通过（`lastmod` / `dateModified` 不自洽会被 CI 拦下）；
 - [ ] 部署后手动访问一次镜像域名的 `/robots.txt` 与 `/sitemap.xml`，确认返回 200 且不是 GitHub 的 404 页。
 
 ## 十一、收录现状与待办（2026-11-28 实测）

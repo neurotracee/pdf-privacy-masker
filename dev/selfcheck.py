@@ -564,6 +564,14 @@ def main():
     check("站点 CSS/JS 的 ?v= 哈希与文件内容一致（防浏览器旧缓存）", not stale,
           ("先跑 python dev/stamp_assets.py 再 python site/build_en.py：" + "、".join(stale)) if stale else "")
 
+    # 站点日期：sitemap 的 lastmod 与各页 JSON-LD 的 dateModified 必须来自同一来源
+    # （site/page-dates.json）。有人手改日期、或改了正文忘了 --update，都会在这里暴露。
+    r = subprocess.run([sys.executable, os.path.join(repo, "site", "page_dates.py"), "--check"],
+                       capture_output=True, text=True, cwd=repo)
+    detail = [ln.strip(" ✗") for ln in (r.stdout or "").splitlines() if ln.strip().startswith("✗")]
+    check("sitemap lastmod 与各页 dateModified 同源一致", r.returncode == 0,
+          "；".join(detail[:3]) + "（内容改完跑 python site/page_dates.py --update）" if detail else "")
+
     print("\n" + "=" * 72)
     print("产物目录:", OUT_DIR, "（不在仓库内，git 工作区保持干净）")
     print("自检结论:", "全部通过" if ok_all else "存在未通过项")
