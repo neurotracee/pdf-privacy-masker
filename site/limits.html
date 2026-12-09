@@ -145,7 +145,7 @@ footer p{margin:0 0 6px}
 
 <h2>能识别的九类信息</h2>
 <table><thead><tr><th>类型</th><th>覆盖的写法</th><th>打码后</th></tr></thead><tr><td data-label="类型">手机号</td><td data-label="覆盖的写法"><code>13800138000</code>、<code>138****</code>、<code>+86 138…</code>、带分隔符的写法</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">身份证号</td><td data-label="覆盖的写法">18 位与 15 位，含校验位与国家/地区码校验</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">银行卡号</td><td data-label="覆盖的写法">16–19 位，做 Luhn 校验，避免把普通编号当卡号</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">邮箱</td><td data-label="覆盖的写法">常见邮箱格式</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">座机号</td><td data-label="覆盖的写法"><code>区号-号码</code>、<code>区号 号码</code></td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">地址</td><td data-label="覆盖的写法">省市区 + 街道门牌，含「XX 路 XX 号 XX 室」</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">出生日期</td><td data-label="覆盖的写法">只认带「出生 / 生日 / 生于」语义的日期</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">性别 / 年龄</td><td data-label="覆盖的写法">「性别：女」「李四，男，1990 年…」</td><td data-label="打码后">覆盖</td></tr><tr><td data-label="类型">姓名</td><td data-label="覆盖的写法">不依赖「姓名：」这类标签，普通叙述里的人名也能认</td><td data-label="打码后">只遮名字，保留姓氏</td></tr></table>
-<p>号码类都先过校验：身份证查校验位，银行卡查 Luhn，干扰信息不会被误判成隐私。</p>
+<p>号码类都先过校验：身份证查校验位，银行卡查 Luhn，干扰信息不会被误判成隐私。单说身份证号怎么打、15 位与 18 位有何差别、扫描件上的号码怎么办，见<a href="/pdf-privacy-masker/id-card.html">身份证号怎么自动打码</a></p>
 
 <h2>什么绝不打</h2>
 <div class="note">普通日期（会议、合同、签署、出差）、金额、车牌、快递单号、工号、型号、门牌里的数字，一律原样保留。打码只针对个人隐私，不破坏业务信息——这也是判断工具「准不准」的另一半：只求零泄漏、把整页涂黑的做法在这里不算合格。</div>
@@ -166,7 +166,7 @@ footer p{margin:0 0 6px}
 
 <h2>这些数字是怎么来的</h2>
 <p>6 份测试文档共 452 条隐私信息，Windows 端与安卓端的识别结果逐条一致，坐标最大偏差 0.55pt；不含隐私的正式公文 0 误报。扫描件专项用 8 页真实单据（简历、租房合同、门诊病历、银行对账单、快递面单等）整页渲染成图片、叠加 0.3–1.2 度倾斜与噪点，成品 PDF 没有一行文字层，只能靠 OCR：86 条真值全部通过（漏检 0 / 泄漏 0 / 误伤 0）。测试文档里的姓名、号码、地址全部是脚本随机生成的虚构数据。</p>
-<p>原始说明与测试脚本在代码仓库：<a href="https://github.com/neurotracee/pdf-privacy-masker/tree/main/docs">识别规则与已知限制（仓库版）</a>、<a href="https://github.com/neurotracee/pdf-privacy-masker/tree/main/test">测试脚本与样例</a>。</p>
+<p>原始说明与测试脚本在代码仓库：<a href="https://github.com/neurotracee/pdf-privacy-masker/tree/main/docs">识别规则与已知限制（仓库版）</a>、<a href="https://github.com/neurotracee/pdf-privacy-masker/tree/main/test">测试脚本与样例</a></p>
 
 <div class="more">
   <a class="btn p" href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">下载（Gitee，国内更快）</a>

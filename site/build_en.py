@@ -224,7 +224,8 @@ class Translator(HTMLParser):
             raw = raw.replace('"%s"' % zh, '"%s"' % en.replace("assets/", "../assets/", 1))
         raw = re.sub(r'(src|href)="assets/', r'\1="../assets/', raw)
         # 详情页入口按语言分流：英文页只能链到英文详情页
-        for page in ("limits.html", "faq.html"):
+        for page in ("limits.html", "faq.html", "redact-text-layer.html",
+                     "offline.html", "id-card.html"):
             raw = raw.replace('"/pdf-privacy-masker/%s"' % page,
                               '"/pdf-privacy-masker/en/%s"' % page)
         # 图片 alt 跟着语言走

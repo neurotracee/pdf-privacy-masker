@@ -54,6 +54,9 @@ PAGES = [
     "redact-text-layer.html",
     "offline.html",
     "id-card.html",
+    "en/redact-text-layer.html",
+    "en/offline.html",
+    "en/id-card.html",
 ]
 
 LASTMOD_TAG = re.compile(r"<lastmod>[^<]*</lastmod>")

@@ -45,7 +45,10 @@ PAGES = [("index.html", ""), ("en/index.html", "en/"),
          ("limits.html", "limits.html"), ("faq.html", "faq.html"),
          ("en/limits.html", "en/limits.html"), ("en/faq.html", "en/faq.html"),
          ("redact-text-layer.html", "redact-text-layer.html"),
-         ("offline.html", "offline.html"), ("id-card.html", "id-card.html")]
+         ("offline.html", "offline.html"), ("id-card.html", "id-card.html"),
+         ("en/redact-text-layer.html", "en/redact-text-layer.html"),
+         ("en/offline.html", "en/offline.html"),
+         ("en/id-card.html", "en/id-card.html")]
 
 DEFAULT_BASE = "https://neurotracee.github.io/pdf-privacy-masker/"
 

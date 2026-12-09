@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Can the text still be copied after PDF redaction? — PDF Privacy Masker</title>
+<meta name="description" content="After redaction, the original text cannot be copied, searched or extracted: the text layer of that area is deleted and pixels are resampled. Explains why covering with a box or a white rectangle does not achieve this.">
+<meta name="theme-color" content="#f3f5f8">
+<link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/en/redact-text-layer.html">
+<link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html">
+<link rel="alternate" hreflang="en" href="https://neurotracee.github.io/pdf-privacy-masker/en/redact-text-layer.html">
+<link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="author" content="neurotracee">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Can the text still be copied after PDF redaction?">
+<meta name="twitter:description" content="Copy, search and text extraction all fail after redaction: the text layer is deleted and pixels are resampled.">
+<meta name="twitter:image" content="https://neurotracee.github.io/pdf-privacy-masker/assets/og-cover-en.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="PDF Privacy Masker">
+<meta property="og:title" content="Can the text still be copied after PDF redaction?">
+<meta property="og:description" content="The text layer is deleted and pixels are resampled during redaction, so the original cannot be copied and cannot be reverse-engineered.">
+<meta property="og:url" content="https://neurotracee.github.io/pdf-privacy-masker/en/redact-text-layer.html">
+<meta property="og:image" content="https://neurotracee.github.io/pdf-privacy-masker/assets/og-cover-en.png">
+<meta property="og:locale" content="en_US">
+<link rel="stylesheet" href="/pdf-privacy-masker/assets/pages.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Can the text still be copied after PDF redaction?",
+      "description": "The text layer of the redacted area is deleted and pixels are resampled, so copying, searching and text extraction all fail and the original cannot be reverse-engineered.",
+      "inLanguage": "en",
+      "datePublished": "2026-12-09",
+      "dateModified": "2026-12-09",
+      "author": {"@type": "Person", "name": "neurotracee", "url": "https://github.com/neurotracee"},
+      "publisher": {"@type": "Organization", "name": "PDF Privacy Masker", "url": "https://neurotracee.github.io/pdf-privacy-masker/en/"},
+      "mainEntityOfPage": {"@type": "WebPage", "@id": "https://neurotracee.github.io/pdf-privacy-masker/en/redact-text-layer.html"}
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {"@type": "Question", "name": "Can the original text be copied after PDF redaction?",
+         "acceptedAnswer": {"@type": "Answer", "text": "No. The text layer of that area is deleted along with the pixels, so copying, searching and text extraction all return nothing; the pixels are resampled as well, so the original cannot be reverse-engineered."}},
+        {"@type": "Question", "name": "How is this different from drawing a white box over it?",
+         "acceptedAnswer": {"@type": "Answer", "text": "A white box or an overlay layer only hides the text visually. The underlying text is still in the PDF and can be selected, copied or pulled out with any text extraction tool. This tool deletes the text layer instead, so there is no recoverable original underneath."}},
+        {"@type": "Question", "name": "Can the mosaic be \"de-mosaiced\" back to the original?",
+         "acceptedAnswer": {"@type": "Answer", "text": "No. The mosaic is rebuilt from pixels destroyed by resampling, so it keeps no mapping back to the original image. There is currently no reliable technique to recover text from this kind of mosaic."}}
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "PDF Privacy Masker", "item": "https://neurotracee.github.io/pdf-privacy-masker/en/"},
+        {"@type": "ListItem", "position": 2, "name": "Can the text be copied after redaction", "item": "https://neurotracee.github.io/pdf-privacy-masker/en/redact-text-layer.html"}
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="top"><div class="bar">
+  <a class="b" href="/pdf-privacy-masker/en/"><i>PDF</i> Privacy Masker</a>
+  <nav>
+    <a href="/pdf-privacy-masker/en/">Home</a>
+    <a href="/pdf-privacy-masker/en/limits.html">Detection rules</a>
+    <a href="/pdf-privacy-masker/en/faq.html">FAQ</a>
+    <a href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">Download</a>
+  </nav>
+</div></div>
+
+<main>
+<p class="crumbs"><a href="/pdf-privacy-masker/en/">Home</a><i>/</i>Can the text be copied after redaction</p>
+<h1>After PDF redaction, can the original text still be copied out?</h1>
+<p class="lead">Answer: no. The redacted area is not only covered with mosaic — the text layer underneath is deleted as well, so copying, searching and text extraction all return nothing, and the pixels cannot be reverse-engineered either.</p>
+
+<h2>Why the text cannot be copied: the text layer is deleted</h2>
+<p>Every character in a PDF exists twice: once as pixels (or glyph outlines) for the eye, and once as a <em>text layer</em> for search and copy. Many redaction tools only draw a white box or an overlay on top, leaving the text layer intact — select that area, copy it, or run any text extraction tool, and the original text comes straight back out.</p>
+<p>This tool does two things when it redacts: it <strong>deletes the text layer</strong> of that area, so the text no longer exists anywhere in the PDF structure; and it <strong>resamples the pixels into a mosaic</strong>. Both routes are cut, so copying returns only blocks of colour.</p>
+
+<h2>FAQ</h2>
+<h3>Can the original text be copied after redaction?</h3>
+<p>No. The text layer is deleted, so copying, searching and text extraction all return nothing; the pixels are resampled, so the original cannot be reverse-engineered.</p>
+<h3>How is this different from drawing a white box over it?</h3>
+<p>A white box or an overlay layer only hides the text visually. The underlying text is still in the PDF and can be selected, copied or pulled out with any text extraction tool. This tool deletes the text layer instead, so there is no recoverable original underneath.</p>
+<h3>Can the mosaic be "de-mosaiced" back to the original?</h3>
+<p>No. The mosaic is rebuilt from pixels destroyed by resampling, so it keeps no mapping back to the original image. There is currently no reliable technique to recover text from this kind of mosaic.</p>
+
+<div class="note">Want to know what else the program can recognise, and when it may miss something? See <a href="/pdf-privacy-masker/en/limits.html">detection rules and known limits</a>.</div>
+
+<div class="more">
+  <a class="btn p" href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">Download (Gitee, faster in China)</a>
+  <a class="btn" href="/pdf-privacy-masker/en/">Back to home</a>
+</div>
+</main>
+
+<footer>
+<p><strong>PDF Privacy Masker</strong> · fully offline · Windows / Android / Linux · AGPL-3.0</p>
+<p><a href="https://neurotracee.github.io/pdf-privacy-masker/en/">Back to the home page for the full introduction and downloads</a></p>
+</footer>
+</body>
+</html>

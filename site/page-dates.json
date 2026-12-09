@@ -4,35 +4,47 @@
     "date": "2026-12-09"
   },
   "en/index.html": {
-    "fingerprint": "94b92ab454ebf7fd",
+    "fingerprint": "c4f9c8411e8130e8",
     "date": "2026-12-09"
   },
   "limits.html": {
-    "fingerprint": "d050571f4b580795",
+    "fingerprint": "9d9dafa86ed0f753",
     "date": "2026-12-09"
   },
   "faq.html": {
-    "fingerprint": "498edcc01b244518",
+    "fingerprint": "66bc9e5dc5c8f6f9",
     "date": "2026-12-09"
   },
   "en/limits.html": {
-    "fingerprint": "846b6087d85638a3",
+    "fingerprint": "41f551a340a8c630",
     "date": "2026-12-09"
   },
   "en/faq.html": {
-    "fingerprint": "3fedc12ba7313017",
+    "fingerprint": "272294485bea9790",
     "date": "2026-12-09"
   },
   "redact-text-layer.html": {
-    "fingerprint": "fa346021c4ecd109",
+    "fingerprint": "4ecf4d2807c5befa",
     "date": "2026-12-09"
   },
   "offline.html": {
-    "fingerprint": "c02e0348e9969944",
+    "fingerprint": "dbec84bf335164ac",
     "date": "2026-12-09"
   },
   "id-card.html": {
-    "fingerprint": "b22c9fd1257d97ce",
+    "fingerprint": "c96e3759b03d9817",
+    "date": "2026-12-09"
+  },
+  "en/redact-text-layer.html": {
+    "fingerprint": "e763ad87ae67481f",
+    "date": "2026-12-09"
+  },
+  "en/offline.html": {
+    "fingerprint": "e2b210ae306ac3b0",
+    "date": "2026-12-09"
+  },
+  "en/id-card.html": {
+    "fingerprint": "e294403168863efe",
     "date": "2026-12-09"
   }
 }

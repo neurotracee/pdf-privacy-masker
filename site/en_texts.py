@@ -229,4 +229,11 @@ TEXTS = {
     "这一页没有写的细节，去": "Anything not covered here is explained on the ",
     "看：九类信息怎么认、姓名判断的五条规则、扫描件为什么会漏、马赛克为什么不可还原。": " page: how the nine categories are recognised, the five name rules, why scans are missed and why the mosaic cannot be reversed.",
     "本页与程序实际行为保持一致；遇到本页没覆盖的问题，可以在代码仓库提 issue。": "This page matches the program's actual behaviour; for anything not covered, open an issue in the repository.",
+    # ---- 三个长尾问答页的交叉链接（2026-12-09 新增） ----
+    "都不能。打码时把该区域的文字层一并删掉了，像素也已重采样，与原文不再有对应关系。为什么「画个白块盖住」达不到这个效果，见": "Neither. The text layer of that area is deleted during redaction and pixels are resampled, so there is no correspondence with the original. For why covering it with a white box does not achieve this, see ",
+    "打码后原文还能复制出来吗": "can the text still be copied after redaction",
+    "不会。OCR 模型随程序分发，推理在你自己的电脑或手机上跑，全程离线。程序唯一会联网的地方仍然只有检查更新。想知道断网时具体哪些功能还能用，见": "No. The OCR model ships with the program and runs locally on your computer or phone, fully offline. The only thing that ever connects is the update check. For exactly what still works with the network off, see ",
+    "会不会上传文件、能不能断网用": "online or offline",
+    "号码类都先过校验：身份证查校验位，银行卡查 Luhn，干扰信息不会被误判成隐私。单说身份证号怎么打、15 位与 18 位有何差别、扫描件上的号码怎么办，见": "Number-like fields are checked first: ID check digits, bank card Luhn checks, so stray numbers are not mistaken for private data. For ID numbers specifically — how they are redacted, how 15- and 18-digit differ, and what happens on a scan — see ",
+    "身份证号怎么自动打码": "how ID numbers are redacted",
 }

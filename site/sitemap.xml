@@ -3,8 +3,8 @@
   站点地图。格式遵循 sitemaps.org 0.9，百度、360、搜狗、头条（Bytespider）都按这个协议解析，
   所以一份文件可以同时提交给四家，不需要各自单独的格式。
 
-  九页：中英首页各一（/ 与 /en/）、中英详情页各两（limits / faq）、
-  长尾问答三页（redact-text-layer / offline / id-card，仅中文）。
+  十二页：中英首页各一（/ 与 /en/）、中英详情页各两（limits / faq）、
+  中英长尾问答各三页（redact-text-layer / offline / id-card）。
   长尾词分别落在识别规则页（扫描件漏认、姓名规则、不可还原）与常见问题页
   （装不上、开发者未验证、要不要联网、存哪里）。
 
@@ -70,6 +70,16 @@
   <url>
     <loc>https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html</loc>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://neurotracee.github.io/pdf-privacy-masker/en/redact-text-layer.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://neurotracee.github.io/pdf-privacy-masker/en/redact-text-layer.html</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://neurotracee.github.io/pdf-privacy-masker/en/redact-text-layer.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html"/>
     <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>
@@ -78,6 +88,16 @@
   <url>
     <loc>https://neurotracee.github.io/pdf-privacy-masker/offline.html</loc>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/offline.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://neurotracee.github.io/pdf-privacy-masker/en/offline.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/offline.html"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://neurotracee.github.io/pdf-privacy-masker/en/offline.html</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/offline.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://neurotracee.github.io/pdf-privacy-masker/en/offline.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/offline.html"/>
     <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>
@@ -86,6 +106,16 @@
   <url>
     <loc>https://neurotracee.github.io/pdf-privacy-masker/id-card.html</loc>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/id-card.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://neurotracee.github.io/pdf-privacy-masker/en/id-card.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/id-card.html"/>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://neurotracee.github.io/pdf-privacy-masker/en/id-card.html</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/id-card.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://neurotracee.github.io/pdf-privacy-masker/en/id-card.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/id-card.html"/>
     <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>

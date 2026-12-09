@@ -212,7 +212,7 @@ footer p{margin:0 0 6px;color:var(--ink3)}
 
 <main>
 <h1>FAQ</h1>
-<p class="lead">Ordered as people actually ask: first install problems, then detection, then where files go, whether it connects to the internet, and whether commercial use is allowed. For anything beyond the questions, see <a href="/pdf-privacy-masker/en/limits.html">Detection rules & limits</a>。</p>
+<p class="lead">Ordered as people actually ask: first install problems, then detection, then where files go, whether it connects to the internet, and whether commercial use is allowed. For anything beyond the questions, see <a href="/pdf-privacy-masker/en/limits.html">Detection rules & limits</a></p>
 
 <h2>1. Installation and startup</h2>
 
@@ -237,7 +237,7 @@ footer p{margin:0 0 6px;color:var(--ink3)}
 <p>First check whether the page really has no text layer (scans, photos and full-page images do not). Such pages are automatically processed with local OCR first, and the UI marks "OCR recognised". If there is still nothing, the scan is usually too blurry, badly skewed, unevenly lit or too small — select the area manually. Manual redaction is just as irreversible.</p>
 
 <h3>Does OCR need an internet connection? Will my file be uploaded?</h3>
-<p>No. The OCR model ships with the program and runs locally on your computer or phone, fully offline. The only thing that ever connects is the update check.</p>
+<p>No. The OCR model ships with the program and runs locally on your computer or phone, fully offline. The only thing that ever connects is the update check. For exactly what still works with the network off, see <a href="/pdf-privacy-masker/en/offline.html">online or offline</a></p>
 
 <h3>Why are scans slower than normal PDFs?</h3>
 <p>A normal PDF is read from its text layer almost instantly; a scan must be rendered first, then run through text detection and recognition. About 1 second per page on a computer, 2–5 seconds on a phone depending on the device. Only pages without a text layer take this route.</p>
@@ -249,7 +249,7 @@ footer p{margin:0 0 6px;color:var(--ink3)}
 <p>Candidates that "look like names but lack evidence" are left alone by default to avoid redacting ordinary nouns in body text. Tick them if you confirm they are names.</p>
 
 <h3>Why is only the given name masked and the surname kept?</h3>
-<p>By design: lists and contact books need to tell people apart, and masking everything makes checking impossible. The rule is  <code>张伟 → 张██</code>。</p>
+<p>By design: lists and contact books need to tell people apart, and masking everything makes checking impossible. The rule is  <code>张伟 → 张██</code></p>
 
 <h2>3. Saving and files</h2>
 
@@ -260,7 +260,7 @@ footer p{margin:0 0 6px;color:var(--ink3)}
 <p>Settings → Save location, authorise a directory and tick "Don't ask again"; after that it writes silently. Same on Windows.</p>
 
 <h3>Can I copy the original text after redaction? Can it be "de-mosaiced"?</h3>
-<p>Neither. The text layer of that area is deleted during redaction and pixels are resampled, so there is no correspondence with the original.</p>
+<p>Neither. The text layer of that area is deleted during redaction and pixels are resampled, so there is no correspondence with the original. For why covering it with a white box does not achieve this, see <a href="/pdf-privacy-masker/en/redact-text-layer.html">can the text still be copied after redaction</a></p>
 
 <h2>4. Update checks and networking</h2>
 

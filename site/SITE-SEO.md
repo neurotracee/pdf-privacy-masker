@@ -8,7 +8,7 @@
 > 因为地址变了，各站长平台的站点验证与 sitemap 提交需要重新做一遍（见第四、十三节）。
 
 - 站点：<https://neurotracee.github.io/pdf-privacy-masker/>（中英首页各一，中英详情页 limits / faq 各一，
-  另加三个中文长尾问答页 redact-text-layer / offline / id-card，共九页）
+  中英长尾问答页 redact-text-layer / offline / id-card 各一，共十二页）
   - 中英各占一个 URL：`/` 中文、`/en/` 英文，两页互相声明 hreflang，sitemap 用 `xhtml:link` 互标。
     英文正文由 `build_en.py` 生成为静态 HTML —— 之前靠 JS 换文字，英文内容对爬虫等于不存在。
 - 目标引擎（按优先级）：百度 → 搜狗 → 360 → 头条搜索（头条/抖音站内，豆包背后的真人可见索引）
@@ -76,7 +76,8 @@ python seo.py --check                       # 确认三处一致
 | `redact-text-layer.html` | 打码后原文能否复制：文字层删除原理 | 长尾词：打码后能不能复制、白块打码为什么不算打码、能否去马赛克还原 |
 | `offline.html` | 会联网吗、会上传吗、能断网用吗 | 长尾词：PDF 打码要不要联网、文件会不会上传、断网能不能用 |
 | `id-card.html` | 身份证号怎么打码、要遮哪几位 | 长尾词：身份证号打码、身份证复印件怎么脱敏、要不要遮住后四位 |
-| `page_dates.py` | 每页最后实质变更日的唯一来源（内容指纹判定） | 让 sitemap `lastmod` 与各页 `dateModified` 同步，且**不为了显得新而改** |
+| `en/redact-text-layer.html`、`en/offline.html`、`en/id-card.html` | 三个长尾页的英文版 | 英文站不再出现中文按钮；与中文页 hreflang 双向互指 |
+| `page_dates.py` | 每页最后实质变更日的唯一来源（内容指纹判定，十二页） | 让 sitemap `lastmod` 与各页 `dateModified` 同步，且**不为了显得新而改** |
 | `sitemap.xml` | 标准 sitemaps.org 0.9 | 百度、360、搜狗、头条都能直接解析同一份，无需分别做格式 |
 | `robots.txt` | 显式放行 9 个爬虫 + Sitemap 声明 | Baiduspider、Sogou web spider、360Spider、Bytespider、DeepSeekBot 等 |
 | `og-cover.png` | 1200×630 分享封面 | OG / Twitter 卡片、AI 摘要配图 |

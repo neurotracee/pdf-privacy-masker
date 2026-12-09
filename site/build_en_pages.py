@@ -170,10 +170,11 @@ class Translator(HTMLParser):
             if new != val:
                 raw = raw.replace('"%s"' % val, '"%s"' % esc(new.strip()), 1)
         # 站内链接指向对应的英文页；首页跳英文首页；语言按钮跳回中文页
-        raw = raw.replace('href="/pdf-privacy-masker/"', 'href="/pdf-privacy-masker/en/"')
-        for page in PAGES:
-            raw = raw.replace('href="/pdf-privacy-masker/%s"' % page,
-                              'href="/pdf-privacy-masker/en/%s"' % page)
+        # 通用规则：/pdf-privacy-masker/xxx 一律加 en/ 前缀，但已带 en/ 的和 assets/ 资源除外。
+        # 这样以后中文页里新增任何站内链接（如三个长尾问答页），英文页都会自动指向对应英文版，
+        # 不会出现「英文页链到纯中文页」的情况。
+        raw = re.sub(r'href="/pdf-privacy-masker/(?!en/|assets/)',
+                     'href="/pdf-privacy-masker/en/', raw)
         return raw
 
     def handle_starttag(self, tag, attrs):
