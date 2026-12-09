@@ -39,6 +39,7 @@ pdf-privacy-masker/
 │  ├─ 04-常见问题.md             扫描件、加密、误报、漏报、跳转失败等
 │  ├─ 05-构建与发布.md           自己打包、跑测试、发 Release、附件命名
 │  ├─ 06-发布Release操作指南.md   网页点点点发版：建 tag、贴正文、传附件、自检
+│  ├─ 07-推送与发版排障清单.md    推送卡住/反复弹窗/发版不一致时照着查（先看这篇）
 │  └─ img/                      截图与赞赏码（README、docs 共用）
 │
 ├─ android/                     安卓端源码（Kotlin + Compose，完整工程）
@@ -86,6 +87,7 @@ pdf-privacy-masker/
 | 遇到问题：扫描件、加密、误报、跳转失败 | [docs/04-常见问题.md](docs/04-常见问题.md) | `docs/` |
 | 自己打包 exe / 自己编译 apk | [docs/05-构建与发布.md](docs/05-构建与发布.md) | `docs/` |
 | 发新版 Release、给安装包起名 | [docs/06-发布Release操作指南.md](docs/06-发布Release操作指南.md)（命名规则在同目录 05 的 4.1 节） | `docs/` |
+| **推送卡住、反复弹登录框、怀疑镜像/账号失效** | **[docs/07-推送与发版排障清单.md](docs/07-推送与发版排障清单.md)**（照着第 2 节顺序查，别自由发挥） | `docs/` |
 | 二次开发、fork、商用要遵守什么 | [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md) + [NOTICE.md](NOTICE.md) | 根目录 |
 | 看代码从哪进 | [CONTRIBUTING.md](CONTRIBUTING.md) 第 1 节（仓库结构）；`docs/05` 第 1.5 节（Windows 关键文件）、第 2.5 节（安卓代码结构） | 根目录 / `docs/` |
 | 改界面文字 / 加语言 | `android/.../ui/Lang.kt`、`pdfmask.py` 里的 `DICT` | 源码 |
@@ -112,6 +114,8 @@ pdf-privacy-masker/
 | 赞赏码、赞赏、打赏、奶茶、长按保存 | `CHANGELOG.md` → 搜「赞赏」；`docs/01` 第 9 节、`docs/02` 第 9 节 |
 | 测试、回归、452 条、截图核对 | `docs/05-构建与发布.md` → 第 3 节「测试」 |
 | 发 Release、建 tag、传附件、Publish、预发布 | `docs/06-发布Release操作指南.md` |
+| 推送失败、No anonymous write access、502、反复弹窗、GitHub 慢 | `docs/07-推送与发版排障清单.md` → 第 2、3 节 |
+| ghostproxy、镜像、insteadOf、直连、出口不通 | `docs/07-推送与发版排障清单.md` → 第 1、2 节 |
 | 线上还是 v1.3.0、检查更新读不到新版本 | `docs/06-发布Release操作指南.md` → 第一节、第三节「自检」 |
 | 附件命名、`PDFPrivacyMasker-<版本>` | `docs/05` 第 4.1 节；`docs/06` 第 5 步 |
 | 许可、AGPL、商用、署名、fork | `ADDITIONAL-TERMS.md`；摘要见 `README.md` →「关于署名」 |
@@ -133,6 +137,7 @@ pdf-privacy-masker/
 | `docs/04` | 遇到问题的人 | 常见问题与自助排查 | 收到重复问题就补一条 |
 | `docs/05` | 想自己构建/发布的人 | Windows 打包、安卓编译与签名、测试怎么跑、Release 附件命名、`dev/` 脚本清单 | 构建流程或版本号变化时 |
 | `docs/06` | 要发版的人（纯网页操作） | 发版顺序、建 tag、贴正文、传附件、两个勾选框的坑、发完自检、改错了怎么退 | 发版流程变化或 GitHub 改版时 |
+| `docs/07` | 推送卡住的人 / 接手操作的 AI | 推送失败的 5 步排查、三类报错对照、推完复核 3 项、发版一致性自查、跨平台哈希坑、哪些本地文件不该进仓库 | 推送链路或出口环境变化时 |
 | `NOTICE.md` | 合规检查 | 双端第三方组件、许可、必须保留的署名 | 增删依赖时 |
 | `ADDITIONAL-TERMS.md` | 二次开发者、商用者 | AGPL 第 7 条 (b) 项的附加要求（署名、原项目地址、改动声明） | 条款变化时 |
 | `使用说明.txt` | 拿到 exe 的普通用户 | 纯文本简版：上手五步、保存位置、检查更新、几条限制 | 与 `docs/01` 口径保持一致 |
