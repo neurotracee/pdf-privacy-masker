@@ -140,5 +140,5 @@ python dev\msix\build_msix.py
 - [ ] 解包核对清单里的 Name / Publisher / Version 与账号一致
 - [x] 隐私政策页已上线，URL 可访问（`https://neurotracee.github.io/pdf-privacy-masker/privacy.html`）
 - [ ] 截图已上传
-- [ ] 商店版是否关闭程序内更新入口——已决定并处理
+- [ ] 商店版程序内更新入口（改代码关掉 GitHub 下载 exe、改为跳商店；改则触发 exe/MSIX/APK 三处同步，尚未处理）
 - [ ] 提交认证并等待结果

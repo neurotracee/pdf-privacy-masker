@@ -184,3 +184,11 @@ F-Droid 官方 FAQ 说明：**非可重复构建的应用由 F-Droid 用自己�
 | Release 附件 | 维持本文件结论：FD APK 不上传到 Gitee/GitHub Release；F-Droid 侧由 `fdroiddata` 配方从源码构建 |
 
 **仍然需要在仓库外完成**：在 `fdroiddata` 中提交该应用的配方（Build 段指向本仓库 tagged commit、指定 `appid = com.neurotracee.pdfmask.fd`、gradle 任务 `assembleFdRelease`、输出 `app/build/outputs/apk/fd/release/app-fd-release-unsigned.apk`），以及 F-Droid 客户端可见的应用元数据。这些属于 F-Droid 仓库，不放进本项目 Release。
+
+---
+
+## 7. 最终取舍（2026-12-10 用户决定）
+
+- **Android FD 版：放弃上架 F-Droid。** 理由：用户稀少，对本项目的曝光与宣传价值不高。已完成的路线 A 代码**原样保留、不回滚、不提交 fdroiddata 配方**；普通版 `regular` flavor 与现有分发链路完全不受影响。若以后改变主意，可直接从第 6 节的产物与配方说明接着做，无需重做改造。
+- **Windows 商店版：继续推进。** MSIX 打包链路保持就绪，下一步只等账号本人在 Partner Center 预留名称并提供 Product identity 三项真实值，随后换掉占位身份重新打包、上传认证。具体待办见 `docs/08-微软商店MSIX提交.md` 第 6 节。
+- 两版都**不上传 Gitee/GitHub Release 附件**，第 4 节结论不变。
