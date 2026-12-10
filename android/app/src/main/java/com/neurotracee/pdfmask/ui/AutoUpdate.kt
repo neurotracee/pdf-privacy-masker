@@ -79,6 +79,8 @@ fun AutoUpdateGate() {
     var result by remember { mutableStateOf<Updater.Result?>(null) }
 
     LaunchedEffect(Unit) {
+        // FD 版由 F-Droid 托管更新：不查外部源、不下载、不安装（上层已不调用，这里是双重保险）
+        if (BuildConfig.IS_FDROID) return@LaunchedEffect
         // 用户选了「手动检查」就完全不联网
         if (!AppPrefs.autoCheck) return@LaunchedEffect
         val job = async(Dispatchers.IO) {

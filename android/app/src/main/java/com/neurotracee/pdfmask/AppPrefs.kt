@@ -86,7 +86,8 @@ object AppPrefs {
         rememberDir = p.getBoolean("rememberDir", true)
         noAsk = p.getBoolean("noAsk", false)
         askedSaveOnce = p.getBoolean("askedSaveOnce", false)
-        autoCheck = p.getBoolean("autoCheck", true)
+        // FD 版由 F-Droid 托管更新：即使旧偏好里存了 autoCheck=true 也强制关闭，绝不联网查外部更新。
+        autoCheck = !BuildConfig.IS_FDROID && p.getBoolean("autoCheck", true)
         keepLastEdit = p.getBoolean("keepLastEdit", false)
         updateSource = p.getString("updateSource", "auto")
             ?.takeIf { it == "gitee" || it == "github" || it == "auto" } ?: "auto"

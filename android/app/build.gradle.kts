@@ -20,6 +20,10 @@ val appVersionCode = appVersionName
     .map { it.trim().toInt() }
     .let { it[0] * 1_000_000 + it[1] * 10_000 + it[2] * 100 + it[3] }
 
+// F-Droid 路线 A：F-Droid 从源码构建并用它自己的密钥签名。
+// FD 版用独立包名与 FD 标识；签名不由本项目配置，release 构建保持未签名，交给 F-Droid 重签。
+val fdPackageUrl = "https://f-droid.org/packages/com.neurotracee.pdfmask.fd/"
+
 android {
     namespace = "com.neurotracee.pdfmask"
     compileSdk = 34
@@ -48,14 +52,37 @@ android {
         }
     }
 
+    flavorDimensions += "store"
+    productFlavors {
+        create("regular") {
+            dimension = "store"
+            applicationId = "com.neurotracee.pdfmask"
+            manifestPlaceholders["appLabel"] = "PDF 隐私打码"
+            buildConfigField("boolean", "IS_FDROID", "false")
+            buildConfigField("String", "FD_URL", "\"$fdPackageUrl\"")
+            // 签名挂在 flavor 而不是 buildType：buildType 的签名会覆盖 flavor，FD 版就签错了。
+            if (keystorePropsFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+        create("fd") {
+            dimension = "store"
+            applicationId = "com.neurotracee.pdfmask.fd"
+            versionNameSuffix = "-fd"
+            manifestPlaceholders["appLabel"] = "PDF 隐私打码 FD"
+            buildConfigField("boolean", "IS_FDROID", "true")
+            buildConfigField("String", "FD_URL", "\"$fdPackageUrl\"")
+            // 路线 A：由 F-Droid 签名，这里不能挂本项目 keystore，构建出未签名 APK 供 F-Droid 重建。
+            signingConfig = null
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (keystorePropsFile.exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            // 签名不放在 buildType：否则会覆盖 FD flavor 的“不签名”设置。
         }
     }
 

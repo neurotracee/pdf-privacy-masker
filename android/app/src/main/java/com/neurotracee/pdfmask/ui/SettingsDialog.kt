@@ -424,6 +424,12 @@ private fun UpdateSection() {
         ).show()
     }
 
+    // FD 版由 F-Droid 托管更新：不出现自动检查、更新源、检查按钮与下载入口。
+    if (BuildConfig.IS_FDROID) {
+        FdSettingsBlock(current)
+        return
+    }
+
     // ---- 更新检查方式 ----
     SectionLabel(T("更新检查方式", "Update checking"))
     Spacer(Modifier.height(8.dp))
@@ -537,6 +543,36 @@ private fun UpdateSection() {
         onOpen = { url -> openInBrowser(url) },
         onCopy = { url -> copyLink(url) }
     )
+}
+
+/** FD 版的“版本与更新”区：只显示版本信息与 F-Droid 入口，不检查、不下载、不安装。 */
+@Composable
+private fun FdSettingsBlock(current: String) {
+    val ctx = LocalContext.current
+    SectionLabel(T("版本与更新", "Version & updates"))
+    Spacer(Modifier.height(8.dp))
+    Text(
+        T("当前版本", "Current") + " v" + current + " · " + T("FD 版", "FD build"),
+        fontSize = 13.sp,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+    Spacer(Modifier.height(6.dp))
+    Text(
+        T(
+            "此版本由 F-Droid 构建并签名，更新由 F-Droid 客户端托管。程序不会自动检查外部更新，" +
+                "也不会从代码仓库下载或安装 APK；两个渠道签名不同，不能互相覆盖安装。",
+            "This build is built and signed by F-Droid, and updates are handled by the F-Droid client. " +
+                "The app never checks an external update source or downloads and installs APKs from the " +
+                "code repository. The two channels use different signing keys, so they cannot update each other."
+        ),
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(Modifier.height(10.dp))
+    TextButton(onClick = { openUrlInBrowser(ctx, BuildConfig.FD_URL) }) {
+        Text(T("在 F-Droid 中查看", "View on F-Droid"), fontSize = 12.5.sp)
+    }
 }
 
 /** 检查结果卡片：最新 / 有新版 / 失败三种形态，独立出来便于单独渲染核对 */

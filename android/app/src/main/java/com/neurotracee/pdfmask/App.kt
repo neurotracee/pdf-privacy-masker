@@ -370,8 +370,11 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
         )
     }
 
-    // 启动先自动查一次版本：断网静默跳过，慢的话给一个能关掉的提示
-    AutoUpdateGate()
+    // 启动先自动查一次版本：断网静默跳过，慢的话给一个能关掉的提示。
+    // FD 版由 F-Droid 托管更新，整段不执行，也不持有 INTERNET 权限。
+    if (!BuildConfig.IS_FDROID) {
+        AutoUpdateGate()
+    }
 
     if (showPageExport) {
         PageExportDialog(

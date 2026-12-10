@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.neurotracee.pdfmask.BuildConfig
 import com.neurotracee.pdfmask.Updater
 import com.neurotracee.pdfmask.UpdateApk
 import com.neurotracee.pdfmask.tr
@@ -88,6 +89,12 @@ internal fun UpdateActionBlock(
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    // FD 版没有外部更新通道：不下载、不拉起安装器，只指向 F-Droid 应用页。
+    if (BuildConfig.IS_FDROID) {
+        FdUpdateNotice(accent)
+        return
+    }
 
     var downloading by remember(r) { mutableStateOf(false) }
     var percent by remember(r) { mutableStateOf(0) }
@@ -249,6 +256,28 @@ internal fun UpdateActionBlock(
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                 modifier = Modifier.padding(top = 4.dp)
             )
+        }
+    }
+}
+
+/** FD 版唯一的更新说明：只跳 F-Droid 页面，不提供任何下载地址或安装动作。 */
+@Composable
+private fun FdUpdateNotice(accent: Color) {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            T(
+                "FD 版由 F-Droid 构建与签名，更新由 F-Droid 客户端托管。这里不会从代码仓库下载或安装 APK。",
+                "The FD build is built and signed by F-Droid; updates are handled by the F-Droid client. " +
+                    "Nothing is downloaded or installed from the code repository here."
+            ),
+            fontSize = 11.5.sp,
+            lineHeight = 18.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(6.dp))
+        TextButton(onClick = { openUrlInBrowser(ctx, BuildConfig.FD_URL) }) {
+            Text(T("在 F-Droid 中查看", "View on F-Droid"), fontSize = 12.sp, color = accent)
         }
     }
 }

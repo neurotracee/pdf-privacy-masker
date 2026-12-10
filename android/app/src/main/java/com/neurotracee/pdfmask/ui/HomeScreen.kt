@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.neurotracee.pdfmask.BuildConfig
 import com.neurotracee.pdfmask.core.DraftStore
 
 @Composable
@@ -358,13 +359,21 @@ private fun HintCard() {
             SectionLabel(T("三点说明", "Good to know"))
             Spacer(Modifier.height(9.dp))
             TipLine(
-                T(
-                    "① 识别和打码全程在本机完成，文件不上传。网络权限只用于检查更新：默认每次启动自动查一次，" +
-                        "也可以在设置里改成只手动查。",
-                    "① Detection and masking run entirely on this device — files are never uploaded. " +
-                        "Network access is used only to check for updates: once at launch by default, " +
-                        "and you can switch it to manual-only in Settings."
-                )
+                if (BuildConfig.IS_FDROID) {
+                    T(
+                        "① 识别和打码全程在本机完成，文件不上传。FD 版不申请网络权限，更新由 F-Droid 客户端托管。",
+                        "① Detection and masking run entirely on this device — files are never uploaded. " +
+                            "The FD build requests no network permission; updates are handled by F-Droid."
+                    )
+                } else {
+                    T(
+                        "① 识别和打码全程在本机完成，文件不上传。网络权限只用于检查更新：默认每次启动自动查一次，" +
+                            "也可以在设置里改成只手动查。",
+                        "① Detection and masking run entirely on this device — files are never uploaded. " +
+                            "Network access is used only to check for updates: once at launch by default, " +
+                            "and you can switch it to manual-only in Settings."
+                    )
+                }
             )
             TipLine(
                 T(

@@ -113,7 +113,8 @@ fun AboutPanel(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                T("PDF 隐私打码", "PDF Privacy Masker"),
+                T("PDF 隐私打码", "PDF Privacy Masker") +
+                    if (BuildConfig.IS_FDROID) T(" FD 版", " FD build") else "",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -160,23 +161,44 @@ fun AboutPanel(
             "neurotracee.github.io/pdf-privacy-masker",
             onClick = { openOfficialSite() }
         )
+        if (BuildConfig.IS_FDROID) {
+            InfoRow(
+                T("F-Droid 页面", "F-Droid page"),
+                "f-droid.org/packages/com.neurotracee.pdfmask.fd",
+                onClick = { openUrlInBrowser(ctx, BuildConfig.FD_URL) }
+            )
+        }
 
         Spacer(Modifier.height(14.dp))
         Note(T("隐私", "Privacy"))
         Text(
-            T(
-                "不申请存储权限：选文件和保存都走系统文件选择器，只在你当场挑中的那一个文件上有临时读写权，" +
-                    "存到哪个文件夹由你决定。网络权限只用在检查更新：默认启动时自动查一次，" +
-                    "也可以在设置里改成纯手动，那样只有你点「检查更新」才联网。联网时只向 Gitee（国内默认）" +
-                    "或 GitHub 读一个公开的版本号，不传文件、不传任何个人信息。断网时直接跳过，不会卡住也不会提示。" +
-                    "识别和打码全程本地完成。",
-                "No storage permission. Files are picked and saved through the system picker, so the app only " +
-                    "gets temporary access to the one file you chose, and you decide where output goes. " +
-                    "Network access is used for the update check only — once at launch by default, or only when " +
-                    "you tap Check for updates if you switch to manual in Settings. It just reads one public " +
-                    "version number from Gitee (the default in mainland China) or GitHub: no files, no personal " +
-                    "data. Offline, the check is skipped silently. Detection and masking always run on-device."
-            ),
+            if (BuildConfig.IS_FDROID) {
+                T(
+                    "FD 版不申请存储权限、也不申请网络或安装应用权限：选文件和保存都走系统文件选择器，" +
+                        "只在你当场挑中的那一个文件上有临时读写权，存到哪个文件夹由你决定。" +
+                        "更新由 F-Droid 客户端托管，程序不检查外部更新、不下载 APK、不覆盖安装。" +
+                        "识别和打码全程在本机完成。",
+                    "The FD build requests no storage, network or install-app permission: files are picked and saved " +
+                        "through the system picker, so the app only gets temporary access to the one file you " +
+                        "chose, and you decide where output goes. Updates are handled by the F-Droid client — " +
+                        "the app never checks an external source, downloads an APK or installs over an existing " +
+                        "version. Detection and masking always run on-device."
+                )
+            } else {
+                T(
+                    "不申请存储权限：选文件和保存都走系统文件选择器，只在你当场挑中的那一个文件上有临时读写权，" +
+                        "存到哪个文件夹由你决定。网络权限只用在检查更新：默认启动时自动查一次，" +
+                        "也可以在设置里改成纯手动，那样只有你点「检查更新」才联网。联网时只向 Gitee（国内默认）" +
+                        "或 GitHub 读一个公开的版本号，不传文件、不传任何个人信息。断网时直接跳过，不会卡住也不会提示。" +
+                        "识别和打码全程本地完成。",
+                    "No storage permission. Files are picked and saved through the system picker, so the app only " +
+                        "gets temporary access to the one file you chose, and you decide where output goes. " +
+                        "Network access is used for the update check only — once at launch by default, or only when " +
+                        "you tap Check for updates if you switch to manual in Settings. It just reads one public " +
+                        "version number from Gitee (the default in mainland China) or GitHub: no files, no personal " +
+                        "data. Offline, the check is skipped silently. Detection and masking always run on-device."
+                )
+            },
             fontSize = 11.5.sp,
             lineHeight = 18.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant

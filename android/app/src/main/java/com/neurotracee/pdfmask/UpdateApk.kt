@@ -36,8 +36,8 @@ import java.net.URL
  */
 object UpdateApk {
 
-    /** 与 AndroidManifest 里 FileProvider 的 authorities 保持一致 */
-    const val AUTHORITY = "com.neurotracee.pdfmask.updatefile"
+    /** 与 AndroidManifest 里 FileProvider 的 ${applicationId}.updatefile 保持一致；两个 flavor 不冲突 */
+    val AUTHORITY: String = BuildConfig.APPLICATION_ID + ".updatefile"
 
     private const val DIR = "update"
     private const val MAX_REDIRECTS = 5

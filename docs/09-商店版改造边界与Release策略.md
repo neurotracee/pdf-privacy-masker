@@ -163,3 +163,24 @@ F-Droid 官方 FAQ 说明：**非可重复构建的应用由 F-Droid 用自己�
 3. **Android 改造**：加 flavor 与独立签名 → 关掉更新引擎/安装器/权限 → 改入口 URL → 重建 APK → 只安装不启动（按你的设备授权规则）→ 准备 fdroiddata 配方。
 4. **文档同步**：更新 `docs/08`、README、官网下载区，把三个/四个渠道说清楚。
 5. **Release 正文**：只写普通版附件 + 商店/F-Droid 入口链接，不放特殊版附件。
+
+---
+
+## 6. 已选路线 A 的实施记录（2026-12-10）
+
+用户已明确选择 **路线 A**：FD 版由 F-Droid 从源码构建并用 F-Droid 密钥签名。本仓库不生成、不保存我们自己的 FD 密钥；普通版签名配置完全不变。
+
+| 项目 | 实施结果 |
+| --- | --- |
+| 构建 flavor | 新增 `regular` 与 `fd` 两个 product flavor，维度 `store`；命令为 `gradle assembleRegularRelease` / `gradle assembleFdRelease` |
+| 包名 | 普通版 `com.neurotracee.pdfmask`；FD 版 `com.neurotracee.pdfmask.fd`（`applicationId` 一旦上架不可再改） |
+| 标识 | FD 版应用名加 `FD`，`versionName` 带 `-fd` 后缀；`appVersionName` 本体仍为四段产品版本，三处版本号对齐不受影响 |
+| 签名 | 签名从 `buildTypes.release` 移到 `regular` flavor；FD flavor 不配置签名，产出 `app-fd-release-unsigned.apk`，由 F-Droid 重签；**路线 B 所需的自有 FD keystore 不存在** |
+| 权限 | FD flavor 清单合并时删除 `INTERNET` 与 `REQUEST_INSTALL_PACKAGES`；FileProvider authority 改为 `${applicationId}.updatefile`，两个 flavor 可共存 |
+| 自动更新 | `AppPrefs.autoCheck` 在 FD 版强制为 false；`App.kt` 不调用 `AutoUpdateGate()`；`AutoUpdateGate` 内部再加 `IS_FDROID` 早退 |
+| 下载与覆盖安装 | `UpdateActionBlock` 在 FD 版只显示 F-Droid 提示，不调用 `UpdateApk.fetchAndInstall()` / `retryInstall()`，也不拉起系统安装器 |
+| 设置与关于 | 设置里的检查方式、更新源、检查按钮在 FD 版整体不显示，只保留版本信息与「在 F-Droid 中查看」；关于页与首页提示同步改为 F-Droid 托管口径 |
+| 更新入口 URL | `BuildConfig.FD_URL = https://f-droid.org/packages/com.neurotracee.pdfmask.fd/`；不再出现 Gitee/GitHub 的 APK 下载地址 |
+| Release 附件 | 维持本文件结论：FD APK 不上传到 Gitee/GitHub Release；F-Droid 侧由 `fdroiddata` 配方从源码构建 |
+
+**仍然需要在仓库外完成**：在 `fdroiddata` 中提交该应用的配方（Build 段指向本仓库 tagged commit、指定 `appid = com.neurotracee.pdfmask.fd`、gradle 任务 `assembleFdRelease`、输出 `app/build/outputs/apk/fd/release/app-fd-release-unsigned.apk`），以及 F-Droid 客户端可见的应用元数据。这些属于 F-Droid 仓库，不放进本项目 Release。
