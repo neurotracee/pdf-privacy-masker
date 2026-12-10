@@ -93,7 +93,7 @@ const I18N = {
     "privacy.i2t":"处理过程零上传","privacy.i2d":"打码在本机内存与临时目录完成，退出即清理。唯一联网的是「检查更新」，只读一个公开版本号，断网静默跳过。",
     "privacy.i3t":"输出清空元数据","privacy.i3d":"新 PDF 不写工具名、不写时间戳；命中处的文字层一并抹除，不只是盖一层色块。",
     "privacy.i4t":"OCR 也在本地","privacy.i4d":"PP-OCRv4 模型约 15 MB，随程序分发，CPU 推理，不调用任何在线服务，也不上传图片。",
-    "privacy.note":"偏好文件只记「默认保存路径、两个勾选、界面语言、更新设置」五项，不含任何文档内容，删掉即恢复默认。",
+    "privacy.note":"偏好文件只记「默认保存路径、两个勾选、界面语言、更新设置」五项，不含任何文档内容，删掉即恢复默认。<a href=\"/pdf-privacy-masker/privacy.html\">完整隐私政策 →</a>",
 
     "platforms.kicker":"SCREENS","platforms.h2":"界面长这样",
     "platforms.lead":"三端共用同一套识别规则、同一个版本号。截图均为程序真实运行画面；手机已去掉状态栏与底部手势横条，外壳与投影为合成效果。",
@@ -285,7 +285,7 @@ const I18N = {
     "privacy.i2t":"Nothing is uploaded","privacy.i2d":"Redaction happens in local memory and temp dirs, cleaned on exit. The only network call is \"check for updates\", reading one public version number; offline it silently skips.",
     "privacy.i3t":"Output metadata wiped","privacy.i3d":"No tool name, no timestamp in the new PDF; the matched text layer is erased, not just painted over.",
     "privacy.i4t":"OCR runs locally too","privacy.i4d":"PP-OCRv4 (~15 MB) ships with the app and runs on CPU — no online service, no image upload.",
-    "privacy.note":"The preferences file stores five items only — default save path, two checkboxes, UI language, update settings. No document content; delete it to reset.",
+    "privacy.note":"The preferences file stores five items only — default save path, two checkboxes, UI language, update settings. No document content; delete it to reset. <a href=\"/pdf-privacy-masker/en/privacy.html\">Full privacy policy →</a>",
 
     "platforms.kicker":"SCREENS","platforms.h2":"What it looks like",
     "platforms.lead":"Same detection rules and version number on all three platforms. All screenshots are real app screens; status and gesture bars removed, frames and shadows composited.",

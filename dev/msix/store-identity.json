@@ -1,0 +1,11 @@
+{
+  "_说明": "微软商店包身份。首次上架前必须改成 Partner Center「产品标识」页里的真实值，三处都要逐字符一致（区分大小写）。",
+  "name": "PDFPrivacyMasker",
+  "publisher": "CN=PDFPrivacyMasker-Store",
+  "publisherDisplayName": "PDF隐私打码工具",
+  "displayName": "PDF 隐私打码工具",
+  "description": "本地离线给 PDF 打码：识别姓名、证件号、手机号、住址等信息并涂黑，全程不联网、不上传文件。",
+  "targetMinVersion": "10.0.17763.0",
+  "targetMaxVersionTested": "10.0.22621.0",
+  "language": "zh-CN"
+}

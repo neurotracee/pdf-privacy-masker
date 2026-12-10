@@ -8,7 +8,7 @@
 > 因为地址变了，各站长平台的站点验证与 sitemap 提交需要重新做一遍（见第四、十三节）。
 
 - 站点：<https://neurotracee.github.io/pdf-privacy-masker/>（中英首页各一，中英详情页 limits / faq 各一，
-  中英长尾问答页 redact-text-layer / offline / id-card 各一，共十二页）
+  中英长尾问答页 redact-text-layer / offline / id-card 各一，中英隐私政策页各一，共十四页）
   - 中英各占一个 URL：`/` 中文、`/en/` 英文，两页互相声明 hreflang，sitemap 用 `xhtml:link` 互标。
     英文正文由 `build_en.py` 生成为静态 HTML —— 之前靠 JS 换文字，英文内容对爬虫等于不存在。
 - 目标引擎（按优先级）：百度 → 搜狗 → 360 → 头条搜索（头条/抖音站内，豆包背后的真人可见索引）

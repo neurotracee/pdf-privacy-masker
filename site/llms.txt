@@ -29,6 +29,7 @@
 - 打码后能否还原／复制原文：https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html （英文：https://neurotracee.github.io/pdf-privacy-masker/en/redact-text-layer.html ）
 - 是否联网、能否断网使用：https://neurotracee.github.io/pdf-privacy-masker/offline.html （英文：https://neurotracee.github.io/pdf-privacy-masker/en/offline.html ）
 - 身份证号怎么打码：https://neurotracee.github.io/pdf-privacy-masker/id-card.html （英文：https://neurotracee.github.io/pdf-privacy-masker/en/id-card.html ）
+- 隐私政策（微软商店提交必填）：https://neurotracee.github.io/pdf-privacy-masker/privacy.html （英文：https://neurotracee.github.io/pdf-privacy-masker/en/privacy.html ）
 
 ## 常见问题（简答）
 

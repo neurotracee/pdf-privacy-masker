@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy Policy — PDF Privacy Masker</title>
+<meta name="description" content="Privacy policy for PDF Privacy Masker: files are processed locally and never uploaded; settings and logs stay on your device; the only network call reads a public version number; no analytics, ads or third-party SDKs.">
+<meta name="theme-color" content="#f3f5f8">
+<link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/en/privacy.html">
+<link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/privacy.html">
+<link rel="alternate" hreflang="en" href="https://neurotracee.github.io/pdf-privacy-masker/en/privacy.html">
+<link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/privacy.html">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="author" content="neurotracee">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Privacy Policy — PDF Privacy Masker">
+<meta name="twitter:description" content="Local processing, no uploads; no analytics, ads or third-party SDKs.">
+<meta name="twitter:image" content="https://neurotracee.github.io/pdf-privacy-masker/og-cover.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="PDF 隐私打码工具 · PDF Privacy Masker">
+<meta property="og:title" content="Privacy Policy — PDF Privacy Masker">
+<meta property="og:description" content="Files stay on your device; the only network call reads a public version number.">
+<meta property="og:url" content="https://neurotracee.github.io/pdf-privacy-masker/en/privacy.html">
+<meta property="og:image" content="https://neurotracee.github.io/pdf-privacy-masker/assets/og-cover-en.png">
+<meta property="og:locale" content="en_US">
+<link rel="stylesheet" href="/pdf-privacy-masker/assets/pages.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Privacy Policy — PDF Privacy Masker",
+      "description": "Files are processed locally and never uploaded; settings and logs stay on the device; the only network call reads a public version number; no analytics, ads or third-party SDKs.",
+      "inLanguage": "en",
+      "datePublished": "2026-12-10",
+      "dateModified": "2026-12-10",
+      "author": {"@type": "Person", "name": "neurotracee", "url": "https://github.com/neurotracee"},
+      "publisher": {"@type": "Organization", "name": "PDF Privacy Masker", "url": "https://neurotracee.github.io/pdf-privacy-masker/en/"},
+      "mainEntityOfPage": {"@type": "WebPage", "@id": "https://neurotracee.github.io/pdf-privacy-masker/en/privacy.html"}
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {"@type": "Question", "name": "Does the app upload my PDF?",
+         "acceptedAnswer": {"@type": "Answer", "text": "No. Detection, redaction and OCR all run in local memory and temporary folders. There is no upload endpoint, and temporary files are cleaned up on exit."}},
+        {"@type": "Question", "name": "What personal information does the app collect?",
+         "acceptedAnswer": {"@type": "Answer", "text": "None. There is no account, no login, no analytics, no telemetry, no ads, and no third-party SDK or crash-reporting service."}},
+        {"@type": "Question", "name": "Why does the app connect to the internet at all?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Only the update check connects, to read a public version number. You can switch it to manual in Settings or deny network access in your firewall; offline, timed-out or blocked checks are silently skipped and every local feature still works."}},
+        {"@type": "Question", "name": "Where are settings and logs stored?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Only on your device: %APPDATA%\\PDF Privacy Masker on Windows, or a folder of the same name (or .pdfmask) under your home directory elsewhere. Logs record events only — never document content, file names or ID numbers — and are removed after 365 days or when you delete them in the app."}},
+        {"@type": "Question", "name": "How is a store build different?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Builds installed through Microsoft Store or F-Droid receive updates from the corresponding store, not from the code repository. The regular downloadable build still uses the in-app update check. Both follow the same data rules: neither uploads documents."}}
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "PDF Privacy Masker", "item": "https://neurotracee.github.io/pdf-privacy-masker/en/"},
+        {"@type": "ListItem", "position": 2, "name": "Privacy Policy", "item": "https://neurotracee.github.io/pdf-privacy-masker/en/privacy.html"}
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="top"><div class="bar">
+  <a class="b" href="/pdf-privacy-masker/en/"><i>PDF</i> Privacy Masker</a>
+  <nav>
+    <a href="/pdf-privacy-masker/en/">Home</a>
+    <a href="/pdf-privacy-masker/en/limits.html">Detection rules &amp; limits</a>
+    <a href="/pdf-privacy-masker/en/faq.html">FAQ</a>
+    <a href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest">Download</a>
+    <a class="lang" data-lang-switch href="/pdf-privacy-masker/privacy.html" title="Chinese version">中文</a>
+  </nav>
+</div></div>
+
+<main>
+<p class="crumbs"><a href="/pdf-privacy-masker/en/">Home</a><i>/</i>Privacy Policy</p>
+<h1>Privacy Policy</h1>
+<p class="lead">In short: PDF Privacy Masker is a local, offline program. Your documents never leave your device. We collect no personal information, and there is no analytics, advertising or third-party SDK.</p>
+<p class="note">This policy covers the Windows, Android and Linux builds as well as builds distributed through Microsoft Store, F-Droid and similar stores. Effective date: 10 December 2026.</p>
+
+<h2>1. Documents: processed locally</h2>
+<p>Imported PDFs, detected private items and redacted results are all processed in local memory and temporary folders. There is no upload endpoint, no online recognition service, and no image or text upload. Temporary files are removed when the app exits.</p>
+<p>Output files are new files that you choose to save yourself; the original is never modified. We do not touch or record the contents of your output files.</p>
+
+<h2>2. What we collect: nothing</h2>
+<p>There is no account system, no phone number or email registration, and no collection of names, ID numbers, contacts, location, photos, microphone or call logs. The app embeds no third-party analytics, telemetry, advertising or crash-reporting SDK, and sends no usage data to any server.</p>
+
+<h2>3. Data stored on your device</h2>
+<p>The app writes two kinds of small local files. Neither is ever sent anywhere:</p>
+<ul>
+  <li><strong>Preferences</strong>: <code>%APPDATA%\PDF Privacy Masker\settings.json</code> on Windows, or a folder of the same name (or <code>.pdfmask</code>) under your home directory elsewhere. It holds only the default save location, UI language and update-check mode — never document content. Delete it in Settings to reset.</li>
+  <li><strong>Run logs</strong>: stored as <code>logs\YYYY-MM-DD.log</code> beside the preferences. They record events such as startup, import, export and errors, but never document text, recognised numbers or names, or original file names. Paths are scrubbed and long numbers and email addresses are masked. Logs are removed after 365 days, and you can delete a date range yourself from the About / Logs view.</li>
+</ul>
+
+<h2>4. The only network call: update check</h2>
+<p>By default the app silently reads a public version number at startup to decide whether a newer release exists. That request reads only version and release information; no document or device data is uploaded. You can switch the check mode to manual in Settings, or deny network access in your system firewall. Offline, timed-out and blocked checks are silently skipped and every redaction feature keeps working.</p>
+<p>The request is served by code-hosting platforms, so your IP address is handled under those platforms' own privacy policies. The project itself keeps no access logs. The platforms are GitHub and Gitee.</p>
+
+<h2>5. Permissions</h2>
+<p>The Android app requests only two permissions: <code>INTERNET</code> for the version check above, and <code>REQUEST_INSTALL_PACKAGES</code>, used only when you actively choose the in-app update and install a new APK. It does not request contacts, SMS, phone, location, camera, microphone or background autostart access. The local interface binds only to <code>127.0.0.1</code>, so other devices on the same network cannot reach it.</p>
+<p>Builds installed through Microsoft Store or F-Droid receive updates from the corresponding store and do not download or install packages from the code repository. Until those store builds are released, the regular downloadable build keeps the in-app check described above. The data rules are identical for both.</p>
+
+<h2>6. Sharing and retention</h2>
+<p>We do not sell or share personal data — we do not collect any. Logs are removed after 365 days, preferences stay until you delete them, and temporary files are cleaned on exit. Your documents and exported files remain entirely under your control.</p>
+
+<h2>7. Children's privacy</h2>
+<p>This tool is intended for general office and personal use, not for children, and we do not knowingly collect information from anyone under 14. If you find such information, please let us know through the channels below and we will remove it.</p>
+
+<h2>8. Changes and contact</h2>
+<p>This policy is updated when the app's behaviour changes; the update date appears at the top of this page and in its structured data. For questions, open an issue in the GitHub or Gitee repository. Please do not post real ID numbers, phone numbers or home addresses in a public issue.</p>
+
+<div class="note">For the exact network behaviour, see <a href="/pdf-privacy-masker/en/offline.html">online or offline</a>; detection rules and limits are on the <a href="/pdf-privacy-masker/en/limits.html">dedicated page</a>.</div>
+
+<div class="more">
+  <a class="btn p" href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest">Download (GitHub)</a>
+  <a class="btn" href="/pdf-privacy-masker/en/">Back to home</a>
+</div>
+</main>
+
+<footer>
+<p><strong>PDF Privacy Masker</strong> · local and offline · Windows / Android / Linux · AGPL-3.0</p>
+<p><a href="https://neurotracee.github.io/pdf-privacy-masker/en/">Back to home for the full introduction and download</a></p>
+</footer>
+</body>
+</html>

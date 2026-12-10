@@ -2,7 +2,7 @@
 IndexNow 提交脚本：内容更新后跑一次，让 Bing / Yandex / Seznam 立刻来抓。
 
 用法：
-    python indexnow.py            # 提交首页、英文首页与四内容页（中英各两页）
+    python indexnow.py            # 提交首页、英文首页、各内容页与隐私政策页（共 14 条）
     python indexnow.py 全部        # 同上（占位参数，方便记）
 
 说明：
@@ -24,7 +24,8 @@ PAGES = [BASE, BASE + 'en/', BASE + 'limits.html', BASE + 'faq.html',
          BASE + 'en/limits.html', BASE + 'en/faq.html',
          BASE + 'redact-text-layer.html', BASE + 'offline.html', BASE + 'id-card.html',
          BASE + 'en/redact-text-layer.html', BASE + 'en/offline.html',
-         BASE + 'en/id-card.html']
+         BASE + 'en/id-card.html',
+         BASE + 'privacy.html', BASE + 'en/privacy.html']
 
 ENDPOINTS = ['https://api.indexnow.org/indexnow', 'https://www.bing.com/indexnow']
 

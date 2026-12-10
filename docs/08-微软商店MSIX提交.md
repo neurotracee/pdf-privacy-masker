@@ -1,0 +1,144 @@
+# 微软应用商店 MSIX 提交指南
+
+> 状态：MSIX 包已在本地构建并通过结构校验；**尚未提交到 Partner Center**。
+> 提交需要账号本人操作，且包身份三项必须换成账号实际分配的值，详见第 2 节。
+
+---
+
+## 1. 已完成的产物
+
+| 项目 | 值 |
+| --- | --- |
+| 产品版本 | `1.4.11.5` |
+| 商店包版本 | `1.4.1105.0` |
+| 包文件 | `dist/msix/PDFPrivacyMasker_1.4.1105.0_x64.msix` |
+| 大小 | 72.8 MB |
+| 架构 | x64（exe 已确认是 x64 单文件） |
+| 载荷 | exe 原样打入，SHA-256 与源文件一致 |
+| 商店截图 | `dist/msix/store-assets/Screenshot-1-Main-zh.png`（1920×1200）、`Screenshot-2-Settings-zh.png`（1920×1200） |
+
+### 版本映射规则
+
+商店要求：版本四段中**第一段不能为 0、第四段必须为 0**。产品版本是四段 `X.Y.Z.R`，直接填会被拒。
+脚本按 `X.Y.(Z*100+R).0` 换算，保证每次发版单调递增：
+
+| 产品版本 | 商店包版本 |
+| --- | --- |
+| 1.4.11.5 | 1.4.1105.0 |
+| 1.4.11.6 | 1.4.1106.0 |
+| 1.4.12.0 | 1.4.1200.0 |
+
+映射实现在 `dev/msix/build_msix.py` 的 `store_version()`，不要手改清单里的版本号。
+
+### 关于签名
+
+微软商店对 MSIX 提供**免费自动签名**：包通过认证后由商店用微软证书重签，不需要买代码签名证书、不需要上传 `.pfx`、不需要 USB Key。
+构建脚本 `--sign` 用的是本机自签名证书，只用于本机侧载验证；商店提交时**不要**传自签版本，用不带 `--sign` 生成的原始包。
+
+---
+
+## 2. 提交前必须先做的事（账号本人操作）
+
+### 2.1 注册开发者账号
+
+- 入口：`https://storedeveloper.microsoft.com`
+- 路径：Individual developer → 用 Microsoft 账号登录 → 拍证件 + 自拍完成身份验证
+- 个人开发者**注册费为零**，不需要信用卡
+
+### 2.2 预留名称并取包身份
+
+Partner Center → Apps and games → New product → 选 **MSIX or PWA app** → 预留应用名称。
+
+打开该产品的 **Product identity** 页，抄下三项（**区分大小写，空格标点都要一致**）：
+
+| Partner Center 字段 | 说明 |
+| --- | --- |
+| Package/Identity/Name | 包名，例如 `12345SomeName.PDFPrivacyMasker` |
+| Package/Identity/Publisher | 形如 `CN=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` |
+| Product/Properties/PublisherDisplayName | 账号显示名 |
+
+### 2.3 换掉占位身份并重新打包
+
+当前 `dev/msix/store-identity.json` 里三项是**占位值**：
+
+```json
+"name": "PDFPrivacyMasker",
+"publisher": "CN=PDFPrivacyMasker-Store",
+"publisherDisplayName": "PDF隐私打码工具"
+```
+
+把 `name`、`publisher`、`publisherDisplayName` 换成 2.2 抄下来的真实值（另两项 `displayName`、`description` 按商店展示需要调整），然后：
+
+```bat
+python dev\msix\build_msix.py
+```
+
+重新生成的包在 `dist/msix/` 下。这一步不能跳过：包身份和账号不匹配会在上传阶段直接被退回。
+
+### 2.4 隐私政策 URL
+
+商店提交页必填。**已补齐并上线**，提交时在 privacy policy 栏填：
+
+`https://neurotracee.github.io/pdf-privacy-masker/privacy.html`
+
+英文版为 `https://neurotracee.github.io/pdf-privacy-masker/en/privacy.html`。页面按本项目实际行为撰写：文档只在本地处理、不上传；设置与日志只存本机；唯一联网是检查更新时读取公开版本号；无统计、无广告、无第三方 SDK。中文页已加入 sitemap 与 IndexNow，站点首页隐私区也有入口。
+
+---
+
+## 3. 上传步骤（账号本人操作）
+
+1. Partner Center → 对应产品 → **Packages** 页，拖入重新打包后的 `.msix`
+2. 等待上传校验；若提示身份不匹配，回到 2.3 核对三项值
+3. **Store listing** 页填：
+   - 描述：用 `site/index.html` 的 meta description 改写，突出「本地离线、不上传文件」
+   - 截图：上传 `dist/msix/store-assets/` 里两张 PNG
+   - 分类：Utilities / Productivity
+   - 隐私政策 URL：见 2.4
+4. **Pricing and availability**：免费、地区自选
+5. **Age rating**：按问卷如实填（无成人内容、无联网社交）
+6. 提交认证（Submit for certification），通常 1–3 个工作日出结果
+
+### 上架后要注意
+
+- **商店版更新由商店托管**。程序内现有的「检查更新」会跳到 GitHub 下载 exe，和商店更新机制冲突。上架前应决定是否对商店版关掉这个入口（需要改代码并重新打 exe/MSIX/APK，属于独立改动，本次未做）。
+- 商店版 exe 运行在 MSIX 容器内，配置写 `%APPDATA%\PDF隐私打码工具\settings.json`，该位置在容器里会被重定向；已实测本地逻辑不受影响，但首次安装后设置是全新的。
+
+---
+
+## 4. 本地验证（可选，不需要商店账号）
+
+包已用自签名证书签过一次用于侧载验证，签名有效但根证书未信任。要在自己机器上装：
+
+1. 把自签证书装进「受信任的根证书颁发机构」：
+   `%LOCALAPPDATA%\PDFPrivacyMasker-msix\side.cer`
+2. 双击 `PDFPrivacyMasker_1.4.1105.0_x64.msix` 安装
+3. 装完即可启动，验证界面与功能
+
+> 侧载用的是占位身份，装完请卸载，不要和商店版混用。
+
+---
+
+## 5. 构建工具位置
+
+| 工具 | 路径 |
+| --- | --- |
+| makeappx / signtool | `D:\msix-tools\sdk\bin\10.0.26100.0\x64\` |
+| Windows SDK BuildTools | `D:\msix-tools\sdkbt.nupkg`（10.0.26100.7705） |
+| 打包脚本 | `dev/msix/build_msix.py` |
+| 清单模板 | `dev/msix/AppxManifest.template.xml` |
+| 身份配置 | `dev/msix/store-identity.json` |
+
+工具链放在 D 盘（符合本机环境约定）；这些是构建工具，不进仓库。构建脚本里 SDK 路径是固定绝对路径，换机器时需改 `SDK_BIN`。
+
+---
+
+## 6. 复核清单
+
+- [ ] Partner Center 账号已注册、产品已创建、名称已预留
+- [ ] `store-identity.json` 三项换成真实身份值
+- [ ] 重新打包（不带 `--sign`）
+- [ ] 解包核对清单里的 Name / Publisher / Version 与账号一致
+- [x] 隐私政策页已上线，URL 可访问（`https://neurotracee.github.io/pdf-privacy-masker/privacy.html`）
+- [ ] 截图已上传
+- [ ] 商店版是否关闭程序内更新入口——已决定并处理
+- [ ] 提交认证并等待结果

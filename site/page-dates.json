@@ -1,11 +1,11 @@
 {
   "index.html": {
-    "fingerprint": "405103ef39a2ac5a",
-    "date": "2026-12-09"
+    "fingerprint": "9b04c246633ecad0",
+    "date": "2026-12-10"
   },
   "en/index.html": {
-    "fingerprint": "c4f9c8411e8130e8",
-    "date": "2026-12-09"
+    "fingerprint": "073ad2683bb39810",
+    "date": "2026-12-10"
   },
   "limits.html": {
     "fingerprint": "9d9dafa86ed0f753",
@@ -46,5 +46,13 @@
   "en/id-card.html": {
     "fingerprint": "e294403168863efe",
     "date": "2026-12-09"
+  },
+  "privacy.html": {
+    "fingerprint": "42801a090c86f66b",
+    "date": "2026-12-10"
+  },
+  "en/privacy.html": {
+    "fingerprint": "d4781033a7f1751f",
+    "date": "2026-12-10"
   }
 }
