@@ -261,4 +261,14 @@ python dev\msix\build_msix.py
 
 另外用 UTF-16 字节核对 `resources.pri`：资源映射名含新包名 `2A1119AD.PDFPrivacyMasker`，且不含默认名 `Application`，说明第 8 节的 INDEX 45 修复在改名后依然生效。
 
-**WACK**：身份变化后需重跑认证。自动化提权受安全策略限制，需账号本人在桌面**右键以管理员身份运行** `M:/运行WACK认证检查.bat`；报告输出到 `D:/msix-tools/wack/wack-report.xml`。结果出来后回填本节。
+**WACK 结果（2026-12-11 13:28 报告）**：共 24 项，**22 PASS / 1 FAIL / 1 WARNING**，与改身份前的复测结论一致，没有新增失败项。
+
+| 项 | 结果 | 说明 |
+| --- | --- | --- |
+| INDEX 45 应用资源 | PASS | 改包名后资源映射名仍正确，修复未退化 |
+| INDEX 88 已阻止的可执行文件 | FAIL（可选） | PyInstaller 单文件固有特征，不影响商店提交 |
+| INDEX 92 DPIAwarenessValidation | WARNING | tkinter 的 DPI 提示，权衡后保留 |
+
+结论：当前 MSIX 包已通过 Windows 应用认证，可提交 Partner Center。
+
+> 为什么每次改包都要重跑 WACK：认证是针对**具体的包**（含包身份），不是针对源代码。包内容或身份一变，旧报告就不再代表新包。本轮三次分别是「初始基线 → 修 INDEX 45 后复测 → 填真实身份后复测」，每次包都真的变了；此后若不再改包，无需再跑。
