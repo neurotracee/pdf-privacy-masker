@@ -1,8 +1,8 @@
 # 微软应用商店 MSIX 提交指南
 
-> 状态：MSIX 包已按微软官方标准复核并修正（全 ASCII 文件名、完整图标族、PRI 资源索引），解包验证通过；**尚未提交到 Partner Center**。
+> 状态：MSIX 包已按微软官方标准复核并修正（全 ASCII 文件名、完整图标族、PRI 资源索引），解包验证通过；**真实包身份已填实并重打包（2026-12-11），尚未提交到 Partner Center**。商店产品已存在草稿 Submission 1，上传时在该草稿内填写，不新建提交。
 > 注意：本机 `makeappx` 没有 `validate` 子命令，此前所谓「校验通过」实为打印用法说明，已作废；真实校验靠解包 + 结构核对，上架前仍应跑 Windows 应用认证工具包（WACK）。
-> 提交需要账号本人操作，且包身份三项必须换成账号实际分配的值，详见第 2 节。
+> 提交需要账号本人操作；包身份三项与产品元数据的真实值见第 2.5 节「长期复用清单」。
 
 ---
 
@@ -60,21 +60,44 @@ Partner Center → Apps and games → New product → 选 **MSIX or PWA app** �
 
 ### 2.3 换掉占位身份并重新打包
 
-当前 `dev/msix/store-identity.json` 里三项是**占位值**：
+`dev/msix/store-identity.json` 里三项身份已于 2026-12-11 换成 Partner Center 分配的**真实值**（见 2.5 节完整清单），并且 `storeUrl` 已填入商店深链。当前值为：
 
 ```json
-"name": "PDFPrivacyMasker",
-"publisher": "CN=PDFPrivacyMasker-Store",
-"publisherDisplayName": "PDF隐私打码工具"
+"name": "2A1119AD.PDFPrivacyMasker",
+"publisher": "CN=F9708D25-ED04-481D-A7D3-ACF1D2FFBE40",
+"publisherDisplayName": "字节海洋",
+"storeUrl": "ms-windows-store://pdp/?ProductId=9MZ3NMPZW0WB"
 ```
 
-把 `name`、`publisher`、`publisherDisplayName` 换成 2.2 抄下来的真实值（另两项 `displayName`、`description` 按商店展示需要调整），然后：
+另两项 `displayName`、`description` 按商店展示需要调整。重新打包命令（上架用不带 `--sign` 的原始包）：
 
 ```bat
 python dev\msix\build_msix.py
 ```
 
 重新生成的包在 `dist/msix/` 下。这一步不能跳过：包身份和账号不匹配会在上传阶段直接被退回。
+
+> **商店深链注意**：`storeUrl` 写入 `store-build.flag` 后，商店版弹窗的「前往 Microsoft Store」按钮会经 `/api/openurl` 打开它；该接口当前只放行 `http(s)`，`ms-windows-store://` 会被判为「链接无效」。如要让按钮生效，需另行放行该协议并重打 exe（独立改动，本次未做）。上传商店本身不受影响。
+
+### 2.5 商店产品身份与状态清单（长期复用，2026-12-11 填实）
+
+这是一份**长期复用清单**：换机器 / 换会话 / 重新打包时以本节为准，勿再向用户重复索取。
+
+| 项 | 真实值 |
+| --- | --- |
+| Package/Identity/Name | `2A1119AD.PDFPrivacyMasker` |
+| Package/Identity/Publisher | `CN=F9708D25-ED04-481D-A7D3-ACF1D2FFBE40` |
+| Package/Properties/PublisherDisplayName | `字节海洋` |
+| Store ID | `9MZ3NMPZW0WB` |
+| 商店深链 | `ms-windows-store://pdp/?ProductId=9MZ3NMPZW0WB` |
+| PFN（包系列名） | `2A1119AD.PDFPrivacyMasker_jbdmqey3c3vrj` |
+| 名称预留 | `PDF Privacy Masker` |
+| 市场数 | 242 |
+| 提交状态 | 未提交；五个页面状态均为「未启动」 |
+| 草稿 | 产品已有草稿 **Submission 1**（2026-12-11 修改）；上传时在该草稿内填写，**不新建提交** |
+| 商店包版本 | `1.4.1105.0`（对应产品版本 1.4.11.5） |
+
+身份三项填在 `dev/msix/store-identity.json`；深链填在该文件的 `storeUrl`（写进 `store-build.flag`）。PFN / Store ID / 名称预留 / 市场数 / 草稿状态属于 Partner Center 侧信息，不进包，仅在此留存。
 
 ### 2.4 隐私政策 URL
 
@@ -135,10 +158,10 @@ python dev\msix\build_msix.py
 
 ## 6. 复核清单
 
-- [ ] Partner Center 账号已注册、产品已创建、名称已预留
-- [ ] `store-identity.json` 三项换成真实身份值
-- [ ] 重新打包（不带 `--sign`）
-- [ ] 解包核对清单里的 Name / Publisher / Version 与账号一致
+- [x] Partner Center 账号已注册、产品已创建、名称已预留（名称预留 `PDF Privacy Masker`）
+- [x] `store-identity.json` 三项换成真实身份值（见 2.5 节）
+- [x] 重新打包（不带 `--sign`）
+- [x] 解包核对清单里的 Name / Publisher / Version 与账号一致（见第 9 节实测）
 - [x] 隐私政策页已上线，URL 可访问（`https://neurotracee.github.io/pdf-privacy-masker/privacy.html`）
 - [ ] 截图已上传
 - [ ] 商店版程序内更新入口（改代码关掉 GitHub 下载 exe、改为跳商店；改则触发 exe/MSIX/APK 三处同步，尚未处理）
@@ -211,3 +234,31 @@ python dev\msix\build_msix.py
 **结论**：打包层可修项已全部修完，复测仅剩两个非阻断项（一个可选 FAIL、一个 WARNING）。
 商店提交前仍须由账号本人在 Partner Center 填入真实包身份并重新打包上传；
 重新打包后如身份信息变化，建议再跑一次 WACK 确认。
+
+---
+
+## 9. 真实身份填实后的打包与解包核对（2026-12-11）
+
+身份三项与商店深链已从 Partner Center 抄录并填进 `dev/msix/store-identity.json`（清单见 2.5 节）。按不带 `--sign` 的方式重新打包：
+
+```
+python dev\msix\build_msix.py
+```
+
+产物：`dist/msix/PDFPrivacyMasker_1.4.1105.0_x64.msix`，**73.5 MB**（77,023,468 字节），makeappx 共打 41 个文件，`store-build.flag` 在包内。
+
+`makeappx unpack` 后逐项核对 `AppxManifest.xml`，全部一致：
+
+| 项 | 值 | 核对 |
+| --- | --- | --- |
+| Package/Identity/Name | `2A1119AD.PDFPrivacyMasker` | 一致 |
+| Package/Identity/Publisher | `CN=F9708D25-ED04-481D-A7D3-ACF1D2FFBE40` | 一致 |
+| Package/Identity/Version | `1.4.1105.0` | 一致 |
+| ProcessorArchitecture | `x64` | 一致 |
+| PublisherDisplayName | `字节海洋` | 一致 |
+| DisplayName | `PDF 隐私打码工具` | 一致 |
+| `store-build.flag` 内容 | `ms-windows-store://pdp/?ProductId=9MZ3NMPZW0WB` | 一致 |
+
+另外用 UTF-16 字节核对 `resources.pri`：资源映射名含新包名 `2A1119AD.PDFPrivacyMasker`，且不含默认名 `Application`，说明第 8 节的 INDEX 45 修复在改名后依然生效。
+
+**WACK**：身份变化后需重跑认证。自动化提权受安全策略限制，需账号本人在桌面**右键以管理员身份运行** `M:/运行WACK认证检查.bat`；报告输出到 `D:/msix-tools/wack/wack-report.xml`。结果出来后回填本节。
