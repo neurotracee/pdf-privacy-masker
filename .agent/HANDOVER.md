@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-11 · 官网识别类型补到 12 类 + 修浅底白字对比度（已发布，仅网页）
+- 做了什么：用户要求补齐「程序支持但网页没写」的项目。以 `pdfmask.py` 的 `TYPE_NAME` 为准，对外 12 类自动 + 1 类手动框选；原网页与 README 写「九类」，漏邮编、车牌号，且性别与年龄挤一行。另补表头按列对齐、折行拼接、注释批注、书签目录、同名扩散、表单域与元数据等已支持项。修浅底复用了深色区反白按钮导致的白字（1.07:1）。
+- 改了哪些文件：仅网页与说明——`site/{index,limits,faq,id-card}.html`、`site/en/*.html`（脚本生成）、`site/en_texts.py`、`site/build_en_pages.py`、`site/assets/{site,pages}.css`、`site/assets/site.js`、`site/{page-dates.json,sitemap.xml}`、`README.md`。提交 `f85c42d`，**不含任何程序源文件**。
+- 怎么验证的：`build_en_pages.py --check` 无未译残留、中英 12 行表格逐行对齐、`page_dates.py --check` 一致、`selfcheck.py` 全过；WCAG 计算对比度（旧 1.07:1 → 新 5.09:1）。
+- 本次未做，留待下次：**已确认但未修的程序显示缺陷**——`pdfmask_webui.py` 前端三处映射（`TYPE_EN` / `STAT_EN` / `TYPE_COLOR`）与 `renderStats` 的 `order`、反查表均缺 `plate`。后端 `TYPE_NAME` 有车牌，故打码与结果列表正常，但统计条丢车牌、顶部「识别结果 N 处」少计；仅有车牌命中时会误显「未识别到敏感信息」。另英文模式下该行名称回落中文、配色兜底 `#555`。影响自 `c972f10`（2026-11-15）起。修法：5 处补 `plate`；**注意 `pdfmask_webui.py` 被 Windows spec 与 `dev/build_appimage_local.py` 同时打入，改动须两端一起重打包**。用户本轮决定「暂不修，先记进待办」。
+- 本次未做，留待下次：本轮曾被误导越界改了该程序文件并重打 exe，已 `git checkout` 全部回滚、exe 用 M 盘原版覆盖还原（两边 SHA256 一致）。已重新明确边界：**这类任务只改 HTML/CSS/JS 与说明文本，不碰程序代码、不重打包**。
+
 ## 2026-12-08 · Release 完整性核查 + v1.4.3 正文脱敏（未重传附件/未改版本）
 - 用户误以为两端 Release 缺旧版：实测 GitHub / Gitee 各 33 个、tag 一一对应、正文均非空；网页只显示第一页（GitHub 10 条止于 v1.4.9.1，Gitee 20 条止于 v1.4.7.x），无需重建或重传。
 - 复核发现 v1.4.3 正文含示例手机号（11 位数字写法），按隐私铁律改为「某手机号 / [已脱敏]」，同步仓库与 M 盘留档；`update_release_notes.py v1.4.3` 两端 PATCH 200。
