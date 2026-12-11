@@ -646,10 +646,10 @@
           <tbody>
             <tr>
               <td>Windows</td>
-              <td data-i18n="compat.win1">Windows 10 or later (64-bit)</td>
+              <td data-i18n="compat.win1">Windows 10 or later (64-bit); a default browser is required (the UI opens in it)</td>
               <td>.exe（<span data-i18n="compat.portable">portable</span>）</td>
               <td data-i18n="compat.win2">~76 MB</td>
-              <td data-i18n="compat.win3">If Windows SmartScreen shows a warning on first run, click "More info → Run anyway".</td>
+              <td data-i18n="compat.win3">On first launch the bundled runtime is unpacked to a temp folder (~200 MB), so it takes a few extra seconds; afterwards startup is normal. If SmartScreen shows a warning, click "More info → Run anyway".</td>
             </tr>
             <tr>
               <td>Android</td>
@@ -663,7 +663,7 @@
               <td data-i18n="compat.lin1">x86_64 with glibc 2.35+ (Ubuntu 22.04+, Debian 12+, …)</td>
               <td>.AppImage</td>
               <td data-i18n="compat.lin2">~88 MB</td>
-              <td data-i18n="compat.lin3"><code>chmod +x</code> and run; no dependencies to install.</td>
+              <td data-i18n="compat.lin3"><code>chmod +x</code> and run; all runtime libraries are bundled. If it reports a missing <code>libfuse.so.2</code> (common on Ubuntu 22.04+), install <code>libfuse2</code> once, or launch with <code>--appimage-extract-and-run</code>.</td>
             </tr>
           </tbody>
         </table>

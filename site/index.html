@@ -636,10 +636,10 @@
           <tbody>
             <tr>
               <td>Windows</td>
-              <td data-i18n="compat.win1">Windows 10 及以上（64 位）</td>
+              <td data-i18n="compat.win1">Windows 10 及以上（64 位）；需有默认浏览器（界面在浏览器中打开）</td>
               <td>.exe（<span data-i18n="compat.portable">免安装</span>）</td>
               <td data-i18n="compat.win2">约 76 MB</td>
-              <td data-i18n="compat.win3">首次运行若提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」。</td>
+              <td data-i18n="compat.win3">首次启动要把内置环境解压到临时目录（约 200 MB），会慢十几秒，之后正常；若提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」。</td>
             </tr>
             <tr>
               <td>Android</td>
@@ -653,7 +653,7 @@
               <td data-i18n="compat.lin1">x86_64，glibc 2.35 及以上（Ubuntu 22.04+、Debian 12+ 等）</td>
               <td>.AppImage</td>
               <td data-i18n="compat.lin2">约 88 MB</td>
-              <td data-i18n="compat.lin3">下载后 <code>chmod +x</code> 直接运行，不需要装依赖。</td>
+              <td data-i18n="compat.lin3">下载后 <code>chmod +x</code> 直接运行，程序依赖已打包在内。若提示找不到 <code>libfuse.so.2</code>（Ubuntu 22.04 及以上常见），装一次 <code>libfuse2</code>，或加 <code>--appimage-extract-and-run</code> 参数启动。</td>
             </tr>
           </tbody>
         </table>
@@ -865,6 +865,6 @@
 
 <div class="toast" id="toast" data-i18n="toast">已复制</div>
 
-<script src="assets/site.js?v=46153262"></script>
+<script src="assets/site.js?v=edb6db2f"></script>
 <script src="assets/dl.js"></script></body>
 </html>
