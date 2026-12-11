@@ -1569,18 +1569,38 @@ function drawBand(a,b){
 
 /* ---------- 设置 / 保存位置 ---------- */
 let CFG = {saveDir:'', rememberDir:true, noAsk:false, defaultDir:'', effectiveDir:'',
-           lang:'zh', autoCheck:true, updateSource:'auto', resolvedSource:'gitee'};
+           lang:'zh', autoCheck:true, updateSource:'auto', resolvedSource:'gitee',
+           storeBuild:false, storeUrl:'', storeVersion:''};
 
 async function loadCfg(){
   try{
     const q = S.docId ? ('?doc=' + encodeURIComponent(S.docId)) : '';
     CFG = await api('/api/settings' + q);
   }catch(e){}
+  applyStoreUI();
   return CFG;
 }
 
-/* 更新方式 / 更新源：点一下立刻存盘，不用按「保存」 */
+/* 商店特供版：把版本行标成「商店版」并显示商店映射版本号。
+   普通版什么都不改，保持 __VERSION__ 原样。 */
+function applyStoreUI(){
+  if (!CFG || !CFG.storeBuild) return;
+  const label = $('verLabel1');
+  if (label) label.textContent = T('当前商店版', 'Store build');
+  const cur = $('curVer');
+  if (cur && CFG.storeVersion) cur.textContent = CFG.storeVersion;
+  const note = $('verNote');
+  if (note) note.textContent = T('微软商店版 · 更新由商店托管 · 本地处理不上传文件',
+    'Microsoft Store edition · updates managed by Store · files stay local');
+}
+
+/* 更新方式 / 更新源：点一下立刻存盘，不用按「保存」
+   商店特供版：更新由 Microsoft Store 托管，这两段控件选了也不生效，直接隐藏。 */
 function syncUpdSeg(){
+  const store = !!(CFG && CFG.storeBuild);
+  const oldSec = $('updModeSeg') && $('updModeSeg').closest('.set-sec');
+  if (oldSec) oldSec.hidden = store;
+  if (store) return;
   const mode = (CFG.autoCheck === false) ? 'manual' : 'auto';
   document.querySelectorAll('#updModeSeg .seg-btn').forEach(b=>{
     b.classList.toggle('on', b.dataset.updmode === mode);
@@ -2108,9 +2128,62 @@ function setHelp(){
   );
 }
 
+/* ---------- 商店特供版：更新卡片只做「说明 + 引导去商店」，不下载 ----------
+   口径：这是微软商店版，更新由商店托管；下方三个版本号只是参考，
+   程序不会自动下载、不会覆盖安装、也不会跳转任何 exe 直链。
+   用户可自行点「去 Release 页面看看」阅读说明，但是否更换由用户自己决定。 */
+function renderStoreUpdate(r){
+  const box = $('updBox'), txt = $('updText');
+  const urlBox = $('updUrl'), acts = $('updActions'), help = $('updHelp');
+  box.hidden = false;
+  urlBox.hidden = true; acts.hidden = true; help.hidden = true;
+  clearDigest('upd'); vpHide('upd');
+  const detail = $('updDetail');
+  detail.hidden = true; detail.textContent = '';
+  $('updDetail').hidden = true;
+  if(!r || !r.ok){
+    box.className = 'upd-box fail';
+    txt.textContent = T('这次没能取到参考版本号，不影响使用。',
+      'Could not get reference versions this time — no effect on using the app.');
+    if(r && r.detail){ detail.hidden = false; detail.textContent = r.detail; }
+    return;
+  }
+  box.className = 'upd-box new';
+  const sv = (CFG.storeVersion || '') ? ('v' + CFG.storeVersion) : '—';
+  const gv = r.giteeVersion ? ('v' + r.giteeVersion) : '—';
+  const hv = r.githubVersion ? ('v' + r.githubVersion) : '—';
+  txt.textContent =
+    T('你安装的是微软商店特供版，更新由 Microsoft Store 托管。下面的版本号只作参考，'
+      + '本程序不会自动下载安装包，也不会自动覆盖或替换当前版本。\n',
+      'You are using the Microsoft Store edition; updates are managed by Microsoft Store. '
+      + 'The version numbers below are for reference only — this app never downloads a package '
+      + 'or replaces the installed version automatically.\n')
+    + T('当前商店版：' + sv + '　·　Gitee 最新：' + gv + '　·　GitHub 最新：' + hv + '\n',
+        'Current Store build: ' + sv + '  ·  Gitee latest: ' + gv + '  ·  GitHub latest: ' + hv + '\n')
+    + T('建议优先到 Microsoft Store 更新：商店版经过微软签名认证，更新由商店托管。'
+        + '如果改从开源平台的 Release 页面自行下载安装，安装的是未经商店签名的普通版，'
+        + '可能出现：不再接收商店托管更新、需自行手动更新、两类版本的保存目录不互通等风险。'
+        + '是否更换由你决定，本程序不会替你下载或安装。',
+        'Prefer updating through Microsoft Store: the Store build is signed and certified by '
+        + 'Microsoft, with updates managed by the Store. If you install the regular build from '
+        + 'a Release page yourself, it is not Store-signed; you may stop receiving Store-managed '
+        + 'updates, have to update manually, and find that the two editions keep separate folders. '
+        + 'The choice is yours — this app will not download or install anything for you.');
+  $('latestVer').textContent = r.latest ? ('v' + r.latest) : '—';
+  // 复用现有两个按钮：主按钮引导商店，次按钮去 Release 页面看说明（都是跳转，不是下载）
+  $('updOpen').textContent = T('前往 Microsoft Store 更新（推荐）',
+                               'Open Microsoft Store to update (recommended)');
+  $('updOpen').onclick = ()=>{ openUpdateUrl(CFG.storeUrl || r.storeUrl || ''); };
+  $('updCopy').textContent = T('去 Release 页面看看（不下载）',
+                               'View the Release page (no download)');
+  $('updCopy').onclick = ()=>{ openUpdateUrl(r.giteePage || r.githubPage || ''); };
+  acts.hidden = false;
+}
+
 function renderUpdate(){
   if(!UPD) return;
   const r = UPD.r;
+  if (CFG && CFG.storeBuild){ renderStoreUpdate(r); return; }
   const box = $('updBox'), txt = $('updText');
   const urlBox = $('updUrl'), acts = $('updActions'), help = $('updHelp');
   box.hidden = false;
@@ -2202,8 +2275,9 @@ $('checkBtn').addEventListener('click', async ()=>{
   try{ r = await api('/api/check_update'); }
   catch(e){ r = {ok:false, error:e.message}; }
   let opened = false;
-  if(r && r.ok && r.hasUpdate){
-    // 有新版本才跳浏览器，直接指向安装包
+  // 商店特供版：绝不自动跳浏览器下载。只展示参考版本，跳转全由用户手动点。
+  if(r && r.ok && r.hasUpdate && !(CFG && CFG.storeBuild)){
+    // 普通版：有新版本才跳浏览器，直接指向安装包
     opened = await openUpdateUrl(r.url);
   }
   UPD = {r:r, opened:opened};
@@ -2213,11 +2287,13 @@ $('checkBtn').addEventListener('click', async ()=>{
 });
 
 $('updOpen').addEventListener('click', async ()=>{
+  if (CFG && CFG.storeBuild) return;   // 商店版走 renderStoreUpdate 里绑定的 .onclick
   const url = (UPD && UPD.r && (UPD.r.url || UPD.r.releasesUrl)) || '';
   const ok = await openUpdateUrl(url);
   if(ok && UPD){ UPD.opened = true; renderUpdate(); }
 });
 $('updCopy').addEventListener('click', ()=>{
+  if (CFG && CFG.storeBuild) return;   // 商店版走 renderStoreUpdate 里绑定的 .onclick
   const url = (UPD && UPD.r && (UPD.r.url || UPD.r.releasesUrl)) || '';
   if(!url) return;
   copyText(url, T('已复制下载链接：', 'Download link copied: '));
@@ -2350,6 +2426,46 @@ function autoUpdStuck(){
   autoUpdBtn(T('进入主程序', 'Continue'), true, autoUpdHide);
 }
 
+/* 商店特供版启动检查：只弹「参考版本说明」，不跳浏览器、不下载、不挽留。
+   三个版本号并列展示，主按钮引导去 Microsoft Store，次按钮去 Release 看说明。 */
+function autoUpdStoreNew(r){
+  AUTO.r = r;
+  if (!autoUpdOpen()) return;
+  AUTO.state = 'new';
+  const badge = $('autoUpdBadge');
+  badge.hidden = false;
+  badge.className = 'au-badge sug';
+  badge.textContent = T('商店特供版', 'Store edition');
+  $('autoUpdTitle').textContent = T('有更新可用 · 请到 Microsoft Store',
+                                    'Update available · use Microsoft Store');
+  const sv = (CFG.storeVersion || '') ? ('v' + CFG.storeVersion) : '—';
+  const gv = r.giteeVersion ? ('v' + r.giteeVersion) : '—';
+  const hv = r.githubVersion ? ('v' + r.githubVersion) : '—';
+  $('autoUpdText').textContent =
+    T('你安装的是微软商店特供版，更新由 Microsoft Store 托管。'
+      + '本程序不会自动下载安装包，也不会覆盖或替换当前版本。\n',
+      'You are using the Microsoft Store edition; updates are managed by Microsoft Store. '
+      + 'This app never downloads a package or replaces the installed version.\n')
+    + T('当前商店版：' + sv + '　·　Gitee 最新：' + gv + '　·　GitHub 最新：' + hv + '\n',
+        'Current Store build: ' + sv + '  ·  Gitee latest: ' + gv + '  ·  GitHub latest: ' + hv + '\n')
+    + T('建议优先在 Microsoft Store 更新：商店版经微软签名认证、由商店托管更新。'
+        + '若改从开源平台 Release 自行安装普通版，安装包装未经商店签名，可能不再收到商店更新、'
+        + '要手动更新、且两版保存目录不互通——是否更换由你决定，本程序不会替你下载。',
+        'Prefer updating in Microsoft Store: the Store build is signed and managed by Microsoft. '
+        + 'Installing the regular build from a Release page yourself means it is not Store-signed; '
+        + 'you may stop receiving Store updates, need manual updates, and the two editions keep '
+        + 'separate folders. The choice is yours — this app will not download for you.');
+  $('autoUpdUrl').hidden = true;
+  $('autoUpdUrl').textContent = '';
+  autoUpdBtn(T('前往 Microsoft Store（推荐）', 'Open Microsoft Store (recommended)'), true, ()=>{
+    openUpdateUrl(CFG.storeUrl || r.storeUrl || '');
+  });
+  autoUpdBtn(T('去 Release 页面看看（不下载）', 'View the Release page (no download)'), false, ()=>{
+    openUpdateUrl(r.giteePage || r.githubPage || '');
+  });
+  autoUpdBtn(T('知道了', 'Got it'), false, autoUpdHide);
+}
+
 /* 有新版：两档都只是建议，关闭按钮永远在 */
 function autoUpdNew(r, opened){
   AUTO.r = r;
@@ -2408,6 +2524,8 @@ function autoUpdNew(r, opened){
 /* 点「暂不更新」或右上角 ×：先劝一次挽留；已经劝过就真的放行，不再纠缠 */
 function autoUpdAskLater(){
   const r = AUTO.r;
+  // 商店版不挽留（挽留里的「好，现在更新」会引导下载），直接关
+  if (CFG && CFG.storeBuild){ autoUpdHide(); return; }
   if (!r){ autoUpdHide(); return; }
   if (AUTO.pled){ AUTO.skipped = true; autoUpdHide(); return; }
   AUTO.pled = true;
@@ -2453,6 +2571,8 @@ async function autoCheckUpdates(){
   // 断网 / 没有包 / 已是最新：静默，什么都不提示
   if (!r || !r.ok || !r.hasUpdate){ autoUpdHide(); return; }
   if (AUTO.skipped){ autoUpdHide(); return; }
+  // 商店特供版：只弹参考版本说明，绝不自动跳浏览器下载
+  if (CFG && CFG.storeBuild){ autoUpdStoreNew(r); return; }
   const opened = await openUpdateUrl(r.url || r.releasesUrl);
   autoUpdNew(r, opened);
 }
@@ -2464,6 +2584,7 @@ async function autoCheckUpdates(){
     if(CFG && CFG.lang === 'en') LANG = 'en';
   }catch(e){}
   applyLang();
+  applyStoreUI();   // 语言定下来后再刷一次商店版标识（英文界面也要对）
   if (BOOT) openPath(BOOT);
   autoCheckUpdates();
 })();

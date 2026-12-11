@@ -690,6 +690,55 @@ def parse_releases(data, suffix, page_fallback):
     return None
 
 
+def reference_versions(current, suffix, t, ui_lang=None, order=None):
+    """商店特供版专用：只查两个通道的最新版本号，不返回任何下载链接。
+
+    与 check_update 的区别（商店版必须走这里，不能走 check_update）：
+    - 只取 ``ver_text``（版本号字符串），不构造 asset / url / urls；
+    - 不判断、不暴露「可下载」这件事，界面只拿它当「参考版本」说明；
+    - 下载与覆盖安装全部交给 Microsoft Store，本函数不提供替代路径。
+
+    返回结构与 check_update 部分兼容（ok/current/latest/pendingCount 等），
+    但刻意不出现 url / urls / asset 三个键，前端拿到后无从拼出下载地址。
+    """
+    cur = ver_tuple(current) or (0,) * VER_SEG
+    src = resolve_source(None, ui_lang)          # 商店版忽略用户设置，按环境选展示顺序
+    chans = order or _channels(src == "gitee")
+    ua = "PDFPrivacyMasker/store-ref/" + current
+    versions = {}        # label -> 版本号字符串
+    pages = {}           # label -> 发布页地址
+    errors = []
+    for ch in chans:
+        label = ch["label"]
+        try:
+            data = _fetch_releases(ch, ua, CHANNEL_TRIES_FALLBACK)
+            got = parse_releases(data, suffix, ch["page"])
+            if got:
+                versions[label] = ver_text(got["ver"])
+                pages[label] = got.get("page") or ch["page"]
+            else:
+                errors.append("%s: %s" % (label, t(
+                    "没有适用于本平台的版本", "no build for this platform")))
+        except Exception as e:      # noqa: BLE001
+            errors.append("%s: %s: %s" % (label, e.__class__.__name__, str(e)[:80]))
+    known = [ver_tuple(v) for v in versions.values() if ver_tuple(v)]
+    latest = ver_text(max(known)) if known else ""
+    gitee = versions.get("Gitee", "")
+    github = versions.get("GitHub", "")
+    return {
+        "ok": bool(known),
+        "current": current,
+        "latest": latest,
+        "hasUpdate": bool(known and max(known) > cur),
+        "giteeVersion": gitee,
+        "githubVersion": github,
+        "giteePage": pages.get("Gitee", GITEE_PAGE),
+        "githubPage": pages.get("GitHub", GITHUB_PAGE),
+        "strong": False,             # 商店版不做「强烈建议」，只中性提示
+        "errors": errors,
+    }
+
+
 # ---------------------------------------------------------------- 对外入口
 
 def check_update(current, suffix, t, ui_lang=None, source=None, order=None):

@@ -95,6 +95,55 @@ GITEE_URL = "https://gitee.com/bio234/pdf-privacy-masker"
 RELEASES_URL = PROJECT_URL + "/releases/latest"   # 兜底：GitHub 发布页
 UPDATE_ASSET_SUFFIX = ".exe" if os.name == "nt" else ".AppImage"   # 这个平台看哪种资产
 
+# ---- 微软商店特供版（MSIX）----
+# 识别只认打包时写进载荷的 store-build.flag 标记文件，不靠运行时猜路径。
+# 普通版没有这个文件，下面所有商店分支都不会进入，行为与原来完全一致。
+# 标记文件第一行可写商店产品页地址：拿到真实 ProductId 后只改 store-identity.json
+# 重新打包即可，不必改这里的代码；没有就用商店搜索页兜底。
+STORE_BUILD_FLAG = "store-build.flag"
+STORE_FALLBACK_URL = ("https://apps.microsoft.com/search?"
+                      "query=PDF%E9%9A%90%E7%A7%81%E6%89%93%E7%A0%81%E5%B7%A5%E5%85%B7")
+
+
+def _detect_store_build():
+    """返回 (是否商店特供版, 商店产品页地址)。
+
+    单文件 exe 的标记文件与 exe 同目录；开发态直接读项目根目录，便于自检。
+    """
+    dirs = []
+    try:
+        dirs.append(os.path.dirname(os.path.abspath(sys.executable)))
+    except Exception:
+        pass
+    meipass = getattr(sys, "_MEIPASS", "")
+    if meipass:
+        dirs.append(meipass)
+    dirs.append(os.path.dirname(os.path.abspath(__file__)))
+    for d in dirs:
+        p = os.path.join(d, STORE_BUILD_FLAG)
+        if os.path.isfile(p):
+            try:
+                with open(p, encoding="utf-8") as fh:
+                    url = fh.read().strip().splitlines()[0].strip()
+            except Exception:
+                url = ""
+            return True, url or STORE_FALLBACK_URL
+    return False, ""
+
+
+IS_STORE_BUILD, STORE_URL = _detect_store_build()
+
+
+def store_version_text(product_version):
+    """产品版本 X.Y.Z.R -> 商店包版本 X.Y.(Z*100+R).0（末段必须为 0）。
+
+    例：1.4.11.5 -> 1.4.1105.0，与 build_msix.store_version 同一口径。
+    """
+    p = [int(x) for x in product_version.split(".")]
+    while len(p) < 4:
+        p.append(0)
+    return "%d.%d.%d.0" % (p[0], p[1], p[2] * 100 + p[3])
+
 CREDIT_LINE = "指导作者：%s · 由 %s 开发 · %s 开源" % (
     AUTHOR, DEVELOPER, LICENSE_NAME)
 
@@ -3332,8 +3381,19 @@ def check_update():
 
     具体通道顺序、证书校验、下载域名白名单都在 pdfmask_update 里，
     这里只负责把当前版本号、平台后缀和翻译函数传进去。
+
+    商店特供版走独立分支：只查参考版本号，不返回任何下载地址；
+    更新一律引导到 Microsoft Store，不提供 exe 直链或覆盖安装路径。
     """
     cfg = _get_settings() or {}
+    if IS_STORE_BUILD:
+        r = _upd.reference_versions(VERSION, UPDATE_ASSET_SUFFIX, _L,
+                                    ui_lang=cfg.get("lang", "zh"))
+        r["storeBuild"] = True
+        r["storeUrl"] = STORE_URL
+        # 商店包版本是 X.Y.(Z*100+R).0 映射，与开源平台四段号不同是正常的
+        r["storeVersion"] = store_version_text(VERSION)
+        return r
     return _upd.check_update(VERSION, UPDATE_ASSET_SUFFIX, _L,
                              ui_lang=cfg.get("lang", "zh"),
                              source=cfg.get("updateSource", "auto"))
@@ -3434,6 +3494,10 @@ def _settings_payload(src_path=None):
         # 实际会走哪个源（"auto" 时由系统语言 + 界面语言算出），界面用它高亮
         "resolvedSource": _upd.resolve_source(cfg.get("updateSource"), cfg.get("lang", "zh")),
         "version": VERSION,
+        # 商店特供版：前端据此隐藏更新源选项、切换成「前往商店」口径
+        "storeBuild": IS_STORE_BUILD,
+        "storeUrl": STORE_URL,
+        "storeVersion": store_version_text(VERSION),
     }
 
 

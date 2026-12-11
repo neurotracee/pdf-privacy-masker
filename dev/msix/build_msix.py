@@ -35,9 +35,16 @@ SIGNTOOL = os.path.join(SDK_BIN, "signtool.exe")
 
 EXE_SRC = os.path.join(DIST, "PDF隐私打码工具.exe")
 # 官方文档要求「确保所有文件名都使用 ANSI」，包内一律用 ASCII 文件名。
-# 程序不依赖自身文件名（更新器只返回下载链接、不替换 exe），改名安全。
+# 程序不依赖自身文件名（商店版没有下载/自替换路径），改名安全。
 EXE_IN_PKG = "PDFPrivacyMasker.exe"
 ICO = os.path.join(ROOT, "app.ico")
+
+# 商店特供版标记：pdfmask.py 启动时认这个文件，才走「只提示、不下载」的更新口径。
+# 文件第一行走商店产品页地址：拿到真实 ProductId 后改 store-identity.json 的
+# storeUrl 再重打包即可，不用改代码。没有就用微软商店搜索页兜底。
+STORE_FLAG = "store-build.flag"
+STORE_FALLBACK_URL = ("https://apps.microsoft.com/search?"
+                      "query=PDF%E9%9A%90%E7%A7%81%E6%89%93%E7%A0%81%E5%B7%A5%E5%85%B7")
 
 # 商店磁贴要求的一套尺寸（文件名 -> 像素）；None 表示宽磁贴单独处理
 TILE_ASSETS = {
@@ -186,6 +193,11 @@ def build(**kw):
 
     # 1) 载荷：exe 原样拷入（单文件自带运行时与模型）
     shutil.copy2(EXE_SRC, os.path.join(stage, EXE_IN_PKG))
+    # 1b) 商店版标记文件：让 exe 识别出自己是商店特供版，禁用自动下载路径。
+    #     这是商店包与普通 exe 的唯一行为开关，必须进包。
+    store_url = (ident.get("storeUrl") or "").strip() or STORE_FALLBACK_URL
+    with open(os.path.join(stage, STORE_FLAG), "w", encoding="utf-8") as fh:
+        fh.write(store_url + "\n")
     # 2) 说明文件（若存在）；包内文件名必须 ANSI
     readme = os.path.join(ROOT, "使用说明.txt")
     if os.path.exists(readme):

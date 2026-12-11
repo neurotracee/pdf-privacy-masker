@@ -1,5 +1,6 @@
 {
   "_说明": "微软商店包身份。首次上架前必须改成 Partner Center「产品标识」页里的真实值，三处都要逐字符一致（区分大小写）。",
+  "storeUrl": "",
   "name": "PDFPrivacyMasker",
   "publisher": "CN=PDFPrivacyMasker-Store",
   "publisherDisplayName": "PDF隐私打码工具",

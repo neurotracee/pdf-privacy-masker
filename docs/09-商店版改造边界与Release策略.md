@@ -1,7 +1,7 @@
 # 商店版改造边界与 Release 策略
 
 > 本文回答两件事：① Windows 商店版（MSIX）与 Android F-Droid 版（FD）改造分别涉及哪些模块、配置和行为边界；② 这两个特殊版是否应作为附件上传到 Gitee/GitHub 的 Release。
-> 本文是**方案分析**，不是已完成的改动。官方规则核对日期：2026-12-10。
+> 官方规则核对日期：2026-12-10。Windows 商店版更新入口已于 2026-12-11 按第 1 节方案实施，见第 5 节。
 > 依据：[Microsoft 分发路径](https://learn.microsoft.com/en-us/Windows/apps/package-and-deploy/choose-distribution-path)、[微软商店自动签名](https://learn.microsoft.com/zh-tw/windows/apps/publish/get-started)、[StoreContext 包更新](https://learn.microsoft.com/zh-cn/windows/apps/package-and-deploy/package-updates-from-store)、[F-Droid 收录政策](https://f-droid.org/docs/Inclusion_Policy/)、[F-Droid 可重复构建](https://f-droid.org/docs/Reproducible_Builds/)、[F-Droid 开发者 FAQ](https://f-droid.org/docs/FAQ_-_App_Developers/)。
 
 ---
@@ -192,3 +192,38 @@ F-Droid 官方 FAQ 说明：**非可重复构建的应用由 F-Droid 用自己�
 - **Android FD 版：放弃上架 F-Droid。** 理由：用户稀少，对本项目的曝光与宣传价值不高。已完成的路线 A 代码**原样保留、不回滚、不提交 fdroiddata 配方**；普通版 `regular` flavor 与现有分发链路完全不受影响。若以后改变主意，可直接从第 6 节的产物与配方说明接着做，无需重做改造。
 - **Windows 商店版：继续推进。** MSIX 打包链路保持就绪，下一步只等账号本人在 Partner Center 预留名称并提供 Product identity 三项真实值，随后换掉占位身份重新打包、上传认证。具体待办见 `docs/08-微软商店MSIX提交.md` 第 6 节。
 - 两版都**不上传 Gitee/GitHub Release 附件**，第 4 节结论不变。
+
+---
+
+## 8. Windows 商店版更新入口改造（2026-12-11 已实施）
+
+按第 1 节方案落地，用户口径：**商店特供版不更新、不自动覆盖更新、也不自动下载**；「更新」只弹一个参考说明，引导去微软商店；用户可自行点开 Release 页看，但程序绝不代下载。普通版（官网 exe）行为完全不变。
+
+### 8.1 识别机制
+
+- `pdfmask.py` 新增 `IS_STORE_BUILD` / `STORE_URL`，启动时读 exe 同目录（或 `_MEIPASS`）的 `store-build.flag`；标记文件第一行是商店产品页地址。
+- 普通 exe 没有这个文件，所有商店分支都不进入，行为与改造前逐字一致。
+- `dev/msix/build_msix.py` 打包时写入该标记文件；商店产品页地址取自 `store-identity.json` 的 `storeUrl` 字段（当前留空，用微软商店搜索页兜底）。拿到真实 ProductId 后只改这个字段重打包，**不用改代码**。
+
+### 8.2 后端行为
+
+- `pdfmask_update.py` 新增 `reference_versions()`：只查 Gitee / GitHub 两通道最新版本号，**不返回 `url` / `urls` / `asset`**，界面拿不到任何可下载地址。
+- `pdfmask.check_update()` 商店版走此函数，附加 `storeBuild` / `storeUrl` / `storeVersion`（`X.Y.(Z*100+R).0` 映射，如 `1.4.11.5 → 1.4.1105.0`）。
+- `_settings_payload()` 同样带商店字段，前端据此切换口径。
+
+### 8.3 前端行为（商店版）
+
+- 「检查更新」卡片与启动检查弹窗都改为：并列显示 **当前商店版 / Gitee 最新 / GitHub 最新** 三个参考版本号 + 一段说明。
+- 说明写明：这是微软商店特供版、更新由商店托管、程序不会自动下载或覆盖安装；若改从 Release 自行安装普通版，安装包未经商店签名，可能不再收到商店更新、需手动更新、两版保存目录不互通——是否更换由用户决定。
+- 按钮只有三个，全是跳转、没有下载：
+  1. **前往 Microsoft Store 更新（推荐）** → `storeUrl`；
+  2. **去 Release 页面看看（不下载）** → Gitee / GitHub releases 页；
+  3. **知道了 / 暂不更新** → 直接关闭。
+- 关闭弹窗不再走普通版的「再看一眼」挽留（那条路径含「现在更新」引导下载）。
+- 设置页隐藏「更新检查方式 / 更新源」两段控件；版本行标注「商店版」并显示映射后的商店版本号。
+
+### 8.4 验证
+
+- `py_compile` 三个 py 文件通过；前端 JS 抽取后经 Node `--check` 语法通过。
+- 双模式集成测试：放标记文件时 `IS_STORE_BUILD=True`、`check_update()` 无下载字段、`storeVersion=1.4.1105.0`；移走标记后普通版仍返回 `url`/`urls`。
+- WACK 认证：打包层可修项已清零，复测 22 PASS / 1 可选 FAIL（INDEX 88，PyInstaller 固有）/ 1 WARNING（INDEX 92，tkinter DPI），详见 `docs/08`。
