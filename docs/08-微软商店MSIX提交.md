@@ -1,6 +1,7 @@
 # 微软应用商店 MSIX 提交指南
 
-> 状态：MSIX 包已在本地构建并通过结构校验；**尚未提交到 Partner Center**。
+> 状态：MSIX 包已按微软官方标准复核并修正（全 ASCII 文件名、完整图标族、PRI 资源索引），解包验证通过；**尚未提交到 Partner Center**。
+> 注意：本机 `makeappx` 没有 `validate` 子命令，此前所谓「校验通过」实为打印用法说明，已作废；真实校验靠解包 + 结构核对，上架前仍应跑 Windows 应用认证工具包（WACK）。
 > 提交需要账号本人操作，且包身份三项必须换成账号实际分配的值，详见第 2 节。
 
 ---
@@ -12,7 +13,7 @@
 | 产品版本 | `1.4.11.5` |
 | 商店包版本 | `1.4.1105.0` |
 | 包文件 | `dist/msix/PDFPrivacyMasker_1.4.1105.0_x64.msix` |
-| 大小 | 72.8 MB |
+| 大小 | 73.4 MB（含完整图标族与 PRI 索引） |
 | 架构 | x64（exe 已确认是 x64 单文件） |
 | 载荷 | exe 原样打入，SHA-256 与源文件一致 |
 | 商店截图 | `dist/msix/store-assets/Screenshot-1-Main-zh.png`（1920×1200）、`Screenshot-2-Settings-zh.png`（1920×1200） |
@@ -122,7 +123,7 @@ python dev\msix\build_msix.py
 
 | 工具 | 路径 |
 | --- | --- |
-| makeappx / signtool | `D:\msix-tools\sdk\bin\10.0.26100.0\x64\` |
+| makeappx / signtool / makepri | `D:\msix-tools\sdk\bin\10.0.26100.0\x64\` |
 | Windows SDK BuildTools | `D:\msix-tools\sdkbt.nupkg`（10.0.26100.7705） |
 | 打包脚本 | `dev/msix/build_msix.py` |
 | 清单模板 | `dev/msix/AppxManifest.template.xml` |
@@ -142,3 +143,23 @@ python dev\msix\build_msix.py
 - [ ] 截图已上传
 - [ ] 商店版程序内更新入口（改代码关掉 GitHub 下载 exe、改为跳商店；改则触发 exe/MSIX/APK 三处同步，尚未处理）
 - [ ] 提交认证并等待结果
+
+---
+
+## 7. 官方标准复核记录（2026-12-11）
+
+按微软《MSIX 应用的应用包要求》逐项核对，发现并修正两处硬伤：
+
+| 项 | 复核前 | 修正后 |
+| --- | --- | --- |
+| 包内文件名 | exe 与说明文件用中文名，违反官方「确保所有文件名都使用 ANSI」 | `PDFPrivacyMasker.exe` + `ReadMe.txt`，解包确认全包无非 ASCII 文件名 |
+| 图标资产 | 只有 6 张基图 + 1 张 targetsize-256，缺 scale 变体与 unplated | 6 张基图各含 scale-100/200/400、应用图标 targetsize-16/24/32/48/256 各含 plated + unplated，并用 `makepri` 生成 `resources.pri`（含 scale-200/400 分片） |
+| 版本规则 | `1.4.1105.0`（首段非 0、末段 0） | 符合规则，未改 |
+| 签名 | 不带 `--sign`，交由商店认证后重签 | 符合官方「商店提交无需自签」，未改 |
+| 载荷一致性 | 包内 exe 与源 exe 哈希一致 | 复核仍一致（SHA-256 `155EF40B…B074E42`） |
+
+**验证方法更正**：本机 `makeappx` 只有 pack/unpack/bundle 等子命令，**没有 `validate`**。旧文档里「makeappx validate 通过」是把打印帮助当成了成功，已作废。现用 `unpack` + 结构核对验证。
+
+**仍未处理（不属于打包层）**：程序内「检查更新」跳 GitHub 下载 exe，与商店托管更新冲突。要改需动源码并触发三处同步，见第 6 节清单。上架前建议处理。
+
+**建议**：正式提交前在本机跑一次 Windows 应用认证工具包（WACK），它能查出图标缺失等清单级问题；本机尚未安装。

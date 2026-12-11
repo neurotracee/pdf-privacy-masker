@@ -9,7 +9,7 @@
 
 | 平台 | 作用 | 我做到哪一步 | 还需你做什么 |
 |---|---|---|---|
-| **winget**（Windows） | 用户敲 `winget install` 就能装 | 清单已生成并通过官方校验；**PR 已提交 → microsoft/winget-pkgs#495843** | 只需签一次微软 CLA，其余等机器人跑完 |
+| **winget**（Windows） | 用户敲 `winget install` 就能装 | 清单已更新到 1.4.11.5 并通过官方校验；旧 PR #495843 仍 open、卡在人工审核 | 到 PR 页面催审或按新版本重提（见第一节） |
 | **Scoop**（Windows） | 技术用户装命令行工具的地方 | **bucket 仓库已建好并上线** `neurotracee/scoop-bucket` | 无，用户现在就能装 |
 | **F-Droid**（Android） | 只收开源应用的商店 | RFP 正文已写好，并已写明 ONNX 预编译问题 | 用 GitLab 账号发一个 issue |
 | **酷安**（Android） | 国内安卓用户找工具的主力 | 上架文案、截图清单已写好 | 实名账号提交，等审核 |
@@ -20,41 +20,28 @@
 
 ---
 
-## 一、winget —— 已提交 PR，只差签 CLA
+## 一、winget —— 清单就绪，PR 卡在人工审核
 
-清单位置：`dev/distribution/winget/`
-已通过官方校验：`winget validate --manifest dev/distribution/winget` → **清单验证成功（无警告）**
+清单位置：`dev/distribution/winget/`，**已更新到当前版本 1.4.11.5**（旧 PR 里是 1.4.10.3）。
+本地校验：`winget validate --manifest dev/distribution/winget` → 清单验证成功；安装包与隐私政策 URL 均返回 200，SHA256 与官方 Release 资产一致。
+隐私政策已指向专门的 `https://neurotracee.github.io/pdf-privacy-masker/privacy.html`。
 
-**PR 已提交：<https://github.com/microsoft/winget-pkgs/pull/495843>**
+**PR 现状（2026-12-11 核查）**：<https://github.com/microsoft/winget-pkgs/pull/495843>
+仍是 open、未合并；CLA 已签；机器人最后一轮报「需要仓库管理员人工审核」，之后一直无人处理（微软志愿者审核，排队慢是常态）。
 
-现在 PR 状态是 `blocked`，卡在**微软 CLA（贡献者协议）**上。这是每个首次向微软仓库提交的人都要签一次的，只签一次，以后不用再签。
+### 你需要做的
 
-### 你需要做的（约 1 分钟）
+到 PR 页面留言催审即可（一句 `Friendly ping, this PR has been pending review for a while. Thanks!` 就行）。审核是微软志愿者做的，无法代劳。
 
-1. 打开 PR 页面：<https://github.com/microsoft/winget-pkgs/pull/495843>
-2. 页面里会有一条 CLA 机器人的提示，点 **Sign in to CLA** / **Agree**
-3. 用 GitHub 账号登录并同意即可（免费、一次性）
+### 如果 PR 最终被关闭或过期
 
-签完后机器人会自动重跑校验。
-
-### 之后会怎样
-
-- 微软的校验机器人会检查清单格式、链接可访问、哈希正确（这些我已经在本地验证过）
-- 一般 1–3 天合并
-- 合并后所有 Windows 用户都能：
-  ```
-  winget install Neurotracee.PDFPrivacyMasker
-  ```
-
-### 如果 PR 被关闭或过期
-
-清单还留在 `dev/distribution/winget/`，按下面任一方式重新提交即可：
+清单已备好，按任一方式用**当前版本**重提：
 
 - **方式 A**：下载 wingetcreate 后执行
   `wingetcreate submit --token <GitHub Token> <清单目录>`
-- **方式 B**：在 GitHub 网页上按 `manifests/n/Neurotracee/PDFPrivacyMasker/1.4.10.3/` 路径手工建文件并提 PR
+- **方式 B**：在 GitHub 网页上按 `manifests/n/Neurotracee/PDFPrivacyMasker/1.4.11.5/` 路径手工建文件并提 PR
 
-> 注：`winget-pkgs` 的默认分支是 `master`，不是 `main`。
+> 注：`winget-pkgs` 的默认分支是 `master`，不是 `main`；新 PR 请带 1.4.11.5，别再用旧号。
 
 ---
 
