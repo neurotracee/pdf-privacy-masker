@@ -144,20 +144,30 @@ def loc_to_page(loc: str) -> str:
     return p
 
 
+# 一个 <url> 块：<loc> 与 <lastmod> 之间可能夹着多行 <xhtml:link hreflang>，
+# 所以整块捕获，替换时只改 lastmod 的值、原样保留中间的 alternate 行。
+URL_BLOCK = re.compile(
+    r"(<url>\s*<loc>([^<]+)</loc>)(.*?)(<lastmod>)([^<]*)(</lastmod>)",
+    re.S,
+)
+
+
 def apply_sitemap_dates(dates: dict) -> list:
     """按 <loc> 把 lastmod 逐条写成记录的日期（不再统一成同一个值）。"""
     sm = read(SITEMAP)
     touched = []
 
     def repl(m):
-        page = loc_to_page(m.group(1))
+        page = loc_to_page(m.group(2))
         day = dates.get(page)
         if not day:
             touched.append("sitemap:未登记 " + page)
             return m.group(0)
-        return "<loc>%s</loc>\n    <lastmod>%s</lastmod>" % (m.group(1), day)
+        if m.group(5) == day:
+            return m.group(0)
+        return m.group(1) + m.group(3) + m.group(4) + day + m.group(6)
 
-    new = re.sub(r"<loc>([^<]+)</loc>\s*\n\s*<lastmod>[^<]*</lastmod>", repl, sm)
+    new = URL_BLOCK.sub(repl, sm)
     if new != sm:
         write(SITEMAP, new)
         touched.append("sitemap.xml")
@@ -224,7 +234,8 @@ def check() -> int:
         return 1
 
     sm = read(SITEMAP)
-    pairs = re.findall(r"<loc>([^<]+)</loc>\s*\n\s*<lastmod>([^<]*)</lastmod>", sm)
+    # 与 apply_sitemap_dates 用同一套块级匹配：<loc> 与 <lastmod> 之间夹着 hreflang 行。
+    pairs = [(m.group(2), m.group(5)) for m in URL_BLOCK.finditer(sm)]
     for loc, day in pairs:
         page = loc_to_page(loc)
         want = data.get(page, {}).get("date")

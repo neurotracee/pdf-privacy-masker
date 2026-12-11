@@ -35,7 +35,7 @@
       "description": "Files are processed locally and never uploaded; settings and logs stay on the device; the only network call reads a public version number; no analytics, ads or third-party SDKs.",
       "inLanguage": "en",
       "datePublished": "2026-12-10",
-      "dateModified": "2026-12-10",
+      "dateModified": "2026-12-11",
       "author": {"@type": "Person", "name": "neurotracee", "url": "https://github.com/neurotracee"},
       "publisher": {"@type": "Organization", "name": "PDF Privacy Masker", "url": "https://neurotracee.github.io/pdf-privacy-masker/en/"},
       "mainEntityOfPage": {"@type": "WebPage", "@id": "https://neurotracee.github.io/pdf-privacy-masker/en/privacy.html"}
@@ -53,7 +53,7 @@
         {"@type": "Question", "name": "Where are settings and logs stored?",
          "acceptedAnswer": {"@type": "Answer", "text": "Only on your device: %APPDATA%\\PDF Privacy Masker on Windows, or a folder of the same name (or .pdfmask) under your home directory elsewhere. Logs record events only — never document content, file names or ID numbers — and are removed after 365 days or when you delete them in the app."}},
         {"@type": "Question", "name": "How is a store build different?",
-         "acceptedAnswer": {"@type": "Answer", "text": "Builds installed through Microsoft Store or F-Droid receive updates from the corresponding store, not from the code repository. The regular downloadable build still uses the in-app update check. Both follow the same data rules: neither uploads documents."}}
+         "acceptedAnswer": {"@type": "Answer", "text": "Builds installed through Microsoft Store receive updates from the store, not from the code repository. The regular downloadable build still uses the in-app update check. Both follow the same data rules: neither uploads documents."}}
       ]
     },
     {
@@ -83,7 +83,7 @@
 <p class="crumbs"><a href="/pdf-privacy-masker/en/">Home</a><i>/</i>Privacy Policy</p>
 <h1>Privacy Policy</h1>
 <p class="lead">In short: PDF Privacy Masker is a local, offline program. Your documents never leave your device. We collect no personal information, and there is no analytics, advertising or third-party SDK.</p>
-<p class="note">This policy covers the Windows, Android and Linux builds as well as builds distributed through Microsoft Store, F-Droid and similar stores. Effective date: 10 December 2026.</p>
+<p class="note">This policy covers the Windows, Android and Linux builds as well as builds distributed through Microsoft Store. Effective date: 10 December 2026.</p>
 
 <h2>1. Documents: processed locally</h2>
 <p>Imported PDFs, detected private items and redacted results are all processed in local memory and temporary folders. There is no upload endpoint, no online recognition service, and no image or text upload. Temporary files are removed when the app exits.</p>
@@ -104,8 +104,8 @@
 <p>The request is served by code-hosting platforms, so your IP address is handled under those platforms' own privacy policies. The project itself keeps no access logs. The platforms are GitHub and Gitee.</p>
 
 <h2>5. Permissions</h2>
-<p>The regular downloadable Android build requests only two permissions: <code>INTERNET</code> for the version check above, and <code>REQUEST_INSTALL_PACKAGES</code>, used only when you actively choose the in-app update and install a new APK. The F-Droid build (FD) requests neither: it never checks an external source, downloads an APK or launches an installer — opening the F-Droid app page is handled by your browser. No build requests contacts, SMS, phone, location, camera, microphone or background autostart access. The local interface binds only to <code>127.0.0.1</code>, so other devices on the same network cannot reach it.</p>
-<p>Builds installed through Microsoft Store or F-Droid receive updates from the corresponding store and do not download or install packages from the code repository. The FD build is built from source and signed by F-Droid with its own key, so it cannot be installed over the regular build. Until those store builds are released, the regular downloadable build keeps the in-app check described above. The data rules are identical for both.</p>
+<p>The regular downloadable Android build requests only two permissions: <code>INTERNET</code> for the version check above, and <code>REQUEST_INSTALL_PACKAGES</code>, used only when you actively choose the in-app update and install a new APK. The Microsoft Store build requests neither: updates are handled by the store, with no external update check, APK download or installer launch. No build requests contacts, SMS, phone, location, camera, microphone or background autostart access. The local interface binds only to <code>127.0.0.1</code>, so other devices on the same network cannot reach it.</p>
+<p>Builds installed through Microsoft Store receive updates from the store and do not download or install packages from the code repository. Until the store build is released, the regular downloadable build keeps the in-app check described above. The data rules are identical for both.</p>
 
 <h2>6. Sharing and retention</h2>
 <p>We do not sell or share personal data — we do not collect any. Logs are removed after 365 days, preferences stay until you delete them, and temporary files are cleaned on exit. Your documents and exported files remain entirely under your control.</p>
