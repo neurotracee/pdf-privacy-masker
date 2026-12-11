@@ -162,4 +162,52 @@ python dev\msix\build_msix.py
 
 **仍未处理（不属于打包层）**：程序内「检查更新」跳 GitHub 下载 exe，与商店托管更新冲突。要改需动源码并触发三处同步，见第 6 节清单。上架前建议处理。
 
-**建议**：正式提交前在本机跑一次 Windows 应用认证工具包（WACK），它能查出图标缺失等清单级问题；本机尚未安装。
+**WACK 实测**：本机已装 WACK（10.0.22621.2428，见第 8 节）。从第 8 节起验证以 WACK 报告为准，不再只做静态结构核对。
+
+---
+
+## 8. Windows 应用认证工具包（WACK）实测（2026-12-11）
+
+本机已安装 WACK 到 `D:/Windows Kits\10\App Certification Kit\`（`appcert.exe` 10.0.22621.2428）。
+桌面脚本 `M:/运行WACK认证检查.bat`（右键以管理员身份运行）可对当前包跑全套测试，
+报告输出到 `D:/msix-tools/wack/wack-report.xml`。
+
+### 首次实测结果
+
+`OVERALL_RESULT=WARNING`，共 24 项：21 PASS、2 FAIL、1 WARNING。
+两个 FAIL 都是 `OPTIONAL=TRUE`（可选测试），不会阻止商店认证。
+
+| INDEX | 测试 | 结果 | 定性 | 处理 |
+| --- | --- | --- | --- | --- |
+| 45 | 应用资源 | FAIL | **真问题**：`resources.pri` 资源映射名是默认值 `Application`，与包名 `PDFPrivacyMasker` 不匹配（hr=0x80073B1F） | **已修** |
+| 88 | 已阻止的可执行文件 | FAIL（OPTIONAL） | PyInstaller 单文件 exe 固有：内含 Python 运行时，必然引用 `kernel32!CreateProcessW` 及 `cmd`/`reg`/`csi` 等字符串碎片 | 不改，提交时按需说明 |
+| 92 | DPIAwarenessValidation | WARNING | tkinter exe 未声明 PerMonitorV2 | 不改，见下 |
+
+### INDEX 45 修复
+
+`makepri new` 加 `/in <包名>` 参数，把资源索引名从默认的 `Application` 改成 `PDFPrivacyMasker`。
+改动在 `dev/msix/build_msix.py` 的 `make_pri()`：新增 `package_name` 形参，调用处传 `ident["name"]`。
+已重新打包，导出 `resources.pri` 核对：`<ResourceMap name="PDFPrivacyMasker" ...>`，修复生效。
+
+### 关于 INDEX 88 / 92 为什么不改
+
+- **88**：这是 PyInstaller 单文件打包的固有特征，不是本项目代码主动调用进程安装 API。
+  要在不破坏 exe 的前提下消除它不可行；该项是可选测试，微软认证允许通过豁免说明接受。
+- **92**：DPI 感知 WARNING 不影响认证通过。若强行给 tkinter exe 声明 PerMonitorV2，
+  高 DPI 屏上 tkinter 不做坐标缩放，界面元素会变小、反而难用；且改 exe 要动源码并重做三端同步。
+  权衡后保留 WARNING，不为此引入更大改动。
+
+### 复测结果（2026-12-11 12:36）
+
+用修复后的 MSIX 包重跑 WACK，报告 `D:/msix-tools/wack/wack-report.xml`（首次报告备份为 `wack-report-first.xml`）：
+`OVERALL_RESULT=WARNING`，共 24 项：22 PASS、1 FAIL、1 WARNING。
+
+| INDEX | 测试 | 首次 | 复测 | 定性 |
+| --- | --- | --- | --- | --- |
+| 45 | 应用资源 | FAIL | **PASS** | 资源索引名修复生效，已闭环 |
+| 88 | 已阻止的可执行文件 | FAIL（OPTIONAL） | FAIL（OPTIONAL） | PyInstaller 固有，保留 |
+| 92 | DPIAwarenessValidation | WARNING | WARNING | 权衡后保留，理由见上 |
+
+**结论**：打包层可修项已全部修完，复测仅剩两个非阻断项（一个可选 FAIL、一个 WARNING）。
+商店提交前仍须由账号本人在 Partner Center 填入真实包身份并重新打包上传；
+重新打包后如身份信息变化，建议再跑一次 WACK 确认。

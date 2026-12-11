@@ -119,15 +119,19 @@ def make_assets(dst):
     return sorted(os.listdir(dst))
 
 
-def make_pri(stage, assets_dir):
+def make_pri(stage, assets_dir, package_name):
     """用 makepri 索引 Assets 下的限定符资源，产出 resources.pri。
-    索引根目录必须只含 Assets，否则 exe 会被当资源扫进去。"""
+    索引根目录必须只含 Assets，否则 exe 会被当资源扫进去。
+    索引名（/in）必须等于包名：WACK「应用资源」测试要求 resources.pri 内含
+    与包 Identity.Name 匹配的资源映射；不指定时 makepri 默认写 'Application'，
+    会导致该项 FAIL（hr=0x80073B1F）。"""
     cfg = os.path.join(stage, "priconfig.xml")
     subprocess.run([os.path.join(SDK_BIN, "makepri.exe"), "createconfig",
                     "/cf", cfg, "/dq", "zh-CN", "/pv", "10.0.0", "/o"],
                    capture_output=True, text=True, encoding="utf-8", errors="replace")
     r = subprocess.run([os.path.join(SDK_BIN, "makepri.exe"), "new",
                         "/pr", assets_dir, "/cf", cfg,
+                        "/in", package_name,
                         "/of", os.path.join(stage, "resources.pri"), "/o"],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
@@ -190,7 +194,7 @@ def build(**kw):
     assets_dir = os.path.join(stage, "Assets")
     assets = make_assets(assets_dir)
     # 4) 资源索引（scale/targetsize 限定符图标必须编入 PRI 才会被选用）
-    make_pri(stage, assets_dir)
+    make_pri(stage, assets_dir, ident["name"])
     # 5) 清单
     fill_manifest(ident, pkg_version, stage)
     # priconfig.xml 只是中间产物，不能进包
