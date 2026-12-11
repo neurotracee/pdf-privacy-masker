@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>How are ID numbers redacted automatically? — PDF Privacy Masker</title>
-<meta name="description" content="18-digit ID numbers are one of the nine categories detected automatically: the detected span is covered with mosaic, text layer included, and ticked by default. Scanned pages go through local OCR first and then the same rules.">
+<meta name="description" content="18-digit ID numbers are one of the 12 categories detected automatically: the detected span is covered with mosaic, text layer included, and ticked by default. Scanned pages go through local OCR first and then the same rules.">
 <meta name="theme-color" content="#f3f5f8">
 <link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/en/id-card.html">
 <link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/id-card.html">
@@ -36,7 +36,7 @@
       "description": "18-digit ID numbers are one of the nine detected categories, covered with mosaic including the text layer, and ticked by default; scanned pages run through local OCR first.",
       "inLanguage": "en",
       "datePublished": "2026-12-09",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-11",
       "author": {"@type": "Person", "name": "neurotracee", "url": "https://github.com/neurotracee"},
       "publisher": {"@type": "Organization", "name": "PDF Privacy Masker", "url": "https://neurotracee.github.io/pdf-privacy-masker/en/"},
       "mainEntityOfPage": {"@type": "WebPage", "@id": "https://neurotracee.github.io/pdf-privacy-masker/en/id-card.html"}
@@ -84,7 +84,7 @@
 
 <h2>How detection and redaction work</h2>
 <p>The program recognises the 18-digit ID number by its format rules, including checksum validation. Results appear in the list on the left, ticked by default, with the whole span shown as mosaic in the preview on the right. Untick anything you would rather keep. For anything missed, hold the mouse button and drag a box to add it manually — the result is identical to automatic redaction: the text layer is deleted, the pixels are resampled, and it cannot be reversed.</p>
-<p>The name, address and date of birth that usually accompany an ID number are also within the nine categories and are flagged at the same time, each by its own rule.</p>
+<p>The name, address and date of birth that usually accompany an ID number are also within the 12 categories and are flagged at the same time, each by its own rule.</p>
 
 <h2>FAQ</h2>
 <h3>Are ID numbers redacted automatically?</h3>
@@ -96,7 +96,7 @@
 <h3>Are the name and address next to the ID number handled too?</h3>
 <p>Yes. Names, addresses and dates of birth are all among the nine detected categories, each with its own rules; the details that usually accompany an ID number are flagged at the same time.</p>
 
-<div class="note">For the exact rules behind all nine categories and why surnames are kept, see <a href="/pdf-privacy-masker/en/limits.html">detection rules and known limits</a>; for why the text cannot be copied afterwards, see <a href="/pdf-privacy-masker/en/redact-text-layer.html">how the text layer is deleted</a>.</div>
+<div class="note">For the exact rules behind all 12 categories and why surnames are kept, see <a href="/pdf-privacy-masker/en/limits.html">detection rules and known limits</a>; for why the text cannot be copied afterwards, see <a href="/pdf-privacy-masker/en/redact-text-layer.html">how the text layer is deleted</a>.</div>
 
 <div class="more">
   <a class="btn p" href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">Download (Gitee, faster in China)</a>

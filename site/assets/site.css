@@ -1,5 +1,5 @@
 :root{
-  --ink:#15181d; --ink2:#4c5665; --ink3:#8a93a2;
+  --ink:#15181d; --ink2:#4c5665; --ink3:#666f7c;
   --line:#e3e7ee; --line2:#eef1f6;
   --accent:#2f6bff; --accent-d:#1f4fd8; --accent2:#6a4cff;
   --ok:#0f9d63; --danger:#e5484d;
@@ -283,17 +283,24 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .dl p{color:rgba(255,255,255,.72);font-size:14px;line-height:1.8;margin:12px 0 0;max-width:42ch}
 .dl .kicker{color:#8fb2ff}
 .dl-btns{display:flex;flex-direction:column;gap:11px}
-.dl-btns .btn{justify-content:flex-start;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);
+/* 反白按钮只在深色下载区内使用。此前这两条规则没限定父级，
+   导致浅底页面（首页「要更细的说明」）复用 .dl-btns 时文字变成白字压浅灰底，
+   对比度约 1.07:1，肉眼几乎看不见。加 .dl 前缀把反白限定回深色区。 */
+.dl .dl-btns .btn{justify-content:flex-start;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);
   color:#fff;box-shadow:none}
-.dl-btns .btn:hover{background:rgba(255,255,255,.16);box-shadow:0 12px 24px -16px rgba(0,0,0,.7)}
-.dl-btns .btn.primary{background:#fff;color:#16223c;border-color:#fff}
-.dl-btns .btn.primary:hover{background:#fff}
+.dl .dl-btns .btn:hover{background:rgba(255,255,255,.16);box-shadow:0 12px 24px -16px rgba(0,0,0,.7)}
+.dl .dl-btns .btn.primary{background:#fff;color:#16223c;border-color:#fff}
+.dl .dl-btns .btn.primary:hover{background:#fff}
 .dl-btns .btn span{font-weight:600;font-size:14px}
 .dl-btns .btn span + span{font-weight:500;opacity:.7;font-size:12px;margin-left:auto}
 .dl-note{margin-top:18px;font-size:12px;color:rgba(255,255,255,.55)}
 .dl-ver{margin-top:14px;font-size:13px;color:rgba(255,255,255,.78);letter-spacing:.01em}
 .dl-ver b{color:#fff;font-weight:600}
 
+/* 「要更细的说明」入口：浅底按钮横向换行排列。.btn 本身已是白底深字，
+   这里只补布局与悬停色；不复用 .dl-btns，避免被深色区的反白样式带成白字。 */
+.deep-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.deep-btns .btn:hover{border-color:var(--accent);color:var(--accent-d)}
 /* ---------- support（Star 引导 + 赞赏码） ---------- */
 .sup-lead{color:var(--ink2);max-width:52em;margin:-16px 0 28px;line-height:1.8}
 .sup-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:16px;align-items:stretch}

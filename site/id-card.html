@@ -35,7 +35,7 @@
       "description": "18 位身份证号自动识别并整段打码；姓名、住址、出生日期有独立规则。",
       "inLanguage": "zh-CN",
       "datePublished": "2026-12-09",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-11",
       "author": {"@type": "Person", "name": "neurotracee", "url": "https://github.com/neurotracee"},
       "publisher": {"@type": "Organization", "name": "PDF 隐私打码工具", "url": "https://neurotracee.github.io/pdf-privacy-masker/"},
       "mainEntityOfPage": {"@type": "WebPage", "@id": "https://neurotracee.github.io/pdf-privacy-masker/id-card.html"}
@@ -45,13 +45,13 @@
       "inLanguage": "zh-CN",
       "mainEntity": [
         {"@type": "Question", "name": "身份证号会被自动打码吗？",
-         "acceptedAnswer": {"@type": "Answer", "text": "会。18 位身份证号是九类自动识别之一，识别到就整段用马赛克盖住，默认打勾；漏掉的可手动框选。"}},
+         "acceptedAnswer": {"@type": "Answer", "text": "会。18 位身份证号是 12 类自动识别之一，识别到就整段用马赛克盖住，默认打勾；漏掉的可手动框选。"}},
         {"@type": "Question", "name": "扫描件上的身份证号也能认出来吗？",
          "acceptedAnswer": {"@type": "Answer", "text": "能。没有文字层的扫描件、拍照件会自动用本地 OCR 先识别一遍再按同样规则打码，全程离线；识别不到时可手动框选，效果同样不可还原。"}},
         {"@type": "Question", "name": "打码之后还能还原出号码吗？",
          "acceptedAnswer": {"@type": "Answer", "text": "不能。打码删除该区域文字层并重采样像素，复制、搜索、提取都拿不到原文。"}},
         {"@type": "Question", "name": "身份证号旁边的姓名、住址也会一起处理吗？",
-         "acceptedAnswer": {"@type": "Answer", "text": "会。姓名、住址、出生日期都在九类自动识别范围内，各自有独立规则；一条身份证号通常连带的这些信息会同时被标出。"}}
+         "acceptedAnswer": {"@type": "Answer", "text": "会。姓名、住址、出生日期都在 12 类自动识别范围内，各自有独立规则；一条身份证号通常连带的这些信息会同时被标出。"}}
       ]
     },
     {
@@ -79,23 +79,23 @@
 <main>
 <p class="crumbs"><a href="/pdf-privacy-masker/">首页</a><i>/</i>身份证号怎么打码</p>
 <h1>身份证号怎么自动打码？</h1>
-<p class="lead">答案：18 位身份证号在九类自动识别范围内，识别到就整段马赛克盖住（文字层一并删除），默认打勾；扫描件会先过本地 OCR 再按同一规则打码。</p>
+<p class="lead">答案：18 位身份证号在 12 类自动识别范围内，识别到就整段马赛克盖住（文字层一并删除），默认打勾；扫描件会先过本地 OCR 再按同一规则打码。</p>
 
 <h2>识别与打码方式</h2>
 <p>程序按 18 位身份证号的格式规则识别（含校验位判断），识别结果列在左侧列表里默认打勾，右侧预览整段马赛克。不想打的取消勾选即可；漏掉的按住鼠标拖一个框手动补，效果与自动打码完全一致——文字层删除、像素重采样，不可还原。</p>
-<p>一条身份证号通常连带的姓名、住址、出生日期也在九类识别范围内，会被同时标出，各自独立规则。</p>
+<p>一条身份证号通常连带的姓名、住址、出生日期也在 12 类识别范围内，会被同时标出，各自独立规则。</p>
 
 <h2>FAQ</h2>
 <h3>身份证号会被自动打码吗？</h3>
-<p>会。18 位身份证号是九类自动识别之一，识别到就整段用马赛克盖住，默认打勾；漏掉的可手动框选。</p>
+<p>会。18 位身份证号是 12 类自动识别之一，识别到就整段用马赛克盖住，默认打勾；漏掉的可手动框选。</p>
 <h3>扫描件上的身份证号也能认出来吗？</h3>
 <p>能。没有文字层的扫描件、拍照件会自动用本地 OCR 先识别一遍再按同样规则打码，全程离线；识别不到时可手动框选，效果同样不可还原。</p>
 <h3>打码之后还能还原出号码吗？</h3>
 <p>不能。打码删除该区域文字层并重采样像素，复制、搜索、提取都拿不到原文。</p>
 <h3>身份证号旁边的姓名、住址也会一起处理吗？</h3>
-<p>会。姓名、住址、出生日期都在九类自动识别范围内，各自有独立规则；一条身份证号通常连带的这些信息会同时被标出。</p>
+<p>会。姓名、住址、出生日期都在 12 类自动识别范围内，各自有独立规则；一条身份证号通常连带的这些信息会同时被标出。</p>
 
-<div class="note">九类识别的具体规则、姓名为什么只遮名留姓，见<a href="/pdf-privacy-masker/limits.html">识别规则与已知限制</a>；打码为什么复制不出原文见<a href="/pdf-privacy-masker/redact-text-layer.html">文字层删除原理</a>。</div>
+<div class="note">12 类识别的具体规则、姓名为什么只遮名留姓，见<a href="/pdf-privacy-masker/limits.html">识别规则与已知限制</a>；打码为什么复制不出原文见<a href="/pdf-privacy-masker/redact-text-layer.html">文字层删除原理</a>。</div>
 
 <div class="more">
   <a class="btn p" href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">下载（Gitee，国内更快）</a>

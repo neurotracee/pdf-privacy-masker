@@ -1,5 +1,5 @@
 /* 详情/问答子页共用样式（外链版，供长尾页使用；与 limits/faq 的内联样式同一套视觉） */
-:root{--ink:#15181d;--ink2:#4c5665;--ink3:#8a93a2;--line:#e3e7ee;--line2:#eef1f6;--accent:#2f6bff;--accent-d:#1f4fd8;--bg:#f3f5f8;--r:16px}
+:root{--ink:#15181d;--ink2:#4c5665;--ink3:#666f7c;--line:#e3e7ee;--line2:#eef1f6;--accent:#2f6bff;--accent-d:#1f4fd8;--bg:#f3f5f8;--r:16px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--accent);text-decoration:none}

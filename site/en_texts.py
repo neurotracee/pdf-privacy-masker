@@ -13,11 +13,11 @@
 META = {
     "limits.html": {
         "title": "PDF redaction: detection rules and known limits — PDF Privacy Masker",
-        "desc": ("How PDF Privacy Masker recognises phone numbers, ID numbers, bank cards, emails, "
-                 "landlines, addresses, dates of birth, gender/age and names; why surnames are kept, "
-                 "why scans are missed, why the mosaic is irreversible, and eight known limits with "
-                 "manual workarounds."),
-        "og_desc": ("Nine categories of private data, five name rules, eight known limits — and why "
+        "desc": ("How PDF Privacy Masker recognises the 12 categories — phone numbers, ID numbers, "
+                 "bank cards, email addresses, landlines, addresses, postcodes, plate numbers, names, "
+                 "dates of birth, gender and age; why surnames are kept, why scans are missed, why the "
+                 "mosaic is irreversible, and eight known limits with manual workarounds."),
+        "og_desc": ("12 categories of private data, five name rules, eight known limits — and why "
                     "manual redaction is just as irreversible."),
     },
     "faq.html": {
@@ -78,7 +78,7 @@ TEXTS = {
     # ---- limits.html ----
     "PDF 打码能识别什么、什么时候会漏": "What PDF redaction detects — and when it misses",
     "这一页讲清楚「它凭什么打、凭什么不打」。判断准不准、或者发现漏了某处，先对照这里。": "This page explains why certain data is redacted and why some is left alone. If a result looks wrong or something was missed, start here.",
-    "能识别的九类信息": "Nine categories it detects",
+    "能识别的 12 类信息": "The 12 categories it detects",
     "类型": "Type",
     "覆盖的写法": "Formats covered",
     "打码后": "After redaction",
@@ -96,17 +96,28 @@ TEXTS = {
     "区号 号码": "Area code + space + number",
     "地址": "Addresses",
     "省市区 + 街道门牌，含「XX 路 XX 号 XX 室」": "Province/city/district + street and house number, e.g. \"XX Road XX No. XX Room\"",
+    "邮编": "Postcodes",
+    "只认「邮编 / 邮政编码」标签后的 6 位数字，不碰普通 6 位金额与编号": "Only the 6 digits after a \"postcode\" label — never ordinary 6-digit amounts or reference numbers",
     "出生日期": "Dates of birth",
     "只认带「出生 / 生日 / 生于」语义的日期": "Only dates with \"born / birthday / date of birth\" context",
-    "性别 / 年龄": "Gender / age",
+    "性别": "Gender",
     "「性别：女」「李四，男，1990 年…」": "\"Gender: female\", \"Li Si, male, born 1990…\"",
+    "年龄": "Age",
+    "「年龄：30 岁」「今年 30 岁」「30 周岁」": "\"Age: 30\", \"30 years old\", \"30th birthday\"",
     "覆盖": "Covered",
+    "车牌号": "Plate numbers",
+    "省份简称 + 字母 + 5～6 位序号（含": "Province abbreviation + letter + 5–6 characters (dotted forms such as",
+    "这类带间隔点写法）；": " included; ",
+    "需附近有「车辆 / 机动车 / 行驶证 / 行车本 / 车主 / 名下」语境": "only redacted next to context like \"vehicle / motor vehicle / driving licence / registration / owner / under whose name\"",
+    "才打码": "",
     "姓名": "Names",
     "不依赖「姓名：」这类标签，普通叙述里的人名也能认": "Recognised in ordinary sentences, without a \"Name:\" label",
     "只遮名字，保留姓氏": "Given name masked, surname kept",
     "号码类都先过校验：身份证查校验位，银行卡查 Luhn，干扰信息不会被误判成隐私。": "Number-like fields are checked first: ID check digits, bank card Luhn checks, so stray numbers are not mistaken for private data.",
     "什么绝不打": "What is never redacted",
-    "普通日期（会议、合同、签署、出差）、金额、车牌、快递单号、工号、型号、门牌里的数字，一律原样保留。打码只针对个人隐私，不破坏业务信息——这也是判断工具「准不准」的另一半：只求零泄漏、把整页涂黑的做法在这里不算合格。": "Ordinary dates (meetings, contracts, signing, travel), amounts, licence plates, tracking numbers, employee IDs, model numbers and house numbers are left untouched. Redaction targets personal privacy, not business information — the other half of \"accuracy\" is not blacking out whole pages. Zero leakage alone is not a passing result here.",
+    "普通日期（会议、合同、签署、出差）、金额、快递单号、工号、型号，一律原样保留。打码只针对个人隐私，不破坏业务信息——这也是判断工具「准不准」的另一半：只求零泄漏、把整页涂黑的做法在这里不算合格。": "Ordinary dates (meetings, contracts, signing, travel), amounts, tracking numbers, employee IDs and model numbers are left untouched. Redaction targets personal privacy, not business information — the other half of \"accuracy\" is not blacking out whole pages. Zero leakage alone is not a passing result here.",
+    "一处例外要说清楚：车牌号。": "One exception deserves a clear explanation: licence plates. ",
+    "单独的「苏A·D2F83」在快递单、板书里只是随手记的编号，不该一律糊掉，所以默认不打；但出现在「名下车辆」「行驶证」「车主」「机动车」这类归属语境附近时，车牌能定位到具体个人，这时会打码。判断依据是附近的上下文，不是车牌本身。": "A plate on its own \u2014 like \"苏A·D2F83\" jotted on a waybill or a whiteboard \u2014 is just a reference number and should not be blurred out, so it is left alone by default. But when it appears near wording such as \"vehicle registered under\", \"driving licence\", \"owner\" or \"motor vehicle\", the plate points at a specific person and is redacted. The decision comes from the surrounding context, not the plate itself.",
     "姓名是怎么判断的": "How names are judged",
     "规则": "Rule",
     "说明": "Explanation",
@@ -131,9 +142,26 @@ TEXTS = {
     "表格相邻单元格": "Adjacent table cells",
     "单元格之间没有分隔线、号码被连成一长串时，在串内分段识别": "When cells have no dividing lines and numbers run together, they are split into segments within the string",
     "表单类 PDF": "Fillable form PDFs",
+    "只有表头、单元格里没关键字的表格": "Tables with headers but no keywords in the cells",
+    "表头写着「姓名」「性别」而下面只填了名字或「男 / 女」时，按列对齐来判断：该列下方的短中文名按姓名处理，只有「男 / 女」的按性别处理": "When the header says \"Name\" or \"Gender\" and the cells below hold only a name or just \"male / female\", the column position decides: short Chinese names in that column are treated as names, and a bare \"male / female\" as gender",
+    "号码、地址被折行拆成两截": "Numbers or addresses split across a line break",
+    "本行数字顶到行尾、下一行接着写时，会先把两截拼起来再校验：银行卡号、手机号、地址、出生日期各有一套拼接规则，拼完整确认是同一串才打码，避免把两行无关数字连起来": "When digits run to the end of a line and continue on the next, the two halves are joined before validation. Bank cards, mobile numbers, addresses and dates of birth each have their own joining rule, and masking only happens once the joined value is confirmed to be one item \u2014 so two unrelated lines of digits are never glued together",
     "可以点进去填字的表单也会识别，字段值从文件里一并清除": "Fields you can click and type into are recognised too; their values are removed from the file as well",
     "扫描件 / 拍照件": "Scans / photographed pages",
     "没有文字层的页面先用本机 OCR（PP-OCRv4，离线运行）认出文字与每字坐标，再套用同一套规则；界面会标出哪几页用了 OCR": "Pages without a text layer are first processed with local OCR (PP-OCRv4, fully offline) to recover text and per-character coordinates, then the same rules apply; the UI marks which pages used OCR",
+    "以上是": "The list above covers the 12 categories detected ",
+    "自动识别": "automatically",
+    "的 12 类。第 13 种办法是": " categories. The thirteenth method is ",
+    "手动框选": "manual box selection",
+    "：自动认不出、或你不想依赖识别的地方，框一下就打码，效果与自动识别一致，同样不可还原——扫描件、手写体、印章这类场景最终都靠它兜底。": ": wherever detection misses something, or you would rather not rely on it, drag a box and that area is masked. The result is identical to automatic masking and equally irreversible \u2014 scanned pages, handwriting and stamps all end up relying on it.",
+    "位置": "Location",
+    "怎么处理": "What happens",
+    "同名在别处再次出现": "The same name appearing again elsewhere",
+    "姓名一旦确认为人名，它在全文其它位置单独出现时同样打码，不会「表格里打好了、正文里还裸着」": "Once a name is confirmed to be a person, its other standalone occurrences are masked too \u2014 a name masked in a table is never left exposed in the prose",
+    "注释 / 批注": "Comments / annotations",
+    "批注、便签、FreeText 的文字不在正文流里，单独读出来判断；Windows 端命中后整条删除该注释（作者名、回复一并没了），安卓端把该注释的矩形整块盖成马赛克": "Text inside annotations, sticky notes and FreeText objects is not part of the page text stream, so it is read separately and judged. On a match, the Windows build deletes the whole annotation (author name and replies included), while the Android build mosaics the annotation\u2019s rectangle",
+    "书签 / 目录标题": "Bookmark / outline titles",
+    "Windows 端把书签标题里的隐私换成掩码，层级与跳转页码不变；安卓端书签保持原样": "The Windows build replaces private details in bookmark titles with masks, keeping hierarchy and page targets unchanged; bookmarks on Android are left as they are",
     "马赛克为什么不可还原": "Why the mosaic cannot be reversed",
     "不是画个黑块盖住，而是四步：把原文区域按像素重采样成小块，字形信息在采样时被丢弃；向区域均色压平并叠加随机扰动，像素与原文不再有对应关系；": "It is not a black box drawn over text. Four steps: the source region is resampled into small pixel blocks, discarding glyph detail; the region is flattened to an average colour with random noise, so pixels no longer correspond to the original; ",
     "同时删除这段的文本层": "the text layer is deleted as well",
@@ -227,7 +255,7 @@ TEXTS = {
     "同时": "both",
     "取得本项目作者的豁免与 PyMuPDF 版权方 Artifex 的商业许可，两条缺一不可。": " the author's exemption and a commercial licence from Artifex, the PyMuPDF copyright holder; neither alone is enough.",
     "这一页没有写的细节，去": "Anything not covered here is explained on the ",
-    "看：九类信息怎么认、姓名判断的五条规则、扫描件为什么会漏、马赛克为什么不可还原。": " page: how the nine categories are recognised, the five name rules, why scans are missed and why the mosaic cannot be reversed.",
+    "看：12 类信息怎么认、姓名判断的五条规则、扫描件为什么会漏、马赛克为什么不可还原。": " page: how the 12 categories are recognised, the five name rules, why scans are missed and why the mosaic cannot be reversed.",
     "本页与程序实际行为保持一致；遇到本页没覆盖的问题，可以在代码仓库提 issue。": "This page matches the program's actual behaviour; for anything not covered, open an issue in the repository.",
     # ---- 三个长尾问答页的交叉链接（2026-12-09 新增） ----
     "都不能。打码时把该区域的文字层一并删掉了，像素也已重采样，与原文不再有对应关系。为什么「画个白块盖住」达不到这个效果，见": "Neither. The text layer of that area is deleted during redaction and pixels are resampled, so there is no correspondence with the original. For why covering it with a white box does not achieve this, see ",

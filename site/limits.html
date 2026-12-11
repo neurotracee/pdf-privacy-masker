@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PDF 打码能识别什么、什么时候会漏：识别规则与已知限制</title>
-<meta name="description" content="PDF 隐私打码工具的识别规则：手机号、身份证号、银行卡号、邮箱、座机、地址、出生日期、性别年龄、姓名九类怎么认；姓名为什么只遮名留姓；扫描件为什么会漏认；马赛克为什么不可还原；8 条已知限制与手动补打码的方法。">
+<meta name="description" content="PDF 隐私打码工具的识别规则：手机号、身份证号、银行卡号、邮箱、座机、地址、邮编、车牌号、姓名、出生日期、性别、年龄共 12 类怎么认；姓名为什么只遮名留姓；扫描件为什么会漏认；马赛克为什么不可还原；8 条已知限制与手动补打码的方法。">
 <meta name="theme-color" content="#f3f5f8">
 <link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/limits.html">
 <link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/limits.html">
@@ -16,12 +16,12 @@
 <meta name="author" content="neurotracee">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PDF 打码能识别什么、什么时候会漏：识别规则与已知限制">
-<meta name="twitter:description" content="九类敏感信息怎么认、姓名为什么只遮名留姓、扫描件为什么会漏、马赛克为什么不可还原。">
+<meta name="twitter:description" content="12 类敏感信息怎么认、姓名为什么只遮名留姓、扫描件为什么会漏、马赛克为什么不可还原。">
 <meta name="twitter:image" content="https://neurotracee.github.io/pdf-privacy-masker/og-cover.png">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="PDF 隐私打码工具 · PDF Privacy Masker">
 <meta property="og:title" content="PDF 打码能识别什么、什么时候会漏：识别规则与已知限制">
-<meta property="og:description" content="九类敏感信息怎么认、姓名为什么只遮名留姓、扫描件为什么会漏、马赛克为什么不可还原。">
+<meta property="og:description" content="12 类敏感信息怎么认、姓名为什么只遮名留姓、扫描件为什么会漏、马赛克为什么不可还原。">
 <meta property="og:url" content="https://neurotracee.github.io/pdf-privacy-masker/limits.html">
 <meta property="og:image" content="https://neurotracee.github.io/pdf-privacy-masker/og-cover.png">
 <meta property="og:locale" content="zh_CN">
@@ -30,7 +30,7 @@
      搜狗：<meta name="sogou_site_verification" content="XXXX">
      360 ：<meta name="360-site-verification" content="XXXX"> -->
 <style>
-:root{--ink:#15181d;--ink2:#4c5665;--ink3:#8a93a2;--line:#e3e7ee;--line2:#eef1f6;--accent:#2f6bff;--accent-d:#1f4fd8;--bg:#f3f5f8;--r:16px}
+:root{--ink:#15181d;--ink2:#4c5665;--ink3:#666f7c;--line:#e3e7ee;--line2:#eef1f6;--accent:#2f6bff;--accent-d:#1f4fd8;--bg:#f3f5f8;--r:16px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--accent);text-decoration:none}
@@ -82,10 +82,10 @@ footer p{margin:0 0 6px}
     {
       "@type": "Article",
       "headline": "PDF 打码能识别什么、什么时候会漏：识别规则与已知限制",
-      "description": "九类敏感信息的识别规则、姓名只遮名留姓的原因、扫描件漏认的原因、马赛克不可还原的原理与 8 条已知限制。",
+      "description": "12 类敏感信息的识别规则、姓名只遮名留姓的原因、扫描件漏认的原因、马赛克不可还原的原理与 8 条已知限制。",
       "inLanguage": "zh-CN",
       "datePublished": "2026-11-28",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-11",
       "author": {
         "@type": "Person",
         "name": "neurotracee",
@@ -143,18 +143,19 @@ footer p{margin:0 0 6px}
 <h1>PDF 打码能识别什么、什么时候会漏</h1>
 <p class="lead">这一页讲清楚「它凭什么打、凭什么不打」。判断准不准、或者发现漏了某处，先对照这里。</p>
 
-<h2>能识别的九类信息</h2>
-<table><thead><tr><th>类型</th><th>覆盖的写法</th><th>打码后</th></tr></thead><tr><td data-label="类型">手机号</td><td data-label="覆盖的写法"><code>13800138000</code>、<code>138****</code>、<code>+86 138…</code>、带分隔符的写法</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">身份证号</td><td data-label="覆盖的写法">18 位与 15 位，含校验位与国家/地区码校验</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">银行卡号</td><td data-label="覆盖的写法">16–19 位，做 Luhn 校验，避免把普通编号当卡号</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">邮箱</td><td data-label="覆盖的写法">常见邮箱格式</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">座机号</td><td data-label="覆盖的写法"><code>区号-号码</code>、<code>区号 号码</code></td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">地址</td><td data-label="覆盖的写法">省市区 + 街道门牌，含「XX 路 XX 号 XX 室」</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">出生日期</td><td data-label="覆盖的写法">只认带「出生 / 生日 / 生于」语义的日期</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">性别 / 年龄</td><td data-label="覆盖的写法">「性别：女」「李四，男，1990 年…」</td><td data-label="打码后">覆盖</td></tr><tr><td data-label="类型">姓名</td><td data-label="覆盖的写法">不依赖「姓名：」这类标签，普通叙述里的人名也能认</td><td data-label="打码后">只遮名字，保留姓氏</td></tr></table>
+<h2>能识别的 12 类信息</h2>
+<table><thead><tr><th>类型</th><th>覆盖的写法</th><th>打码后</th></tr></thead><tr><td data-label="类型">手机号</td><td data-label="覆盖的写法"><code>13800138000</code>、<code>138****</code>、<code>+86 138…</code>、带分隔符的写法</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">身份证号</td><td data-label="覆盖的写法">18 位与 15 位，含校验位与国家/地区码校验</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">银行卡号</td><td data-label="覆盖的写法">16–19 位，做 Luhn 校验，避免把普通编号当卡号</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">邮箱</td><td data-label="覆盖的写法">常见邮箱格式</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">座机号</td><td data-label="覆盖的写法"><code>区号-号码</code>、<code>区号 号码</code></td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">地址</td><td data-label="覆盖的写法">省市区 + 街道门牌，含「XX 路 XX 号 XX 室」</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">邮编</td><td data-label="覆盖的写法">只认「邮编 / 邮政编码」标签后的 6 位数字，不碰普通 6 位金额与编号</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">出生日期</td><td data-label="覆盖的写法">只认带「出生 / 生日 / 生于」语义的日期</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">性别</td><td data-label="覆盖的写法">「性别：女」「李四，男，1990 年…」</td><td data-label="打码后">覆盖</td></tr><tr><td data-label="类型">年龄</td><td data-label="覆盖的写法">「年龄：30 岁」「今年 30 岁」「30 周岁」</td><td data-label="打码后">覆盖</td></tr><tr><td data-label="类型">车牌号</td><td data-label="覆盖的写法">省份简称 + 字母 + 5～6 位序号（含 <code>冀C·7D362</code> 这类带间隔点写法）；<strong>需附近有「车辆 / 机动车 / 行驶证 / 行车本 / 车主 / 名下」语境</strong>才打码</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">姓名</td><td data-label="覆盖的写法">不依赖「姓名：」这类标签，普通叙述里的人名也能认</td><td data-label="打码后">只遮名字，保留姓氏</td></tr></table>
+<p>以上是<strong>自动识别</strong>的 12 类。第 13 种办法是<strong>手动框选</strong>：自动认不出、或你不想依赖识别的地方，框一下就打码，效果与自动识别一致，同样不可还原——扫描件、手写体、印章这类场景最终都靠它兜底。</p>
 <p>号码类都先过校验：身份证查校验位，银行卡查 Luhn，干扰信息不会被误判成隐私。单说身份证号怎么打、15 位与 18 位有何差别、扫描件上的号码怎么办，见<a href="/pdf-privacy-masker/id-card.html">身份证号怎么自动打码</a></p>
 
 <h2>什么绝不打</h2>
-<div class="note">普通日期（会议、合同、签署、出差）、金额、车牌、快递单号、工号、型号、门牌里的数字，一律原样保留。打码只针对个人隐私，不破坏业务信息——这也是判断工具「准不准」的另一半：只求零泄漏、把整页涂黑的做法在这里不算合格。</div>
+<div class="note">普通日期（会议、合同、签署、出差）、金额、快递单号、工号、型号，一律原样保留。打码只针对个人隐私，不破坏业务信息——这也是判断工具「准不准」的另一半：只求零泄漏、把整页涂黑的做法在这里不算合格。<br><br><strong>一处例外要说清楚：车牌号。</strong>单独的「苏A·D2F83」在快递单、板书里只是随手记的编号，不该一律糊掉，所以默认不打；但出现在「名下车辆」「行驶证」「车主」「机动车」这类归属语境附近时，车牌能定位到具体个人，这时会打码。判断依据是附近的上下文，不是车牌本身。</div>
 
 <h2>姓名是怎么判断的</h2>
 <table><thead><tr><th>规则</th><th>说明</th></tr></thead><tr><td data-label="规则">不靠标签</td><td data-label="说明">一段普通叙述里出现的人名也能认出，不需要「姓名：」前缀</td></tr><tr><td data-label="规则">只遮名、留姓</td><td data-label="说明"><code>张伟</code> → <code>张██</code>；复姓同样保留：<code>欧阳志强</code> → <code>欧阳██</code>。名单、通讯录类材料需要能分辨是哪一位，全遮反而没法核对</td></tr><tr><td data-label="规则">拿不准的列「疑似」</td><td data-label="说明">默认不打勾，你勾了才打。典型如「李明辉团队」「谢天成工作室」——分不清是人名还是机构名</td></tr><tr><td data-label="规则">特定结尾跳过</td><td data-label="说明">以「镇 / 苑 / 道 / 路 / 街 / 村 / 庄」结尾的会跳过，这类字与地名无法区分，宁可漏掉也不误打正文</td></tr><tr><td data-label="规则">换行拆开的会漏</td><td data-label="说明">姓在行尾、名在行首时，按行处理认不出，需要手动框选</td></tr></table>
 
 <h2>特殊版面怎么处理</h2>
-<table><thead><tr><th>场景</th><th>处理方式</th></tr></thead><tr><td data-label="场景">多页 PDF</td><td data-label="处理方式">逐页处理，界面顶部显示「X/Y 页有内容」，翻页处显示「本页 N 处」</td></tr><tr><td data-label="场景">一页多人、表格多行</td><td data-label="处理方式">分别识别，不合并；一段话里出现好几个人也各自判断</td></tr><tr><td data-label="场景">表格相邻单元格</td><td data-label="处理方式">单元格之间没有分隔线、号码被连成一长串时，在串内分段识别</td></tr><tr><td data-label="场景">表单类 PDF</td><td data-label="处理方式">可以点进去填字的表单也会识别，字段值从文件里一并清除</td></tr><tr><td data-label="场景">扫描件 / 拍照件</td><td data-label="处理方式">没有文字层的页面先用本机 OCR（PP-OCRv4，离线运行）认出文字与每字坐标，再套用同一套规则；界面会标出哪几页用了 OCR</td></tr></table>
+<table><thead><tr><th>场景</th><th>处理方式</th></tr></thead><tr><td data-label="场景">多页 PDF</td><td data-label="处理方式">逐页处理，界面顶部显示「X/Y 页有内容」，翻页处显示「本页 N 处」</td></tr><tr><td data-label="场景">一页多人、表格多行</td><td data-label="处理方式">分别识别，不合并；一段话里出现好几个人也各自判断</td></tr><tr><td data-label="场景">表格相邻单元格</td><td data-label="处理方式">单元格之间没有分隔线、号码被连成一长串时，在串内分段识别</td></tr><tr><td data-label="场景">表单类 PDF</td><td data-label="处理方式">可以点进去填字的表单也会识别，字段值从文件里一并清除</td></tr><tr><td data-label="场景">只有表头、单元格里没关键字的表格</td><td data-label="处理方式">表头写着「姓名」「性别」而下面只填了名字或「男 / 女」时，按列对齐来判断：该列下方的短中文名按姓名处理，只有「男 / 女」的按性别处理</td></tr><tr><td data-label="场景">号码、地址被折行拆成两截</td><td data-label="处理方式">本行数字顶到行尾、下一行接着写时，会先把两截拼起来再校验：银行卡号、手机号、地址、出生日期各有一套拼接规则，拼完整确认是同一串才打码，避免把两行无关数字连起来</td></tr><tr><td data-label="场景">注释 / 批注</td><td data-label="处理方式">批注、便签、FreeText 的文字不在正文流里，单独读出来判断；Windows 端命中后整条删除该注释（作者名、回复一并没了），安卓端把该注释的矩形整块盖成马赛克</td></tr><tr><td data-label="场景">书签 / 目录标题</td><td data-label="处理方式">Windows 端把书签标题里的隐私换成掩码，层级与跳转页码不变；安卓端书签保持原样</td></tr><tr><td data-label="场景">同名在别处再次出现</td><td data-label="处理方式">姓名一旦确认为人名，它在全文其它位置单独出现时同样打码，不会「表格里打好了、正文里还裸着」</td></tr><tr><td data-label="场景">扫描件 / 拍照件</td><td data-label="处理方式">没有文字层的页面先用本机 OCR（PP-OCRv4，离线运行）认出文字与每字坐标，再套用同一套规则；界面会标出哪几页用了 OCR</td></tr></table>
 
 <h2>马赛克为什么不可还原</h2>
 <p>不是画个黑块盖住，而是四步：把原文区域按像素重采样成小块，字形信息在采样时被丢弃；向区域均色压平并叠加随机扰动，像素与原文不再有对应关系；<strong>同时删除这段的文本层</strong>，复制、搜索、提取文字都拿不到原文；另存为新的 PDF 并清空文档属性。</p>
