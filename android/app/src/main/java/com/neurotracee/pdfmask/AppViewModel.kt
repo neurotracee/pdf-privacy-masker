@@ -75,6 +75,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var selected by mutableStateOf<Set<Int>>(emptySet())
         private set
+    /** 姓名是否连姓氏一起遮（true）/ 只遮名字（false，默认） */
+    var nameFull by mutableStateOf(false)
+        private set
     var current by mutableStateOf(0)
         private set
     var progress by mutableStateOf(0f)
@@ -353,6 +356,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    /**
+     * 姓名打码范围：只遮名字 / 连姓氏一起遮。
+     *
+     * 两个矩形在识别期都算好了（rect / rectFull），这里只对调，
+     * 不重新识别、不重新 OCR，所以点一下立刻生效。
+     */
+    private fun applyNameFull(on: Boolean) {
+        findings = findings.map { f ->
+            if (f.type != Kind.NAME) f
+            else {
+                val alt = f.rectFull ?: return@map f
+                val cur = f.rect
+                f.copy(rect = alt, rectFull = cur)
+            }
+        }
+    }
+
+    fun updateNameFull(on: Boolean) {
+        if (on == nameFull) return
+        applyNameFull(on)
+        nameFull = on
+        AppPrefs.updateMaskSurname(on)
+    }
+
     fun addEraser(page: Int, rect: Rect) {
         pushEdit()
         erasers = erasers + (page to (erasers[page].orEmpty() + EraserMark(rect, nextSeq())))
@@ -515,6 +542,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 exportPlan = null
                 current = 0
                 docKey = key
+                // 姓名打码范围跟着长期偏好走：勾过「姓氏也打码」的话，
+                // 新文件一进来就是连姓氏一起遮。
+                nameFull = AppPrefs.maskSurname
+                if (nameFull) applyNameFull(true)
                 // 新文件 = 新的一段编辑历史，上一份的步骤不能串过来
                 clearHistory()
                 // 默认永远是「刚识别完」的干净状态；只有用户显式勾了

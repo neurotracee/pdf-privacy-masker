@@ -134,6 +134,28 @@ fun WorkScreen(
         Column(Modifier.fillMaxSize()) {
             DocHeader(vm, onPickAnother, onExport)
             WorkHintBar(editMode)
+            // 姓名打码范围：默认只遮名字、保留姓氏；勾上连姓氏一起遮。
+            // 这是长期偏好，新文件也按它来，所以放在文件头上方、不用进设置里翻。
+            Row(
+                Modifier.fillMaxWidth().padding(start = 8.dp, end = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = vm.nameFull,
+                    onCheckedChange = { vm.updateNameFull(it) },
+                    modifier = Modifier.size(34.dp),
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = MaterialTheme.colorScheme.primary,
+                        uncheckedColor = MaterialTheme.colorScheme.outline
+                    )
+                )
+                Text(
+                    T("姓氏也打码（默认只遮名字）", "Mask surname too (given name only by default)"),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable { vm.updateNameFull(!vm.nameFull) }
+                )
+            }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -538,6 +560,7 @@ private fun FindingList(vm: AppViewModel, modifier: Modifier) {
                 FindingRow(
                     f = f,
                     checked = f.id in vm.selected,
+                    nameFull = vm.nameFull,
                     onToggle = { vm.toggle(f.id) },
                     onClick = { vm.goPage(f.page) },
                     onDelete = { vm.removeFinding(f.id) }
@@ -552,6 +575,8 @@ private fun FindingList(vm: AppViewModel, modifier: Modifier) {
 private fun FindingRow(
     f: Finding,
     checked: Boolean,
+    /** 姓名是否连姓氏一起遮：清单里的预览也要跟着变成全遮 */
+    nameFull: Boolean = false,
     onToggle: () -> Unit,
     onClick: () -> Unit,
     onDelete: () -> Unit
@@ -576,6 +601,7 @@ private fun FindingRow(
         Column(Modifier.weight(1f)) {
             Text(
                 if (f.type == Kind.MANUAL) T("手动框选区域", "Manual region")
+                else if (f.type == Kind.NAME && nameFull) "*".repeat(f.text.length.coerceAtLeast(2))
                 else maskPreview(f.type, f.text),
                 fontSize = 13.5.sp,
                 color = MaterialTheme.colorScheme.onSurface,

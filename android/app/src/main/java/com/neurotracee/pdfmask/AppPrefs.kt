@@ -56,6 +56,15 @@ object AppPrefs {
         private set
 
     /**
+     * 姓名打码范围：false = 只遮名字、保留姓氏（默认）；true = 连姓氏一起遮。
+     *
+     * 这是**长期偏好**：改了之后新导入的文件都按它来。当前这份文件随时可以在
+     * 工作区上方勾/取消，勾选状态同时写进这里，下次打开不用再点。
+     */
+    var maskSurname by mutableStateOf(false)
+        private set
+
+    /**
      * 「这台机器默认该走 Gitee 吗」——启动时算一次就固定，之后不再变。
      *
      * 为什么要在启动时算一次：之前每次调用都现读 [java.util.Locale.getDefault()]，
@@ -89,6 +98,7 @@ object AppPrefs {
         // FD 版由 F-Droid 托管更新：即使旧偏好里存了 autoCheck=true 也强制关闭，绝不联网查外部更新。
         autoCheck = !BuildConfig.IS_FDROID && p.getBoolean("autoCheck", true)
         keepLastEdit = p.getBoolean("keepLastEdit", false)
+        maskSurname = p.getBoolean("maskSurname", false)
         updateSource = p.getString("updateSource", "auto")
             ?.takeIf { it == "gitee" || it == "github" || it == "auto" } ?: "auto"
         seenCrashSession = p.getString("seenCrashSession", "") ?: ""
@@ -127,6 +137,11 @@ object AppPrefs {
     fun updateKeepLastEdit(v: Boolean) {
         keepLastEdit = v
         sp?.edit()?.putBoolean("keepLastEdit", v)?.apply()
+    }
+
+    fun updateMaskSurname(v: Boolean) {
+        maskSurname = v
+        sp?.edit()?.putBoolean("maskSurname", v)?.apply()
     }
 
     /** "auto" 表示跟随环境，界面高亮时用 [resolvedUpdateSource] */

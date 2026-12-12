@@ -77,7 +77,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.11.7"
+VERSION = "1.4.11.8"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -181,6 +181,8 @@ DEFAULT_SETTINGS = {
     # 长期关闭的敏感信息类别（只有勾了「记住这个选择」才会写进来）
     "catsOff": [],
     "catsRemember": False,
+    # 姓名打码范围：False=只遮名字（保留姓氏），True=连姓氏一起遮
+    "maskSurname": False,
     # 首次运行的快捷方式询问是否已经问过（问过一次以后更新就不再问）
     "shortcutAsked": False,
     "desktopShortcut": True,
@@ -1763,6 +1765,21 @@ def _scan_line(text, entries, pno):
         x1 = min(x1, x0 + cw * 3.2) + cw * 0.18
         return full.__class__(x0, full.y0, max(x1, x0 + cw), full.y1)
 
+    def _name_rect_wide(s, e, keep, rov):
+        """「连姓氏一起遮」用的矩形：把姓氏那一段并进来。
+
+        不能拿「整串名字的包围盒」重算：右侧补字有封顶，左边界一移，
+        封顶位置跟着移，末字右沿反而被裁掉——姓氏糊上了、名字尾巴露着。
+        改成并集就只有「多盖」、不会「少盖」，两头都稳。
+        """
+        if rov is None or entries is None or keep <= 0:
+            return rov
+        sur = _span_rect(entries, s, s + keep)
+        if sur is None:
+            return rov
+        return rov.__class__(min(rov.x0, sur.x0), min(rov.y0, sur.y0),
+                             max(rov.x1, sur.x1), max(rov.y1, sur.y1))
+
     def add_name(s, e, cand, ctx="weak"):
         cand = (cand or "").strip()
         # 「张伟先生」「李静女士」：称谓不是姓名的一部分，先剥掉再判形状。
@@ -1808,7 +1825,16 @@ def _scan_line(text, entries, pno):
         # 在条目表里根本没有位置，按字符下标取框就只能盖住后半截，「利」整个
         # 露在外面。用两端的边界值取区间，漏掉的字形落在区间内，一起被盖住。
         rov = _name_rect(s, e, keep)
+        # 连姓氏一起打码用的备用矩形：识别期就算好一起带出去。
+        # 用户在界面上勾「姓氏也打码」时只是把 rect 换成 rectFull，
+        # 不需要重新识别、也不需要重新 OCR——换框是纯几何动作。
+        rov_full = _name_rect_wide(s, e, keep, rov)
+        _n0 = len(found)
         add("name", s + keep, e, cand, "保留姓氏:%s" % cand[:keep], rov)
+        if len(found) > _n0 and found[-1].get("type") == "name":
+            found[-1]["rectFull"] = rov_full
+            found[-1]["nameKeep"] = keep
+            found[-1]["nameAll"] = cand
 
     for rx in (RE_NAME_LABEL, RE_NAME_LABEL_CUT, RE_NAME_SIGN, RE_NAME_SELF, RE_NAME_ROLE):
         for m in rx.finditer(text):
@@ -1848,6 +1874,21 @@ def _scan_line(text, entries, pno):
             s, e, cand = got
             add_name(s, e, cand)
 
+    def _add_name_rect(s, e, keep, cand, note):
+        """结构锚点取名用：插入命中，并把「连姓氏一起遮」的备用矩形一并记上。
+
+        备用矩形在识别期一次算好，界面上勾「姓氏也打码」时只换框、
+        不重新识别，所以点一下就是即时生效的。
+        """
+        r = _name_rect(s, e, keep)
+        alt = _name_rect_wide(s, e, keep, r)
+        n0 = len(found)
+        add("name", s + keep, e, cand, note % cand[:keep], r)
+        if len(found) > n0 and found[-1].get("type") == "name":
+            found[-1]["rectFull"] = alt
+            found[-1]["nameKeep"] = keep
+            found[-1]["nameAll"] = cand
+
     # 10.1 结构锚点取名：整段标签被 OCR 认错时，靠右侧结构反推姓名
     for m in RE_ANCHOR_GENDER.finditer(text):
         got = _name_left_of(text, m.start(), 4)
@@ -1855,7 +1896,7 @@ def _scan_line(text, entries, pno):
             s, e, cand = got
             keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
             if len(cand) - keep >= 1:
-                add("name", s + keep, e, cand, "锚点·性别出生 保留姓氏:%s" % cand[:keep], _name_rect(s, e, keep))
+                _add_name_rect(s, e, keep, cand, "锚点·性别出生 保留姓氏:%s")
     for m in RE_ANCHOR_ID.finditer(text):
         got = _name_left_of(text, m.start(), 4)
         # 左侧必须是冒号（「证人：王秀兰，公民身份证号码」），否则容易把
@@ -1864,7 +1905,7 @@ def _scan_line(text, entries, pno):
             s, e, cand = got
             keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
             if len(cand) - keep >= 1:
-                add("name", s + keep, e, cand, "锚点·身份证 保留姓氏:%s" % cand[:keep], _name_rect(s, e, keep))
+                _add_name_rect(s, e, keep, cand, "锚点·身份证 保留姓氏:%s")
     # 10.2 行尾「员：姓名」：长标签被 OCR 吃成单个残字
     for m in RE_NAME_TAIL_COLON.finditer(text):
         add_name(m.start(1), m.end(1), m.group(1), "strong")
@@ -1875,7 +1916,7 @@ def _scan_line(text, entries, pno):
         keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
         if len(cand) - keep < 1:
             continue
-        add("name", s + keep, e, cand, "叙述·保留姓氏:%s" % cand[:keep], _name_rect(s, e, keep))
+        _add_name_rect(s, e, keep, cand, "叙述·保留姓氏:%s")
     #    11b 老的动词白名单规则，作为补充（末字/黑名单判断统一在 _name_ok 里）
     for m in RE_NAME_BARE.finditer(text):
         add_name(m.start(1), m.end(1), m.group(1))
@@ -3438,11 +3479,38 @@ class DocState:
         self.manual_n = 0
         # 橡皮擦：{页码: [Rect, ...]}，只恢复像素、不删除任何标记框
         self.erasers = {}
+        # 姓名打码范围：False=只遮名字（默认），True=连姓氏一起遮。
+        # 打开文档时取设置里的默认值，之后用户随时可以在工作区勾/取消。
+        self.name_full = bool(_load_settings().get("maskSurname"))
+
+    def set_name_full(self, on):
+        """把姓名遮罩在「只遮名字」和「连姓氏一起遮」之间切换。
+
+        每条姓名命中在识别期就同时带了两个矩形（rect / rectFull），
+        这里只是把两边对调，不重新识别、不重新 OCR，所以点一下立刻生效。
+        返回是否有变化。
+        """
+        on = bool(on)
+        if on == self.name_full:
+            return False
+        n = 0
+        for f in self.findings:
+            if f.get("type") != "name":
+                continue
+            alt = f.get("rectFull")
+            if alt is None:
+                continue
+            cur = f.get("rect")
+            f["rect"] = alt
+            f["rectFull"] = cur
+            n += 1
+        self.name_full = on
+        return n > 0
 
     def payload(self):
         items = []
         for f in self.findings:
-            items.append({
+            _it = {
                 "id": f["id"],
                 "type": f["type"],
                 "label": TYPE_NAME.get(f["type"], f["type"]),
@@ -3452,7 +3520,16 @@ class DocState:
                 "seq": int(f.get("seq", 0)),
                 "note": f.get("note", ""),
                 "suspect": bool(f.get("suspect")),
-            })
+            }
+            if f.get("type") == "name" and f.get("rectFull") is not None:
+                # 界面上的「姓氏也打码」需要另一个矩形才能立刻换框，
+                # 一起带出去，切换时无需再问后端要数据。
+                _it["rectFull"] = [round(v, 2) for v in f["rectFull"]]
+                _it["fullName"] = f.get("nameAll") or f.get("text") or ""
+                if self.name_full:
+                    # 连姓氏一起遮时，清单里的预览也不再保留姓氏首字
+                    _it["mask"] = "*" * max(2, len(_it["fullName"]))
+            items.append(_it)
         stats = {}
         for f in items:
             if f["suspect"]:
@@ -3465,6 +3542,7 @@ class DocState:
             "pages": self.pages,
             "findings": items,
             "stats": stats,
+            "nameFull": bool(self.name_full),
             "scanned": [i for i, p in enumerate(self.pages) if not p["hasText"]],
             "ocrPages": self.ocr_pages,
             "ocrSecs": self.ocr_secs,
@@ -3502,6 +3580,7 @@ def _load_settings():
             if isinstance(cats, list):
                 out["catsOff"] = [c for c in cats if isinstance(c, str) and c in TYPE_NAME]
             out["catsRemember"] = bool(raw.get("catsRemember", False))
+            out["maskSurname"] = bool(raw.get("maskSurname", False))
             out["shortcutAsked"] = bool(raw.get("shortcutAsked", False))
             out["desktopShortcut"] = bool(raw.get("desktopShortcut", True))
     except Exception:
@@ -3765,6 +3844,7 @@ def _settings_payload(src_path=None):
         # 长期关闭的类别 + 是否记住（只有勾了「记住」才用于下一次任务）
         "catsOff": list(cfg.get("catsOff") or []),
         "catsRemember": bool(cfg.get("catsRemember")),
+        "maskSurname": bool(cfg.get("maskSurname")),
         "shortcutAsked": bool(cfg.get("shortcutAsked")),
         "desktopShortcut": bool(cfg.get("desktopShortcut")),
         "autoCheck": cfg.get("autoCheck", True),
@@ -4600,6 +4680,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     "seq": st.edit_seq,
                 })
                 return self._json({"ok": True, "id": fid, "seq": st.edit_seq})
+            if u.path == "/api/namescope":
+                # 姓名打码范围：只遮名字 / 连姓氏一起遮。
+                # 两个矩形在识别期就算好了，这里只对调，不重新识别。
+                data = json.loads(self._body() or b"{}")
+                st = DOCS.get(data.get("doc", ""))
+                if not st:
+                    return self._err("文档已失效")
+                on = bool(data.get("includeSurname"))
+                changed = st.set_name_full(on)
+                try:
+                    _update_settings(maskSurname=on)
+                except Exception:
+                    pass
+                return self._json({"ok": True, "nameFull": st.name_full,
+                                   "changed": changed})
             if u.path == "/api/unmanual":
                 # 撤销手动框选：撤一步只删掉那一块的 id，重置则整批清空。
                 # 手动框是唯一由服务端保存的编辑，撤销/重置必须回来说一声，
@@ -4710,6 +4805,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if isinstance(data.get("catsOff"), list):
                     kw["catsOff"] = [c for c in data["catsOff"]
                                      if isinstance(c, str) and c in TYPE_NAME]
+                if "maskSurname" in data:
+                    kw["maskSurname"] = bool(data["maskSurname"])
                 if "catsRemember" in data:
                     kw["catsRemember"] = bool(data["catsRemember"])
                 if "shortcutAsked" in data:

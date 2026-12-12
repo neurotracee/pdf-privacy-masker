@@ -1,3 +1,41 @@
+# 1.4.11.8（2026-12-12）
+
+**中文** | [English](#14118)
+
+更新级别：建议（姓氏可选打码）
+
+> **一句话**：姓要不要一起糊，现在由你定——默认还是只遮名字、保留姓氏，想更彻底就在工作区勾一下「姓氏也打码」，三端同效、勾选状态记到下一次。
+
+## 新增
+
+- **「姓氏也打码」开关**（Windows / Android / Linux）。默认关：还是只遮名字、保留姓氏（`张伟` → `张██`）。勾上就连姓氏一起遮（`张伟` → `██`），同一份文件里立刻重画所有姓名的打码块，不重新识别、不重新 OCR，点一下就到。勾选状态会记住，以后打开新文件也按它来；不想要再点掉即可。
+- 开关放在工作区工具栏（安卓在文件头上方），和「手动框选 / 橡皮擦」同一行，不用进设置里翻。
+
+## 说明
+
+- 三端版本号统一 **1.4.11.8**：程序 `VERSION`、exe 数值版号、exe 字符串版号、安卓 `versionName` 四处对齐。
+- 刁难文档 4 全套 86 条、姓名规则 44 条、两端规则文本一致性、桌面自检 20 项全部通过。
+- 这一版没有改识别规则：开与不开只影响遮罩的左右边界，命中数量完全一样。
+
+## English
+
+**English** | [中文](#14118)
+
+Update level: recommended (optional surname masking)
+
+> **One line**: whether the surname gets covered is now your call — the default is still to keep it and mask only the given name, and ticking one box in the working area makes it thorough, with the choice remembered for next time.
+
+### Added
+- **A "mask surname too" switch** (Windows / Android / Linux). Off by default: only the given name is covered, the surname stays readable (`张伟` → `张██`). Turn it on and the surname is covered as well (`张伟` → `██`); every name block in the open document is redrawn at once, with no re-detection and no re-OCR. The choice is remembered for the next document, and one more click turns it back off.
+- The switch sits in the desktop toolbar and above the file header on Android, on the same row as the manual-box and eraser tools, so it is not buried in settings.
+
+### Notes
+- All three platforms are at **1.4.11.8**: program `VERSION`, exe numeric version, exe string version and Android `versionName`.
+- The 86-case hard-document suite, the 44 name-rule cases, the cross-platform rule parity check and the 20-item desktop self-check all pass.
+- No detection rules changed in this release: the switch only moves the mask boundary, so the number of hits stays exactly the same.
+
+---
+
 # 1.4.11.7（2026-12-12）
 
 **中文** | [English](#14117)

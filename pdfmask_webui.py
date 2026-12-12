@@ -326,6 +326,13 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .chk input:checked::after{content:"";position:absolute;left:4.6px;top:1.6px;width:4px;height:8px;
   border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
 .chk b{color:var(--ink);font-weight:600}
+/* 工具栏里的小号勾选：和按钮同高，margin 必须清掉，否则会把整行撑高 */
+.chk.xs{align-items:center;gap:5px;margin-top:0;font-size:12px;color:var(--ink2);
+  padding:0 8px;height:30px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.chk.xs:hover{border-color:#b9c3d2;background:#f8fafd}
+.chk.xs input{width:14px;height:14px;flex:0 0 14px;margin:0;border-radius:4px}
+.chk.xs input:checked{background:var(--accent);border-color:var(--accent)}
+.chk.xs input:checked::after{left:4px;top:1px;width:3.5px;height:7px;border-width:0 1.8px 1.8px 0}
 .modal-actions{margin-top:20px;display:flex;justify-content:flex-end;gap:9px}
 .modal-note{margin-top:15px;padding:9px 12px;background:#f7f9fc;border-radius:9px;
   font-size:11.5px;color:var(--ink3);line-height:1.7}
@@ -564,6 +571,9 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
           <div class="tb-group" style="gap:6px">
             <button class="tb-btn" id="drawBtn" title="按住鼠标拖出一个要打码的区域">手动框选</button>
             <button class="tb-btn" id="eraseBtn" title="按住鼠标擦掉误框的一小块，旁边该打码的内容不受影响">橡皮擦</button>
+            <label class="chk xs" title="默认只遮名字、保留姓氏。勾上后姓氏也一起遮，下次打开新文件仍然按这个来。">
+              <input type="checkbox" id="surnameChk"><span>姓氏也打码</span>
+            </label>
           </div>
           <div class="tb-group" style="gap:4px">
             <button class="tb-btn" id="undoBtn" title="撤销上一步（Ctrl+Z）" disabled>撤销</button>
@@ -971,6 +981,11 @@ let LANG = 'zh';
 const DICT = {
   '设置':'Settings', '关于':'About', '退出':'Quit',
   '手动框选':'Manual box', '橡皮擦':'Eraser',
+  '姓氏也打码':'Mask surname too',
+  '姓氏也一起打码了':'Surnames are masked too',
+  '已恢复：只遮名字、保留姓氏':'Reverted: given name only, surname kept',
+  '设置没能保存':'Setting was not saved',
+  '切换失败':'Switch failed',
   '按住鼠标拖出一个要打码的区域':'Hold and drag to mark an area to mask',
   '按住鼠标擦掉误框的一小块，旁边该打码的内容不受影响':
     'Hold and drag to erase a small mis-boxed patch; nearby masks stay',
@@ -1284,6 +1299,8 @@ function applyDoc(d){
   }
   $('dropView').hidden = true; $('workView').hidden = false; $('actionBar').hidden = false;
   $('fName').textContent = d.name;
+  const sc = $('surnameChk');
+  if(sc) sc.checked = !!d.nameFull;
   renderMeta();
   renderStats(S.stats);
   renderList(); renderCatBar(); syncHistBtns(); refreshPreview(); syncBar();
@@ -1744,6 +1761,31 @@ function setMode(m){
 }
 $('drawBtn').addEventListener('click', ()=>setMode('draw'));
 $('eraseBtn').addEventListener('click', ()=>setMode('erase'));
+
+/* 姓氏也打码：只换矩形，不重新识别。
+   后端在识别期就把两个矩形都算好了（rect / rectFull），这里本地对调一份，
+   再让服务端也换成同一套，预览和清单立刻跟着变。 */
+$('surnameChk').addEventListener('change', async e=>{
+  const on = !!e.target.checked;
+  const before = snapshot();
+  try{
+    const res = await api('/api/namescope', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({doc:S.docId, includeSurname:on})});
+    if(!res || res.ok === false) throw new Error(T('设置没能保存', 'Setting not saved'));
+    S.findings.forEach(f=>{
+      if(f.type!=='name' || !f.rectFull) return;
+      const cur = f.rect; f.rect = f.rectFull; f.rectFull = cur;
+      if(on) f.mask = '＊'.repeat(Math.max(2, (f.fullName||'').length));
+    });
+    finishEdit(before, 'all');
+    renderList(); refreshPreview();
+    toast(on ? T('姓氏也一起打码了', 'Surnames are masked too')
+             : T('已恢复：只遮名字、保留姓氏', 'Back to given name only'));
+  }catch(err){
+    e.target.checked = !on;
+    toast(err.message || T('切换失败', 'Switch failed'), true);
+  }
+});
 
 /* 双击方框：取消 / 恢复这一处打码（自动识别的框和手动框都支持） */
 $('canvasWrap').addEventListener('dblclick', async e=>{

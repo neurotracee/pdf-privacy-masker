@@ -363,7 +363,19 @@ object Detector {
                 x1 = minOf(x1, x0 + cw * 3.2f) + cw * 0.18f
                 Rect(x0, f.y0, maxOf(x1, x0 + cw), f.y1)
             }
+            // 「连姓氏一起遮」的备用矩形：并集，只多盖不少盖。
+            // 不能拿整串包围盒重算——右侧补字有封顶，左边界一移封顶也跟着移，
+            // 末字右沿会被裁掉（姓氏糊上了、名字尾巴露着）。
+            val rectFull = if (rect == null) null else {
+                val sr = surname
+                if (sr == null) rect else Rect(
+                    minOf(rect.x0, sr.x0), minOf(rect.y0, sr.y0),
+                    maxOf(rect.x1, sr.x1), maxOf(rect.y1, sr.y1)
+                )
+            }
+            val n0 = found.size
             add(Kind.NAME, s0 + keep, e, cand, "保留姓氏:" + cand.substring(0, keep), rect)
+            if (found.size > n0) found[found.size - 1].rectFull = rectFull
         }
 
         // 1. 身份证
