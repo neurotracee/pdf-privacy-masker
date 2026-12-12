@@ -143,6 +143,35 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
   background:#fff3d6;border:1px solid #ffe0a3}
 .pg{font-size:10.5px;color:var(--ink3);flex:0 0 auto}
 .empty{padding:40px 18px;text-align:center;color:var(--ink3);font-size:12.5px}
+/* ---------- 类别开关：每一类一个可点的小开关 ---------- */
+.catbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 16px 9px}
+.cat-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 9px;
+  border-radius:99px;border:1px solid var(--line);background:#f4f6f9;color:#3d4655;
+  cursor:pointer;user-select:none;transition:border-color .15s,opacity .15s}
+.cat-chip:hover{border-color:#c6d2e6}
+.cat-chip.off{opacity:.5;text-decoration:line-through}
+.cat-chip.part{opacity:.8}
+.cat-chip i{width:7px;height:7px;border-radius:50%;display:inline-block;flex:0 0 7px}
+.cat-chip b{font-weight:700}
+.cat-scope{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:11.5px;
+  color:var(--ink3);background:#f4f6f9;border:1px solid var(--line);border-radius:8px;padding:1px}
+.cat-scope button{border:0;background:transparent;color:#5b6675;font-size:11.5px;
+  padding:3px 7px;border-radius:6px;cursor:pointer}
+.cat-scope button.on{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+/* ---------- 全屏查看 ---------- */
+.canvas-wrap.fs{position:fixed;inset:0;z-index:60;background:#0f1420;padding:0;
+  align-items:center;justify-content:center}
+.canvas-wrap.fs img{max-width:100vw;max-height:100vh;width:auto;height:auto;
+  box-shadow:none;border-radius:0;object-fit:contain}
+.fs-exit{position:fixed;right:16px;top:16px;z-index:61;display:none;align-items:center;gap:6px;
+  border:1px solid rgba(255,255,255,.28);background:rgba(20,26,38,.8);color:#fff;
+  font-size:12.5px;padding:7px 12px;border-radius:9px;cursor:pointer;backdrop-filter:blur(6px)}
+.canvas-wrap.fs + .fs-exit{display:inline-flex}
+/* ---------- 重置按钮：实体描边 + 投影，文字把后果说清 ---------- */
+.btn.solid{background:linear-gradient(#fff,#f1f4fa);border-color:#c7d0e0;color:#22303f;
+  font-weight:600;box-shadow:0 2px 0 #dbe2ee,0 7px 16px -12px rgba(15,24,40,.55)}
+.btn.solid:hover{background:linear-gradient(#fff,#e8eef8);border-color:#b9c6da}
+.btn.solid:active{transform:translateY(1px);box-shadow:0 1px 0 #dbe2ee}
 /* viewer */
 .viewer{flex:1;min-width:0;display:flex;flex-direction:column;background:#eceef2;position:relative}
 /* 翻页：左右边缘大按钮 + 右下角操作区上方的上一页/下一页 */
@@ -516,6 +545,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
           <span>识别结果 <b id="totalCnt">0</b> 处</span>
           <span><button class="link" id="selAll">全选</button> / <button class="link" id="selNone">全不选</button></span>
         </div>
+        <div class="catbar" id="catBar"></div>
         <div class="list" id="list"></div>
       </aside>
 
@@ -535,6 +565,13 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
             <button class="tb-btn" id="drawBtn" title="按住鼠标拖出一个要打码的区域">手动框选</button>
             <button class="tb-btn" id="eraseBtn" title="按住鼠标擦掉误框的一小块，旁边该打码的内容不受影响">橡皮擦</button>
           </div>
+          <div class="tb-group" style="gap:4px">
+            <button class="tb-btn" id="undoBtn" title="撤销上一步（Ctrl+Z）" disabled>撤销</button>
+            <button class="tb-btn" id="redoBtn" title="恢复下一步（Ctrl+Y）" disabled>恢复</button>
+          </div>
+          <div class="tb-group" style="gap:4px">
+            <button class="tb-btn" id="fullBtn" title="把当前页放大到整个屏幕（Esc 退出）">全屏</button>
+          </div>
           <div class="spacer"></div>
           <div class="hint-chip" title="左键按住拖动 = 框出要打码的区域；Ctrl+滚轮或笔记本双指捏合 = 缩放；放大后按住右键拖动 = 看前后左右；双击页面上的方框 = 取消或恢复该处打码">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -549,6 +586,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
         <div class="canvas-wrap" id="canvasWrap">
           <img id="pageImg" alt="页面预览">
         </div>
+        <button class="fs-exit" id="fsExit" title="退出全屏（Esc）">退出全屏 · Esc</button>
         <button class="page-side left" id="prevPageSide" title="上一页" aria-label="上一页">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
         </button>
@@ -567,6 +605,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
   <div class="actionbar" id="actionBar" hidden>
     <div class="sum">已选 <b id="selCount">0</b> 处 · 生成后原文将被永久打散</div>
     <div class="spacer"></div>
+    <button class="btn solid" id="resetBtn" title="回到「软件自动识别并打码完成」的那一刻：重新勾选全部识别结果、清掉所有手动框和擦除">重置到初始状态</button>
     <button class="btn" id="backBtn">重新选择文件</button>
     <button class="btn" id="pageExportBtn">按页导出</button>
     <button class="btn primary" id="goBtn">生成打码 PDF</button>
@@ -646,8 +685,22 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 </div>
 
 <!-- ---------- 运行日志 ---------- -->
-<div class="modal-mask" id="logMask" hidden>
-  <div class="modal log-modal">
+<!-- 首次运行：快捷方式询问（只问一次，之后更新不再问） -->
+<div class="modal-mask" id="scMask" hidden>
+  <div class="modal sc-modal">
+    <h3 id="scTitle">要创建快捷方式吗？</h3>
+    <p class="sub" id="scSub">以后从桌面或开始菜单就能直接打开，不用再翻到下载目录找这个 exe。只问这一次，之后更新不会再问。</p>
+    <label class="chk"><input type="checkbox" id="scDesktop" checked><span><b>桌面快捷方式</b><br>放在桌面上，双击就能用（默认勾选）</span></label>
+    <label class="chk"><input type="checkbox" id="scMenu" checked><span><b>开始菜单快捷方式</b><br>在开始菜单里能搜到，也可以固定到任务栏</span></label>
+    <div class="modal-note">两个都不勾也可以，程序照常能用。以后想补，删掉设置文件再启动一次就会重新问。</div>
+    <div class="modal-actions">
+      <button class="btn" id="scSkip">都不用</button>
+      <button class="btn primary" id="scOk">创建快捷方式</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="logMask" hidden>  <div class="modal log-modal">
     <h3>运行日志</h3>
     <p class="sub">记录应用的运行过程，崩溃时能留下现场。日志只记事件，不记录 PDF 内容、文件名、证件号等隐私。</p>
     <div class="seg log-tabs" id="logTabs">
@@ -894,7 +947,11 @@ const TOKEN = "__TOKEN__";
 const BOOT = __BOOT__;
 const S = {docId:null, name:'', pages:[], findings:[], sel:new Set(), page:0, zoom:1.2,
            mask:true, drawing:false, mode:'pan', erasers:{}, hi:null,
-           scanned:[], ocrPages:[], ocrReady:false, outDir:'', stats:null, size:0};
+           scanned:[], ocrPages:[], ocrReady:false, outDir:'', stats:null, size:0,
+           /* 编辑历史：撤销 / 恢复 / 重置
+              快照只存「这次任务里用户改了什么」——勾选集合、擦除区、手动框。
+              自动识别的结果本身不动，所以「重置」回到的就是自动打码完成那一刻。 */
+           hist:[], fut:[], scope:'all', catsOff:new Set(), manualOff:new Set(), fsZoom:0};
 
 /* 工作区里还开着文件时，关标签页 / 刷新前先让浏览器问一句。
    浏览器只允许这一种拦截方式，文案由浏览器决定（改不了），但足以避免
@@ -1017,10 +1074,12 @@ const PREFIX = [
 ];
 const TYPE_EN = {phone:'Phone', idcard:'ID number', bankcard:'Bank card', email:'Email',
   name:'Name', tel:'Landline', address:'Address', postcode:'Postcode', birth:'Birth date',
-  gender:'Gender', age:'Age', manual:'Manual box'};
+  gender:'Gender', age:'Age', manual:'Manual box', plate:'Plate number',
+  outpatient:'Outpatient No.', inpatient:'Admission No.', bed:'Bed No.'};
 const STAT_EN = {'身份证号':'ID number','银行卡号':'Bank card','手机号':'Phone','座机号':'Landline',
   '邮箱':'Email','姓名':'Name','地址':'Address','邮编':'Postcode','出生日期':'Birth date',
-  '性别':'Gender','年龄':'Age','手动框选':'Manual','橡皮擦':'Eraser'};
+  '性别':'Gender','年龄':'Age','手动框选':'Manual','橡皮擦':'Eraser','车牌号':'Plate number',
+  '门诊号':'Outpatient No.','住院号':'Admission No.','床号':'Bed No.'};
 
 function T(zh, en){ return LANG === 'en' ? en : zh; }
 function labelOf(f){
@@ -1076,7 +1135,13 @@ function applyLang(){
 
 const TYPE_COLOR = {phone:'#f59e0b', idcard:'#e5484d', bankcard:'#7c5cff', email:'#12a150',
   name:'#2f6bff', tel:'#ea580c', address:'#0aa2c0', postcode:'#0d9488', birth:'#d6409f',
-  gender:'#78808c', age:'#78808c', manual:'#111827'};
+  gender:'#78808c', age:'#78808c', manual:'#111827', plate:'#5b6b8c',
+  outpatient:'#0e8f86', inpatient:'#8a5a2b', bed:'#6b7280'};
+/* 类型 id → 中文名。类别开关条要用它，别再从别处反查。 */
+const TYPE_LABEL_ZH = {phone:'手机号', idcard:'身份证号', bankcard:'银行卡号', email:'邮箱',
+  name:'姓名', tel:'座机号', address:'地址', postcode:'邮编', birth:'出生日期',
+  gender:'性别', age:'年龄', manual:'手动框选', plate:'车牌号',
+  outpatient:'门诊号', inpatient:'住院号', bed:'床号'};
 
 function esc(s){return (s+'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function toast(msg, err){
@@ -1205,11 +1270,23 @@ function applyDoc(d){
   S.ocrPages = d.ocrPages || []; S.ocrReady = !!d.ocrReady;
   S.stats = d.stats || {}; S.size = d.size || 0;
   S.sel = new Set(d.findings.filter(f=>!f.suspect).map(f=>f.id)); S.page = 0; S.hi = null;
+  // 换了一份文件：历史、手动框隐藏表、擦除区都从零开始
+  S.hist.length = 0; S.fut.length = 0; S.manualOff = new Set();
+  S.erasers = {}; S.catsOff = new Set();
+  // 上次勾了「记住」就把关掉的类别一并带过来（只影响这次任务，随时能点开）
+  if(CFG && CFG.catsRemember && Array.isArray(CFG.catsOff)){
+    CFG.catsOff.forEach(t=>{
+      const hit = S.findings.filter(f=>f.type===t);
+      if(!hit.length) return;
+      hit.forEach(f=>S.sel.delete(f.id));
+      S.catsOff.add(t);
+    });
+  }
   $('dropView').hidden = true; $('workView').hidden = false; $('actionBar').hidden = false;
   $('fName').textContent = d.name;
   renderMeta();
   renderStats(S.stats);
-  renderList(); refreshPreview(); syncBar();
+  renderList(); renderCatBar(); syncHistBtns(); refreshPreview(); syncBar();
 }
 
 /* 文件摘要 + 扫描件提醒：切换语言时要重算，所以单独抽出来 */
@@ -1260,18 +1337,26 @@ function renderMeta(){
   }
 }
 
+/* 中文标签 → 类型 id 的唯一映射。顺序表与配色都从这里派生，
+   以后新增类别只改这一处 + STAT_ORDER，不会再出现「统计条少一行、
+   总数少计、只有新类别命中时误显未识别到敏感信息」的老问题。 */
+const STAT_MAP = {'身份证号':'idcard','银行卡号':'bankcard','手机号':'phone','座机号':'tel',
+  '邮箱':'email','姓名':'name','地址':'address','邮编':'postcode','出生日期':'birth',
+  '性别':'gender','年龄':'age','车牌号':'plate','门诊号':'outpatient','住院号':'inpatient',
+  '床号':'bed','手动框选':'manual'};
+const STAT_ORDER = ['身份证号','银行卡号','手机号','座机号','邮箱','姓名','地址','邮编',
+  '车牌号','门诊号','住院号','床号','出生日期','性别','年龄','手动框选'];
+
 function renderStats(stats){
   const box = $('stats'); box.innerHTML = '';
   stats = stats || S.stats || {};
-  const order = ['身份证号','银行卡号','手机号','座机号','邮箱','姓名','地址','邮编','出生日期','性别','年龄','手动框选'];
   let n = 0;
-  order.forEach(k=>{
-    if(!stats[k]) return;
-    n += stats[k];
-    const c = TYPE_COLOR[Object.keys(TYPE_COLOR).find(t=>(
-      {'身份证号':'idcard','银行卡号':'bankcard','手机号':'phone','座机号':'tel','邮箱':'email',
-       '姓名':'name','地址':'address','邮编':'postcode','出生日期':'birth','性别':'gender','年龄':'age',
-       '手动框选':'manual'}[k]))] || '#888';
+  Object.keys(stats).forEach(k=>{ n += (+stats[k] || 0); });
+  const keys = STAT_ORDER.filter(k=>stats[k]);
+  // 不在顺序表里的类别也照常显示，宁可多一行也不要让命中被藏起来
+  Object.keys(stats).forEach(k=>{ if(stats[k] && keys.indexOf(k) < 0) keys.push(k); });
+  keys.forEach(k=>{
+    const c = TYPE_COLOR[STAT_MAP[k]] || '#888';
     const el = document.createElement('span');
     el.className = 'chip';
     el.innerHTML = '<i style="background:'+c+'"></i>'+esc(T(k, STAT_EN[k] || k))+' <b>'+stats[k]+'</b>';
@@ -1281,16 +1366,22 @@ function renderStats(stats){
   $('totalCnt').textContent = n;
 }
 
+/* 把「被撤销掉的手动框」排除掉：它们还在服务端，但已经不算这次任务的一部分 */
+function visFindings(){
+  return S.findings.filter(f=>!(f.type==='manual' && S.manualOff.has(f.id)));
+}
+
 function renderList(){
   const list = $('list'); list.innerHTML = '';
-  if(!S.findings.length){
+  const vis = visFindings();
+  if(!vis.length){
     list.innerHTML = '<div class="empty">' + T(
       '没有自动识别到敏感信息。<br>可以点上方「框选手动打码」在页面上手动画框。',
       'Nothing detected automatically.<br>Use “Draw a box” above to mark areas by hand.') + '</div>';
     return;
   }
   const groups = {};
-  S.findings.forEach(f=>{ (groups[f.page] = groups[f.page]||[]).push(f); });
+  vis.forEach(f=>{ (groups[f.page] = groups[f.page]||[]).push(f); });
   Object.keys(groups).sort((a,b)=>a-b).forEach(pg=>{
     const g = document.createElement('div');
     g.className = 'grp'; g.textContent = T('第 ' + (+pg+1) + ' 页', 'Page ' + (+pg+1));
@@ -1319,10 +1410,185 @@ function focusFinding(f){
   refreshPreview();
 }
 function toggle(id, on){
+  const before = snapshot();
   if(on) S.sel.add(id); else S.sel.delete(id);
   const row = document.querySelector('.row[data-id="'+id+'"]');
   if(row) row.classList.toggle('on', on);
-  syncBar(); refreshPreview();
+  finishEdit(before, 'row');
+}
+
+/* ==================== 编辑历史：撤销 / 恢复 / 重置 ====================
+   只在「这次任务」里生效：自动识别的结果本身不改，所以重置回到的就是
+   软件自动打码完成的那一刻（全部识别结果重新勾上、手动框和擦除全清掉）。
+   快照只存用户改出来的东西，体积很小，120 步完全够用。 */
+function snapshot(){
+  const manual = {};
+  S.findings.forEach(f=>{ if(f.type==='manual') manual[f.id] = 1; });
+  const er = {};
+  Object.keys(S.erasers).forEach(k=>{ er[k] = S.erasers[k].map(r=>r.slice()); });
+  return {sel:[...S.sel], er:er, moff:[...S.manualOff], cats:[...S.catsOff]};
+}
+function snapKey(s){
+  return [s.sel.slice().sort().join(','), s.moff.slice().sort().join(','),
+          s.cats.slice().sort().join(','), JSON.stringify(s.er)].join('|');
+}
+function finishEdit(before, what){
+  const after = snapshot();
+  if(snapKey(before) !== snapKey(after)){
+    S.hist.push(before);
+    if(S.hist.length > 120) S.hist.shift();
+    S.fut.length = 0;
+  }
+  syncHistBtns(); renderCatBar(); syncBar(); refreshPreview();
+  if(what !== 'row') renderList();
+}
+function syncHistBtns(){
+  const u = $('undoBtn'), r = $('redoBtn');
+  if(u){ u.disabled = !S.hist.length; u.title = S.hist.length
+    ? T('撤销上一步（Ctrl+Z，还剩 ' + S.hist.length + ' 步）',
+        'Undo (Ctrl+Z, ' + S.hist.length + ' left)')
+    : T('没有可撤销的操作', 'Nothing to undo'); }
+  if(r){ r.disabled = !S.fut.length; r.title = S.fut.length
+    ? T('恢复下一步（Ctrl+Y，还能恢复 ' + S.fut.length + ' 步）',
+        'Redo (Ctrl+Y, ' + S.fut.length + ' left)')
+    : T('没有可恢复的操作', 'Nothing to redo'); }
+}
+function applySnap(s){
+  S.sel = new Set(s.sel);
+  S.erasers = {};
+  Object.keys(s.er||{}).forEach(k=>{ S.erasers[k] = (s.er[k]||[]).map(r=>r.slice()); });
+  S.manualOff = new Set(s.moff||[]);
+  S.catsOff = new Set(s.cats||[]);
+}
+async function undo(){
+  if(!S.hist.length) return;
+  const cur = snapshot();
+  const prev = S.hist.pop();
+  S.fut.push(cur);
+  if(S.fut.length > 120) S.fut.shift();
+  applySnap(prev);
+  renderList(); renderCatBar(); syncHistBtns(); syncBar(); refreshPreview();
+  toast(T('已撤销上一步', 'Step undone'));
+}
+async function redo(){
+  if(!S.fut.length) return;
+  const cur = snapshot();
+  const next = S.fut.pop();
+  S.hist.push(cur);
+  if(S.hist.length > 120) S.hist.shift();
+  applySnap(next);
+  renderList(); renderCatBar(); syncHistBtns(); syncBar(); refreshPreview();
+  toast(T('已恢复下一步', 'Step restored'));
+}
+/* 重置：先问一句，问清了再做，且不可撤销（历史也一起清空） */
+async function resetAll(){
+  if(!S.docId) return;
+  const ok = confirm(T(
+    '确定要重置到初始状态吗？\n\n' +
+    '这会做三件事：\n' +
+    '1. 重新勾选全部自动识别结果（含你刚才取消的那些）；\n' +
+    '2. 清掉所有手动框选和橡皮擦；\n' +
+    '3. 把类别开关全部打开。\n\n' +
+    '重置后无法再撤销回来。',
+    'Reset to the initial state?\n\nThis will:\n' +
+    '1. Re-select every detected item (including the ones you unchecked);\n' +
+    '2. Remove all manual boxes and eraser strokes;\n' +
+    '3. Turn every category switch back on.\n\n' +
+    'This cannot be undone.'));
+  if(!ok) return;
+  try{
+    await api('/api/unmanual', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({doc:S.docId, all:true})});
+  }catch(_e){}
+  S.findings = S.findings.filter(f=>f.type!=='manual');
+  S.erasers = {}; S.manualOff = new Set(); S.catsOff = new Set();
+  S.sel = new Set(); S.hi = null;
+  S.findings.forEach(f=>{ if(!f.suspect) S.sel.add(f.id); });
+  S.hist.length = 0; S.fut.length = 0;
+  renderList(); renderCatBar(); syncHistBtns(); syncBar(); refreshPreview();
+  toast(T('已回到初始状态（自动打码完成时的结果）', 'Back to the initial auto-masked state'));
+}
+
+/* ==================== 类别开关 ==================== */
+function catTypes(){
+  const seen = [];
+  visFindings().forEach(f=>{ if(f.type!=='manual' && seen.indexOf(f.type)<0) seen.push(f.type); });
+  return seen;
+}
+function scopedOf(t){
+  return visFindings().filter(f=>f.type===t && (S.scope==='all' || f.page===S.page));
+}
+function catState(t){
+  const list = scopedOf(t);
+  if(!list.length) return 'none';
+  const on = list.filter(f=>S.sel.has(f.id)).length;
+  if(on === 0) return 'off';
+  if(on === list.length) return 'on';
+  return 'part';
+}
+function renderCatBar(){
+  const bar = $('catBar'); if(!bar) return;
+  bar.innerHTML = '';
+  const types = catTypes();
+  if(!types.length){ bar.hidden = true; return; }
+  bar.hidden = false;
+  types.forEach(t=>{
+    if(t==='manual') return;
+    const st = catState(t);
+    const list = scopedOf(t);
+    const el = document.createElement('span');
+    el.className = 'cat-chip' + (st==='off'?' off':(st==='part'?' part':''));
+    const color = TYPE_COLOR[t] || '#555';
+    const onN = list.filter(f=>S.sel.has(f.id)).length;
+    el.title = T('点击关闭/打开这一类（当前范围：' + (S.scope==='all'?'全文':'仅第 ' + (S.page+1) + ' 页') + '）',
+                 'Toggle this category (scope: ' + (S.scope==='all'?'whole document':'page ' + (S.page+1)) + ')');
+    el.innerHTML = '<i style="background:'+color+'"></i>'+
+      esc(T(TYPE_LABEL_ZH[t] || t, TYPE_EN[t] || t))+
+      ' <b>'+(st==='part' ? onN+'/'+list.length : list.length)+'</b>';
+    el.addEventListener('click', ()=>{
+      const before = snapshot();
+      if(catState(t) === 'on'){ scopedOf(t).forEach(f=>S.sel.delete(f.id)); }
+      else { scopedOf(t).forEach(f=>{ if(!f.suspect || S.sel.has(f.id)) S.sel.add(f.id); }); }
+      if(catState(t) === 'off') S.catsOff.add(t); else S.catsOff.delete(t);
+      finishEdit(before, 'all');
+      saveCatsIfRemember();
+    });
+    bar.appendChild(el);
+  });
+  // 范围切换：全文 / 仅本页
+  const sc = document.createElement('span');
+  sc.className = 'cat-scope';
+  sc.innerHTML = '<button data-s="all" class="'+(S.scope==='all'?'on':'')+'">'+T('全文','All')+'</button>'+
+                 '<button data-s="page" class="'+(S.scope==='page'?'on':'')+'">'+T('仅本页','This page')+'</button>';
+  sc.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click', ()=>{ S.scope = b.dataset.s; renderCatBar(); });
+  });
+  bar.appendChild(sc);
+  // 长期记忆：勾上才把「关闭了哪些类」带到下一次任务
+  const rm = document.createElement('label');
+  rm.className = 'switch';
+  rm.style.fontSize = '11.5px';
+  rm.title = T('勾上后，这次关掉的类别会在下次打开别的文件时也保持关闭',
+               'Keep the categories you turned off for future documents too');
+  rm.innerHTML = '<input type="checkbox" '+(CFG && CFG.catsRemember ? 'checked' : '')+
+    '><span class="track"></span><span>'+T('记住','Remember')+'</span>';
+  rm.querySelector('input').addEventListener('change', async ev=>{
+    const on = ev.target.checked;
+    CFG.catsRemember = on;
+    await saveCatsIfRemember(true);
+  });
+  bar.appendChild(rm);
+}
+let CATS_SAVE_T = 0;
+async function saveCatsIfRemember(force){
+  if(!(CFG && CFG.catsRemember)) return;
+  clearTimeout(CATS_SAVE_T);
+  CATS_SAVE_T = setTimeout(async ()=>{
+    try{
+      await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({catsOff:[...S.catsOff], catsRemember:true})});
+    }catch(_e){}
+  }, force ? 0 : 400);
 }
 function syncBar(){
   $('selCount').textContent = S.sel.size;
@@ -1374,10 +1640,49 @@ function resetToDrop(){
   $('pageImg').src = ''; $('fileInput').click();
 }
 $('selAll').addEventListener('click', ()=>{
-  S.findings.forEach(f=>S.sel.add(f.id)); renderList(); syncBar(); refreshPreview();
+  const before = snapshot();
+  visFindings().forEach(f=>S.sel.add(f.id));
+  S.catsOff = new Set();
+  finishEdit(before, 'all');
 });
 $('selNone').addEventListener('click', ()=>{
-  S.sel.clear(); renderList(); syncBar(); refreshPreview();
+  const before = snapshot();
+  S.sel.clear();
+  catTypes().forEach(t=>S.catsOff.add(t));
+  finishEdit(before, 'all');
+});
+$('undoBtn').addEventListener('click', undo);
+$('redoBtn').addEventListener('click', redo);
+$('resetBtn').addEventListener('click', resetAll);
+/* 全屏查看：不再靠「凭运气点页面」，按钮点一下就把当前页铺满屏幕 */
+$('fullBtn').addEventListener('click', ()=>setFullscreen(!document.getElementById('canvasWrap').classList.contains('fs')));
+$('fsExit').addEventListener('click', ()=>setFullscreen(false));
+function setFullscreen(on){
+  const wrap = $('canvasWrap');
+  if(!wrap) return;
+  const had = wrap.classList.contains('fs');
+  if(on === had) return;
+  if(on){
+    S.fsZoom = S.zoom;
+    S.zoom = 3;                        // 全屏下取最清晰的一档，避免放大就糊
+    wrap.classList.add('fs');
+    document.body.style.overflow = 'hidden';
+  }else{
+    wrap.classList.remove('fs');
+    document.body.style.overflow = '';
+    if(S.fsZoom) S.zoom = S.fsZoom;
+  }
+  refreshPreview();
+}
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape' && $('canvasWrap').classList.contains('fs')){ setFullscreen(false); return; }
+  const tag = (e.target && e.target.tagName) || '';
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if(mod && !e.shiftKey && (e.key === 'z' || e.key === 'Z')){ e.preventDefault(); undo(); return; }
+  if(mod && (e.key === 'y' || e.key === 'Y' || (e.shiftKey && (e.key === 'z' || e.key === 'Z')))){
+    e.preventDefault(); redo(); return;
+  }
 });
 function goPage(delta){
   if(!S.pages || !S.pages.length) return;
@@ -1447,7 +1752,8 @@ $('canvasWrap').addEventListener('dblclick', async e=>{
   if(S.mode==='erase'){
     const es = S.erasers[S.page] || [];
     if(!es.length) return;
-    es.pop(); refreshPreview();
+    const before = snapshot();
+    es.pop(); finishEdit(before, 'all');
     try{ await api('/api/erase/undo', {method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({doc:S.docId, page:S.page})}); }catch(_err){}
     toast(T('已撤销最后一笔擦除', 'Last erase undone'));
@@ -1479,10 +1785,11 @@ $('canvasWrap').addEventListener('dblclick', async e=>{
     return;
   }
   e.preventDefault();
+  const before = snapshot();
   const wasOn = S.sel.has(hit.id);
   if(wasOn) S.sel.delete(hit.id); else S.sel.add(hit.id);
   S.hi = wasOn ? null : hit.id;
-  renderList(); syncBar(); refreshPreview();
+  finishEdit(before, 'all');
   toast((wasOn ? T('已取消这处打码：', 'Mask removed: ') : T('已恢复这处打码：', 'Mask restored: ')) + labelOf(hit));
 });
 
@@ -1543,6 +1850,7 @@ window.addEventListener('mouseup', async e=>{
   const x1 = Math.max(p0.x,end.x), y1 = Math.max(p0.y,end.y);
   if(x1-x0 < 4 || y1-y0 < 4) return;
   const rect = [ (x0-r.left)/S.zoom, (y0-r.top)/S.zoom, (x1-r.left)/S.zoom, (y1-r.top)/S.zoom ];
+  const before = snapshot();
   try{
     if(S.mode==='erase'){
       const res = await api('/api/erase', {method:'POST', headers:{'Content-Type':'application/json'},
@@ -1550,15 +1858,16 @@ window.addEventListener('mouseup', async e=>{
       // 第 5 位是「画这一笔时的序号」：擦除只影响它之前就存在的打码块，
       // 之后补画的框还能正常打码（后端按 seq 比较，见 redact）。
       (S.erasers[S.page] = S.erasers[S.page] || []).push(rect.concat([res.seq]));
-      refreshPreview(); toast(T('已擦掉这一小块，旁边的打码还在', 'Spot restored; nearby masks kept'));
+      finishEdit(before, 'all');
+      toast(T('已擦掉这一小块，旁边的打码还在', 'Spot restored; nearby masks kept'));
     }else{
       const res = await api('/api/manual', {method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({doc:S.docId, page:S.page, rect:rect})});
       S.findings.push({id:res.id, type:'manual', label:T('手动框选', 'Manual box'),
         mask:T('手动框选区域', 'Manual area'), page:S.page, rect:rect, note:'manual',
         seq:res.seq});
-      S.sel.add(res.id); S.hi = res.id;
-      renderList(); syncBar(); refreshPreview(); toast(T('已添加手动打码区域', 'Manual mask added'));
+      S.sel.add(res.id); S.hi = res.id; S.manualOff.delete(res.id);
+      finishEdit(before, 'all'); toast(T('已添加手动打码区域', 'Manual mask added'));
     }
   }catch(err){ toast(err.message, true); }
 });
@@ -1570,7 +1879,8 @@ function drawBand(a,b){
 /* ---------- 设置 / 保存位置 ---------- */
 let CFG = {saveDir:'', rememberDir:true, noAsk:false, defaultDir:'', effectiveDir:'',
            lang:'zh', autoCheck:true, updateSource:'auto', resolvedSource:'gitee',
-           storeBuild:false, storeUrl:'', storeVersion:''};
+           storeBuild:false, storeUrl:'', storeVersion:'',
+           catsOff:[], catsRemember:false};
 
 async function loadCfg(){
   try{
@@ -2585,9 +2895,35 @@ async function autoCheckUpdates(){
   }catch(e){}
   applyLang();
   applyStoreUI();   // 语言定下来后再刷一次商店版标识（英文界面也要对）
+  askShortcutsOnce();
   if (BOOT) openPath(BOOT);
   autoCheckUpdates();
 })();
+
+/* 首次运行问一次「要不要创建桌面 / 开始菜单快捷方式」。
+   只在 Windows 打包版问；问过就把 shortcutAsked 写进设置，以后更新不再打扰。 */
+function askShortcutsOnce(){
+  if(!CFG || CFG.shortcutAsked) return;
+  if(CFG.storeBuild) return;            // 商店版由商店自己放开始菜单项
+  const mask = $('scMask'); if(!mask) return;
+  // 只有真的能创建时才问：开发模式 / Linux 直接标成问过，别留一个点了没反应的弹窗
+  const desktop = $('scDesktop'), menu = $('scMenu');
+  mask.hidden = false;
+  const done = async (desktopOn, menuOn)=>{
+    mask.hidden = true;
+    try{
+      const r = await api('/api/shortcut', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({desktop:desktopOn, menu:menuOn})});
+      if(desktopOn || menuOn){
+        if(r && r.made && r.made.length) toast(T('已创建快捷方式', 'Shortcut created'));
+        else if(r && r.note) toast(r.note, true);
+      }
+    }catch(e){ /* 创建失败不影响使用 */ }
+    try{ await loadCfg(); }catch(e){}
+  };
+  $('scOk').onclick = ()=> done(!!(desktop && desktop.checked), !!(menu && menu.checked));
+  $('scSkip').onclick = ()=> done(false, false);
+}
 
 setInterval(()=>{ fetch('/api/ping').catch(()=>{}); }, 60000);
 

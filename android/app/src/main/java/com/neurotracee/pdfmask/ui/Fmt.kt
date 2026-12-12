@@ -19,6 +19,9 @@ fun maskPreview(kind: String, value0: String): String {
         Kind.ADDRESS -> if (s.length > 6) s.substring(0, 6) +
             tr("……（共 ${s.length} 字）", "… (${s.length} chars)") else s
         Kind.POSTCODE -> if (s.length >= 4) s.substring(0, 2) + "****" else s
+        Kind.OUTPATIENT, Kind.INPATIENT, Kind.BED ->
+            if (s.length >= 4) s.substring(0, 2) + "*".repeat(s.length - 4) + s.substring(s.length - 2)
+            else if (s.length > 1) s[0] + "*".repeat(s.length - 1) else s
         Kind.BIRTH -> if (s.length >= 4) s.substring(0, 4) +
             tr("年**月**日", "-**-**") else s
         else -> s

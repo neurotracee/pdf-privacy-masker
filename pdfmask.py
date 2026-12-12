@@ -77,7 +77,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.11.6"
+VERSION = "1.4.11.7"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -178,6 +178,12 @@ DEFAULT_SETTINGS = {
     "updateSource": "auto",
     # 已经提示过的崩溃会话 id：同一个崩溃只提醒一次，刷新页面 / 重开程序都不再弹
     "crashSeen": "",
+    # 长期关闭的敏感信息类别（只有勾了「记住这个选择」才会写进来）
+    "catsOff": [],
+    "catsRemember": False,
+    # 首次运行的快捷方式询问是否已经问过（问过一次以后更新就不再问）
+    "shortcutAsked": False,
+    "desktopShortcut": True,
 }
 UPDATE_SOURCES = ("auto", "gitee", "github")
 
@@ -307,6 +313,30 @@ RE_MOBILE_LABEL = re.compile(
     r"([0-9][0-9\-\s]{7,17}[0-9])"
 )
 RE_EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}")
+
+# 门诊号 / 就诊号 / 挂号号 / 病案号：医院单据上唯一标识一次就诊，
+# 配合姓名、科室、日期足以定位到具体某个人。
+# 各医院编码规则完全不同（示例形态 2612100011 只是其中一种），
+# 因此不写死位数：关键词之后取 3~20 位数字，允许短横/空格分隔，
+# 冒号可有可无——扫描件最常丢的就是那个冒号。
+RE_OUTPATIENT_LABEL = re.compile(
+    r"(?:门诊号|门诊号码|门诊编号|门诊序号|就诊号|就诊号码|就诊编号|"
+    r"挂号号|挂号号码|挂号编号)\s*(?:是|为)?\s*[:：]?\s*"
+    r"(?<![0-9])([0-9][0-9\-\s]{1,18}[0-9]|[0-9]{3,20})(?![0-9])"
+)
+# 住院号 / 病案号 / 病历号：与门诊号一样是「一个人在医院里的唯一编号」，
+# 但归到单独一类，结果清单里不会把住院号说成门诊号。
+RE_INPATIENT_LABEL = re.compile(
+    r"(?:住院号|住院号码|住院编号|病案号|病历号|病历编号)\s*(?:是|为)?\s*[:：]?\s*"
+    r"(?<![0-9])([0-9][0-9\-\s]{1,18}[0-9]|[0-9]{3,20})(?![0-9])"
+)
+# 床号：住院单、护理记录、检验申请单上都带着。位数很短（常见 1~4 位，
+# 也有「12-3」「A12」这类带区/带字母的写法），只认紧跟在「床号/床位号」
+# 后面的那一段，避免把正文里的普通数字一起糊掉。
+RE_BED_LABEL = re.compile(
+    r"(?:床\s*号|床位号|病床号)\s*(?:是|为)?\s*[:：]?\s*"
+    r"(?<![0-9A-Za-z])((?:[A-Za-z]{1,2})?[0-9]{1,6}(?:[\-－][0-9]{1,4})?)(?![0-9A-Za-z])"
+)
 # 邮箱骨架修复：小字号、表格线、JPEG 压缩下，`@` 常被判成 `o`/`0`、`l` 被判成 `1`，
 # 整条邮箱于是不再含 `@`，上面两条规则一条都不命中，邮箱原样留在页面上（实测 2/2 全漏）。
 # 只在「邮箱」标签后面、且该段确实没有 `@` 时，才按「本地部分 + 域名 + 顶级域」骨架
@@ -625,6 +655,9 @@ COMMON_WORD_STOP = set("""
 周末
 账户 账目
 订阅 郑重 郑州
+谷草 谷丙 谷氨 白细 白蛋 总蛋 前白 球蛋 单核 红细 血红 高密 低密 极低
+总胆 间胆 直胆 尿胆 胆固 甘油 葡萄 甲胎 癌胚 促甲 游离 孕酮 睾酮 皮质
+胰岛 尿素 肌酐 尿酸 中性 淋巴 嗜酸 嗜碱 凝血 纤维 平板 培养 药敏 标本
 """.split())
 
 # 表格表头里的「姓名类」列名：出现在表头上时，该列下方所有短中文名都按姓名处理
@@ -716,8 +749,13 @@ TYPE_NAME = {
     "gender": "性别",
     "age": "年龄",
     "manual": "手动框选",
+    "outpatient": "门诊号",
+    "inpatient": "住院号",
+    "bed": "床号",
 }
-TYPE_ORDER = ["idcard", "bankcard", "phone", "tel", "email", "address", "postcode", "plate", "name", "birth", "gender", "age", "manual"]
+TYPE_ORDER = ["idcard", "bankcard", "phone", "tel", "email", "address", "postcode",
+              "plate", "name", "birth", "gender", "age",
+              "outpatient", "inpatient", "bed", "manual"]
 
 
 # ---------------------------------------------------------------------------
@@ -859,6 +897,10 @@ def _name_ok(word, ctx="weak"):
 # 左侧硬边界：句读、引号括号、空白、数字之后都算「新的一截」
 LEFT_HARD = set("，,。、；;：:！？!?（）()【】《》〈〉「」『』“”‘’\"'·—…%& 　\t")
 
+# 右侧一眼否决：这些符号后面跟的是「并列项/单位/路径」，不是人名
+# 检验报告单的「谷草/谷丙」「总胆/间胆」，化验单的「WBC/CRP」都属此类。
+_NAME_RIGHT_BAD = set("/／|｜\\～~")
+
 
 def _name_left_of(text, cut, maxlen=4):
     """从 cut 位置向左取一个姓名（首字必须是姓氏）。
@@ -924,6 +966,12 @@ def _scan_names_prose(text):
         if q >= n:
             return True
         c = text[q]
+        # 斜杠两侧是「两项并列」，不是人名。检验报告单里「谷草/谷丙」
+        # 「总胆/间胆」「高密/低密」这类比值项，首字恰好是姓氏（谷、总、高），
+        # 第二字又落在名用字表里（草），叙述式规则会把「谷草」当成人名、
+        # 把「草」糊掉——纯正常上下文被误伤。人名后面几乎不会紧跟斜杠。
+        if c in _NAME_RIGHT_BAD:
+            return False
         if not _is_han(c):
             return True
         return c in RIGHT_PRED
@@ -1453,6 +1501,24 @@ def _scan_line(text, entries, pno):
             # 但记成座机号，否则结果清单里会把 0352-8866210 说成手机号。
             kind = "tel" if RE_TEL.fullmatch(val.strip()) else "phone"
             add(kind, m.start(1), m.end(1), val.strip(), "标签兜底")
+
+    # 3.2 门诊号 / 就诊号 / 挂号号 / 病案号
+    #     不写死位数（各家医院编码规则不同），只要求「标签后紧跟一段数字」。
+    #     放在长串拆分之前认领区间，免得一串 11 位以上的门诊号被拆成手机号。
+    for m in RE_OUTPATIENT_LABEL.finditer(text):
+        val = m.group(1).strip()
+        if 3 <= len(re.sub(r"[^0-9]", "", val)) <= 20:
+            add("outpatient", m.start(1), m.end(1), val, "标签:门诊号")
+    for m in RE_INPATIENT_LABEL.finditer(text):
+        val = m.group(1).strip()
+        if 3 <= len(re.sub(r"[^0-9]", "", val)) <= 20:
+            add("inpatient", m.start(1), m.end(1), val, "标签:住院号")
+
+    # 3.3 床号
+    for m in RE_BED_LABEL.finditer(text):
+        val = m.group(1).strip()
+        if re.search(r"[0-9]", val) and len(val) <= 10:
+            add("bed", m.start(1), m.end(1), val, "标签:床号")
 
     # 3.5 长数字串拆分：表格里相邻单元格没有分隔时，
     #     「手机号 + 身份证号」会被拼成一整串 29 位数字，正则的边界断言全部失效。
@@ -2608,6 +2674,10 @@ def _mask_text(kind, s):
         return s[:3] + "……（共 %d 字）" % len(s)
     if kind == "postcode" and len(s) >= 4:
         return s[:2] + "****"
+    if kind in ("outpatient", "inpatient", "bed") and len(s) >= 4:
+        return s[:2] + "*" * (len(s) - 4) + s[-2:]
+    if kind in ("outpatient", "inpatient", "bed") and len(s) > 1:
+        return s[0] + "*" * (len(s) - 1)
     if kind == "birth":
         return s[:4] + "年**月**日"
     return s
@@ -3428,6 +3498,12 @@ def _load_settings():
             out["updateSource"] = src if src in UPDATE_SOURCES else "auto"
             seen = raw.get("crashSeen")
             out["crashSeen"] = seen.strip() if isinstance(seen, str) else ""
+            cats = raw.get("catsOff")
+            if isinstance(cats, list):
+                out["catsOff"] = [c for c in cats if isinstance(c, str) and c in TYPE_NAME]
+            out["catsRemember"] = bool(raw.get("catsRemember", False))
+            out["shortcutAsked"] = bool(raw.get("shortcutAsked", False))
+            out["desktopShortcut"] = bool(raw.get("desktopShortcut", True))
     except Exception:
         pass
     return out
@@ -3528,6 +3604,113 @@ def _known_folder(guid_text):
         return ""
 
 
+def _create_shortcut(link_path, target, workdir, desc, icon=None):
+    """用 Windows 自带的 IShellLink 写一个 .lnk。
+
+    不引入 pywin32，也不起子进程：和「选择文件夹」一样在 ctypes 里直接调 COM。
+    返回 (成功?, 说明)。失败只影响快捷方式本身，绝不打断程序启动。
+    """
+    if os.name != "nt":
+        return False, "只在 Windows 上创建快捷方式"
+    try:
+        import ctypes
+        from ctypes import wintypes as wt
+    except Exception:
+        return False, "系统不支持"
+    try:
+        class GUID(ctypes.Structure):
+            _fields_ = [("Data1", wt.DWORD), ("Data2", wt.WORD), ("Data3", wt.WORD),
+                        ("Data4", ctypes.c_ubyte * 8)]
+
+        def _guid(text):
+            g = GUID()
+            ctypes.memmove(ctypes.byref(g), uuid.UUID(text).bytes_le, 16)
+            return g
+
+        def vtbl(obj, index, restype, *argtypes):
+            table = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
+            proto = ctypes.WINFUNCTYPE(restype, ctypes.c_void_p, *argtypes)
+            return proto(table[index])
+
+        ole32 = ctypes.windll.ole32
+        ole32.CoInitializeEx.argtypes = [ctypes.c_void_p, wt.DWORD]
+        ole32.CoInitializeEx.restype = ctypes.c_long
+        ole32.CoCreateInstance.argtypes = [ctypes.c_void_p, ctypes.c_void_p, wt.DWORD,
+                                           ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+        ole32.CoCreateInstance.restype = ctypes.c_long
+        try:
+            ole32.CoInitializeEx(None, 2)
+        except Exception:
+            pass
+
+        clsid = _guid("00021401-0000-0000-C000-000000000046")      # ShellLink
+        iid_link = _guid("000214F9-0000-0000-C000-000000000046")   # IShellLinkW
+        iid_file = _guid("0000010B-0000-0000-C000-000000000046")   # IPersistFile
+        obj = ctypes.c_void_p()
+        hr = ole32.CoCreateInstance(ctypes.byref(clsid), None, 1,
+                                    ctypes.byref(iid_link), ctypes.byref(obj))
+        if hr != 0 or not obj:
+            return False, "无法创建快捷方式对象（0x%08X）" % (hr & 0xFFFFFFFF)
+
+        set_path = vtbl(obj, 20, ctypes.c_long, wt.LPCWSTR, ctypes.c_int)
+        set_wd = vtbl(obj, 9, ctypes.c_long, wt.LPCWSTR)
+        set_desc = vtbl(obj, 7, ctypes.c_long, wt.LPCWSTR)
+        set_icon = vtbl(obj, 17, ctypes.c_long, wt.LPCWSTR, ctypes.c_int)
+        release = vtbl(obj, 2, ctypes.c_ulong)
+        qi = vtbl(obj, 0, ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))
+
+        set_path(obj, target, 1)
+        if workdir:
+            set_wd(obj, workdir)
+        if desc:
+            set_desc(obj, desc)
+        try:
+            set_icon(obj, icon or target, 0)
+        except Exception:
+            pass
+
+        pf = ctypes.c_void_p()
+        if qi(obj, ctypes.byref(iid_file), ctypes.byref(pf)) != 0 or not pf:
+            release(obj)
+            return False, "无法写入快捷方式"
+        save = vtbl(pf, 6, ctypes.c_long, wt.LPCWSTR, ctypes.c_int)
+        os.makedirs(os.path.dirname(link_path), exist_ok=True)
+        hr = save(pf, link_path, 1)
+        vtbl(pf, 2, ctypes.c_ulong)(pf)
+        release(obj)
+        if hr != 0:
+            return False, "写入失败（0x%08X）" % (hr & 0xFFFFFFFF)
+        return True, link_path
+    except Exception as e:
+        return False, "创建失败：%s" % e
+
+
+def _apply_shortcuts(desktop=False, menu=False):
+    """按用户勾选创建桌面 / 开始菜单快捷方式。只在打包成 exe 时有意义。"""
+    if os.name != "nt":
+        return {"ok": False, "note": "只在 Windows 上创建快捷方式", "made": []}
+    if not getattr(sys, "frozen", False):
+        return {"ok": False, "note": "开发模式下不创建快捷方式", "made": []}
+    target = sys.executable
+    wd = os.path.dirname(target)
+    made, fails = [], []
+    name = "PDF隐私打码工具"
+    if desktop:
+        d = _known_folder("B4BFCC3A-DB2C-424C-B029-7FE99A87C641") or \
+            os.path.join(os.path.expanduser("~"), "Desktop")
+        ok, info = _create_shortcut(os.path.join(d, name + ".lnk"), target, wd,
+                                    "本地离线 PDF 隐私信息自动打码", target)
+        (made if ok else fails).append(info)
+    if menu:
+        base = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"),
+                            "Microsoft", "Windows", "Start Menu", "Programs")
+        ok, info = _create_shortcut(os.path.join(base, name + ".lnk"), target, wd,
+                                    "本地离线 PDF 隐私信息自动打码", target)
+        (made if ok else fails).append(info)
+    return {"ok": bool(made) or not fails, "made": made, "fails": fails,
+            "note": "" if not fails else "；".join(fails)}
+
+
 def _user_dirs():
     """候选的用户可用目录，按优先级排列。"""
     if _USER_DIRS_CACHE:
@@ -3579,6 +3762,11 @@ def _settings_payload(src_path=None):
         "configured": bool(saved),
         "settingsPath": SETTINGS_PATH,
         "lang": cfg.get("lang", "zh"),
+        # 长期关闭的类别 + 是否记住（只有勾了「记住」才用于下一次任务）
+        "catsOff": list(cfg.get("catsOff") or []),
+        "catsRemember": bool(cfg.get("catsRemember")),
+        "shortcutAsked": bool(cfg.get("shortcutAsked")),
+        "desktopShortcut": bool(cfg.get("desktopShortcut")),
         "autoCheck": cfg.get("autoCheck", True),
         "updateSource": cfg.get("updateSource", "auto"),
         # 实际会走哪个源（"auto" 时由系统语言 + 界面语言算出），界面用它高亮
@@ -4412,6 +4600,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     "seq": st.edit_seq,
                 })
                 return self._json({"ok": True, "id": fid, "seq": st.edit_seq})
+            if u.path == "/api/unmanual":
+                # 撤销手动框选：撤一步只删掉那一块的 id，重置则整批清空。
+                # 手动框是唯一由服务端保存的编辑，撤销/重置必须回来说一声，
+                # 否则预览里那块还会被打码。
+                data = json.loads(self._body() or b"{}")
+                st = DOCS.get(data.get("doc", ""))
+                if not st:
+                    return self._err("文档已失效")
+                if data.get("all"):
+                    st.findings = [f for f in st.findings if f.get("type") != "manual"]
+                    st.erasers = {}
+                else:
+                    ids = set(x for x in (data.get("ids") or [])
+                              if isinstance(x, str) and x)
+                    if ids:
+                        st.findings = [f for f in st.findings if not (
+                            f.get("type") == "manual" and f.get("id") in ids)]
+                left = sum(1 for f in st.findings if f.get("type") == "manual")
+                return self._json({"ok": True, "left": left})
             if u.path in ("/api/erase", "/api/erase/undo"):
                 data = json.loads(self._body() or b"{}")
                 st = DOCS.get(data.get("doc", ""))
@@ -4500,9 +4707,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     kw["autoCheck"] = bool(data["autoCheck"])
                 if data.get("updateSource") in UPDATE_SOURCES:
                     kw["updateSource"] = data["updateSource"]
+                if isinstance(data.get("catsOff"), list):
+                    kw["catsOff"] = [c for c in data["catsOff"]
+                                     if isinstance(c, str) and c in TYPE_NAME]
+                if "catsRemember" in data:
+                    kw["catsRemember"] = bool(data["catsRemember"])
+                if "shortcutAsked" in data:
+                    kw["shortcutAsked"] = bool(data["shortcutAsked"])
+                if "desktopShortcut" in data:
+                    kw["desktopShortcut"] = bool(data["desktopShortcut"])
                 cfg = _update_settings(**kw)
                 return self._json({"ok": True, "settings": cfg,
                                    "path": SETTINGS_PATH})
+            if u.path == "/api/shortcut":
+                # 首次运行问一次「要不要桌面 / 开始菜单快捷方式」。
+                # 问过就写 shortcutAsked，以后更新不再打扰。
+                data = json.loads(self._body() or b"{}")
+                res = _apply_shortcuts(bool(data.get("desktop")), bool(data.get("menu")))
+                _update_settings(shortcutAsked=True,
+                                 desktopShortcut=bool(data.get("desktop")))
+                res["ok"] = True
+                return self._json(res)
             if u.path == "/api/check_update":
                 # 只读 GitHub 上的版本号：启动自动检查与手动检查共用这一个接口
                 return self._json(check_update())

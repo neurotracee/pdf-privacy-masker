@@ -237,6 +237,76 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun nextSeq(): Int = ++editSeq
 
+    // ---------------------------------------------------------------- 撤销/恢复
+    /**
+     * 一步编辑的快照。只存「用户改出来的东西」——勾选集合、擦除区、手动框，
+     * 自动识别的结果本身不动，所以「重置」回到的就是自动打码完成那一刻。
+     */
+    data class EditSnap(
+        val selected: Set<Int>,
+        val erasers: Map<Int, List<EraserMark>>,
+        val manuals: List<Finding>
+    )
+
+    private val undoStack = ArrayDeque<EditSnap>()
+    private val redoStack = ArrayDeque<EditSnap>()
+
+    /** 给界面用：还有几步可以撤销 / 恢复（0 就置灰按钮） */
+    var undoDepth by mutableStateOf(0)
+        private set
+    var redoDepth by mutableStateOf(0)
+        private set
+
+    private fun editSnap(): EditSnap =
+        EditSnap(selected, erasers, findings.filter { it.type == Kind.MANUAL })
+
+    private fun syncDepth() {
+        undoDepth = undoStack.size
+        redoDepth = redoStack.size
+    }
+
+    /** 每次改动之前调一次；没真改动就别调，免得占空步 */
+    private fun pushEdit() {
+        undoStack.addLast(editSnap())
+        while (undoStack.size > 120) undoStack.removeFirst()
+        redoStack.clear()
+        syncDepth()
+    }
+
+    private fun applySnap(s: EditSnap) {
+        val auto = findings.filter { it.type != Kind.MANUAL }
+        findings = auto + s.manuals
+        val alive = findings.map { it.id }.toSet()
+        selected = s.selected.filter { it in alive }.toSet()
+        erasers = s.erasers
+        if (current >= pages.size) current = (pages.size - 1).coerceAtLeast(0)
+    }
+
+    fun undo(): Boolean {
+        val prev = undoStack.removeLastOrNull() ?: return false
+        redoStack.addLast(editSnap())
+        while (redoStack.size > 120) redoStack.removeFirst()
+        applySnap(prev)
+        syncDepth()
+        return true
+    }
+
+    fun redo(): Boolean {
+        val next = redoStack.removeLastOrNull() ?: return false
+        undoStack.addLast(editSnap())
+        while (undoStack.size > 120) undoStack.removeFirst()
+        applySnap(next)
+        syncDepth()
+        return true
+    }
+
+    /** 换文件 / 重新识别时把历史清空，别让上一份文件的步骤串过来 */
+    private fun clearHistory() {
+        undoStack.clear()
+        redoStack.clear()
+        syncDepth()
+    }
+
     /**
      * 当前文档身份（文件名 + 字节数）。换文件时 [load] 会换掉它，
      * 界面据此把「编辑模式」等临时状态归零，不会把上一份的模式带过来。
@@ -278,20 +348,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         erasers = emptyMap()
         findings = findings.filter { it.type != Kind.MANUAL }
         selected = findings.filter { !it.suspect }.map { it.id }.toSet()
+        // 重置是「回到起点」，起点之前没有可撤销的东西，历史一并清掉
+        clearHistory()
         return true
     }
 
     fun addEraser(page: Int, rect: Rect) {
+        pushEdit()
         erasers = erasers + (page to (erasers[page].orEmpty() + EraserMark(rect, nextSeq())))
     }
 
     fun undoEraser(page: Int) {
         val list = erasers[page].orEmpty()
-        if (list.isNotEmpty()) erasers = erasers + (page to list.dropLast(1))
+        if (list.isNotEmpty()) {
+            pushEdit()
+            erasers = erasers + (page to list.dropLast(1))
+        }
     }
 
     /** 加一个手动框选区域（rect 为页面 pt 坐标） */
     fun addManual(page: Int, rect: Rect): Int {
+        pushEdit()
         val id = nextManualId--
         val f = Finding(
             page = page,
@@ -310,6 +387,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 删除某一条（含手动框选） */
     fun removeFinding(id: Int) {
+        pushEdit()
         findings = findings.filter { it.id != id }
         selected = selected - id
     }
@@ -319,6 +397,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             it.type == Kind.MANUAL && (page == null || it.page == page)
         }.map { it.id }.toSet()
         if (drop.isEmpty()) return
+        pushEdit()
         findings = findings.filter { it.id !in drop }
         selected = selected - drop
     }
@@ -355,6 +434,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         erasers = emptyMap()
         nextManualId = -1
         editSeq = 0
+        clearHistory()
         val job = beginJob(JobKind.SCAN, tr("正在读取文件", "Reading file"))
         viewModelScope.launch {
             runCatching {
@@ -435,6 +515,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 exportPlan = null
                 current = 0
                 docKey = key
+                // 新文件 = 新的一段编辑历史，上一份的步骤不能串过来
+                clearHistory()
                 // 默认永远是「刚识别完」的干净状态；只有用户显式勾了
                 // 「保留上次编辑/橡皮擦状态」、且确实是同一份文档，才把上次的编辑接回来。
                 if (AppPrefs.keepLastEdit && lastKey == key) {
@@ -500,10 +582,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggle(id: Int) {
+        pushEdit()
         selected = if (id in selected) selected - id else selected + id
     }
 
     fun selectAll(on: Boolean) {
+        pushEdit()
         selected = if (on) findings.map { it.id }.toSet() else emptySet()
     }
 
@@ -563,6 +647,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         erasers = emptyMap()
         nextManualId = -1
         editSeq = 0
+        clearHistory()
         beginJob(JobKind.SCAN, tr("正在恢复编辑", "Restoring"))
         viewModelScope.launch {
             runCatching {
@@ -622,6 +707,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         erasers = emptyMap()
         nextManualId = -1
         editSeq = 0
+        clearHistory()
         thumbs.clear()
         synchronized(thumbWant) {
             thumbWant.clear()

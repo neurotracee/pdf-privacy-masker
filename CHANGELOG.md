@@ -1,3 +1,56 @@
+# 1.4.11.7（2026-12-12）
+
+**中文** | [English](#14117)
+
+更新级别：建议（新增门诊号/住院号/床号 + 类别开关 + 撤销恢复与重置）
+
+> **一句话**：这一版把「哪一类要打、打错了怎么退回去」交给用户自己掌握——新增门诊号、住院号、床号三类识别，每一类都能单独开关；加了撤销、恢复和一个二次确认的「重置到初始状态」，还修掉了检验单上「谷草/谷丙」被误打掉一个字的问题。
+
+## 新增
+
+- **门诊号 / 住院号 / 床号**。医院单据上的这几串号配合姓名就足以定位到具体某个人，旧版完全不认。现在按「字段名 + 后面那段号码」识别，**不写死位数**（各家医院编码规则完全不同），冒号可有可无——扫描件最常丢的就是那个冒号。门诊号（含就诊号、挂号号）与住院号（含病案号、病历号）分成两类，结果清单里不会把住院号说成门诊号；床号支持 `12`、`12-3`、`A12` 这几种写法。三端同步实现。
+- **每一类敏感信息一个独立开关**。识别结果上方新增一排类别开关，点一下就关掉/打开这一类，开关状态实时显示「已选/总数」。关掉**只对当前任务生效**；旁边有「记住」勾选框，勾上才会把这次关掉的类别带到下一份文件。
+- **撤销 / 恢复**。桌面端在工具栏，安卓端在顶部按钮行，都带剩余步数。桌面端支持 `Ctrl+Z` / `Ctrl+Y`（`Ctrl+Shift+Z` 也可以），最多 120 步。勾选、取消、手动框选、橡皮擦都算一步。
+- **重置到初始状态**。实体描边样式的按钮，文字直接写清后果，点下去先弹确认：重新勾选全部识别结果、清掉所有手动框和擦除、把类别开关全部打开——也就是回到「软件自动打码完成」的那一刻。
+- **全屏查看按钮**。桌面端工具栏与安卓端按钮行各加一个「全屏」，点一下就把当前页铺满屏幕，不用再靠猜位置去点页面放大。桌面端 `Esc` 退出。
+- **首次运行询问快捷方式**（Windows 打包版）。第一次打开时问一次要不要建桌面和开始菜单快捷方式，桌面项默认勾选；选过之后写进设置，**以后更新不再问**。
+
+## 修复
+
+- **检验报告里的「谷草/谷丙」被误打掉一个字**。因为「谷」在姓氏表、「草」在名用字表，叙述式姓名规则把整串当成了人名「谷草」，于是「草」被糊掉。现在两处一起挡：人名右侧紧跟斜杠的一律不认（斜杠两侧是并列项，人名后面几乎不会出现斜杠），并把检验项目里常见的「姓氏 + 名用字」组合（谷草、谷丙、总胆、间胆、高密、低密、白细、单核等）加进高频词排除表。
+- **橡皮擦模式下轻点空白会撤销上一笔**。这个手势既难预料又容易误撤，还会顺带打开放大视图。已取消：撤销只走「撤销」按钮。
+
+## 说明
+
+- 三端版本号统一 **1.4.11.7**：程序 `VERSION`、exe 数值版号、exe 字符串版号、安卓 `versionName` 四处对齐。
+- 刁难文档 4 全套 86 条、姓名规则 44 条、两端规则文本一致性全部通过。
+
+## English
+
+**English** | [中文](#14117)
+
+Update level: recommended (outpatient / admission / bed numbers, per-category switches, undo and reset)
+
+> **One line**: this release hands control of "what gets masked and how to take it back" to you — outpatient, admission and bed numbers are now detected, every category has its own switch, and there is undo, redo and a confirmed "reset to initial state".
+
+### Added
+- **Outpatient, admission and bed numbers.** These identifiers on hospital paperwork locate a specific person once combined with a name, and the previous version ignored them entirely. They are matched as "field label + the number after it", with **no fixed digit count** (every hospital encodes them differently) and with the colon optional, because a scan usually loses the colon first. Outpatient numbers (including visit and registration numbers) and admission numbers (including medical record numbers) are separate categories, so the list never calls an admission number an outpatient number. Bed numbers accept `12`, `12-3` and `A12`. Implemented on all three platforms.
+- **One switch per sensitive category.** A row of category chips above the result list toggles a whole category on or off and shows "selected / total" live. Turning one off affects **the current task only**; a "Remember" checkbox next to it is what carries the choice to the next document.
+- **Undo and redo.** In the desktop toolbar and in the Android button row, both showing how many steps are left. Desktop supports `Ctrl+Z` / `Ctrl+Y` (and `Ctrl+Shift+Z`), up to 120 steps. Checkbox changes, manual boxes and eraser strokes each count as one step.
+- **Reset to the initial state.** A solid, clearly labelled button that states the consequences and asks for confirmation first: re-select every detected item, drop all manual boxes and eraser strokes, turn every category back on — the state right after automatic masking finished.
+- **Full-screen button.** One on the desktop toolbar and one in the Android button row; a single press fills the screen with the current page instead of making you guess where to tap. `Esc` exits on desktop.
+- **First-run shortcut prompt** (Windows build). The first launch asks once whether to create desktop and Start-menu shortcuts, desktop checked by default. The answer is stored, so **updates never ask again**.
+
+### Fixed
+- **A lab report item lost one character to a false positive.** Because the first character is a common surname and the second is a common given-name character, the prose name rule treated the whole item as a person named "谷草" and masked the second character. Two guards now stop it: a candidate immediately followed by a slash is never a name (a slash joins two parallel items), and common lab pairings built from a surname plus a given-name character (liver-enzyme and bilirubin abbreviations, lipid fractions and so on) are on the stop list.
+- **Tapping blank space in eraser mode undid the last stroke.** That gesture was unpredictable and also opened the zoom view. It is gone: undo now only happens through the undo button.
+
+### Notes
+- All three platforms are at **1.4.11.7**: program `VERSION`, exe numeric version, exe string version and Android `versionName`.
+- The 86-case hard-document suite, the 44 name-rule cases and the cross-platform rule parity check all pass.
+
+---
+
 # 1.4.11.6（2026-12-12）
 
 **中文** | [English](#14116)

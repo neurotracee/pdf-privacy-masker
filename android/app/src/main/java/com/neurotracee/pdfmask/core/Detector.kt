@@ -436,6 +436,29 @@ object Detector {
             }
         }
 
+        // 3.2 门诊号 / 就诊号 / 挂号号（不写死位数，各医院编码规则不同）
+        for (m in T.RE_OUTPATIENT_LABEL.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            val v = g.value.trim()
+            val dg = v.count { it in '0'..'9' }
+            if (dg in 3..20) add(Kind.OUTPATIENT, g.range.first, g.range.first + g.value.length, v, "标签:门诊号")
+        }
+        // 3.2b 住院号 / 病案号 / 病历号
+        for (m in T.RE_INPATIENT_LABEL.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            val v = g.value.trim()
+            val dg = v.count { it in '0'..'9' }
+            if (dg in 3..20) add(Kind.INPATIENT, g.range.first, g.range.first + g.value.length, v, "标签:住院号")
+        }
+        // 3.3 床号
+        for (m in T.RE_BED_LABEL.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            val v = g.value.trim()
+            if (v.any { it in '0'..'9' } && v.length <= 10) {
+                add(Kind.BED, g.range.first, g.range.first + g.value.length, v, "标签:床号")
+            }
+        }
+
         // 3.5 长数字串拆分（表格相邻单元格无分隔时会粘成一串）
         for (m in RE_DIGIT_RUN.findAll(text)) {
             val run = m.value
@@ -815,6 +838,9 @@ object Detector {
         fun rightOk(q: Int): Boolean {
             if (q >= n) return true
             val c = text[q]
+            // 斜杠两侧是「两项并列」：检验报告单的「谷草/谷丙」首字是姓氏、
+            // 次字是名用字，不挡掉就会把「草」当人名糊掉（与 Windows 端同构）
+            if (c in T.NAME_RIGHT_BAD) return false
             if (!isHan(c)) return true
             return c in T.RIGHT_PRED
         }

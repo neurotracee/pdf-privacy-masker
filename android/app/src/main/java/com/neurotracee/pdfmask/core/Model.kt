@@ -51,13 +51,23 @@ object Kind {
     const val GENDER = "gender"
     const val AGE = "age"
 
+    /** 门诊号 / 就诊号 / 挂号号：医院单据上唯一标识一次就诊，配合姓名可定位到人 */
+    const val OUTPATIENT = "outpatient"
+
+    /** 住院号 / 病案号 / 病历号：与门诊号同类，但单独一类，清单里不会说错 */
+    const val INPATIENT = "inpatient"
+
+    /** 床号：住院单、护理记录、检验申请单上都带着 */
+    const val BED = "bed"
+
     /** 手动框选，text 为空，只在 rect 上打码 */
     const val MANUAL = "manual"
 
     /** 注释区域：内容涉敏、整块盖掉（打码阶段生成，不出现在识别列表里） */
     const val ANNOT = "annot"
 
-    val ORDER = listOf(IDCARD, BANKCARD, PHONE, TEL, EMAIL, ADDRESS, POSTCODE, PLATE, NAME, BIRTH, GENDER, AGE, MANUAL, ANNOT)
+    val ORDER = listOf(IDCARD, BANKCARD, PHONE, TEL, EMAIL, ADDRESS, POSTCODE, PLATE, NAME, BIRTH, GENDER, AGE,
+        OUTPATIENT, INPATIENT, BED, MANUAL, ANNOT)
 
     fun labelEn(k: String): String = when (k) {
         IDCARD -> "ID number"
@@ -72,6 +82,9 @@ object Kind {
         BIRTH -> "Birth date"
         GENDER -> "Gender"
         AGE -> "Age"
+        OUTPATIENT -> "Outpatient No."
+        INPATIENT -> "Admission No."
+        BED -> "Bed No."
         MANUAL -> "Manual"
         ANNOT -> "Comment"
         else -> k
@@ -90,6 +103,9 @@ object Kind {
         BIRTH -> "出生日期"
         GENDER -> "性别"
         AGE -> "年龄"
+        OUTPATIENT -> "门诊号"
+        INPATIENT -> "住院号"
+        BED -> "床号"
         MANUAL -> "手动框选"
         ANNOT -> "注释"
         else -> k

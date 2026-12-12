@@ -171,6 +171,39 @@ fun WorkScreen(
                     Text(T("恢复默认", "Reset"), fontSize = 12.5.sp)
                 }
             }
+            // 撤销 / 恢复 / 全屏：都做成明确的按钮，不再靠「点空白靠运气」
+            // T() 是 @Composable，只能在组合期调用；onClick 里不能直接调，先在这里取好文案。
+            val msgUndoOk = T("已撤销上一步", "Step undone")
+            val msgUndoNone = T("没有可撤销的操作", "Nothing to undo")
+            val msgRedoOk = T("已恢复下一步", "Step restored")
+            val msgRedoNone = T("没有可恢复的操作", "Nothing to redo")
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                TextButton(
+                    onClick = { vm.toast(if (vm.undo()) msgUndoOk else msgUndoNone) },
+                    enabled = vm.undoDepth > 0,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(T("↶ 撤销", "↶ Undo") + if (vm.undoDepth > 0) " (${vm.undoDepth})" else "",
+                        fontSize = 12.5.sp, maxLines = 1)
+                }
+                TextButton(
+                    onClick = { vm.toast(if (vm.redo()) msgRedoOk else msgRedoNone) },
+                    enabled = vm.redoDepth > 0,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(T("↷ 恢复", "↷ Redo") + if (vm.redoDepth > 0) " (${vm.redoDepth})" else "",
+                        fontSize = 12.5.sp, maxLines = 1)
+                }
+                TextButton(
+                    onClick = { fullPreview = true },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(T("⤢ 全屏查看", "⤢ Full screen"), fontSize = 12.5.sp, maxLines = 1)
+                }
+            }
             Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
             if (expanded) {
@@ -318,14 +351,14 @@ private fun WorkHintBar(editMode: Int = 0) {
         Spacer(Modifier.width(6.dp))
         Text(
             if (editMode == 2) T(
-                "橡皮擦：长按拖过要恢复的那一小块 · 只恢复划过的范围 · 轻点撤销上一笔",
-                "Eraser: long-press and drag over the area to restore · only that patch comes back · tap to undo"
+                "橡皮擦：长按拖过要恢复的那一小块 · 只恢复划过的范围 · 撤销请用上方「撤销」按钮",
+                "Eraser: long-press and drag over the area to restore · only that patch comes back · use Undo above"
             ) else if (editMode == 1) T(
-                "手动框选：长按拖动画框 · 双指缩放移动 · 双击取消这处打码",
-                "Box: long-press to draw · pinch to zoom/move · double-tap to toggle a mask"
+                "手动框选：长按拖动画框 · 双指拖动/缩放页面 · 双击取消这处打码",
+                "Box: long-press to draw · two fingers to drag/zoom the page · double-tap to toggle a mask"
             ) else T(
-                "双指缩放/移动 · 长按拖动画框 · 双击取消",
-                "Pinch to zoom/move · long-press to box · double-tap to toggle"
+                "双指拖动 = 移动页面，双指捏合 = 放大缩小 · 长按拖动画框 · 双击取消 · 全屏点上方按钮",
+                "Two fingers = move the page, pinch = zoom · long-press to box · double-tap to toggle · Full screen button above"
             ),
             fontSize = 11.5.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -646,7 +679,6 @@ private fun PreviewPane(
             // 提示文案在组合期取好，双击回调里不能调 @Composable
             val msgMaskOff = T("已取消这处打码", "Mask removed")
             val msgMaskOn = T("已恢复这处打码", "Mask restored")
-            val msgUndo = T("已撤销最后一笔擦除", "Last erase undone")
             val hitTest: (Offset) -> Finding? = { pos ->
                 val x = pos.x / scaleX
                 val y = pos.y / scaleY
@@ -809,15 +841,10 @@ private fun PreviewPane(
                                 }
 
                                 if (isTap && !multi) {
-                                    if (editModeNow.value == 2) {
-                                        // 橡皮擦模式下轻点 = 撤销上一笔擦除；
-                                        // 以前这里没有分支隔开，撤销完还会继续走「打开放大视图」，
-                                        // 一次点击同时干了两件事。
-                                        if ((vm.erasers[page]?.size ?: 0) > 0) {
-                                            vm.undoEraser(page)
-                                            vm.toast(msgUndo)
-                                        }
-                                    } else {
+                                    // 轻点在任何模式下都只做一件事：打开放大视图。
+                                    // 以前橡皮擦模式里「点空白 = 撤销上一笔」，同一次点击还会
+                                    // 顺带进放大视图，又难预料又容易误撤；现在撤销只走上方按钮。
+                                    run {
                                         val now = System.currentTimeMillis()
                                         val near = (down.position - lastTapPos).getDistance() < 90f
                                         if (now - lastTapAt < 340L && near) {

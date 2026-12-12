@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PDF 打码能识别什么、什么时候会漏：识别规则与已知限制</title>
-<meta name="description" content="PDF 隐私打码工具的识别规则：手机号、身份证号、银行卡号、邮箱、座机、地址、邮编、车牌号、姓名、出生日期、性别、年龄共 12 类怎么认；姓名为什么只遮名留姓；扫描件为什么会漏认；马赛克为什么不可还原；8 条已知限制与手动补打码的方法。">
+<meta name="description" content="PDF 隐私打码工具的识别规则：手机号、身份证号、银行卡号、邮箱、座机、地址、邮编、车牌号、姓名、出生日期、性别、年龄共 15 类怎么认；姓名为什么只遮名留姓；扫描件为什么会漏认；马赛克为什么不可还原；8 条已知限制与手动补打码的方法。">
 <meta name="theme-color" content="#f3f5f8">
 <link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/limits.html">
 <link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/limits.html">
@@ -85,7 +85,7 @@ footer p{margin:0 0 6px}
       "description": "12 类敏感信息的识别规则、姓名只遮名留姓的原因、扫描件漏认的原因、马赛克不可还原的原理与 8 条已知限制。",
       "inLanguage": "zh-CN",
       "datePublished": "2026-11-28",
-      "dateModified": "2026-12-11",
+      "dateModified": "2026-12-12",
       "author": {
         "@type": "Person",
         "name": "neurotracee",
@@ -144,7 +144,7 @@ footer p{margin:0 0 6px}
 <p class="lead">这一页讲清楚「它凭什么打、凭什么不打」。判断准不准、或者发现漏了某处，先对照这里。</p>
 
 <h2>能识别的 12 类信息</h2>
-<table><thead><tr><th>类型</th><th>覆盖的写法</th><th>打码后</th></tr></thead><tr><td data-label="类型">手机号</td><td data-label="覆盖的写法"><code>13800138000</code>、<code>138****</code>、<code>+86 138…</code>、带分隔符的写法</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">身份证号</td><td data-label="覆盖的写法">18 位与 15 位，含校验位与国家/地区码校验</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">银行卡号</td><td data-label="覆盖的写法">16–19 位，做 Luhn 校验，避免把普通编号当卡号</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">邮箱</td><td data-label="覆盖的写法">常见邮箱格式</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">座机号</td><td data-label="覆盖的写法"><code>区号-号码</code>、<code>区号 号码</code></td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">地址</td><td data-label="覆盖的写法">省市区 + 街道门牌，含「XX 路 XX 号 XX 室」</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">邮编</td><td data-label="覆盖的写法">只认「邮编 / 邮政编码」标签后的 6 位数字，不碰普通 6 位金额与编号</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">出生日期</td><td data-label="覆盖的写法">只认带「出生 / 生日 / 生于」语义的日期</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">性别</td><td data-label="覆盖的写法">「性别：女」「李四，男，1990 年…」</td><td data-label="打码后">覆盖</td></tr><tr><td data-label="类型">年龄</td><td data-label="覆盖的写法">「年龄：30 岁」「今年 30 岁」「30 周岁」</td><td data-label="打码后">覆盖</td></tr><tr><td data-label="类型">车牌号</td><td data-label="覆盖的写法">省份简称 + 字母 + 5～6 位序号（含 <code>冀C·7D362</code> 这类带间隔点写法）；<strong>需附近有「车辆 / 机动车 / 行驶证 / 行车本 / 车主 / 名下」语境</strong>才打码</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">姓名</td><td data-label="覆盖的写法">不依赖「姓名：」这类标签，普通叙述里的人名也能认</td><td data-label="打码后">只遮名字，保留姓氏</td></tr></table>
+<table><thead><tr><th>类型</th><th>覆盖的写法</th><th>打码后</th></tr></thead><tr><td data-label="类型">手机号</td><td data-label="覆盖的写法"><code>13800138000</code>、<code>138****</code>、<code>+86 138…</code>、带分隔符的写法</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">身份证号</td><td data-label="覆盖的写法">18 位与 15 位，含校验位与国家/地区码校验</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">银行卡号</td><td data-label="覆盖的写法">16–19 位，做 Luhn 校验，避免把普通编号当卡号</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">邮箱</td><td data-label="覆盖的写法">常见邮箱格式</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">座机号</td><td data-label="覆盖的写法"><code>区号-号码</code>、<code>区号 号码</code></td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">地址</td><td data-label="覆盖的写法">省市区 + 街道门牌，含「XX 路 XX 号 XX 室」</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">邮编</td><td data-label="覆盖的写法">只认「邮编 / 邮政编码」标签后的 6 位数字，不碰普通 6 位金额与编号</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">出生日期</td><td data-label="覆盖的写法">只认带「出生 / 生日 / 生于」语义的日期</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">性别</td><td data-label="覆盖的写法">「性别：女」「李四，男，1990 年…」</td><td data-label="打码后">覆盖</td></tr><tr><td data-label="类型">年龄</td><td data-label="覆盖的写法">「年龄：30 岁」「今年 30 岁」「30 周岁」</td><td data-label="打码后">覆盖</td></tr><tr><td data-label="类型">车牌号</td><td data-label="覆盖的写法">省份简称 + 字母 + 5～6 位序号（含 <code>冀C·7D362</code> 这类带间隔点写法）；<strong>需附近有「车辆 / 机动车 / 行驶证 / 行车本 / 车主 / 名下」语境</strong>才打码</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">门诊号</td><td data-label="覆盖的写法">门诊号 / 就诊号 / 挂号号，<strong>不写死位数</strong>（各家医院编码规则不同），冒号可有可无</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">住院号</td><td data-label="覆盖的写法">住院号 / 病案号 / 病历号；与门诊号分开成类，清单里不会说错</td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">床号</td><td data-label="覆盖的写法">「床号 / 床位号」后面那一段，支持 <code>12</code>、<code>12-3</code>、<code>A12</code></td><td data-label="打码后">整段覆盖</td></tr><tr><td data-label="类型">姓名</td><td data-label="覆盖的写法">不依赖「姓名：」这类标签，普通叙述里的人名也能认</td><td data-label="打码后">只遮名字，保留姓氏</td></tr></table>
 <p>以上是<strong>自动识别</strong>的 12 类。第 13 种办法是<strong>手动框选</strong>：自动认不出、或你不想依赖识别的地方，框一下就打码，效果与自动识别一致，同样不可还原——扫描件、手写体、印章这类场景最终都靠它兜底。</p>
 <p>号码类都先过校验：身份证查校验位，银行卡查 Luhn，干扰信息不会被误判成隐私。单说身份证号怎么打、15 位与 18 位有何差别、扫描件上的号码怎么办，见<a href="/pdf-privacy-masker/id-card.html">身份证号怎么自动打码</a></p>
 
