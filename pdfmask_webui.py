@@ -2575,10 +2575,10 @@ function renderUpdate(){
   }
   box.className = 'upd-box new';
   txt.textContent = UPD.opened
-    ? T('发现新版本 v' + r.latest + '（当前 v' + r.current + '），已经让浏览器去下载了。',
-        'New version v' + r.latest + ' is out (you have v' + r.current + '). Your browser is downloading it now.')
-    : T('发现新版本 v' + r.latest + '（当前 v' + r.current + '），但没能自动打开浏览器，点下面的按钮再试一次。',
-        'New version v' + r.latest + ' is out (you have v' + r.current + '), but the browser did not open — try the button below.');
+    ? T('发现新版本 v' + r.latest + '（当前 v' + r.current + '），已打开下载页。',
+        'New version v' + r.latest + ' is out (you have v' + r.current + '). The download page is open.')
+    : T('发现新版本 v' + r.latest + '（当前 v' + r.current + '）。点下面「用浏览器下载最新版」才会跳转，程序自己不会下载。',
+        'New version v' + r.latest + ' is out (you have v' + r.current + '). Nothing downloads until you click the button below.');
   txt.textContent += srcLine;
   // 跨版本：比当前新的版本不止一个时，明确告诉用户「还有几版没更新」
   const pend = r.pending || [];
@@ -2627,11 +2627,10 @@ $('checkBtn').addEventListener('click', async ()=>{
   try{ r = await api('/api/check_update'); }
   catch(e){ r = {ok:false, error:e.message}; }
   let opened = false;
-  // 商店特供版：绝不自动跳浏览器下载。只展示参考版本，跳转全由用户手动点。
-  if(r && r.ok && r.hasUpdate && !(CFG && CFG.storeBuild)){
-    // 普通版：有新版本才跳浏览器，直接指向安装包
-    opened = await openUpdateUrl(r.url);
-  }
+  // 只查版本，不主动跳浏览器：查版本是只读动作，下载会占流量、写磁盘，
+  // 两者不该绑在一起。用户没点任何按钮就自动下一个 exe，计量网络用户吃亏，
+  // 也容易让人以为"程序在自己装东西"，与"本地离线"的对外表述冲突。
+  // 跳转与下载一律等用户点「用浏览器下载最新版」。
   UPD = {r:r, opened:opened};
   btn.disabled = false;
   btn.textContent = T('检查更新', 'Check for updates');

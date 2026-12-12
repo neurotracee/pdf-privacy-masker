@@ -47,7 +47,7 @@ FAQ_LD = [
     ("Where are redacted files saved? Is the original changed?",
      "The original is always read-only. Output is always a new file, with a number appended to duplicate names. The save location is decided in order: the directory chosen in the dialog → the default in Settings → the system default."),
     ("Why is only the given name masked and the surname kept?",
-     "By design: lists and contact books need to tell people apart, and masking everything makes checking impossible. The rule is 张伟 → 张██."),
+     "By design: lists and contact books need to tell people apart, and masking everything makes checking impossible. The rule is 张某某 → 张██."),
     ("The update check fails?",
      "Check in order: whether security software or parental controls block the browser, whether a system proxy is on, whether the firewall blocks the program. If none applies, copy the link and open it in a browser manually."),
     ("Will it hang or throw errors when offline?",
@@ -62,6 +62,9 @@ FAQ_LD = [
 # 生成的英文页里不应再出现任何中文正文；build_en_pages.py --check 会逐条报告漏译。
 TEXTS = {
     # ---- 导航与通用 ----
+    # 姓名示例是数据样例，不是界面语言：原样保留，只做键的对应。
+    "张某某": "张某某",
+    "张某某 → 张██": "张某某 → 张██",
     "隐私打码工具": "Privacy Masker",
     "首页": "Home",
     "识别规则与限制": "Detection rules & limits",

@@ -172,7 +172,7 @@
 | 门诊号     | 门诊号 / 就诊号 / 挂号号，整段数字，不写死位数         | 整段覆盖 |
 | 住院号     | 住院号 / 病案号 / 病历号，整段数字               | 整段覆盖 |
 | 床号      | 「床号 / 床位号」后面那一段（1～6 位，可带区号或字母）    | 整段覆盖 |
-| 姓名      | 默认保留姓氏，只遮名字：`张伟` → `张██`；勾「姓氏也打码」后 `张伟` → `██` | 姓氏默认保留，可勾选一起遮 |
+| 姓名      | 默认保留姓氏，只遮名字：`张某某` → `张██`；勾「姓氏也打码」后 `张某某` → `██` | 姓氏默认保留，可勾选一起遮 |
 
 **处理过程看得见、随时能停。** 打开文件后，窗口底部会出现一块进度面板：上面是**当前页**的进度、下面是**整个文件**的进度（第 3 / 12 页 + 百分比），旁边是**暂停 / 停止**两颗按钮，暂停后第一颗变成**继续**。暂停在页与页之间生效，停下不会留下半页的坏状态；停止会直接把这次处理中止，原文件始终不动。
 
@@ -666,7 +666,7 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 | Postcodes | 6-digit code after a "postcode / postal code" label | Full coverage |
 | Birth dates | Only dates with "born / birthday / born on" context | Full coverage |
 | Gender / age | `Gender: female`, `, female,`, `30 years old` patterns | Covered |
-| Names | Keep surname, redact given name: `张伟` → `张██` | Surname kept |
+| Names | Keep surname, redact given name: `张某某` → `张██` | Surname kept |
 
 **Ordinary dates (meetings, contracts, signing), amounts, license plates, tracking numbers, employee IDs, model numbers are NOT redacted.** Number types are validated, so noise info is preserved. Detection, OCR and redaction all run **fully offline** — your document is never sent to any server.
 

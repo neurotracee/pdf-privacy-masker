@@ -77,7 +77,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.11.8"
+VERSION = "1.4.11.9"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -478,7 +478,16 @@ RE_NAME_ROLE = re.compile(
     r"([\u4e00-\u9fa5·]{2,4})"
     r"(?=[，,。、；;：:）)】\s]|$|（|\(|与|和|及|向|到|在|系|为|是|已|未|将|应|"
     r"称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不)"
-)# 「本人某某，」「我叫某某。」这类无标签自指姓名
+)
+# 「指派本所 某姓名 律师」「本所某姓名律师」——名字写在角色词**前面**，
+# 上面那套「角色词 + 姓名」的正则天生抓不到，律所公文里这种句式很常见。
+# 姓名仍要过姓氏表，所以「本所全体律师」「本所代理律师」不会被误判成人名。
+RE_NAME_BEFORE_LAWYER = re.compile(
+    r"(?:指派|委派|指定)?\s*(?:本所|我所|所内|律所|本事务所)\s*(?:的)?\s*"
+    r"(?!全体|全部|所有|代理|委托|其他|每位|各位|相关|本所|我所|该所|以上|下列)"
+    r"([\u4e00-\u9fa5·]{2,4})\s*(?=\s*律师)"
+)
+# 「本人某某，」「我叫某某。」这类无标签自指姓名
 RE_NAME_SELF = re.compile(
     r"(?:本人|我\s*叫|申请人|甲方|乙方|丙方|借款人|出借人|出租人|承租人)\s*([\u4e00-\u9fa5·]{2,4})"
     r"(?=[，,。、；;：:\s（）()]|$)"
@@ -1344,6 +1353,55 @@ def _addr_wrap_findings(text, entries, nxt_text, nxt_entries, pno):
     return out
 
 
+def _name_across_lines(text, entries, nxt_text, nxt_entries):
+    """折行的「指派本所 某姓名 律师」：标签被换行切断，单行两边都不成立。
+
+    实测样本（律所公文）里的写法是：
+        …的委托，指派本
+        所某姓名律师，就贵司…
+    「本所」被拆成「本」和「所」落在两行，RE_NAME_ROLE / RE_NAME_BEFORE_LAWYER
+    都要求标签连续，于是这条姓名两行都漏，导出后完整可读。这里按「本行以残缺
+    标签收尾 + 下行是『所/无 + 姓名 + 律师』」配对，只认这一种强形状。
+    """
+    if not nxt_text or not nxt_entries:
+        return None
+    head = re.sub(r"\s+", "", (text or "")[-12:])
+    if not re.search(r"(?:指派本|委派本|指定本|本所|本|我所)$", head):
+        return None
+    m = re.match(r"\s*所?\s*([\u4e00-\u9fa5·]{2,4})\s*律师", nxt_text)
+    if not m:
+        return None
+    cand = m.group(1)
+    if cand in ("全体", "全部", "所有", "代理", "委托", "其他", "每位", "各位",
+                "相关", "本所", "我所", "该所", "以上", "下列"):
+        return None
+    if not _name_ok(cand, "weak"):
+        return None
+    s, e = m.start(1), m.end(1)
+    full = _span_rect_contig(nxt_entries, s, e)
+    if full is None:
+        return None
+    r_all, n_all = full
+    keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
+    if len(cand) - keep < 1:
+        return None
+    sur = _span_rect_contig(nxt_entries, s + keep - 1, s + keep)
+    if sur is not None:
+        r_s, _ = sur
+        x0 = min(r_s.x1, r_all.x1)
+    else:
+        x0 = r_all.x0
+    cw = max(4.0, (r_all.x1 - r_all.x0) / max(1, e - s))
+    # 封顶按「名字还剩几个字」算，不用固定的 3.2 个字宽：后者在「王振华律师」
+    # 这种名字后面紧跟汉字的句式里会把「律」一起吃掉，用户看到「所王██ 师」。
+    x1 = min(r_all.x1, x0 + cw * (max(1.0, (e - s - keep)) + 0.35)) + cw * 0.18
+    out = {"type": "name", "text": cand, "page": None, "note": "跨行律师",
+           "rect": Rect(x0, r_all.y0, max(x1, x0 + cw), r_all.y1),
+           "rectFull": Rect(r_all.x0, r_all.y0, r_all.x1, r_all.y1),
+           "nameKeep": keep, "nameAll": cand}
+    return out
+
+
 def _bank_across_lines(text, entries, nxt_text, nxt_entries):
     """折行的银行卡号：本行末尾一段 + 下行开头一段，拼起来才够 16~19 位。
 
@@ -1836,7 +1894,8 @@ def _scan_line(text, entries, pno):
             found[-1]["nameKeep"] = keep
             found[-1]["nameAll"] = cand
 
-    for rx in (RE_NAME_LABEL, RE_NAME_LABEL_CUT, RE_NAME_SIGN, RE_NAME_SELF, RE_NAME_ROLE):
+    for rx in (RE_NAME_LABEL, RE_NAME_LABEL_CUT, RE_NAME_SIGN, RE_NAME_SELF, RE_NAME_ROLE,
+               RE_NAME_BEFORE_LAWYER):
         for m in rx.finditer(text):
             # 扫描件会把长标签的尾巴再吐一次：「被保险人:险人:某姓名」——OCR 把
             # 标签末两字又输出一遍、还补了个冒号。正则于是把「险人」当成字段值，
@@ -2581,6 +2640,18 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
             # 不能挂在 is_ocr 分支里——否则有文字层（没走 OCR）的页面永远配不上。
             if i + 1 < len(lines):
                 nxt_text, nxt_entries = lines[i + 1]
+                # 姓名折行：「指派本 / 所某姓名律师」，两行各看一半都不成立
+                nm = _name_across_lines(text, entries, nxt_text, nxt_entries)
+                if nm is not None:
+                    if not is_ocr:
+                        nm["rect"] = _to_page_rect(nm["rect"], page)
+                        if nm.get("rectFull") is not None:
+                            nm["rectFull"] = _to_page_rect(nm["rectFull"], page)
+                    else:
+                        nm["src"] = "ocr"
+                    nm["page"] = pno
+                    findings.append(nm)
+                    line_findings.append(nm)
                 for extra in _addr_wrap_findings(
                         text, entries, nxt_text, nxt_entries, pno):
                     if any(f["type"] == "address" and f["text"] == extra["text"]
@@ -4831,7 +4902,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if u.path == "/api/openurl":
                 data = json.loads(self._body() or b"{}")
                 link = (data.get("url") or "").strip()
-                if not link.startswith(("http://", "https://")):
+                # 只放行这几种协议：http(s) 给通用版下载页，ms-windows-store 给
+                # 商店版的「前往 Microsoft Store」。以前只认 http(s)，商店版那个
+                # 按钮点下去会被判「链接无效」，等于摆设（复核包 S-01 实测线索）。
+                if not link.startswith(("http://", "https://", "ms-windows-store://")):
                     return self._err("链接无效")
                 _browser_open(link)
                 return self._json({"ok": True, "url": link})

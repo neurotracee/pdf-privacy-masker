@@ -1,3 +1,52 @@
+# 1.4.11.9（2026-12-12）
+
+**中文** | [English](#14119)
+
+更新级别：建议（漏打修复 + 更新行为改进）
+
+> **一句话**：补上律所公文里「指派本所某姓名律师」这种被换行切开的漏打；检查更新只报版本，不再自作主张替你打开浏览器下载。
+
+## 修复
+
+- **「指派本所 ○○○ 律师」跨行漏打**。律所公文里这句常常写成两行——上一行结尾是「…的委托，指派本」，下一行开头是「所某姓名律师，就贵司…」。「本所」被换行拆成「本」和「所」，单行看两边都不成立，姓名于是完整留在成品里。现在按「本行以残缺标签收尾 + 下行是『所 + 姓名 + 律师』」配对识别，正文与扫描件都覆盖。
+- **单行写法也一并补齐**：「指派本所某姓名律师」「我所某姓名律师」「律所某姓名律师」这类名字在角色词前面的句式，以前只认「承办律师：X」，现在也能认。姓名仍要过姓氏表，「本所全体律师」「本所代理律师」不会被误判成人名。
+
+## 改进
+
+- **检查更新只查版本，不再自动打开浏览器**。以前启动时查到新版本会直接唤起浏览器去下载安装包，用户没点任何按钮就已经开始下载。现在只安静地报一个版本号，跳转与下载都要自己点「用浏览器下载最新版」。
+- **商店版「前往 Microsoft Store」按钮可用了**。这个按钮走的是 `ms-windows-store://` 协议，以前被本地服务的链接白名单挡掉、点了没反应，现已放行该协议。
+- **WinGet 清单跟上版本**：`dev/distribution/winget/` 四份清单的版本号与下载地址已更新到本版（此前停在 1.4.11.5）。
+
+## 说明
+
+- 三端版本号统一 **1.4.11.9**：程序 `VERSION`、exe 数值版号、exe 字符串版号、安卓 `versionName` 四处对齐。
+- 刁难文档 4 全套 86 条、姓名规则 44 条、两端规则文本一致性、桌面自检全部通过；本轮改动未触及打码几何与类别判定。
+- 已知待办（本轮未做，见交接记录）：表格单元格里姓名只盖末字、页眉地址前段可见（框起点偏差）；图片版「委托代理人某姓名」仍可能漏打。
+
+## English
+
+**English** | [中文](#14119)
+
+Update level: recommended (missed-name fix + update behaviour)
+
+> **One line**: names written as "assigned by this firm, lawyer X" that get split across two lines are now caught, and checking for updates no longer opens your browser to download anything on its own.
+
+### Fixed
+- **"Assigned by this firm, lawyer X" split across a line break was not masked.** Law-firm letters often wrap this sentence as `…entrusted, assigned by this` / `firm, lawyer X, regarding your…`. The label itself is torn in half, so either line alone matches nothing and the name stays fully readable in the output. The two halves are now paired, for both text-layer and scanned pages.
+- **Single-line variants covered too**: "this firm assigns lawyer X", "our firm, lawyer X", "the firm, lawyer X" — patterns where the name comes *before* the role word — are recognised now as well. The name still has to pass the surname check, so "all lawyers of this firm" is not mistaken for a person.
+
+### Improved
+- **Update check now only reads the version.** Previously, finding a new release at startup would launch the browser and start downloading the installer without the user clicking anything. Now it just shows the version; jumping and downloading happen only after clicking "download the latest version in your browser".
+- **The Store build's "Go to Microsoft Store" button works.** It uses the `ms-windows-store://` scheme, which the local link allow-list rejected, so the button did nothing; the scheme is now permitted.
+- **WinGet manifests updated** to this version (they had been left at 1.4.11.5).
+
+### Notes
+- All platforms are at **1.4.11.9**: program `VERSION`, exe numeric version, exe string version and Android `versionName`.
+- The 86-case hard-document suite, the 44 name-rule cases, the cross-platform rule parity check and the desktop self-check all pass; masking geometry and category decisions were not touched.
+- Known issues left for a later round: in table cells only the last character of a name is covered, and the leading part of a header address stays visible (box start offset); on scanned pages "authorised agent, name X" can still be missed.
+
+---
+
 # 1.4.11.8（2026-12-12）
 
 **中文** | [English](#14118)
@@ -8,7 +57,7 @@
 
 ## 新增
 
-- **「姓氏也打码」开关**（Windows / Android / Linux）。默认关：还是只遮名字、保留姓氏（`张伟` → `张██`）。勾上就连姓氏一起遮（`张伟` → `██`），同一份文件里立刻重画所有姓名的打码块，不重新识别、不重新 OCR，点一下就到。勾选状态会记住，以后打开新文件也按它来；不想要再点掉即可。
+- **「姓氏也打码」开关**（Windows / Android / Linux）。默认关：还是只遮名字、保留姓氏（`张某某` → `张██`）。勾上就连姓氏一起遮（`张某某` → `██`），同一份文件里立刻重画所有姓名的打码块，不重新识别、不重新 OCR，点一下就到。勾选状态会记住，以后打开新文件也按它来；不想要再点掉即可。
 - 开关放在工作区工具栏（安卓在文件头上方），和「手动框选 / 橡皮擦」同一行，不用进设置里翻。
 
 ## 说明
@@ -26,7 +75,7 @@ Update level: recommended (optional surname masking)
 > **One line**: whether the surname gets covered is now your call — the default is still to keep it and mask only the given name, and ticking one box in the working area makes it thorough, with the choice remembered for next time.
 
 ### Added
-- **A "mask surname too" switch** (Windows / Android / Linux). Off by default: only the given name is covered, the surname stays readable (`张伟` → `张██`). Turn it on and the surname is covered as well (`张伟` → `██`); every name block in the open document is redrawn at once, with no re-detection and no re-OCR. The choice is remembered for the next document, and one more click turns it back off.
+- **A "mask surname too" switch** (Windows / Android / Linux). Off by default: only the given name is covered, the surname stays readable (`张某某` → `张██`). Turn it on and the surname is covered as well (`张某某` → `██`); every name block in the open document is redrawn at once, with no re-detection and no re-OCR. The choice is remembered for the next document, and one more click turns it back off.
 - The switch sits in the desktop toolbar and above the file header on Android, on the same row as the manual-box and eraser tools, so it is not buried in settings.
 
 ### Notes

@@ -678,7 +678,7 @@ object Detector {
         }
 
         // 10. 姓名（标签 / 签名 / 自指 / 称谓）
-        for (rx in listOf(T.RE_NAME_LABEL, T.RE_NAME_LABEL_CUT, T.RE_NAME_SIGN, T.RE_NAME_SELF, T.RE_NAME_ROLE)) {
+        for (rx in listOf(T.RE_NAME_LABEL, T.RE_NAME_LABEL_CUT, T.RE_NAME_SIGN, T.RE_NAME_SELF, T.RE_NAME_ROLE, T.RE_NAME_BEFORE_LAWYER)) {
             for (m in rx.findAll(text)) {
                 val g = m.groups[1] ?: continue
                 if (g.value.isEmpty()) continue
