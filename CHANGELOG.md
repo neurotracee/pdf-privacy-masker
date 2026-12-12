@@ -1,8 +1,51 @@
+# 1.4.11.10（2026-12-12）
+
+**中文** | [English](#141110)
+
+更新级别：建议（三处漏打修复 + Linux 包改为本机构建）
+
+> **一句话**：补上表格单元格姓名只盖末字、页眉地址前段露出、扫描件「委托代理人某姓名」漏打这三处；Linux 安装包改成在这台电脑上用 WSL 构建，不再依赖 GitHub 云端出包。
+
+## 修复
+
+- **表格单元格里的姓名只盖住最后一个字**。表格字号小、又压着表格线时，识别层给每个字的框会比真实字宽宽将近一倍、相邻的框还互相重叠（例：姓 224~236、名 229~241，字距其实只有 7）。以前拿姓氏框的右沿当起点，等于从名字中间开始遮，名字前两个字整块露在外面。现在框宽明显大于字距时，按字距推算姓氏右边界，遮罩从姓氏与名字之间开始。
+- **页眉地址前段露出**，如「地址：某省某市…」前八个字没被遮。根因不在地址规则，而在去重：页眉一行里同时有电话和邮编，电话号码先入库，整条地址与它重叠后被判成「重复」整段丢弃。现在住址只在「同为住址」时才判重，电话、邮编这类更窄的实体再重叠也不许把住址顶掉。
+- **扫描件「当事人委托代理人某姓名」漏打**。复印件把姓名读成「某 + 一串英数字」时，只剩一个姓字，姓名规则要求 2~4 个汉字，整条判无效，姓名原样留在纸上。现在遇到「明确的自然人角色词 + 一个姓 + 紧跟英数字」时补一块矩形，盖住「这个姓 + 一个字宽」。正常姓名后面不会紧跟字母数字，所以不会误伤正文。
+
+## 改进
+
+- **Linux 安装包改为本机构建**。以前靠 GitHub Actions 出包，等云端排队、再从加速节点下载近 100 MB，网络一断就卡住。现在用本机 WSL 的 Ubuntu 22.04 打包，产物直接落在本机与发布目录，不依赖云端。
+
+## 说明
+
+- 三端版本号统一 **1.4.11.10**：程序 `VERSION`、exe 数值版号、exe 字符串版号、安卓 `versionName` 四处对齐。
+- 姓名规则 44 条、刁难文档 4 全套 86 条（漏检 0 / 泄漏 0 / 误伤 0）、两端规则文本一致性、桌面自检全部通过。
+- 复核包剩余的「商店版 / 工业版 / 通用版分别核对」仍需在实机与商店后台验证，本轮未做。
+
+## English
+
+**English** | [中文](#141110)
+
+Update level: recommended (three leak fixes + local Linux build)
+
+> **One line**: three leaks fixed — table cells that only covered a name's last character, the first characters of a header address left visible, and "agent: name" on scanned pages being skipped. The Linux package is now built locally on this machine with WSL instead of GitHub Actions.
+
+## Fixes
+
+- **Name in a table cell only had its last character covered.** In small table type sitting on ruled lines, the recogniser returns character boxes nearly twice the real glyph width and overlapping each other (surname 224–236, given name 229–241 while the real pitch is 7). Using the surname box's right edge as the start point began masking in the middle of the first name character, leaving the first two characters fully readable. When a box is clearly wider than the character pitch, the start point is now computed from the pitch instead.
+- **The first characters of a header address stayed visible**, e.g. "Address: …" with its first eight characters unmasked. The address rule was fine; de-duplication was not: a header line also holds a phone number and a postcode, and the phone entry was stored first, so the whole address overlapped it and was discarded as a duplicate. Addresses are now only de-duplicated against other addresses.
+- **"Authorised agent: name" was skipped on scanned pages.** When a photocopy turns the name into "surname + a run of letters and digits", only a single surname character survives, and the name rule requires 2–4 Han characters, so the entry is dropped and the name stays on the page. A rectangle covering "that surname + one character width" is now added when a clear personal-role word is followed by a single surname and then letters or digits. Real names are never followed by letters or digits, so body text is not affected.
+
+## Improvements
+
+- **The Linux package is built locally.** Previously it was produced by GitHub Actions: queueing in the cloud, then downloading nearly 100 MB through an acceleration node, which stalled whenever the network did. It is now built with the local WSL Ubuntu 22.04 and the artefact lands on this machine and in the release folder, with no cloud dependency.
+
 # 1.4.11.9（2026-12-12）
 
 **中文** | [English](#14119)
 
 更新级别：建议（漏打修复 + 更新行为改进）
+
 
 > **一句话**：补上律所公文里「指派本所某姓名律师」这种被换行切开的漏打；检查更新只报版本，不再自作主张替你打开浏览器下载。
 

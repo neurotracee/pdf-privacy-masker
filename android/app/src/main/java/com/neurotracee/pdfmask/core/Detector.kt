@@ -296,6 +296,28 @@ object Detector {
             found.add(Finding(page, kind, raw ?: text.substring(s, e).trim(), rect, note))
         }
 
+        // 角色词后只剩一个姓、紧跟英数字：名字被 OCR 吞成乱码时的补遮。
+        // 正常姓名后面不会紧跟字母数字，所以只会在「确实坏掉」时命中。
+        val stubRole = Regex(
+            "(?:委托代理人|法定代理人|代理人|委托人|代表人|负责人|经办人|承办人|" +
+                "诉讼代理人|辩护人|律师|报案人|报警人|举报人|控告人|申诉人|" +
+                "申请人|被申请人|当事人|受害人|被害人|证人|见证人)$"
+        )
+
+        fun surnameStub(s0: Int, e0: Int, cand0: String) {
+            val cand = cand0.trim()
+            if (cand.length != 1 || !T.SURNAME_1.contains(cand)) return
+            if (s0 <= 0) return
+            if (!stubRole.containsMatchIn(text.substring(maxOf(0, s0 - 6), s0))) return
+            if (e0 < text.length && isHan(text[e0])) return
+            val r0 = spanRect(chars, s0, e0) ?: return
+            val w = maxOf(4f, r0.x1 - r0.x0)
+            val r = Rect(r0.x0, r0.y0, r0.x1 + w, r0.y1)
+            val n0 = found.size
+            add(Kind.NAME, s0, e0, cand, "角色后单字姓·补遮", r)
+            if (found.size > n0) found[found.size - 1].rectFull = r
+        }
+
         fun addName(s0: Int, e0: Int, cand0: String, ctx: String = "weak") {
             var e = e0
             var cand = (cand0).trim()
@@ -329,7 +351,10 @@ object Detector {
             }
             e = s0 + cand.length
             // 形状判定统一走 nameOk：strong 只放宽首字，黑名单与末字一条不放
-            if (cand.isEmpty() || !nameOk(cand, ctx)) return
+            if (cand.isEmpty() || !nameOk(cand, ctx)) {
+                surnameStub(s0, e, cand)
+                return
+            }
             val keep = if (cand.length >= 3 && cand.substring(0, 2) in T.COMPOUND_SURNAME) 2 else 1
             if (cand.length - keep < 1) return
             // 遮罩范围用「姓氏末字的右边界 → 候选末字的右边界」，而不是「姓氏之后第一个
@@ -346,7 +371,16 @@ object Detector {
             }
             val rect = if (full == null) null else run {
                 val f = full
-                val x0 = (surname?.x1 ?: f.x0).coerceAtMost(f.x1)
+                val cw0 = maxOf(1f, (f.x1 - f.x0) / maxOf(1, e - s0).toFloat())
+                // 表格里字号小、又压着表格线时，OCR 的每字框会比真实字宽宽将近一倍、
+                // 相邻框互相压着（字距 7、框宽 12）。拿姓氏框右沿当起点，等于从
+                // 「思」的中段开始遮，名字前两个字露在灰块外面。框明显宽于字距时，
+                // 改用按字距推算的姓氏右边界。
+                val x0 = if (surname != null && (surname.x1 - surname.x0) > cw0 * 1.15f) {
+                    minOf(f.x1, f.x0 + cw0 * keep)
+                } else {
+                    (surname?.x1 ?: f.x0).coerceAtMost(f.x1)
+                }
                 var x1 = f.x1
                 var k = s0 + keep
                 val stop = minOf(e + 4, chars.size)
@@ -359,9 +393,8 @@ object Detector {
                     x1 = maxOf(x1, cr.x1)
                     k++
                 }
-                val cw = maxOf(4f, (f.x1 - f.x0) / maxOf(1, e - s0).toFloat())
-                x1 = minOf(x1, x0 + cw * 3.2f) + cw * 0.18f
-                Rect(x0, f.y0, maxOf(x1, x0 + cw), f.y1)
+                x1 = minOf(x1, x0 + cw0 * 3.2f) + cw0 * 0.18f
+                Rect(x0, f.y0, maxOf(x1, x0 + cw0), f.y1)
             }
             // 「连姓氏一起遮」的备用矩形：并集，只多盖不少盖。
             // 不能拿整串包围盒重算——右侧补字有封顶，左边界一移封顶也跟着移，
@@ -678,6 +711,10 @@ object Detector {
         }
 
         // 10. 姓名（标签 / 签名 / 自指 / 称谓）
+        // 10.0 角色词 + 单个姓 + 英数字：名字被 OCR 吞成乱码，靠角色词硬锚点补遮
+        for (m in T.RE_NAME_STUB.findAll(text)) {
+            surnameStub(m.range.first, m.range.last + 1, m.value)
+        }
         for (rx in listOf(T.RE_NAME_LABEL, T.RE_NAME_LABEL_CUT, T.RE_NAME_SIGN, T.RE_NAME_SELF, T.RE_NAME_ROLE, T.RE_NAME_BEFORE_LAWYER)) {
             for (m in rx.findAll(text)) {
                 val g = m.groups[1] ?: continue
@@ -1250,6 +1287,10 @@ object Detector {
             for (k in kept) {
                 if (k.page != f.page) continue
                 val inter = f.rect.intersect(k.rect) ?: continue
+                // 住址是「容器」：电话、邮编、姓名常常落在住址里面。以前按交并面积
+                // 判重，页眉「地址:某省某市…电话:…」里电话先入库，整条住址被判成
+                // 重复丢掉，地址前八个字原样留着。只在同为住址时判重。
+                if (f.type == Kind.ADDRESS && k.type != Kind.ADDRESS) continue
                 if (inter.area >= minOf(f.rect.area, k.rect.area) * 0.6f) {
                     dup = true
                     break

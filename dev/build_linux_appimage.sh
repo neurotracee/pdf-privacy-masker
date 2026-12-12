@@ -108,11 +108,10 @@ chmod +x "$APPDIR/AppRun"
 TOOL="${APPIMAGETOOL:-build/appimagetool-x86_64.AppImage}"
 if [ ! -x "$TOOL" ]; then
   echo "下载 appimagetool ..."
-  curl -fL --retry 3 --connect-timeout 20 -o "$TOOL" \
+  curl -fL --retry 1 --connect-timeout 10 --max-time 240 -o "$TOOL" \
     "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" \
-    || curl -fL --retry 3 --connect-timeout 20 -o "$TOOL" \
-       "https://gh.chjina.com/github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
-  chmod +x "$TOOL"
+    || echo "下载失败：稍后自动改用本机自打包"
+  chmod +x "$TOOL" 2>/dev/null || true
 fi
 
 # appimagetool 会自己在运行时去 GitHub 下 type2-runtime（~900 KB）。国内网络
@@ -129,8 +128,42 @@ RT_ARGS=""
 
 rm -f "$OUT"
 mkdir -p dist
-ARCH=x86_64 VERSION="$VER" "$TOOL" --appimage-extract-and-run $RT_ARGS "$APPDIR" "$OUT"
-test -f "$OUT" || { echo "appimagetool 没产出 $OUT"; exit 1; }
+ARCH=x86_64 VERSION="$VER" "$TOOL" --appimage-extract-and-run $RT_ARGS "$APPDIR" "$OUT" || true
+
+# 兜底：appimagetool 缺失或残缺时，本机自打包。
+#
+# AppImage 就是一个 ELF runtime 后面接 squashfs。runtime 的大小决定 squashfs
+# 的起始偏移，所以「拿旧产物的 runtime 前缀 + 新打的 squashfs」拼出来的文件，
+# 和 appimagetool 的产物一样能跑。这样整条链路不用联网：既不用下 appimagetool，
+# 也不用下 runtime，全部取自本机已有产物。
+if [ ! -s "$OUT" ]; then
+  echo "appimagetool 不可用，改用本机自打包（旧 runtime 前缀 + mksquashfs，离线）"
+  PREFIX="${APPIMAGE_RUNTIME_PREFIX:-build/runtime-prefix-x86_64}"
+  if [ ! -s "$PREFIX" ]; then
+    "$PY" - "$PREFIX" <<'EOF'
+import glob, os, sys
+out = sys.argv[1]
+cands = sorted(glob.glob("dist/*.AppImage"), key=os.path.getmtime, reverse=True)
+for c in cands:
+    with open(c, "rb") as f:
+        head = f.read(4 * 1024 * 1024)
+    i = head.find(b"hsqs")
+    if i > 0:
+        with open(out, "wb") as g:
+            g.write(head[:i])
+        print("runtime prefix %d bytes <- %s" % (i, c))
+        break
+else:
+    sys.exit("没有可用 runtime 前缀：dist/ 下没有旧 AppImage，且 appimagetool 不可用")
+EOF
+  fi
+  mksquashfs "$APPDIR" build/appdir.squashfs -root-owned -noappend \
+              -mkfs-time 0 -comp zstd -Xcompression-level 12 -quiet
+  cat "$PREFIX" build/appdir.squashfs > "$OUT"
+  chmod +x "$OUT"
+fi
+
+test -s "$OUT" || { echo "打包失败：没有产出 $OUT"; exit 1; }
 chmod +x "$OUT"
 echo "== 产物 $OUT（$(du -h "$OUT" | cut -f1)）=="
 

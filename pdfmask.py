@@ -77,7 +77,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.11.9"
+VERSION = "1.4.11.10"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -1796,7 +1796,16 @@ def _scan_line(text, entries, pno):
             full = full.__class__(full.x0, full.y0,
                                  max(full.x1, sur.x1 + (sur.x1 - sur.x0)),
                                  full.y1)
-        x0 = full.x0 if sur is None else min(sur.x1, full.x1)
+        cw0 = max(1.0, (full.x1 - full.x0) / max(1, e - s))
+        # 表格里字号小、又压着表格线时，OCR 给出的每字框会比真实字形宽将近
+        # 一倍、相邻两框还互相压着（某姓名：李 224~236、思 229~241、远 234~246，
+        # 字距其实只有 7）。拿姓氏框的右沿 236 当起点，等于从「思」的中段开始
+        # 遮，名字前两个字整个露在马赛克外面。框明显比字距宽时，改用按字距
+        # 推算的姓氏右边界，起点就落在姓氏与名字之间。
+        if sur is not None and (sur.x1 - sur.x0) > cw0 * 1.15:
+            x0 = min(full.x1, full.x0 + cw0 * keep)
+        else:
+            x0 = full.x0 if sur is None else min(sur.x1, full.x1)
         x1 = full.x1
         # OCR 漏字/认错字时（「某姓名」读成「错读姓名」），候选末字的右边界只到
         # 「花」为止，真正的「栋」还在框外——用户看到的就是「只打码了中间
@@ -1838,6 +1847,49 @@ def _scan_line(text, entries, pno):
         return rov.__class__(min(rov.x0, sur.x0), min(rov.y0, sur.y0),
                              max(rov.x1, sur.x1), max(rov.y1, sur.y1))
 
+    # 「角色词 + 一个姓」后面跟的不是汉字，说明 OCR 把名字吞成了乱码。
+    # 只认这几个明确的自然人角色词，别的词后面出现单个姓不算。
+    _STUB_ROLE = re.compile(
+        r"(?:委托代理人|法定代理人|代理人|委托人|代表人|负责人|经办人|承办人|"
+        r"诉讼代理人|辩护人|律师|报案人|报警人|举报人|控告人|申诉人|"
+        r"申请人|被申请人|当事人|受害人|被害人|证人|见证人)$")
+
+    # 角色词后面只剩一个姓、再往后是英数字——名字被 OCR 吞成乱码的典型形状。
+    # 正常姓名后面不会紧跟字母数字，所以这条只在「确实坏掉」时才命中。
+    _STUB_SCAN = re.compile(
+        r"(?:委托代理人|法定代理人|代理人|委托人|代表人|负责人|经办人|承办人|"
+        r"诉讼代理人|辩护人|律师|报案人|报警人|举报人|控告人|申诉人|"
+        r"申请人|被申请人|当事人|受害人|被害人|证人|见证人)\s*[:：]?\s*"
+        r"([\u4e00-\u9fa5])(?=[A-Za-z0-9])")
+
+    def _surname_stub(s, e, cand):
+        """角色词后只认出一个姓、名字被 OCR 吞成乱码时，补遮两个字宽。
+
+        扫描件把「当事人委托代理人某姓名」读成「…委托代理人某YN-2026…」：
+        姓名只剩一个姓字，下面要求 2~4 个汉字，整条判无效，「某姓名」两个字
+        就原样留在纸上（复核包里的实证）。这里只在「前面是明确的自然人角色
+        词 + 当前只有一个姓 + 紧跟的下一个字符不是汉字」时补一块矩形，盖住
+        「这个姓 + 一个字宽」。字母数字不会是姓名的后半截，不会误伤正文。
+        """
+        if len(cand) != 1 or cand not in SURNAME_1:
+            return
+        if s <= 0 or not _STUB_ROLE.search(text[max(0, s - 6):s]):
+            return
+        if e < len(text) and _is_han(text[e]):
+            return                      # 后面还有汉字，交给常规规则判
+        r0 = _span_rect(entries, s, e) if entries is not None else None
+        if r0 is None:
+            return
+        w = max(4.0, r0.x1 - r0.x0)
+        r = r0.__class__(r0.x0, r0.y0, r0.x1 + w, r0.y1)
+        n0 = len(found)
+        add("name", s, e, cand, "角色后单字姓·补遮", r)
+        if len(found) > n0 and found[-1].get("type") == "name":
+            # 名字后半截本来就是瞎猜的，勾「姓氏也打码」时不用再扩，两块同框。
+            found[-1]["rectFull"] = r
+            found[-1]["nameKeep"] = 0
+            found[-1]["nameAll"] = cand
+
     def add_name(s, e, cand, ctx="weak"):
         cand = (cand or "").strip()
         # 「张伟先生」「李静女士」：称谓不是姓名的一部分，先剥掉再判形状。
@@ -1874,6 +1926,7 @@ def _scan_line(text, entries, pno):
         # L2 末字约束一条都不放——否则「申请人：示例市示例大酒店」会把整段
         # 单位名当人名糊掉。
         if not _name_ok(cand, ctx):
+            _surname_stub(s, e, cand)
             return
         keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
         if len(cand) - keep < 1:
@@ -1893,6 +1946,10 @@ def _scan_line(text, entries, pno):
             found[-1]["rectFull"] = rov_full
             found[-1]["nameKeep"] = keep
             found[-1]["nameAll"] = cand
+
+    # 角色词 + 单个姓 + 英数字：名字被 OCR 吞掉，靠角色词硬锚点补遮
+    for m in _STUB_SCAN.finditer(text):
+        _surname_stub(m.start(1), m.end(1), m.group(1))
 
     for rx in (RE_NAME_LABEL, RE_NAME_LABEL_CUT, RE_NAME_SIGN, RE_NAME_SELF, RE_NAME_ROLE,
                RE_NAME_BEFORE_LAWYER):
@@ -2752,6 +2809,13 @@ def _dedupe(findings):
                 continue
             inter = r & k["rect"]
             if inter.is_empty:
+                continue
+            # 住址是「容器」：电话、邮编、姓名这些更窄的实体常常就落在住址
+            # 里面。以前按「交并面积占较小的那个 60%」判重，一条页眉
+            # 「地址:某省某市…电话:…邮编:…」里电话先入库、住址后入库，
+            # 整条住址被判成重复整段丢掉，页头地址前八个字原样留着。
+            # 只在同为住址时判重，别的类型再窄也不许把住址顶掉。
+            if f["type"] == "address" and k["type"] != "address":
                 continue
             if inter.get_area() >= min(r.get_area(), k["rect"].get_area()) * 0.6:
                 dup = True

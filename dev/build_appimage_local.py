@@ -108,8 +108,28 @@ def main():
         parts.append("rm -rf '%s'" % os.path.join(BUILD_DIR, d))
         parts.append("cp -a '%s' '%s'" % (wsl_path(os.path.join(ROOT, d)),
                                           os.path.join(BUILD_DIR, d)))
+    # 本机的打包工具（都在 .gitignore 的 build/ 下，存在才拷）：
+    # appimagetool 与「runtime 前缀」二者之一就能出包，后者配合 mksquashfs
+    # 完全离线——GitHub 不可达时走的就是这条。
+    parts.append("mkdir -p '%s'" % os.path.join(BUILD_DIR, "build"))
+    parts.append("mkdir -p '%s'" % os.path.join(BUILD_DIR, "dist"))
+    for t in ("build/appimagetool-x86_64.AppImage", "build/runtime-prefix-x86_64"):
+        p = os.path.join(ROOT, t)
+        if os.path.exists(p):
+            parts.append("cp -f '%s' '%s'" % (wsl_path(p),
+                                              os.path.join(BUILD_DIR, t)))
     parts.append("grep -m1 VERSION '%s'" % os.path.join(BUILD_DIR, "pdfmask.py"))
-    rc, out = wsl_out("bash", "-lc", " ; ".join(parts))
+    # /mnt/c 是 drvfs 挂载，刚写完的文件有时会读到旧内容（缓存没刷）：
+    # cp 返回 0、目标却还是上一版。这里最多重试三次，每次前先 sync 一下。
+    import time
+    parts.insert(0, "sync")
+    for attempt in range(3):
+        rc, out = wsl_out("bash", "-lc", " ; ".join(parts))
+        if ver in out:
+            break
+        print("   同步后版本不对（%s），2 秒后重试 %d/3"
+              % (out.strip()[:60], attempt + 1))
+        time.sleep(2)
     if ver not in out:
         print("!! 同步校验失败：WSL 里 pdfmask.py 版本不是 %s（%s）" % (ver, out.strip()))
         return 3
