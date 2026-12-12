@@ -77,7 +77,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.11.5"
+VERSION = "1.4.11.6"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -236,6 +236,7 @@ NAME_FALSE = set("""
 盖章 日期 时间 身份 证件 号码 地址 电话 联系 材料 文件 说明 确认 同意 收到 提交 提供
 办理 操作 核对 审核 审批 通知 告知 要求 规定 标准 流程 方法 方式 方面 地方 位置 地点
 现在 目前 以前 以后 当天 现场 结果 原因 方案 计划 报告 数据 信息 成本 费用 金额 合计
+时长 时辰
 总计 备注 项目 名称 型号 合同 协议 附件 页码 当事 争议 仲裁 法院 本院 本案 该案 依法
 依据 根据 按照 由于 因为 所以 但是 如果 或者 并且 以及 关于 对于 由此 因此 然后 接着
 """.split())
@@ -306,6 +307,44 @@ RE_MOBILE_LABEL = re.compile(
     r"([0-9][0-9\-\s]{7,17}[0-9])"
 )
 RE_EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}")
+# 邮箱骨架修复：小字号、表格线、JPEG 压缩下，`@` 常被判成 `o`/`0`、`l` 被判成 `1`，
+# 整条邮箱于是不再含 `@`，上面两条规则一条都不命中，邮箱原样留在页面上（实测 2/2 全漏）。
+# 只在「邮箱」标签后面、且该段确实没有 `@` 时，才按「本地部分 + 域名 + 顶级域」骨架
+# 重切一次。顶级域走白名单或两字母国家码，避免把 photo.jpg 这类普通文件名当邮箱。
+EMAIL_TLD_OK = set("""
+com cn net org edu gov mil int info biz name pro mobi asia aero coop museum travel
+xyz top vip shop site online tech store cloud link work wang email group club live
+fun icu art design space website host press ltd inc
+""".split())
+EMAIL_SEP_CHARS = "@oO0◎"
+
+
+def _split_email_skeleton(tok):
+    """把「@ 被认成 o/0」的邮箱骨架切回 (本地部分, 域名)。不像邮箱就返回 None。"""
+    for i, ch in enumerate(tok):
+        if ch not in EMAIL_SEP_CHARS:
+            continue
+        local, host = tok[:i], tok[i + 1:]
+        if len(local) < 2 or len(host) < 4:
+            continue
+        if not re.fullmatch(r"[A-Za-z0-9._%+\-]+", local):
+            continue
+        if not re.search(r"[A-Za-z]", local):
+            continue
+        if not re.fullmatch(r"[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+", host):
+            continue
+        tld = host.rsplit(".", 1)[1].lower()
+        if tld not in EMAIL_TLD_OK and not (len(tld) == 2 and tld.isalpha()):
+            continue
+        return local, host
+    return None
+
+
+# 宽松标签：不像 RE_EMAIL_LABEL 那样要求值里必须带 `@`，交给 _split_email_skeleton 判
+RE_EMAIL_LABEL_LOOSE = re.compile(
+    r"(?:电子邮箱|邮箱地址|邮箱|E-?mail|邮\s*件)\s*(?:是|为)?\s*[:：]?\s*"
+    r"([A-Za-z0-9._%+\-]{2,64})"
+)
 RE_ID18 = re.compile(r"(?<![0-9A-Za-z])[0-9]{17}[0-9Xx](?![0-9A-Za-z])")
 RE_ID15 = re.compile(r"(?<![0-9A-Za-z])[0-9]{15}(?![0-9A-Za-z])")
 RE_BANK = re.compile(r"(?<![0-9])[0-9]{16,19}(?![0-9])")
@@ -392,6 +431,8 @@ RE_NAME_ROLE = re.compile(
     r"借款人|出借人|担保人|保证人|出租人|承租人|出租方|承租方|出售方|购买方|"
     r"委托方|受托方|出卖人|买受人|收货人|发货人|"
     r"投保人|被保险人|受益人|监护人|委托人|受托人|代理人|见证人|经办人|"
+    r"举报人|被举报人|投诉人|被投诉人|报案人|报警人|控告人|举报者|举报人员|"
+    r"受害人|被害人|申诉人|信访人|来访人|当事人|相对人|行政相对人|"
     r"甲方|乙方|丙方|丁方|审判员|执行员|书记员|法官|仲裁员|检察员|公证员|"
     # 「承办律师：周雅琴」「主办律师 李振华」——律师函、委托书、合同落款都是这种写法，
     # 只有「律师」二字、前面带承办/主办/委托/代理的也一并认。
@@ -403,7 +444,7 @@ RE_NAME_ROLE = re.compile(
     # 「与/买/到/向」，光看标点一个都抓不到。虚词表只影响「名字后面紧接
     # 什么」，名字本身仍要过姓氏表，所以「向本院提」这类不会被当成姓名。
     r"([\u4e00-\u9fa5·]{2,4})"
-    r"(?=[，,。、；;：:）)】\s]|$|与|和|及|向|到|在|系|为|是|已|未|将|应|"
+    r"(?=[，,。、；;：:）)】\s]|$|（|\(|与|和|及|向|到|在|系|为|是|已|未|将|应|"
     r"称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不)"
 )# 「本人某某，」「我叫某某。」这类无标签自指姓名
 RE_NAME_SELF = re.compile(
@@ -544,7 +585,8 @@ COMMON_WORD_STOP = set("""
 麦子
 群众 群体
 任何 任务 任何
-何时 何况 何必
+何时 何况 何必 时段 时区 时间 时长 时辰 时刻 时效 时机 时分 时差
+
 许多 许可 许久
 陆续 陆续
 路程 路线
@@ -829,7 +871,10 @@ def _name_left_of(text, cut, maxlen=4):
     for k in range(maxlen, 1, -1):
         s = cut - k
         if s < 0:
-            break
+            # 4 字窗口越界不等于「没有姓名」：名字就在行首时，短窗口仍然成立
+            # （实测「由张伟先生签字」因 s<0 直接 break，张伟整条漏掉）。
+            # 这里只跳过这个长度，继续试更短的窗口。
+            continue
         cand = text[s:cut]
         if not all(_is_han(c) or c == "·" for c in cand):
             continue
@@ -1404,7 +1449,10 @@ def _scan_line(text, entries, pno):
     for m in RE_MOBILE_LABEL.finditer(text):
         val = m.group(1)
         if 9 <= len(re.sub(r"[^0-9]", "", val)) <= 12:
-            add("phone", m.start(1), m.end(1), val.strip(), "标签兜底")
+            # 兜底只保「打不打」，不推翻类别：座机形态（0 开头带区号）照样打，
+            # 但记成座机号，否则结果清单里会把 0352-8866210 说成手机号。
+            kind = "tel" if RE_TEL.fullmatch(val.strip()) else "phone"
+            add(kind, m.start(1), m.end(1), val.strip(), "标签兜底")
 
     # 3.5 长数字串拆分：表格里相邻单元格没有分隔时，
     #     「手机号 + 身份证号」会被拼成一整串 29 位数字，正则的边界断言全部失效。
@@ -1456,6 +1504,27 @@ def _scan_line(text, entries, pno):
             if j - i >= 24:
                 take(i, j - i, "idcard", "粘连长串")
             i = j
+        # 残留数字护栏：一串长数字里只认出了其中一段合法号码时，贴在它旁边的
+        # 零散数字本来是同一个号码的一部分（只是被位数/校验规则切了出去），
+        # 必须一起盖掉——否则灰块只盖中间、首尾数字露在块外，用户会以为已经安全。
+        # 实测「执业证号：114022018107743」被印章竖线吃掉一个 1 后读成 14 位，
+        # 其中 11 位恰好凑成手机号形态 → 只盖住中间，开头 1 与结尾 743 都露着。
+        # 只补「和已覆盖段紧贴」的残段；整串都没认出号码的业务编号（运单号、
+        # 订单号）一位都不会动，避免误伤。
+        if any(used) and not all(used):
+            k = 0
+            while k < len(run):
+                if used[k]:
+                    k += 1
+                    continue
+                j = k
+                while j < len(run) and not used[j]:
+                    j += 1
+                covered = any(a < base + j and base + k < b for (a, b) in taken)
+                if not covered:
+                    add("idcard", base + k, base + j, run[k:j], "长串补位",
+                        _id_rect(base + k, base + j))
+                k = j
 
     # 4. 邮箱
     for m in RE_EMAIL.finditer(text):
@@ -1474,6 +1543,17 @@ def _scan_line(text, entries, pno):
         val = m.group(1).rstrip(".")
         if len(val) >= 6 and "@" in val:
             add("email", m.start(1), m.start(1) + len(val), val, "标签兜底")
+
+    # 4b. 骨架修复：@ 被认成 o/0、l 被认成 1 时，上面三条一条都不命中。
+    #     ——「邮箱:1isiyuan.testoexample.com」就是这种形态（实测 2/2 全漏）。
+    #     骨架切得对不对不影响打码范围（整段一起盖），只用来判「像不像邮箱」。
+    for m in RE_EMAIL_LABEL_LOOSE.finditer(text):
+        tok = m.group(1)
+        if "@" in tok:
+            continue                      # 正常邮箱已由上面处理
+        if _split_email_skeleton(tok) is None:
+            continue
+        add("email", m.start(1), m.start(1) + len(tok), tok, "邮箱@混淆")
 
     # 5. 座机（0xx-xxxxxxxx / 带标签的电话号码）
     for m in RE_TEL.finditer(text):
@@ -1689,8 +1769,18 @@ def _scan_line(text, entries, pno):
             if loose and (len(cand) > 3 or (cand and cand[-1] in NAME_TAIL_BAD)):
                 loose = False
             add_name(s, e, cand, "strong" if loose else "weak")
+    # 10.0 称谓「X先生 / X女士」：右侧称谓是硬锚点，姓名从锚点左侧按姓氏表回取。
+    #     原来的写法是 `([\u4e00-\u9fa5·]{2,4})(?=先生|…)`，左侧没有边界，
+    #     于是「接受李思远先生」会从「受」起算、贪婪取满 4 字，得到「受李思远」，
+    #     姓氏校验不通过就整条丢弃；而匹配位置已经越过「先生」，正确的「李思远」
+    #     不再有机会被匹配。实测这正是叙述句姓名漏打的真实成因（不是句式不足）。
+    #     改用 _name_left_of：以称谓为锚点向左按姓氏表回取，首字必须是姓氏，
+    #     「受李思远」取不到姓氏就退一个字，「李思远」通过——边界问题一并解决。
     for m in RE_NAME_HONOR.finditer(text):
-        add_name(m.start(1), m.end(1), m.group(1))
+        got = _name_left_of(text, m.end(1), 4)
+        if got:
+            s, e, cand = got
+            add_name(s, e, cand)
 
     # 10.1 结构锚点取名：整段标签被 OCR 认错时，靠右侧结构反推姓名
     for m in RE_ANCHOR_GENDER.finditer(text):

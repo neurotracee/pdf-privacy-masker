@@ -511,6 +511,14 @@ object Detector {
                 if (s1 - s0 > m.value.length) add(Kind.EMAIL, s0, s1, m.value, "字距还原")
             }
         }
+        // 4b. @ 被认成 o/0、l 被认成 1 时上面几条都不命中，按骨架兜一次
+        for (m in T.RE_EMAIL_LABEL_LOOSE.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            val tok = g.value
+            if (tok.contains('@')) continue
+            if (T.emailSkeleton(tok) == null) continue
+            add(Kind.EMAIL, g.range.first, g.range.first + tok.length, tok, "邮箱@混淆")
+        }
 
         // 5. 座机
         for (m in T.RE_TEL.findAll(text)) add(Kind.TEL, m.range.first, m.range.last + 1, m.value)
@@ -654,8 +662,13 @@ object Detector {
             }
         }
         for (m in T.RE_NAME_HONOR.findAll(text)) {
-            val g = m.groups[1] ?: continue
-            if (g.value.isNotEmpty()) addName(g.range.first, g.range.last + 1, g.value)
+            // 右边界（「先生/女士」）是稳的锚点，但左侧不能放贪婪窗口：
+            // 叙述句里「接受李思远先生」「由张伟先生」会被连动词一起吞成
+            // 「受李思远」「由张伟」，判名一失败整条就静默丢掉（与 Windows 端同因）。
+            // 改成从锚点向左、按姓氏表回取 4→2 字。
+            val cut = m.range.first
+            val got = nameLeftOf(text, cut, 4)
+            if (got != null) addName(got.first, got.second, got.third)
         }
 
         // 10.1 结构锚点取名：整段标签被 OCR 认烂时，靠右侧结构反推姓名。

@@ -335,7 +335,10 @@ object OcrEngine {
             }
             if (ink <= 1) return if (right) sx + col else sx + col + 1
         }
-        return if (right) sx + w else sx
+        // 一条空白列都没找到：说明这一段整片都有墨（扫描件带底纹、纸面噪点没去干净），
+        // 没有几何边界可依。此时不能扩到上限——实测刁难文档 4 会把左右邻栏整段吞进来，
+        // 姓名被读成「季秀英」。没有边界就按原框走，与 Windows 端同一条判据。
+        return x
     }
 
     /**

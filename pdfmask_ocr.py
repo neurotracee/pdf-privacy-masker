@@ -71,6 +71,14 @@ REC_HEIGHT = 48          # 识别输入高（PP-OCR 固定 48）
 REC_MAX_W = 2560         # 单行裁剪的最大宽度；超过才压缩，别把正常行长压变形
 REC_BATCH = 8            # 每批送进识别模型的行数
 PAD_RATIO = 0.85         # 检测框外扩比例（按行高算）：0.45 时细笔画末位数字会被切掉
+# 行尾定向扩边：检测头在行末长串数字上会提前收边（实测「邮编:037008」只框到
+# 「0370」），固定按比例补边补不出全部尾巴（0.85 字高不够，要 2.6 才够，那会
+# 吃进邻列）。所以改成看几何：裁到边界后，若**最右一列仍有墨迹**，说明字被
+# 切断了，向右一直扩到墨迹断开处为止。这样「框右边界凭什么停」的答案是
+# 「停在墨迹空白处」，而不是「停在识别结果结束处」——后者换个字段就会重演。
+EXTEND_MAX_RATIO = 3.2   # 单侧最多扩这么多倍行高，防止把邻列整段吃进来
+EXTEND_GAP_RATIO = 0.30  # 连续这么多倍行高没有墨迹，就认为这一串到头了
+EXTEND_EDGE_INK = 0.03   # 边界那一列的墨迹占比超过此值，才认为「字被切断了」
 SKEW_MAX = 3.0           # 倾斜校正的搜索范围（度）
 SKEW_MIN = 0.20
 _ROW_SPLIT = True       # 跨行框切开后分别识别（切点只用于识别裁剪，报告行带用整框）          # 小于这个角度不动，免得白转一次、掉精度
@@ -361,6 +369,104 @@ def _ink_bounds(gray, x0, x1, y0, y1, pad_h, anchor=None):
     # 和上一行合并、打码块整体上移的）。
     lim = (a1 - a0) * 0.25
     return max(int(a0 - lim), best[0]), min(int(a1 + lim), best[1])
+
+
+def _extend_to_ink_edge(gray, x0, x1, y0, y1, bh, side):
+    """行尾/行首「定向扩边」：把裁剪框往一侧推到墨迹真正断开的地方。
+
+    为什么不用固定比例补边：检测头在行末长串数字上会提前收边
+    （实测「邮编:037008」只框到「0370」）。补边按字高比例算，0.85 倍不够、
+    2.6 倍才够——而 2.6 倍会把邻列文字整段吃进来。比例法注定是猜。
+
+    这里改看几何：边界那一列**还有墨迹**，就说明字被切成两半了，
+    于是沿这一侧一直扩，直到连续一段空白（EXTEND_GAP_RATIO 倍行高）为止。
+    左边界同理（行首被装订边切掉时）。没把握就原样返回，绝不做无根据的外扩。
+
+    side: -1 = 向左扩，+1 = 向右扩。返回新的 (x0, x1)，单位像素。
+    """
+    H, W = gray.shape[:2]
+    X0 = max(0, int(x0))
+    X1 = min(W, int(x1))
+    Y0 = max(0, int(y0))
+    Y1 = min(H, int(y1))
+    if X1 - X0 < 4 or Y1 - Y0 < 4:
+        return X0, X1
+    bh = max(4.0, float(bh))
+    max_ext = int(round(bh * EXTEND_MAX_RATIO))
+    gap_need = max(3, int(round(bh * EXTEND_GAP_RATIO)))
+    if max_ext <= 0:
+        return X0, X1
+
+    # 扩边的搜索窗口：沿这一侧多取 max_ext 像素，纵向只取本行。
+    # 纵向已经收在本行内，横向必须带上原框宽度——Otsu 阈值与「一列算不算有墨」
+    # 都要靠框内文字本身来定；只截边界附近一小条时，纸面空白多的行会把阈值
+    # 抬得过高、判不出墨，扩边直接失效（实测刁难文档 4 的张页就是这种）。
+    if side > 0:
+        sx0, sx1 = X0, min(W, X1 + max_ext)
+    else:
+        sx0, sx1 = max(0, X0 - max_ext), X1
+    sub = gray[Y0:Y1, sx0:sx1]
+    if sub.size == 0:
+        return X0, X1
+    thr = _otsu_thr(sub)
+    thr = thr + (255.0 - thr) * 0.35
+    dark = sub < max(60.0, thr)
+    col_ink = dark.mean(axis=0)          # 每一列的墨迹占比
+    n = col_ink.shape[0]
+    need = max(1, int((Y1 - Y0) * 0.02))  # 一列里至少这么多像素才算有墨
+
+    if side > 0:
+        edge = n - (sx1 - X1)            # 「原框右边界」在 col_ink 里的下标
+        if edge < 1 or edge >= n:
+            return X0, X1
+        # 边界列（原框内最后一列）得真有墨，否则说明本来就没切断，别乱扩
+        if float(np.count_nonzero(dark[:, max(0, edge - 1):edge].sum(axis=0) >= need)) == 0:
+            return X0, X1
+        if col_ink[edge - 1] < EXTEND_EDGE_INK and col_ink[min(edge, n - 1)] < EXTEND_EDGE_INK:
+            return X0, X1
+        end = edge
+        gap = 0
+        found = False
+        for i in range(edge, n):
+            if np.count_nonzero(dark[:, i]) >= need:
+                end = i
+                gap = 0
+            else:
+                gap += 1
+                if gap >= gap_need:
+                    found = True
+                    break
+        # 找不到真正的断开处就一个字都不扩。扫描件纸面带噪、底纹没去干净时，
+        # 整片都会被判成墨（实测刁难文档 4 的剖面全是 '#'），一路扩到上限
+        # 就等于把左右邻栏整段吞进来。扩边的前提是「有几何边界可依」，
+        # 没有边界时宁可按原框走——这也正是 I-01 判据的同一句话。
+        if not found:
+            return X0, X1
+        # 把最后一列墨迹本身也算进来，再留一点抗锯齿余量
+        new_x1 = min(W, sx0 + end + 1 + max(2, int(round(bh * 0.06))))
+        return X0, max(X1, new_x1)
+    else:
+        edge = X0 - sx0
+        if edge <= 0 or edge > n:
+            return X0, X1
+        if col_ink[edge] < EXTEND_EDGE_INK and col_ink[max(0, edge - 1)] < EXTEND_EDGE_INK:
+            return X0, X1
+        start = edge
+        gap = 0
+        found = False
+        for i in range(edge, -1, -1):
+            if np.count_nonzero(dark[:, i]) >= need:
+                start = i
+                gap = 0
+            else:
+                gap += 1
+                if gap >= gap_need:
+                    found = True
+                    break
+        if not found:
+            return X0, X1
+        new_x0 = max(0, sx0 + start - max(2, int(round(bh * 0.06))))
+        return min(X0, new_x0), X1
 
 
 def _split_rows(gray, x0, x1, y0, y1, unit_h, hint_top, hint_bottom):
@@ -796,7 +902,8 @@ class OcrEngine(object):
             # 里面已经含了相邻行；字形高度只能取原始紧框，否则打码块会盖到上下行。
             out.append(((x0 - dx) * sx, (y0 - dy) * sy,
                         (x1 + dx) * sx, (y1 + dy) * sy, score,
-                        y0 * sy, (y1 + 1) * sy))
+                        y0 * sy, (y1 + 1) * sy,
+                        x0 * sx, (x1 + 1) * sx))
         return out
 
     # -- 识别 ---------------------------------------------------------------
@@ -949,7 +1056,8 @@ class OcrEngine(object):
                 unit_h = 0.0
 
         plans = []      # (裁剪上, 裁剪下, 裁剪左, 裁剪右, 紧框上, 紧框下, 是否切过段)
-        for x0, y0, x1, y1, sc, raw_y0, raw_y1 in boxes:
+        for bx in boxes:
+            x0, y0, x1, y1, sc, raw_y0, raw_y1, raw_x0, raw_x1 = bx
             X0 = max(0, int(x0 * inv))
             Y0 = max(0, int(y0 * inv))
             X1 = min(w, int(x1 * inv) + 1)
@@ -965,6 +1073,22 @@ class OcrEngine(object):
             cx1 = min(w, X1 + pad_x)
             cy0 = max(0, Y0 - pad_y)
             cy1 = min(h, Y1 + pad_y)
+            # 固定比例补边之外，再按墨迹做一次定向扩边：检测头在行末长串
+            # 数字上会提前收边（邮编 037008 只框到 0370、电话少末位），
+            # 补边比例猜不准，改由「边界列是否还有墨」决定要不要往两侧推。
+            # 判据必须用**检测头的原始紧框边**：pad 出来的那几十像素本身就是
+            # 空白，拿 pad 后的边界去问「这一列有墨吗」，无异于问相邻列有没有字
+            # （表格里同一水平线上左右两栏会把对方认成「我没写完」）——
+            # 实测刁难文档 4 因此把整行推到邻栏，姓名被读成「季秀英」。
+            ry0_ = max(0, int(round(raw_y0 * inv)))
+            ry1_ = min(h, int(round(raw_y1 * inv)) + 1)
+            bh_ = max(4, ry1_ - ry0_)
+            rx0_ = max(0, int(round(raw_x0 * inv)))
+            rx1_ = min(w, int(round(raw_x1 * inv)))
+            nx0, nx1 = _extend_to_ink_edge(gray_full, rx0_, rx1_, ry0_, ry1_, bh_, -1)
+            cx0 = min(cx0, nx0)
+            nx0, nx1 = _extend_to_ink_edge(gray_full, nx0, nx1, ry0_, ry1_, bh_, +1)
+            cx1 = max(cx1, nx1)
             # 原始紧框的上下边（页面像素）：识别用外扩后的裁剪，定字高用这个
             ry0 = max(0, int(round(raw_y0 * inv)))
             ry1 = min(h, int(round(raw_y1 * inv)) + 1)

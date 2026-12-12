@@ -42,7 +42,7 @@ val NAME_FALSE: Set<String> = setOf(
     "史上", "史前", "史书", "史学",
     "何时", "何必", "何处", "何人", "何事", "何地", "何以", "何其",
     "万一", "万分", "万全", "万能", "万岁", "万物",
-    "时代", "时尚", "时期", "时段", "时机", "时任", "时空", "时效",
+    "时代", "时尚", "时期", "时段", "时机", "时任", "时空", "时效", "时长", "时辰",
 )
 
 /** 不是人名的常见词 */
@@ -213,6 +213,43 @@ val RE_EMAIL = Regex(
     """[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}"""
 )
 
+/** 宽松邮箱标签：值里不强求 `@`，交给 emailSkeleton 判「像不像邮箱」。
+ *  扫描件把 `@` 认成 o/0、`l` 认成 1（实测「1isiyuan.testoexample.com」2/2 全漏），
+ *  严格正则一条都不命中。与 Windows 端 RE_EMAIL_LABEL_LOOSE 对齐。 */
+val RE_EMAIL_LABEL_LOOSE = Regex(
+    """(?:电子邮箱|邮箱地址|邮箱|E-?mail|邮\s*件)\s*(?:是|为)?\s*[:：]?\s*([A-Za-z0-9._%+\-]{2,64})"""
+)
+
+/** 可当 `@` 的字符（含常见误认） */
+val EMAIL_SEP_CHARS: Set<Char> = "@oO0◎".toSet()
+
+/** 认可的顶级域 */
+val EMAIL_TLD_OK: Set<String> = setOf(
+    "com", "cn", "net", "org", "edu", "gov", "mil", "int", "info", "biz", "name", "pro",
+    "mobi", "asia", "aero", "coop", "museum", "travel", "xyz", "top", "vip", "shop",
+    "site", "online", "tech", "store", "cloud", "link", "work", "wang", "email", "group",
+    "club", "live", "fun", "icu", "art", "design", "space", "website", "host", "press",
+    "ltd", "inc"
+)
+
+/** 把「@ 被认成 o/0」的串切成 (本地部分, 域名)；不像邮箱返回 null。
+ *  与 Windows 端 pdfmask._split_email_skeleton 同构。 */
+fun emailSkeleton(tok: String): Pair<String, String>? {
+    for (i in tok.indices) {
+        if (tok[i] !in EMAIL_SEP_CHARS) continue
+        val local = tok.substring(0, i)
+        val host = tok.substring(i + 1)
+        if (local.length < 2 || host.length < 4) continue
+        if (!Regex("""[A-Za-z0-9._%+\-]+""").matches(local)) continue
+        if (!local.any { it in 'A'..'Z' || it in 'a'..'z' }) continue
+        if (!Regex("""[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+""").matches(host)) continue
+        val tld = host.substringAfterLast('.').lowercase()
+        if (tld !in EMAIL_TLD_OK && !(tld.length == 2 && tld.all { it in 'a'..'z' })) continue
+        return local to host
+    }
+    return null
+}
+
 /** 18 位身份证 */
 val RE_ID18 = Regex(
     """(?<![0-9A-Za-z])[0-9]{17}[0-9Xx](?![0-9A-Za-z])"""
@@ -266,7 +303,7 @@ val RE_NAME_LABEL_CUT = Regex(
  *  右边界允许标点、空白、行尾或常见虚词（正文里名字后面常直接跟「与/买/到」）。
  */
 val RE_NAME_ROLE = Regex(
-    """(?:原告|被告|第三人|上诉人|被上诉人|申请执行人|被执行人|申请人|被申请人|借款人|出借人|担保人|保证人|出租人|承租人|出租方|承租方|出售方|购买方|委托方|受托方|出卖人|买受人|收货人|发货人|投保人|被保险人|受益人|监护人|委托人|受托人|代理人|见证人|经办人|甲方|乙方|丙方|丁方|审判员|执行员|书记员|法官|仲裁员|检察员|公证员|承办律师|主办律师|委托律师|代理律师|律师|鉴定人|检验人|勘验人|记录人|记录员|翻译人|证人|旁听人|出席人|法定代表人|法定代理人|委托代理人)\s*(?:[（(][^）)]{0,12}[）)])?\s*[:：,，、]?\s*([\u4e00-\u9fa5·]{2,4})(?=[，,。、；;：:）)】\s]|\z|与|和|及|向|到|在|系|为|是|已|未|将|应|称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不)"""
+    """(?:原告|被告|第三人|上诉人|被上诉人|申请执行人|被执行人|申请人|被申请人|借款人|出借人|担保人|保证人|出租人|承租人|出租方|承租方|出售方|购买方|委托方|受托方|出卖人|买受人|收货人|发货人|投保人|被保险人|受益人|监护人|委托人|受托人|代理人|见证人|经办人|举报人|被举报人|投诉人|被投诉人|报案人|报警人|控告人|举报者|举报人员|受害人|被害人|申诉人|信访人|来访人|当事人|相对人|行政相对人|甲方|乙方|丙方|丁方|审判员|执行员|书记员|法官|仲裁员|检察员|公证员|承办律师|主办律师|委托律师|代理律师|律师|鉴定人|检验人|勘验人|记录人|记录员|翻译人|证人|旁听人|出席人|法定代表人|法定代理人|委托代理人)\s*(?:[（(][^）)]{0,12}[）)])?\s*[:：,，、]?\s*([\u4e00-\u9fa5·]{2,4})(?=[，,。、；;：:）)】\s]|\z|（|\(|与|和|及|向|到|在|系|为|是|已|未|将|应|称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不)"""
 )
 
 /** 以这些字收尾的一定不是姓名（虚词、动词、方位词），要截掉 */
