@@ -1,3 +1,84 @@
+# 1.4.12.0（2026-12-13）
+
+**中文** | [English](#14120)
+
+更新级别：建议（功能性升级，四端同步）
+
+> **一句话**：敏感信息不只有「涂黑」一种处理——这次加上「统一替换成中性文字」和「占位符化」，
+> 还能一次导入多份 PDF 批量处理；同时补上不打码关键词、按类型询问、更新不再自动开浏览器这几处体验。
+
+## 新增
+
+- **统一替换**：把识别到的姓名换成中性文字，同一份文件里同一个名字永远是同一个假名（甲某、乙某、丙某…）。
+  默认推荐直接可用，也可以自定义「原文 → 改成什么」。首次切换时会问一次「全部替换 / 仅本页替换 / 只替换这一个」。
+  映射范围可选「仅本文档」或「全局」；选全局后，以后打开的每份文件都按同一张表替换。
+- **占位符化**：把姓名换成 `〔人01〕`、`〔人02〕` 这类编号占位符。与统一替换同一套规则、同一套范围，
+  导出后文字**可以选中、可以复制**，不是截图贴上去的。
+- **批量导入多份 PDF**：一次选多份，逐份识别、逐份处理，最后给出汇总（成功几份、失败几份、共处理多少处）。
+  多份文件共用同一本替换账本，所以同一个人在不同文件里拿到的是同一个假名，不会一份叫甲某、另一份又叫乙某。
+- **不打码关键词**：可以输入「不想打码的词」（单位名、公开机构名），支持本文档 / 仅当页 / 全局三个范围。
+  命中的条目在清单里标灰、默认不勾选。
+- **按类型询问**：所有类型都可以设为「先问我」，不只年龄和性别；这两类排在设置面板最前面。
+  询问时可选「全部打码 / 仅本页 / 先不打码」，并支持「记住这个选择」。
+
+## 改进
+
+- **检查更新不再自动打开浏览器**：以前发现新版本会直接开浏览器下载，现在只提示版本号，
+  点了「去下载」才跳转；商店版会询问是否打开微软商店。
+- **已下载的新版会自动替换旧版**：不再出现「下载一次多一份副本」，也不再出现「更新完仍提示更新」。
+  旧版会自动备份到程序目录下的 `_old`。
+
+## 说明
+
+- 四端版本号统一 **1.4.12.0**：程序 `VERSION`、exe 数值版号、exe 字符串版号、安卓 `versionName` 四处对齐。
+  商店包版本为 `1.4.1200.0`。
+- 姓名规则 44 条、两端规则文本一致性、桌面自检、安卓 52 例单元测试全部通过。
+- **已知边界**：识别类型里没有「机构 / 公司」一类，所以预设里的「某公司」和 `〔企01〕` 不会被自动触发；
+  机构替换请用自定义映射（原文 → 改成什么）。
+
+## English
+
+**English** | [中文](#14120)
+
+Update level: recommended (feature release, all four builds)
+
+> **One line**: masking is no longer the only option — sensitive text can now be replaced with neutral
+> pseudonyms or numbered placeholders, several PDFs can be processed in one batch, and the mask-free keyword
+> list, per-type confirmation and non-intrusive update check round it out.
+
+## Added
+
+- **Consistent replacement**: recognised names are swapped for neutral aliases, and the same name always maps to
+  the same alias within a document (Jia, Yi, Bing…). A recommended preset works out of the box, and you can supply
+  your own "original → replacement" pairs. The first time you switch it on, it asks whether to apply to everything,
+  this page only, or just this one item. Scope can be "this document" or "global"; global applies to every file you
+  open afterwards.
+- **Placeholders**: names become numbered placeholders such as `〔人01〕`. Same rules and same scopes as consistent
+  replacement; the text in the exported PDF is **selectable and copyable**, not a pasted image.
+- **Batch import**: pick several PDFs at once; each is scanned and processed, then a summary reports how many
+  succeeded, how many failed and how many items were handled. All files share one alias ledger, so the same person
+  gets the same alias in every file instead of being Jia in one and Yi in another.
+- **Mask-free keywords**: enter words that should stay visible (company or public body names) with a scope of
+  this document / this page only / global. Matches are greyed out and left unticked in the list.
+- **Per-type confirmation**: every category can be set to "ask me first", not just age and gender — those two are
+  listed first in settings. The prompt offers mask all / this page only / keep unmasked, and can be remembered.
+
+## Improved
+
+- **Update check no longer opens the browser by itself.** It only shows the new version number; the browser opens
+  when you click through. The Store build asks whether to open the Microsoft Store instead.
+- **A downloaded update now replaces the old build.** No more duplicate copies from repeated downloads, and no more
+  "still says there is an update" after updating. The previous build is backed up to `_old` next to the program.
+
+## Notes
+
+- All four builds are at **1.4.12.0**: program `VERSION`, exe numeric and string versions, Android `versionName`.
+  The Store package is `1.4.1200.0`.
+- The 44 name-rule cases, cross-platform rule parity, desktop self-check and 52 Android unit tests all pass.
+- **Known boundary**: there is no "organisation / company" category among the recognisers, so the preset
+  "some company" and the `〔企01〕` placeholder are never produced automatically. Use a custom mapping for
+  organisations (original → replacement).
+
 # 1.4.11.10（2026-12-12）
 
 **中文** | [English](#141110)
