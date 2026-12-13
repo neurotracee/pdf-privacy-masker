@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,6 +56,7 @@ import androidx.compose.ui.window.Dialog
 import com.neurotracee.pdfmask.AppPrefs
 import com.neurotracee.pdfmask.BuildConfig
 import com.neurotracee.pdfmask.Updater
+import com.neurotracee.pdfmask.core.Kind
 import com.neurotracee.pdfmask.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -481,6 +485,22 @@ private fun UpdateSection() {
 
     Spacer(Modifier.height(18.dp))
 
+    // ---- 哪些类型要先问我 ----
+    SectionLabel(T("哪些类型要先问我", "Ask before masking"))
+    Spacer(Modifier.height(6.dp))
+    Text(
+        T(
+            "勾上的类型识别后默认不打码，由你在结果里确认后再打码。年龄、性别排在最前。",
+            "Types checked here stay unmasked until you confirm. Age and gender come first."
+        ),
+        fontSize = 11.5.sp,
+        lineHeight = 16.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(Modifier.height(8.dp))
+    AskTypeChips()
+    Spacer(Modifier.height(18.dp))
+
     SectionLabel(T("版本与更新", "Version & updates"))
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -665,6 +685,32 @@ internal fun UpdateResultCard(
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
+        }
+    }
+}
+
+/** 「哪些类型要先问我」的勾选条：年龄、性别排最前，手动框/注释不参与 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AskTypeChips() {
+    val base = listOf(Kind.AGE, Kind.GENDER) +
+        Kind.ORDER.filter { it != Kind.AGE && it != Kind.GENDER && it != Kind.MANUAL && it != Kind.ANNOT }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        base.forEach { t ->
+            val on = AppPrefs.askTypes.contains(t)
+            FilterChip(
+                selected = on,
+                onClick = {
+                    val cur = AppPrefs.askTypes
+                    AppPrefs.updateAskTypes(if (on) cur - t else cur + t)
+                },
+                label = {
+                    Text(
+                        if (AppPrefs.lang == "en") Kind.labelEn(t) else Kind.label(t),
+                        fontSize = 11.5.sp
+                    )
+                }
+            )
         }
     }
 }

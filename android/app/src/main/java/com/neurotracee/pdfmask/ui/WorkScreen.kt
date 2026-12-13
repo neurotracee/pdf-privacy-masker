@@ -170,6 +170,42 @@ fun WorkScreen(
             if (whiteOpen) {
                 WhiteDialog(vm) { whiteOpen = false }
             }
+            // 待确认：这些类别被设为「先问我」，默认不勾，等用户点头
+            if (vm.pendingAsk.isNotEmpty()) {
+                var rememberAsk by remember { mutableStateOf(false) }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            T("待确认 ", "To confirm ") + vm.pendingAsk.size + T(" 处", ""),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            T("这些默认不打码", "Left unmasked by default"),
+                            fontSize = 10.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    TextButton(onClick = { vm.askResolve("all", rememberAsk) }) {
+                        Text(T("全部打码", "All"), fontSize = 12.sp)
+                    }
+                    TextButton(onClick = { vm.askResolve("page", rememberAsk) }) {
+                        Text(T("仅本页", "This page"), fontSize = 12.sp)
+                    }
+                    TextButton(onClick = { vm.askResolve("skip", rememberAsk) }) {
+                        Text(T("先不打", "Keep"), fontSize = 12.sp)
+                    }
+                    Checkbox(
+                        checked = rememberAsk,
+                        onCheckedChange = { rememberAsk = it },
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)

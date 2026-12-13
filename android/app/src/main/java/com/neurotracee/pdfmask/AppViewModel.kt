@@ -77,6 +77,50 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var selected by mutableStateOf<Set<Int>>(emptySet())
         private set
+    /** 待确认的命中 id：类别被设为「先问我」时，默认不勾选，等用户决定 */
+    var pendingAsk by mutableStateOf<Set<Int>>(emptySet())
+        private set
+
+    /** 按设置重新算一遍「待确认」：这些 id 从选择里摘掉 */
+    fun computePendingAsk() {
+        val at = AppPrefs.askTypes
+        if (at.isEmpty()) { pendingAsk = emptySet(); return }
+        val pend = mutableSetOf<Int>()
+        findings.forEach { f ->
+            if (f.type == Kind.MANUAL || f.suspect) return@forEach
+            if (whiteHit(f)) return@forEach
+            if (!at.contains(f.type)) return@forEach
+            if ((AppPrefs.askChoices[f.type] ?: "") == "all") return@forEach
+            pend.add(f.id)
+        }
+        if (pend.isNotEmpty()) selected = selected - pend
+        pendingAsk = pend
+    }
+
+    /**
+     * 处理待确认项：mode = all（全部打码）/ page（仅本页）/ skip（先不打码）。
+     * remember 只对 all / skip 有意义——「仅本页」是逐页决定，不写长期偏好。
+     */
+    fun askResolve(mode: String, remember: Boolean) {
+        val ids = pendingAsk
+        if (ids.isEmpty()) return
+        val types = findings.filter { it.id in ids }.map { it.type }.distinct()
+        if (remember && (mode == "all" || mode == "skip")) {
+            AppPrefs.updateAskChoices(AppPrefs.askChoices + types.associateWith { mode })
+        }
+        pushEdit()
+        when (mode) {
+            "all" -> { selected = selected + ids; pendingAsk = emptySet() }
+            "page" -> {
+                val pg = current
+                val here = ids.filter { id -> findings.any { it.id == id && it.page == pg } }
+                selected = selected + here
+                pendingAsk = ids - here.toSet()
+            }
+            else -> pendingAsk = emptySet()
+        }
+    }
+
     /** 本文档的「不打码关键词」条目（全局词在 AppPrefs.whiteGlobal 里） */
     var docWhite by mutableStateOf<List<WhiteEntry>>(emptyList())
         private set
@@ -592,6 +636,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // 换了文件：本文档白名单从零开始（全局词仍从 AppPrefs 生效）
                 docWhite = emptyList()
                 selected = r.findings.filter { !it.suspect && !whiteHit(it) }.map { it.id }.toSet()
+                computePendingAsk()
                 summary = null
                 savedName = ""
                 doneIsExport = false

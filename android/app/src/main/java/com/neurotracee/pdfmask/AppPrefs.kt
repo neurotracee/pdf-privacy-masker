@@ -88,6 +88,17 @@ object AppPrefs {
     var whiteGlobal by mutableStateOf<List<String>>(emptyList())
         private set
 
+    /**
+     * 设为「先问我」的类别：识别后默认不勾选，等用户确认。
+     * 与桌面同一套语义，顺序展示时年龄、性别排最前（由界面负责）。
+     */
+    var askTypes by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** 记住的询问结果：类别 -> "all"（总是打码）/ "skip"（总不打码） */
+    var askChoices by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
     private var sp: SharedPreferences? = null
 
     fun init(ctx: Context) {
@@ -113,6 +124,14 @@ object AppPrefs {
         seenCrashSession = p.getString("seenCrashSession", "") ?: ""
         whiteGlobal = (p.getString("whiteGlobal", "") ?: "")
             .split("\n").map { it.trim() }.filter { it.isNotEmpty() }.take(200)
+        askTypes = (p.getString("askTypes", "") ?: "")
+            .split(",").map { it.trim() }.filter { it.isNotEmpty() }.take(64)
+        askChoices = (p.getString("askChoices", "") ?: "")
+            .split(",").mapNotNull { pair ->
+                val i = pair.indexOf('=')
+                if (i <= 0) null else pair.substring(0, i).trim() to pair.substring(i + 1).trim()
+            }.filter { it.first.isNotEmpty() && (it.second == "all" || it.second == "skip") }
+            .toMap()
     }
 
     fun updateLang(v: String) {
@@ -143,6 +162,17 @@ object AppPrefs {
     fun updateAutoCheck(v: Boolean) {
         autoCheck = v
         sp?.edit()?.putBoolean("autoCheck", v)?.apply()
+    }
+
+    fun updateAskTypes(list: List<String>) {
+        askTypes = list.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        sp?.edit()?.putString("askTypes", askTypes.joinToString(","))?.apply()
+    }
+
+    fun updateAskChoices(map: Map<String, String>) {
+        askChoices = map.filterValues { it == "all" || it == "skip" }
+        sp?.edit()?.putString("askChoices",
+            askChoices.entries.joinToString(",") { it.key + "=" + it.value })?.apply()
     }
 
     fun updateWhiteGlobal(list: List<String>) {
