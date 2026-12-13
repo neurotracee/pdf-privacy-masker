@@ -145,6 +145,15 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .empty{padding:40px 18px;text-align:center;color:var(--ink3);font-size:12.5px}
 /* ---------- 类别开关：每一类一个可点的小开关 ---------- */
 .catbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 16px 9px}
+/* 待确认：类型被设为「要问我」时，先不勾选，等用户决定 */
+.askbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 16px 8px;
+  padding:8px 10px;border:1px solid #f0d9a8;background:#fffaf0;border-radius:9px;font-size:12px;color:#7a5a1e}
+.askbar .ask-btns{display:flex;gap:5px;align-items:center;margin-left:auto}
+.askbar .tb-btn{height:26px;padding:0 9px;font-size:11.5px}
+.askchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.askchip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 9px;
+  border-radius:99px;border:1px solid var(--line);background:#f4f6f9;color:#3d4655;cursor:pointer;user-select:none}
+.askchip.on{background:#e8f1ff;border-color:#9cc4f7;color:#1f4e8c}
 /* 不打码关键词：一行输入 + 一行词条，尽量不占地方 */
 .white-bar{padding:0 16px 9px}
 .white-head{display:flex;align-items:center;justify-content:space-between;
@@ -568,6 +577,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
           <span>识别结果 <b id="totalCnt">0</b> 处</span>
           <span><button class="link" id="selAll">全选</button> / <button class="link" id="selNone">全不选</button></span>
         </div>
+        <div class="askbar" id="askBar" hidden></div>
         <div class="white-bar" id="whiteBar">
           <div class="white-head">
             <span>不打码关键词 <b id="whiteCnt">0</b></span>
@@ -920,6 +930,12 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     </div>
 
     <div class="set-sec">
+      <label class="field-label">哪些类型要先问我 / Ask before masking</label>
+      <div class="modal-note" style="margin-top:0">勾上的类型，识别后默认<b>不打码</b>，由你在结果里确认后再打码。年龄、性别排在最前。</div>
+      <div class="askchips" id="askTypeChips"></div>
+    </div>
+
+    <div class="set-sec">
       <label class="field-label">更新检查方式 / Update checking</label>
       <div class="seg" id="updModeSeg">
         <button class="seg-btn" data-updmode="auto">自动检查（启动时）</button>
@@ -995,7 +1011,8 @@ const S = {docId:null, name:'', pages:[], findings:[], sel:new Set(), page:0, zo
            /* 编辑历史：撤销 / 恢复 / 重置
               快照只存「这次任务里用户改了什么」——勾选集合、擦除区、手动框。
               自动识别的结果本身不动，所以「重置」回到的就是自动打码完成那一刻。 */
-           hist:[], fut:[], scope:'all', catsOff:new Set(), manualOff:new Set(), fsZoom:0};
+           hist:[], fut:[], scope:'all', catsOff:new Set(), manualOff:new Set(), fsZoom:0,
+           pending:[], docWhite:[], whiteGlobal:[]};
 
 /* 工作区里还开着文件时，关标签页 / 刷新前先让浏览器问一句。
    浏览器只允许这一种拦截方式，文案由浏览器决定（改不了），但足以避免
@@ -1321,6 +1338,7 @@ function applyDoc(d){
   // 不打码关键词：本文档条目 + 全局条目；命中项默认不勾选
   S.docWhite = d.white || []; S.whiteGlobal = d.whiteGlobal || [];
   S.sel = new Set(d.findings.filter(f=>!f.suspect && !f.white).map(f=>f.id)); S.page = 0; S.hi = null;
+  computeAskPending();
   // 换了一份文件：历史、手动框隐藏表、擦除区都从零开始
   S.hist.length = 0; S.fut.length = 0; S.manualOff = new Set();
   S.erasers = {}; S.catsOff = new Set();
@@ -1339,7 +1357,7 @@ function applyDoc(d){
   if(sc) sc.checked = !!d.nameFull;
   renderMeta();
   renderStats(S.stats);
-  renderList(); renderCatBar(); renderWhite(); syncHistBtns(); refreshPreview(); syncBar();
+  renderList(); renderCatBar(); renderWhite(); renderAskBar(); syncHistBtns(); refreshPreview(); syncBar();
 }
 
 /* 文件摘要 + 扫描件提醒：切换语言时要重算，所以单独抽出来 */
@@ -1424,6 +1442,106 @@ function visFindings(){
   return S.findings.filter(f=>!(f.type==='manual' && S.manualOff.has(f.id)));
 }
 
+/* 可选询问项：把某些类别设为「先问我」后，识别完先不勾选，等用户点确认 */
+function askTypes(){ return (CFG && Array.isArray(CFG.askTypes)) ? CFG.askTypes : []; }
+function askChoiceOf(t){ const c = (CFG && CFG.askChoices) || {}; return c[t] || ''; }
+function typeLabel(t){
+  if(LANG === 'en' && TYPE_EN[t]) return TYPE_EN[t];
+  return (CFG && CFG.typeLabels && CFG.typeLabels[t]) || t;
+}
+/* 按设置把「要问我」的类别标为待确认：默认不勾，但没被记住「总是打码」的才需要问 */
+function computeAskPending(){
+  S.pending = [];
+  const at = askTypes();
+  if(!at.length) return;
+  (S.findings || []).forEach(f=>{
+    if(f.type === 'manual' || f.suspect || f.white) return;
+    if(!at.includes(f.type)) return;
+    if(askChoiceOf(f.type) === 'all') return;   // 记住过「总是打码」，照常勾上
+    S.sel.delete(f.id);
+    S.pending.push(f.id);
+  });
+}
+function renderAskBar(){
+  const bar = $('askBar'); if(!bar) return;
+  const ids = S.pending || [];
+  if(!ids.length){ bar.hidden = true; bar.innerHTML = ''; return; }
+  const types = [...new Set(ids.map(id=>{
+    const f = (S.findings||[]).find(x=>x.id===id); return f ? f.type : '';
+  }).filter(Boolean))];
+  bar.hidden = false;
+  bar.innerHTML = '<span>' + T('待确认 ', 'To confirm ') + ids.length + T(' 处（', ' (')
+    + esc(types.map(typeLabel).join('、')) + T('）：这些默认不打码。', ') — left unmasked by default.')
+    + '</span><span class="ask-btns">'
+    + '<button class="tb-btn" id="askAll">' + T('全部打码', 'Mask all') + '</button>'
+    + '<button class="tb-btn" id="askPage">' + T('仅本页打码', 'Mask this page') + '</button>'
+    + '<button class="tb-btn" id="askLater">' + T('先不打码', 'Keep them') + '</button>'
+    + '<label class="chk xs" style="margin-left:4px"><input type="checkbox" id="askRemember"><span>'
+    + T('记住', 'Remember') + '</span></label></span>';
+  $('askAll').onclick = ()=>askResolve('all');
+  $('askPage').onclick = ()=>askResolve('page');
+  $('askLater').onclick = ()=>askResolve('skip');
+}
+/* mode: all=全部打码 / page=仅本页打码 / skip=先不打码 */
+async function askResolve(mode){
+  const ids = (S.pending || []).slice();
+  if(!ids.length) return;
+  const before = snapshot();
+  if(mode === 'all'){
+    ids.forEach(id=>S.sel.add(id));
+    S.pending = [];
+  }else if(mode === 'page'){
+    (S.findings||[]).forEach(f=>{ if(ids.includes(f.id) && f.page === S.page) S.sel.add(f.id); });
+    S.pending = ids.filter(id=>{
+      const f = (S.findings||[]).find(x=>x.id===id);
+      return f && f.page !== S.page;
+    });
+  }else{
+    S.pending = [];
+  }
+  // 「记住」只对「全部打码 / 先不打码」有意义：仅本页是逐页决定，不写长期偏好
+  const rem = $('askRemember');
+  if(rem && rem.checked && (mode === 'all' || mode === 'skip')){
+    const types = [...new Set(ids.map(id=>{
+      const f = (S.findings||[]).find(x=>x.id===id); return f ? f.type : '';
+    }).filter(Boolean))];
+    const ch = Object.assign({}, (CFG && CFG.askChoices) || {});
+    types.forEach(t=>{ ch[t] = (mode === 'all') ? 'all' : 'skip'; });
+    if(CFG) CFG.askChoices = ch;
+    try{
+      await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({askChoices: ch})});
+      toast(T('已记住这个选择', 'Choice remembered'));
+    }catch(e){ toast(e.message, true); }
+  }
+  finishEdit(before, 'ask');
+  renderAskBar(); renderList(); syncBar();
+}
+/* 设置里「哪些类型要先问我」的勾选条：年龄、性别排在最前 */
+function renderAskTypeChips(){
+  const box = $('askTypeChips'); if(!box) return;
+  let types = (CFG && CFG.allTypes) ? CFG.allTypes.slice() : [];
+  const front = ['age', 'gender'].filter(t=>types.includes(t));
+  types = front.concat(types.filter(t=>!front.includes(t)));
+  const at = askTypes();
+  box.innerHTML = types.map(t=>'<span class="askchip' + (at.includes(t)?' on':'')
+    + '" data-t="' + t + '">' + esc(typeLabel(t)) + '</span>').join('');
+  box.querySelectorAll('.askchip').forEach(el=>{
+    el.onclick = async ()=>{
+      const t = el.dataset.t;
+      const cur = askTypes().slice();
+      const next = cur.includes(t) ? cur.filter(x=>x!==t) : cur.concat([t]);
+      if(CFG) CFG.askTypes = next;
+      el.classList.toggle('on');
+      try{
+        await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({askTypes: next})});
+      }catch(e){ toast(e.message, true); }
+      if(S.findings && S.findings.length){ computeAskPending(); renderAskBar(); renderList(); }
+    };
+  });
+}
+
 /* 不打码关键词：本文档 / 仅当页 / 全局 三个范围 */
 function whiteChipHtml(k, scope, page){
   const tag = scope === 'global' ? T('全局', 'global')
@@ -1485,6 +1603,8 @@ function renderList(){
         + '<span class="badge" style="color:'+(TYPE_COLOR[f.type]||'#555')+';background='+
           (TYPE_COLOR[f.type]||'#555')+'1a">'+esc(labelOf(f))+'</span>'
         + '<span class="mono">'+esc(f.mask)+'</span>'
+        + ((S.pending||[]).includes(f.id) ? '<span class="sus" style="background:#fff3d9;color:#8a6413">'
+                     + T('待确认', 'confirm') + '</span>' : '')
         + (f.white ? '<span class="sus" style="background:#eef0f3;color:#6b7482">'
                      + T('不打码', 'kept') + '</span>' : '')
         + (f.suspect ? '<span class="sus">' + T('疑似', 'maybe') + '</span>' : '');
@@ -2068,6 +2188,7 @@ async function saveUpdSeg(patch){
     toast(T('设置已保存', 'Settings saved'));
   }catch(e){ toast(e.message, true); }
   syncUpdSeg();
+  renderAskTypeChips();
   if (UPD) renderUpdate();
 }
 $('updModeSeg').addEventListener('click', e=>{

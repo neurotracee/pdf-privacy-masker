@@ -188,6 +188,10 @@ DEFAULT_SETTINGS = {
     "updDismissed": "",
     # 全局「不打码关键词」：命中文案的条目在任何文档里都不打码（设置里可改）
     "whiteGlobal": [],
+    # 设为「要问我」的类别：这些类别默认不勾选，等用户确认
+    "askTypes": [],
+    # 记忆下来的询问结果：{类型: "all"（总是打码）/ "skip"（总不打码）}
+    "askChoices": {},
     # 首次运行的快捷方式询问是否已经问过（问过一次以后更新就不再问）
     "shortcutAsked": False,
     "desktopShortcut": True,
@@ -3793,6 +3797,13 @@ def _load_settings():
             if isinstance(cats, list):
                 out["catsOff"] = [c for c in cats if isinstance(c, str) and c in TYPE_NAME]
             out["catsRemember"] = bool(raw.get("catsRemember", False))
+            at = raw.get("askTypes")
+            if isinstance(at, list):
+                out["askTypes"] = [t for t in at if isinstance(t, str) and t in TYPE_NAME]
+            ac = raw.get("askChoices")
+            if isinstance(ac, dict):
+                out["askChoices"] = {k: v for k, v in ac.items()
+                                     if k in TYPE_NAME and v in ("all", "skip")}
             out["maskSurname"] = bool(raw.get("maskSurname", False))
             out["shortcutAsked"] = bool(raw.get("shortcutAsked", False))
             out["desktopShortcut"] = bool(raw.get("desktopShortcut", True))
@@ -4205,6 +4216,12 @@ def _settings_payload(src_path=None):
         "desktopShortcut": bool(cfg.get("desktopShortcut")),
         "autoCheck": cfg.get("autoCheck", True),
         "updDismissed": cfg.get("updDismissed", ""),
+        # 可选询问项：被设为「要问我」的类别 + 记住的选择
+        "askTypes": list(cfg.get("askTypes") or []),
+        "askChoices": dict(cfg.get("askChoices") or {}),
+        # 界面要列全部类别，顺序与识别结果一致
+        "allTypes": list(TYPE_ORDER),
+        "typeLabels": {t: TYPE_NAME.get(t, t) for t in TYPE_ORDER},
         "updateSource": cfg.get("updateSource", "auto"),
         # 实际会走哪个源（"auto" 时由系统语言 + 界面语言算出），界面用它高亮
         "resolvedSource": _upd.resolve_source(cfg.get("updateSource"), cfg.get("lang", "zh")),
@@ -5180,6 +5197,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     kw["desktopShortcut"] = bool(data["desktopShortcut"])
                 if "updDismissed" in data:
                     kw["updDismissed"] = str(data["updDismissed"] or "")[:32]
+                if isinstance(data.get("askTypes"), list):
+                    kw["askTypes"] = [t for t in data["askTypes"]
+                                      if isinstance(t, str) and t in TYPE_NAME]
+                if isinstance(data.get("askChoices"), dict):
+                    kw["askChoices"] = {str(k): v for k, v in data["askChoices"].items()
+                                        if k in TYPE_NAME and v in ("all", "skip")}
                 if isinstance(data.get("whiteGlobal"), list):
                     kw["whiteGlobal"] = [str(k).strip()[:64] for k in data["whiteGlobal"]
                                          if isinstance(k, str) and str(k).strip()][:200]
