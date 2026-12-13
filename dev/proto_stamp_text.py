@@ -31,7 +31,7 @@ def _mk_page():
     doc = pymupdf.open()
     page = doc.new_page(width=400, height=200)
     # 中文必须指定 CJK 字体，否则 Helvetica 写不出来、search_for 也定位不到
-    page.insert_text((40, 60), "Name: 刘培强 / Unit: 某某公司",
+    page.insert_text((40, 60), "Name: 张某某 / Unit: 某某公司",
                      fontname="china-s", fontsize=11)
     return doc, page
 
@@ -95,15 +95,15 @@ def exp4_roundtrip_bytes():
 def exp5_redact_then_stamp():
     """实验 5：真实流程——先抹掉原文，再在同一位置写占位符。"""
     doc, page = _mk_page()
-    # 找到「刘培强」的位置
-    hits = page.search_for("刘培强")
+    # 找到「张某某」的位置
+    hits = page.search_for("张某某")
     if not hits:
         return False, "定位不到原文"
     r = hits[0]
     page.add_redact_annot(r, fill=(1, 1, 1))
     page.apply_redactions()
     txt_after = page.get_text()
-    if "刘培强" in txt_after:
+    if "张某某" in txt_after:
         return False, "抹除失败，原文还在"
     # 在原位置写占位符（框内居中）
     try:
@@ -117,7 +117,7 @@ def exp5_redact_then_stamp():
     except Exception as e:
         return False, "抹除后写占位符抛错: %r" % (e,)
     txt2 = page.get_text()
-    ok = PLACEHOLDERS[3] in txt2 and "刘培强" not in txt2
+    ok = PLACEHOLDERS[3] in txt2 and "张某某" not in txt2
     return ok, ("原文已抹除 + 占位符可抽取" if ok else "结果不对: %r" % txt2[:120])
 
 
