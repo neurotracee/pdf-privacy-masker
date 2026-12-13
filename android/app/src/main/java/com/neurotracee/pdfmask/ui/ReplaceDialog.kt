@@ -1,0 +1,158 @@
+package com.neurotracee.pdfmask.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.neurotracee.pdfmask.AppPrefs
+import com.neurotracee.pdfmask.AppViewModel
+import com.neurotracee.pdfmask.core.ReplaceBook
+
+/**
+ * 统一替换 / 占位符：把敏感内容换成看不出原意的中性文字。
+ *
+ * 三种模式：
+ *  - 打码：维持现状，涂马赛克（默认）
+ *  - 替换：姓名→甲某/乙某…，其余类型仍打码
+ *  - 占位符：姓名→〔人01〕〔人02〕…，便于对照而完全不露原意
+ *
+ * 自定义映射优先于预设，且分「仅本文档 / 全局」两个范围：
+ * 全局写进偏好，以后打开的每份文件都按同一张表替换——这正是
+ * 「批量导入多份 PDF 上下文一致」的前提。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReplaceDialog(vm: AppViewModel, onClose: () -> Unit) {
+    var from by remember { mutableStateOf("") }
+    var to by remember { mutableStateOf("") }
+    var global by remember { mutableStateOf(false) }
+    val docMap = vm.docReplaceMap
+    val globals = AppPrefs.replaceMap
+    val mode = vm.replaceMode()
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(T("统一替换", "Replace consistently"), fontSize = 16.sp) },
+        text = {
+            Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
+                Text(
+                    T("把敏感内容换成中性文字，同一份文件里同一个名字永远换成同一个假名。",
+                      "Swap sensitive text for neutral text. The same name always gets the same alias within a document."),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        ReplaceBook.MODE_OFF to T("打码", "Mask"),
+                        ReplaceBook.MODE_NEUTRAL to T("替换", "Replace"),
+                        ReplaceBook.MODE_PLACEHOLDER to T("占位符", "Placeholder")
+                    ).forEach { (m, label) ->
+                        FilterChip(
+                            selected = mode == m,
+                            onClick = {
+                                vm.setReplaceMode(m)
+                                if (m != ReplaceBook.MODE_OFF && !vm.replaceAsked) {
+                                    vm.resolveReplaceScope("all", -1, -1)
+                                }
+                            },
+                            label = { Text(label, fontSize = 12.sp) }
+                        )
+                    }
+                }
+                Text(
+                    T("自定义映射（优先于预设）", "Custom mapping (overrides presets)"),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    OutlinedTextField(
+                        value = from, onValueChange = { from = it.take(64) },
+                        label = { Text(T("原文", "Original"), fontSize = 11.sp) },
+                        singleLine = true, modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = to, onValueChange = { to = it.take(64) },
+                        label = { Text(T("改成", "Replace with"), fontSize = 11.sp) },
+                        singleLine = true, modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = !global,
+                        onClick = { global = false },
+                        label = { Text(T("仅本文档", "This doc"), fontSize = 11.sp) }
+                    )
+                    FilterChip(
+                        selected = global,
+                        onClick = { global = true },
+                        label = { Text(T("全局", "Global"), fontSize = 11.sp) }
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = {
+                        vm.addReplace(from, to, global)
+                        from = ""; to = ""
+                    }) { Text(T("添加", "Add"), fontSize = 12.sp) }
+                }
+                if (docMap.isNotEmpty()) {
+                    Text(T("本文档", "This document"), fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp))
+                    docMap.forEach { (k, v) ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            AssistChip(
+                                onClick = { vm.removeReplace(k) },
+                                label = { Text("$k → $v  ×", fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                }
+                if (globals.isNotEmpty()) {
+                    Text(T("全局（以后每份文件都生效）", "Global (applies to future files)"),
+                        fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp))
+                    globals.forEach { (k, v) ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("$k → $v", fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(T("完成", "Done")) } }
+    )
+}

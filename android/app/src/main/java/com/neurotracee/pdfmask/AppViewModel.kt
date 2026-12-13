@@ -20,6 +20,7 @@ import com.neurotracee.pdfmask.core.EraserMark
 import com.neurotracee.pdfmask.core.Finding
 import com.neurotracee.pdfmask.core.JobCancelled
 import com.neurotracee.pdfmask.core.JobControl
+import com.neurotracee.pdfmask.core.ReplaceBook
 import com.neurotracee.pdfmask.core.WhiteEntry
 import com.neurotracee.pdfmask.core.whiteNorm
 import com.neurotracee.pdfmask.core.Kind
@@ -172,6 +173,70 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         selected = selected.filter { id ->
             findings.none { it.id == id && whiteHit(it) }
         }.toSet()
+    }
+
+    // -- 统一替换 / 占位符 ------------------------------------------------
+    /** 本文档自定义映射（「仅本文档」范围） */
+    var docReplaceMap by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+    /** 本轮替换范围：all / page / one（首次替换时问用户） */
+    private var repScope: String = "all"
+    private var repPage: Int = -1
+    private var repOneId: Int = -1
+    var replaceAsked by mutableStateOf(false)
+        private set
+
+    fun replaceMode(): String = AppPrefs.replacePreset
+
+    /** 这条命中该显示成什么；null = 继续打码 */
+    fun replaceValue(f: Finding): String? {
+        if (replaceMode() == ReplaceBook.MODE_OFF) return null
+        docReplaceMap[f.text]?.let { return it }
+        return ReplaceBook.shared.get(f.text, f.type)
+    }
+
+    /** 导出时传给 PdfMasker 的 {findingId: 替换值}，范围外的返回空 */
+    private fun replaceMapFor(items: List<Finding>): Map<Int, String> {
+        if (replaceMode() == ReplaceBook.MODE_OFF) return emptyMap()
+        val out = LinkedHashMap<Int, String>()
+        items.forEach { f ->
+            if (repScope == "page" && f.page != repPage) return@forEach
+            if (repScope == "one" && f.id != repOneId) return@forEach
+            replaceValue(f)?.let { out[f.id] = it }
+        }
+        return out
+    }
+
+    fun setReplaceMode(mode: String) {
+        AppPrefs.updateReplacePreset(mode)
+        ReplaceBook.shared.setMode(mode)
+    }
+
+    fun addReplace(k: String, v: String, global: Boolean) {
+        val a = k.trim().take(64)
+        val b = v.trim().take(64)
+        if (a.isEmpty() || b.isEmpty()) return
+        if (global) {
+            AppPrefs.updateReplaceMap(AppPrefs.replaceMap + (a to b))
+            ReplaceBook.shared.setCustom(AppPrefs.replaceMap)
+        } else {
+            docReplaceMap = docReplaceMap + (a to b)
+        }
+    }
+
+    fun removeReplace(k: String) {
+        docReplaceMap = docReplaceMap - k
+        if (k in AppPrefs.replaceMap) {
+            AppPrefs.updateReplaceMap(AppPrefs.replaceMap - k)
+            ReplaceBook.shared.setCustom(AppPrefs.replaceMap)
+        }
+    }
+
+    fun resolveReplaceScope(scope: String, page: Int, id: Int) {
+        repScope = if (scope in listOf("all", "page", "one")) scope else "all"
+        repPage = page
+        repOneId = id
+        replaceAsked = true
     }
 
     /** 姓名是否连姓氏一起遮（true）/ 只遮名字（false，默认） */
@@ -860,6 +925,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         PdfMasker.mask(
             ctx, src, findings.filter { it.id in selected }, os,
             erasers = erasers,
+            replaces = replaceMapFor(findings.filter { it.id in selected }),
             job = job,
             onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
             onProgress = { p -> progress = p }
@@ -1063,6 +1129,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             PdfMasker.exportImages(
                 ctx, src, listOf(page), selectedFindings(),
                 erasers = erasers,
+                replaces = replaceMapFor(selectedFindings()),
                 job = job,
                 onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
                 onProgress = { p -> progress = p }
@@ -1074,6 +1141,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             PdfMasker.mask(
                 ctx, src, selectedFindings(), os,
                 erasers = erasers,
+                replaces = replaceMapFor(selectedFindings()),
                 job = job,
                 pageOrder = plan.pages,
                 onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
@@ -1181,6 +1249,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 PdfMasker.exportImages(
                     ctx, src, plan.pages, selectedFindings(),
                     erasers = erasers,
+                    replaces = replaceMapFor(selectedFindings()),
                     job = job,
                     onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
                     onProgress = { p -> progress = p }

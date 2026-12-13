@@ -105,6 +105,7 @@ import com.neurotracee.pdfmask.Stage
 import com.neurotracee.pdfmask.core.Finding
 import com.neurotracee.pdfmask.core.Kind
 import com.neurotracee.pdfmask.core.Rect
+import com.neurotracee.pdfmask.core.ReplaceBook
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -131,6 +132,8 @@ fun WorkScreen(
     var listOpen by remember { mutableStateOf(initialListOpen) }
     // 不打码关键词对话框（本文档 / 仅当页 / 全局）
     var whiteOpen by remember { mutableStateOf(false) }
+    // 统一替换 / 占位符对话框
+    var repOpen by remember { mutableStateOf(false) }
     val hinge = if (fold.separating && fold.vertical) fold.hingeWidthDp.dp else 0.dp
 
     Box(Modifier.fillMaxSize()) {
@@ -166,9 +169,24 @@ fun WorkScreen(
                         fontSize = 12.sp
                     )
                 }
+                TextButton(onClick = { repOpen = true }) {
+                    val m = vm.replaceMode()
+                    val tag = when (m) {
+                        ReplaceBook.MODE_NEUTRAL -> T("替换", "Replace")
+                        ReplaceBook.MODE_PLACEHOLDER -> T("占位符", "Placeholder")
+                        else -> T("替换", "Replace")
+                    }
+                    Text(
+                        tag + if (vm.docReplaceMap.isNotEmpty()) " (${vm.docReplaceMap.size})" else "",
+                        fontSize = 12.sp
+                    )
+                }
             }
             if (whiteOpen) {
                 WhiteDialog(vm) { whiteOpen = false }
+            }
+            if (repOpen) {
+                ReplaceDialog(vm) { repOpen = false }
             }
             // 待确认：这些类别被设为「先问我」，默认不勾，等用户点头
             if (vm.pendingAsk.isNotEmpty()) {

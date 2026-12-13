@@ -93,6 +93,7 @@ object PdfMasker {
         annots: List<Rect>,
         erasers: Map<Int, List<EraserMark>>,
         dpi: Int,
+        replaces: Map<Int, String> = emptyMap(),
         onFrac: (Float) -> Unit
     ): Bitmap {
         val page = source.renderer.openPage(index)
@@ -111,12 +112,24 @@ object PdfMasker {
         }
         onFrac(0.25f)
 
+        // 有替换值的条目**不涂马赛克**：先涂灰再往上写字，背景还是灰的，
+        // 等于没替换成中性文字。两组几何完全分开处理。
+        val repItems = items.filter { replaces.containsKey(it.id) }
+        val maskItems = items.filterNot { replaces.containsKey(it.id) }
+
         // 橡皮擦：从「要打码的区域」里减掉用户划过的小块。
         // 减法的好处是那些像素**从来没被写过**，显示的就是原图，
         // 反复叠划也不会出现错位副本（以前从备份回贴会有重影）。
         val eraserRects = erasers[index].orEmpty()
-        if (items.isNotEmpty()) {
-            Mosaic.apply(bmp, items, w / pw, h / ph, eraserRects)
+        if (maskItems.isNotEmpty()) {
+            Mosaic.apply(bmp, maskItems, w / pw, h / ph, eraserRects)
+        }
+        if (repItems.isNotEmpty()) {
+            MaskText.draw(
+                bmp,
+                repItems.map { MaskText.Item(it, replaces[it.id] ?: "") },
+                w / pw, h / ph
+            )
         }
         if (annots.isNotEmpty()) {
             Mosaic.apply(
@@ -155,6 +168,7 @@ object PdfMasker {
         out: OutputStream,
         options: Options = Options(),
         erasers: Map<Int, List<EraserMark>> = emptyMap(),
+        replaces: Map<Int, String> = emptyMap(),
         job: JobControl? = null,
         onPage: (Int, Float) -> Unit = { _, _ -> },
         onProgress: (Float) -> Unit = {},
@@ -198,7 +212,7 @@ object PdfMasker {
 
                 // 页尺寸按渲染器报的值来定（与渲染位图同一套坐标，不会出现半页白边）
                 val (pw, ph) = pageSize(source, i)
-                val bmp = renderMasked(source, i, items, annotRects, erasers, options.dpi) { fr ->
+                val bmp = renderMasked(source, i, items, annotRects, erasers, options.dpi, replaces) { fr ->
                     onPage(k, fr)
                 }
                 try {
@@ -232,6 +246,7 @@ object PdfMasker {
         findings: List<Finding>,
         options: Options = Options(),
         erasers: Map<Int, List<EraserMark>> = emptyMap(),
+        replaces: Map<Int, String> = emptyMap(),
         job: JobControl? = null,
         onPage: (Int, Float) -> Unit = { _, _ -> },
         onProgress: (Float) -> Unit = {},
@@ -246,7 +261,7 @@ object PdfMasker {
                 onPage(k, 0f)
                 val items = findings.filter { it.page == i && !it.suspect }
                 val annots = annotationRects(source.doc, i)
-                val bmp = renderMasked(source, i, items, annots, erasers, options.dpi) { fr ->
+                val bmp = renderMasked(source, i, items, annots, erasers, options.dpi, replaces) { fr ->
                     onPage(k, fr)
                 }
                 try {
@@ -273,6 +288,7 @@ object PdfMasker {
         findings: List<Finding>,
         options: Options = Options(),
         erasers: Map<Int, List<EraserMark>> = emptyMap(),
+        replaces: Map<Int, String> = emptyMap(),
         job: JobControl? = null,
         onPage: (Int, Float) -> Unit = { _, _ -> },
         onProgress: (Float) -> Unit = {},
@@ -288,7 +304,7 @@ object PdfMasker {
                 val items = findings.filter { it.page == i && !it.suspect }
                 val annots = annotationRects(source.doc, i)
                 val (pw, ph) = pageSize(source, i)
-                val bmp = renderMasked(source, i, items, annots, erasers, options.dpi) { fr ->
+                val bmp = renderMasked(source, i, items, annots, erasers, options.dpi, replaces) { fr ->
                     onPage(k, fr)
                 }
                 val doc = PDDocument()

@@ -173,3 +173,80 @@ fun whiteNorm(text: String): String {
     }
     return dropped.replace(sb.toString(), "").lowercase()
 }
+
+/**
+ * 统一替换账本：同一原文永远同一个替换值。
+ *
+ * 与桌面端 pdfmask.py 的 ReplaceBook 同构（规则改动必须两边同改，
+ * 由 dev/check_rule_parity_text.py 与 RuleParityTest 把关）。
+ *
+ * 为什么要跨文档共享一个实例：需求要求批量导入多份 PDF 时上下文一致。
+ * 每份文档各建一个账本，第 2 份里先出现的名字会重新从「甲某」编号，
+ * 两份对照起来同一人就成了两个不同假名。
+ */
+class ReplaceBook(
+    custom: Map<String, String> = emptyMap(),
+    mode: String = MODE_OFF
+) {
+    companion object {
+        const val MODE_OFF = "off"
+        const val MODE_NEUTRAL = "neutral"
+        const val MODE_PLACEHOLDER = "placeholder"
+        val MODES = listOf(MODE_OFF, MODE_NEUTRAL, MODE_PLACEHOLDER)
+        private const val STEMS = "甲乙丙丁戊己庚辛壬癸"
+
+        /** 进程级单例：所有文档、所有批量任务共用 */
+        val shared: ReplaceBook by lazy { ReplaceBook() }
+    }
+
+    var mode: String = if (mode in MODES) mode else MODE_OFF
+        private set
+
+    private val customMap = LinkedHashMap<String, String>().apply { putAll(custom) }
+
+    /** {原文: 替换值}，已分配的映射不再变化（幂等） */
+    private val book = LinkedHashMap<String, String>()
+
+    /** {类型: 已用编号数} */
+    private val perType = HashMap<String, Int>()
+
+    fun setMode(m: String) { if (m in MODES) mode = m }
+
+    /** 就地更新自定义映射：不重建账本，保住已分配的编号 */
+    fun setCustom(map: Map<String, String>) {
+        customMap.clear()
+        map.forEach { (k, v) -> if (k.isNotBlank() && v.isNotBlank()) customMap[k] = v }
+    }
+
+    fun reset() { book.clear(); perType.clear() }
+
+    /** 取替换值；null 表示「继续打码」 */
+    fun get(raw: String, type: String): String? {
+        if (raw.isBlank() || mode == MODE_OFF) return null
+        book[raw]?.let { return it }
+        customMap[raw]?.let { book[raw] = it; return it }
+        return when {
+            mode == MODE_PLACEHOLDER && type == Kind.NAME -> assign(raw, "pname", "人")
+            mode == MODE_PLACEHOLDER -> null
+            type == Kind.NAME -> assign(raw, type, "某")
+            else -> null
+        }
+    }
+
+    private fun assign(raw: String, key: String, tail: String): String {
+        val n = perType[key] ?: 0
+        perType[key] = n + 1
+        val v = if (tail == "人") {
+            // 〔人01〕〔人02〕…两位补零，超过 99 自然溢出为三位
+            "〔人" + (n + 1).toString().padStart(2, '0') + "〕"
+        } else {
+            val stem = STEMS[n % STEMS.length]
+            val rnd = n / STEMS.length
+            if (rnd == 0) "$stem$tail" else "$stem$tail${rnd + 1}"
+        }
+        book[raw] = v
+        return v
+    }
+
+    fun snapshot(): Map<String, String> = LinkedHashMap(book)
+}

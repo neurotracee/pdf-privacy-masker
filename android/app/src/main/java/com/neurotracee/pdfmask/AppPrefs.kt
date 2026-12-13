@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
+import com.neurotracee.pdfmask.core.ReplaceBook
+
 /**
  * 全局偏好：语言、主题模式、保存位置、更新检查方式与更新源。
  * 用 Compose 的 MutableState 承载，改动后界面立即重组，不需要重启。
@@ -89,6 +91,17 @@ object AppPrefs {
         private set
 
     /**
+     * 统一替换模式：off（全部打码）/ neutral（甲某、某公司）/ placeholder（〔人01〕）。
+     * 与桌面端 settings.replacePreset 同一套取值，规则改动必须两端同改。
+     */
+    var replacePreset by mutableStateOf(ReplaceBook.MODE_OFF)
+        private set
+
+    /** 全局自定义替换映射（原文 → 替换值），优先于预设 */
+    var replaceMap by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    /**
      * 设为「先问我」的类别：识别后默认不勾选，等用户确认。
      * 与桌面同一套语义，顺序展示时年龄、性别排最前（由界面负责）。
      */
@@ -124,6 +137,14 @@ object AppPrefs {
         seenCrashSession = p.getString("seenCrashSession", "") ?: ""
         whiteGlobal = (p.getString("whiteGlobal", "") ?: "")
             .split("\n").map { it.trim() }.filter { it.isNotEmpty() }.take(200)
+        replacePreset = (p.getString("replacePreset", ReplaceBook.MODE_OFF) ?: ReplaceBook.MODE_OFF)
+            .takeIf { it in ReplaceBook.MODES } ?: ReplaceBook.MODE_OFF
+        replaceMap = (p.getString("replaceMap", "") ?: "")
+            .split("\n").mapNotNull { line ->
+                val i = line.indexOf('=')
+                if (i <= 0) null
+                else line.substring(0, i).trim() to line.substring(i + 1).trim()
+            }.filter { it.first.isNotEmpty() && it.second.isNotEmpty() }.toMap()
         askTypes = (p.getString("askTypes", "") ?: "")
             .split(",").map { it.trim() }.filter { it.isNotEmpty() }.take(64)
         askChoices = (p.getString("askChoices", "") ?: "")
@@ -178,6 +199,17 @@ object AppPrefs {
     fun updateWhiteGlobal(list: List<String>) {
         whiteGlobal = list.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(200)
         sp?.edit()?.putString("whiteGlobal", whiteGlobal.joinToString("\n"))?.apply()
+    }
+
+    fun updateReplacePreset(m: String) {
+        replacePreset = if (m in ReplaceBook.MODES) m else ReplaceBook.MODE_OFF
+        sp?.edit()?.putString("replacePreset", replacePreset)?.apply()
+    }
+
+    fun updateReplaceMap(map: Map<String, String>) {
+        replaceMap = map.filterKeys { it.isNotBlank() }.filterValues { it.isNotBlank() }
+        sp?.edit()?.putString("replaceMap",
+            replaceMap.entries.joinToString("\n") { it.key + "=" + it.value })?.apply()
     }
 
     fun updateKeepLastEdit(v: Boolean) {
