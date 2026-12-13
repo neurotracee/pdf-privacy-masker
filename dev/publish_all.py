@@ -7,14 +7,14 @@
     python dev/publish_all.py v1.4.9.1
 
 流程：
-  1. 把 release/<tag>/ 里的 exe、apk 传到 GitHub Release（版本号先对账）；
+  1. 把 release/<tag>/ 里的 exe、MSIX、apk 传到 GitHub Release（版本号先对账）；
   2. 等 GitHub Actions 把 AppImage 挂到该 Release，再用 dev/fetch_appimage_accel.py
      从加速站（github.akams.cn 的公益节点）自动测速、多节点分段取回本机，
      并用 Release 的 SHA256SUMS-linux.txt 校验；
   3. 先清理 Gitee 上第 3 个及更早版本的附件（1 GB 总额度是所有版本累计的，
      不先腾地方，配额满时新包传不上去）；
-  4. 三端包一起传到 Gitee Release（校验字节数、清旧版附件）；
-  5. 结束时核对 Gitee 上三端安装包是否齐全。
+  4. 四件安装包一起传到 Gitee Release（校验字节数、清旧版附件）；
+  5. 结束时核对 Gitee 上四件安装包是否齐全；WinGet 清单不走附件，随仓库提交并提 PR。
 
 为什么 AppImage 要经本机一次：Linux 包只能在 Linux 上构建，而实测
 GitHub Actions（美国）直传 Gitee 的 88 MB 附件会 30 分钟超时、收到 0 字节。
