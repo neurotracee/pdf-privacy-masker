@@ -564,6 +564,25 @@ def main():
     check("站点 CSS/JS 的 ?v= 哈希与文件内容一致（防浏览器旧缓存）", not stale,
           ("先跑 python dev/stamp_assets.py 再 python site/build_en.py：" + "、".join(stale)) if stale else "")
 
+    # 下载链接：目录版本与文件名版本都必须跟着 VERSION 走。
+    # 2026-12-13 查到 1.4.11.6 ~ 1.4.12.0 官网下载按钮全是 404：stamp 只换了路径里的
+    # /v1.4.x/，资产文件名 PDFPrivacyMasker-1.4.11.5.exe 一直没动，成了「新目录 + 旧文件」。
+    # 中英两页都查，防止只修好一页。
+    bad_links = []
+    for page in ("site/index.html", "site/en/index.html"):
+        try:
+            txt = open(os.path.join(repo, page), encoding="utf-8").read()
+        except OSError:
+            continue
+        for d, _full, fn in re.findall(
+                r"releases/download/v([0-9.]+)/(PDFPrivacyMasker-([0-9.]+)(?:-[A-Za-z0-9_]+)?"
+                r"\.(?:exe|apk|AppImage))", txt):
+            if d != ver_py or fn != ver_py:
+                bad_links.append("%s 路径 %s / 文件名 %s" % (page, d, fn))
+    check("站内下载链接的版本号与 VERSION 一致（中英两页）", not bad_links,
+          ("；".join(bad_links[:4]) + "（跑 python dev/stamp_assets.py + site/build_en.py）")
+          if bad_links else "")
+
     # 站点日期：sitemap 的 lastmod 与各页 JSON-LD 的 dateModified 必须来自同一来源
     # （site/page-dates.json）。有人手改日期、或改了正文忘了 --update，都会在这里暴露。
     r = subprocess.run([sys.executable, os.path.join(repo, "site", "page_dates.py"), "--check"],

@@ -46,11 +46,15 @@ def app_version():
 def sync_version(version):
     """把 index.html 与 site.js 里所有旧版本号统一成 version。"""
     changed = []
-    # html：页面注释、JSON-LD softwareVersion、hero.meta、下载链接文件名
+    # html：页面注释、JSON-LD softwareVersion、hero.meta、下载链接
     html = open(INDEX, encoding="utf-8").read()
     new = re.sub(r"页面版本：[0-9.]+", "页面版本：%s" % version, html)
     new = re.sub(r'"softwareVersion": "[0-9.]+"', '"softwareVersion": "%s"' % version, new)
     new = re.sub(r"v[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?", "v%s" % version, new)
+    # 下载链接里的资产文件名不带 v 前缀（PDFPrivacyMasker-1.4.12.0.exe），上面的规则
+    # 匹配不到，只会把路径里的 /v1.4.11.10/ 换掉，结果成了「新目录 + 旧文件名」的 404。
+    # 1.4.11.6 ~ 1.4.12.0 的下载按钮就是这样断的，所以这里单独钉一遍文件名。
+    new = re.sub(r"(PDFPrivacyMasker-)[0-9]+(?:\.[0-9]+)+", r"\g<1>" + version, new)
     if new != html:
         open(INDEX, "w", encoding="utf-8").write(new)
         changed.append("index.html")
