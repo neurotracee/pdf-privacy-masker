@@ -150,6 +150,11 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
         if (uri != null) vm.load(uri)
     }
 
+    // 批量：一次选多份，逐份识别（替换账本跨文件共享，同名必得同一假名）
+    val batchPicker = rememberLauncherForActivityResult(ActivityResultContractsOpenPdfMulti()) { uris ->
+        if (uris.isNotEmpty()) vm.startBatch(uris)
+    }
+
     // 选目录：拿持久授权，之后就能免弹窗直接存
     val dirPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         val forExport = pendingExportTree
@@ -264,6 +269,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 Stage.HOME, Stage.LOADING -> HomeScreen(
                     loading = vm.stage == Stage.LOADING,
                     onPick = { picker.launch(arrayOf("application/pdf")) },
+                    onPickBatch = { batchPicker.launch(arrayOf("application/pdf")) },
                     fold = fold,
                     expanded = expanded,
                     draft = vm.draftMeta,
@@ -457,4 +463,23 @@ class ActivityResultContractsOpenPdf : ActivityResultContract<Array<String>, Uri
 
     override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
         if (resultCode == Activity.RESULT_OK) intent?.data else null
+}
+
+/** 批量打开 PDF：允许一次选中多份，返回全部 Uri */
+class ActivityResultContractsOpenPdfMulti : ActivityResultContract<Array<String>, List<Uri>>() {
+    override fun createIntent(context: Context, input: Array<String>): Intent =
+        Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/pdf")
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): List<Uri> {
+        if (resultCode != Activity.RESULT_OK || intent == null) return emptyList()
+        val clip = intent.clipData
+        if (clip != null && clip.itemCount > 0) {
+            return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+        }
+        return listOfNotNull(intent.data)
+    }
 }

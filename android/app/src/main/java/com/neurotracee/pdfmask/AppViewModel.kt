@@ -613,6 +613,68 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         message = null
     }
 
+    // -- 批量导入（多份 PDF 依次识别，共用同一替换账本）-------------------
+    /** 待处理的文件队列 */
+    private var batchQueue: List<Uri> = emptyList()
+    /** 批量汇总：每份一项 {名称, 处数, 是否成功} */
+    var batchItems by mutableStateOf<List<BatchItem>>(emptyList())
+        private set
+    var batchTotal by mutableStateOf(0)
+        private set
+    var batchDone by mutableStateOf(0)
+        private set
+
+    data class BatchItem(val name: String, val count: Int, val ok: Boolean, val err: String = "")
+
+    /**
+     * 批量导入：把多份 PDF 排进队列，逐份识别。
+     *
+     * 不自动导出，是因为安卓的保存要走 SAF 授权（用户得选目录），
+     * 静默写盘既拿不到权限也不该替用户决定存哪儿。
+     * 每份识别完都会记进汇总，用户可以照着汇总逐份确认、逐份导出；
+     * 替换账本是进程级单例，所以跨文件同名必得同一假名。
+     */
+    fun startBatch(uris: List<Uri>) {
+        val list = uris.filter { it != null }
+        if (list.isEmpty()) return
+        if (list.size == 1) {
+            batchItems = emptyList(); batchTotal = 0; batchDone = 0
+            load(list[0])
+            return
+        }
+        batchQueue = list
+        batchItems = emptyList()
+        batchTotal = list.size
+        batchDone = 0
+        load(list.first())
+    }
+
+    private fun advanceBatch(ok: Boolean, err: String = "") {
+        if (batchTotal == 0) return
+        batchItems = batchItems + BatchItem(
+            docName, if (ok) findings.size else 0, ok, err
+        )
+        batchDone = batchItems.size
+        batchQueue = batchQueue.drop(1)
+        if (batchQueue.isNotEmpty()) {
+            load(batchQueue.first())
+        } else {
+            toast(
+                tr(
+                    "批量识别完成：${batchItems.count { it.ok }}/${batchTotal} 份",
+                    "Batch scanned: ${batchItems.count { it.ok }}/$batchTotal"
+                )
+            )
+        }
+    }
+
+    fun clearBatch() {
+        batchQueue = emptyList()
+        batchItems = emptyList()
+        batchTotal = 0
+        batchDone = 0
+    }
+
     fun thumb(page: Int): Bitmap? = thumbs[page]
 
     fun load(uri: Uri) {
@@ -728,6 +790,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     toast(tr("已恢复上次的编辑与擦除", "Restored your last edits"))
                 }
                 stage = Stage.READY
+                // 批量：本份识别完就记一行，并自动推进下一份
+                if (batchTotal > 0) advanceBatch(true)
                 ocrStats = OcrEngine.lastStats.let {
                     if (it == "无需 OCR" || it == "模型未就绪") "" else it
                 }
@@ -764,6 +828,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }.onFailure {
                 endJob()
+                // 批量里某一份失败要往下走，不能整批停在这里
+                if (batchTotal > 0) {
+                    advanceBatch(false, it.message ?: tr("未知错误", "unknown error"))
+                    return@launch
+                }
                 docKey = ""
                 erasers = emptyMap()
                 stage = Stage.HOME

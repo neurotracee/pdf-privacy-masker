@@ -58,6 +58,7 @@ import com.neurotracee.pdfmask.core.DraftStore
 fun HomeScreen(
     loading: Boolean,
     onPick: () -> Unit,
+    onPickBatch: () -> Unit,
     fold: FoldInfo,
     expanded: Boolean,
     draft: DraftStore.Meta?,
@@ -75,7 +76,7 @@ fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (loading) LoadingCard() else PickerCard(onPick)
+            if (loading) LoadingCard() else PickerCard(onPick, onPickBatch)
             // 上次没弄完的那份：放在选文件区下面，一眼能看到「接着编辑」，
             // 而不是只在退出那一刻提一句、下次打开就找不到了。
             if (!loading && draft != null) {
@@ -201,7 +202,7 @@ private fun DraftCard(meta: DraftStore.Meta, onResume: () -> Unit, onDiscard: ()
 
 /** 大号文件选择区：整块可点，视觉上占据首页主要空间 */
 @Composable
-private fun PickerCard(onPick: () -> Unit) {
+private fun PickerCard(onPick: () -> Unit, onPickBatch: () -> Unit = {}) {
     Surface(
         onClick = onPick,
         shape = RoundedCornerShape(22.dp),
@@ -257,6 +258,14 @@ private fun PickerCard(onPick: () -> Unit) {
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            TextButton(onClick = onPickBatch) {
+                Text(
+                    T("一次选多份（批量）", "Pick several (batch)"),
+                    fontSize = 12.5.sp,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }

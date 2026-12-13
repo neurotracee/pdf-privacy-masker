@@ -305,7 +305,8 @@ class UiShotTest {
                         )
                     } else {
                         HomeScreen(
-                            loading = false, onPick = {}, fold = fold, expanded = expanded,
+                            loading = false, onPick = {}, onPickBatch = {}, fold = fold,
+                            expanded = expanded,
                             draft = draft, onResumeDraft = {}, onDiscardDraft = {}
                         )
                     }
