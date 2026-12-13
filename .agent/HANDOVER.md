@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-13 下午段 · 1.4.12.0 前两批完成 + 两个原型定死技术路线（未发版）
+- 做了什么：完成需求 5（白名单三范围，桌面+安卓）、需求 1（全类型询问项，年龄性别置顶，桌面+安卓）、需求 8（更新只提示、询问再跳转、已下载自动替换 + `_old` 备份）。下午 13:00 起把需求 2、3 的**算法/技术路线用原型跑通**，避免 18:00 开工时试错。
+- 改了哪些文件：`pdfmask.py`（`_white_norm`、`/api/white`、`selfupdate_scan/apply`、`askTypes/askChoices/updDismissed`）、`pdfmask_webui.py`（白名单条、询问条、更新卡片）、安卓 `Model.kt`/`AppPrefs.kt`/`AppViewModel.kt`/`WhiteDialog.kt`（新）/`SettingsDialog.kt`/`WorkScreen.kt`、`docs/09-1.4.12.0-升级计划.md`、新增 `dev/proto_stamp_text.py`、`dev/proto_replace_map.py`。
+- 怎么验证的：`test_name_rules` 44/44、`check_rule_parity_text` 两端一致、`test_hard4` 通过；真实 HTTP 端到端（设置写入读回、白名单 16→15）；Windows exe 重打包 78,218,897 B + `--cli` 冒烟；Android `assembleRegularRelease` 成功；桌面 exe 已替换为新包（旧版留 `_old`），M 盘 dist 同步 exe + APK。三方 SHA 均 `eb0c3a2`。
+- 原型结论：①占位符可直接用内置 `china-s` 写中文，导出后 `get_text()` 可抽取，**不必退回 PNG 贴图**（5/5）；②统一替换账本必须跨文档共享单实例，改 custom 不重建，`None` 表示继续打码（7/7）。两条都写进施工图 5.6 / 2.1。
+- 本次未做，留待下次：需求 2 接进 `DocState` 与 `/api/replace`（账本算法已定稿，剩接线 + UI，预估降到 2–3h）；需求 3 按 exp5 接进 `_build_output`（预估 2–3h）；需求 4 批量导入四端（5–7h）；需求 6 Word 调研（1–2h）；最后统一发版 1.4.12.0。
+
 ## 2026-12-11 · 官网识别类型补到 12 类 + 修浅底白字对比度（已发布，仅网页）
 - 做了什么：用户要求补齐「程序支持但网页没写」的项目。以 `pdfmask.py` 的 `TYPE_NAME` 为准，对外 12 类自动 + 1 类手动框选；原网页与 README 写「九类」，漏邮编、车牌号，且性别与年龄挤一行。另补表头按列对齐、折行拼接、注释批注、书签目录、同名扩散、表单域与元数据等已支持项。修浅底复用了深色区反白按钮导致的白字（1.07:1）。
 - 改了哪些文件：仅网页与说明——`site/{index,limits,faq,id-card}.html`、`site/en/*.html`（脚本生成）、`site/en_texts.py`、`site/build_en_pages.py`、`site/assets/{site,pages}.css`、`site/assets/site.js`、`site/{page-dates.json,sitemap.xml}`、`README.md`。提交 `f85c42d`，**不含任何程序源文件**。
