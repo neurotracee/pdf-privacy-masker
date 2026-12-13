@@ -4219,6 +4219,8 @@ def _settings_payload(src_path=None):
         # 可选询问项：被设为「要问我」的类别 + 记住的选择
         "askTypes": list(cfg.get("askTypes") or []),
         "askChoices": dict(cfg.get("askChoices") or {}),
+        # 全局「不打码关键词」：设置面板与文档都读这一份
+        "whiteGlobal": [str(k) for k in (cfg.get("whiteGlobal") or [])],
         # 界面要列全部类别，顺序与识别结果一致
         "allTypes": list(TYPE_ORDER),
         "typeLabels": {t: TYPE_NAME.get(t, t) for t in TYPE_ORDER},
