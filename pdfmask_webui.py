@@ -145,6 +145,22 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .empty{padding:40px 18px;text-align:center;color:var(--ink3);font-size:12.5px}
 /* ---------- 类别开关：每一类一个可点的小开关 ---------- */
 .catbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 16px 9px}
+/* 不打码关键词：一行输入 + 一行词条，尽量不占地方 */
+.white-bar{padding:0 16px 9px}
+.white-head{display:flex;align-items:center;justify-content:space-between;
+  font-size:11.5px;color:var(--muted);margin-bottom:5px}
+.white-add{display:flex;gap:6px;align-items:center}
+.white-add input{flex:1 1 auto;min-width:0;height:28px;padding:0 9px;font-size:12px;
+  border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+.white-add select{height:28px;font-size:12px;border:1px solid var(--line);
+  border-radius:7px;background:#fff;color:var(--ink);padding:0 4px}
+.white-add .tb-btn{height:28px;padding:0 10px;font-size:12px}
+.white-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.white-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:2px 4px 2px 9px;
+  border-radius:99px;border:1px solid #e2e6ec;background:#f7f8fa;color:#47505f}
+.white-chip button{border:0;background:none;color:#8a93a1;cursor:pointer;font-size:13px;line-height:1;padding:0 2px}
+.white-chip button:hover{color:#d14343}
+.white-empty{font-size:11.5px;color:var(--muted)}
 .cat-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 9px;
   border-radius:99px;border:1px solid var(--line);background:#f4f6f9;color:#3d4655;
   cursor:pointer;user-select:none;transition:border-color .15s,opacity .15s}
@@ -551,6 +567,22 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
         <div class="list-head">
           <span>识别结果 <b id="totalCnt">0</b> 处</span>
           <span><button class="link" id="selAll">全选</button> / <button class="link" id="selNone">全不选</button></span>
+        </div>
+        <div class="white-bar" id="whiteBar">
+          <div class="white-head">
+            <span>不打码关键词 <b id="whiteCnt">0</b></span>
+            <button class="link" id="whiteClear">全部清空</button>
+          </div>
+          <div class="white-add">
+            <input id="whiteInput" maxlength="64" placeholder="输入不想打码的词，如：某公司">
+            <select id="whiteScope">
+              <option value="doc">本文档</option>
+              <option value="page">仅当页</option>
+              <option value="global">全局</option>
+            </select>
+            <button class="tb-btn" id="whiteAddBtn">添加</button>
+          </div>
+          <div class="white-chips" id="whiteChips"></div>
         </div>
         <div class="catbar" id="catBar"></div>
         <div class="list" id="list"></div>
@@ -1286,7 +1318,9 @@ function applyDoc(d){
   S.scanned = d.scanned || []; S.outDir = d.outDir || '';
   S.ocrPages = d.ocrPages || []; S.ocrReady = !!d.ocrReady;
   S.stats = d.stats || {}; S.size = d.size || 0;
-  S.sel = new Set(d.findings.filter(f=>!f.suspect).map(f=>f.id)); S.page = 0; S.hi = null;
+  // 不打码关键词：本文档条目 + 全局条目；命中项默认不勾选
+  S.docWhite = d.white || []; S.whiteGlobal = d.whiteGlobal || [];
+  S.sel = new Set(d.findings.filter(f=>!f.suspect && !f.white).map(f=>f.id)); S.page = 0; S.hi = null;
   // 换了一份文件：历史、手动框隐藏表、擦除区都从零开始
   S.hist.length = 0; S.fut.length = 0; S.manualOff = new Set();
   S.erasers = {}; S.catsOff = new Set();
@@ -1305,7 +1339,7 @@ function applyDoc(d){
   if(sc) sc.checked = !!d.nameFull;
   renderMeta();
   renderStats(S.stats);
-  renderList(); renderCatBar(); syncHistBtns(); refreshPreview(); syncBar();
+  renderList(); renderCatBar(); renderWhite(); syncHistBtns(); refreshPreview(); syncBar();
 }
 
 /* 文件摘要 + 扫描件提醒：切换语言时要重算，所以单独抽出来 */
@@ -1390,6 +1424,44 @@ function visFindings(){
   return S.findings.filter(f=>!(f.type==='manual' && S.manualOff.has(f.id)));
 }
 
+/* 不打码关键词：本文档 / 仅当页 / 全局 三个范围 */
+function whiteChipHtml(k, scope, page){
+  const tag = scope === 'global' ? T('全局', 'global')
+            : (page ? T('第 ' + page + ' 页', 'page ' + page) : T('本文档', 'this doc'));
+  return '<span class="white-chip">' + esc(k)
+    + '<i style="font-style:normal;color:#98a0ad">' + esc(tag) + '</i>'
+    + '<button data-rm="1" data-k="' + esc(k) + '" data-scope="' + scope
+    + '" data-page="' + (page || 0) + '" title="' + T('移除', 'Remove') + '">×</button></span>';
+}
+function renderWhite(){
+  if(!$('whiteChips')) return;
+  let html = '';
+  (S.docWhite||[]).forEach(e=>{ html += whiteChipHtml(e.k, 'doc', e.page || 0); });
+  (S.whiteGlobal||[]).forEach(k=>{ html += whiteChipHtml(k, 'global', 0); });
+  $('whiteChips').innerHTML = html || '<span class="white-empty">'
+    + T('没有设置。命中的内容默认都会打码。', 'Nothing set — everything detected gets masked.') + '</span>';
+  $('whiteCnt').textContent = (S.docWhite||[]).length + (S.whiteGlobal||[]).length;
+  $('whiteChips').querySelectorAll('[data-rm]').forEach(b=>{
+    b.onclick = ()=> whiteApi('remove', b.dataset.k, b.dataset.scope, +b.dataset.page);
+  });
+}
+async function whiteApi(action, k, scope, page){
+  if(!S.docId) return;
+  try{
+    const r = await api('/api/white', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({doc:S.docId, action:action, k:k, scope:scope || 'doc', page:page || 0})});
+    if(r && r.doc){
+      // 只更新命中清单与选择，不清掉手动框、擦除和撤销历史
+      S.findings = r.doc.findings;
+      S.stats = r.doc.stats || S.stats;
+      S.docWhite = r.doc.white || []; S.whiteGlobal = r.doc.whiteGlobal || [];
+      const ids = new Set(S.findings.map(f=>f.id));
+      [...S.sel].forEach(id=>{ if(!ids.has(id)) S.sel.delete(id); });
+      S.findings.forEach(f=>{ if(f.white) S.sel.delete(f.id); });
+      renderList(); renderStats(S.stats); renderWhite(); refreshPreview(); syncBar();
+    }
+  }catch(e){ toast(e.message, true); }
+}
 function renderList(){
   const list = $('list'); list.innerHTML = '';
   const vis = visFindings();
@@ -1413,6 +1485,8 @@ function renderList(){
         + '<span class="badge" style="color:'+(TYPE_COLOR[f.type]||'#555')+';background='+
           (TYPE_COLOR[f.type]||'#555')+'1a">'+esc(labelOf(f))+'</span>'
         + '<span class="mono">'+esc(f.mask)+'</span>'
+        + (f.white ? '<span class="sus" style="background:#eef0f3;color:#6b7482">'
+                     + T('不打码', 'kept') + '</span>' : '')
         + (f.suspect ? '<span class="sus">' + T('疑似', 'maybe') + '</span>' : '');
       row.querySelector('input').addEventListener('click', ev=>{
         ev.stopPropagation(); toggle(f.id, ev.target.checked);
@@ -1660,7 +1734,8 @@ function resetToDrop(){
 }
 $('selAll').addEventListener('click', ()=>{
   const before = snapshot();
-  visFindings().forEach(f=>S.sel.add(f.id));
+  // 「全选」不把不打码关键词命中的条目重新勾上，否则用户设的白名单形同虚设
+  visFindings().filter(f=>!f.white).forEach(f=>S.sel.add(f.id));
   S.catsOff = new Set();
   finishEdit(before, 'all');
 });
@@ -1669,6 +1744,25 @@ $('selNone').addEventListener('click', ()=>{
   S.sel.clear();
   catTypes().forEach(t=>S.catsOff.add(t));
   finishEdit(before, 'all');
+});
+/* 不打码关键词：添加 / 回车 / 清空 */
+async function addWhite(){
+  const k = ($('whiteInput').value || '').trim();
+  if(!k) return;
+  const scope = $('whiteScope').value || 'doc';
+  await whiteApi('add', k, scope, scope === 'page' ? (S.page + 1) : 0);
+  $('whiteInput').value = '';
+}
+$('whiteAddBtn').addEventListener('click', addWhite);
+$('whiteInput').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ e.preventDefault(); addWhite(); }
+});
+$('whiteClear').addEventListener('click', ()=>{
+  if(!(S.docWhite||[]).length && !(S.whiteGlobal||[]).length) return;
+  if(!confirm(T('要清空所有不打码关键词吗？（本文档与全局都清）',
+                 'Clear all keep-as-is keywords? (This document and global)'))) return;
+  whiteApi('clear', '', 'doc', 0);
+  (S.whiteGlobal||[]).forEach(k=> whiteApi('remove', k, 'global', 0));
 });
 $('undoBtn').addEventListener('click', undo);
 $('redoBtn').addEventListener('click', redo);

@@ -186,6 +186,8 @@ DEFAULT_SETTINGS = {
     "maskSurname": False,
     # 用户说过「这个版本先不更新」：记下被忽略的版本号，同一版本不再反复提示
     "updDismissed": "",
+    # 全局「不打码关键词」：命中文案的条目在任何文档里都不打码（设置里可改）
+    "whiteGlobal": [],
     # 首次运行的快捷方式询问是否已经问过（问过一次以后更新就不再问）
     "shortcutAsked": False,
     "desktopShortcut": True,
@@ -3585,6 +3587,23 @@ TYPE_COLOR = {
 }
 
 
+_WHITE_DROP = re.compile(r"[\s\u3000:：,，.。;；、·\-—_()（）\[\]【】<>《》]+")
+_FULL2HALF = str.maketrans(
+    "ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ０１２３４５６７８９",
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
+
+
+def _white_norm(text):
+    """白名单比对用的归一化：去空白与标点、全角转半角、大小写不敏感。
+
+    只用于「要不要跳过这条」，不参与打码判定，改坏了也不影响识别。
+    """
+    s = (text or "").strip()
+    if not s:
+        return ""
+    return _WHITE_DROP.sub("", s.translate(_FULL2HALF)).casefold()
+
+
 class DocState:
     def __init__(self, path, name, job=None):
         self.path = path
@@ -3612,6 +3631,8 @@ class DocState:
         for _i, _f in enumerate(self.findings):
             _f["seq"] = _i
         self.edit_seq = max(0, len(self.findings) - 1)
+        # 本文档白名单：[{"k": 关键词, "page": 0=全文档 / 1..N 仅该页}]
+        self.white = []
         self.ocr_pages = list(LAST_OCR["pages"])
         self.ocr_secs = round(LAST_OCR["secs"], 2)
         self.manual_n = 0
@@ -3645,6 +3666,52 @@ class DocState:
         self.name_full = on
         return n > 0
 
+    # ---- 白名单（不打码关键词）：本文档条目 + 全局条目 ----
+    def white_entries(self):
+        out = []
+        seen = set()
+        for e in list(self.white) + [{"k": k, "page": 0}
+                                     for k in (SETTINGS.get("whiteGlobal") or [])]:
+            k = (e.get("k") or "").strip()
+            if not k:
+                continue
+            key = (k.casefold(), int(e.get("page") or 0))
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append({"k": k, "page": int(e.get("page") or 0)})
+        return out
+
+    def white_hit(self, f):
+        """这条命中是否落在白名单里（按命中文字包含关键词判断）。"""
+        ents = self.white_entries()
+        if not ents:
+            return False
+        txt = _white_norm(f.get("text") or "")
+        if not txt:
+            return False
+        for e in ents:
+            pg = e["page"]
+            if pg and pg != f.get("page"):
+                continue
+            if _white_norm(e["k"]) and _white_norm(e["k"]) in txt:
+                return True
+        return False
+
+    def filter_ids(self, ids):
+        """把用户设为「不打码」的条目从这次处理里剔掉（导出与预览共用）。"""
+        ids = list(ids or [])
+        if not self.white_entries():
+            return ids
+        by = {f["id"]: f for f in self.findings}
+        out = []
+        for i in ids:
+            f = by.get(i)
+            if f is not None and self.white_hit(f):
+                continue
+            out.append(i)
+        return out
+
     def payload(self):
         items = []
         for f in self.findings:
@@ -3658,7 +3725,13 @@ class DocState:
                 "seq": int(f.get("seq", 0)),
                 "note": f.get("note", ""),
                 "suspect": bool(f.get("suspect")),
+                "white": False,
             }
+            # 命中了「不打码关键词」的条目：界面标成灰的、默认不勾
+            try:
+                _it["white"] = bool(self.white_hit(f))
+            except Exception:
+                _it["white"] = False
             if f.get("type") == "name" and f.get("rectFull") is not None:
                 # 界面上的「姓氏也打码」需要另一个矩形才能立刻换框，
                 # 一起带出去，切换时无需再问后端要数据。
@@ -3681,6 +3754,8 @@ class DocState:
             "findings": items,
             "stats": stats,
             "nameFull": bool(self.name_full),
+            "white": list(self.white),
+            "whiteGlobal": [str(k) for k in (SETTINGS.get("whiteGlobal") or [])],
             "scanned": [i for i, p in enumerate(self.pages) if not p["hasText"]],
             "ocrPages": self.ocr_pages,
             "ocrSecs": self.ocr_secs,
@@ -4354,6 +4429,7 @@ def _output_dir(src_path):
 
 
 def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes=True):
+    sel = state.filter_ids(sel)
     """渲染预览页，编码成 JPEG 返回。
 
     以前走 PNG：2 倍缩放下实测 172 ms / 1166 KB，3 倍放大 399 ms。预览是
@@ -4544,6 +4620,7 @@ def _merged_file_name(base, pages, mode, fmt):
 
 
 def _build_page_export(state, ids, pages, mode, fmt, out_dir="", erasers=None, job=None):
+    ids = state.filter_ids(ids)
     """按页导出：合并 PDF / 逐页 PDF / 逐页图片。
 
     先全部写进目标目录下的临时文件夹，**全部成功**才改名搬进目标目录；
@@ -4679,6 +4756,7 @@ def _build_page_export(state, ids, pages, mode, fmt, out_dir="", erasers=None, j
 
 
 def _build_output(state, ids, out_dir="", erasers=None, job=None):
+    ids = state.filter_ids(ids)
     sel = [f for f in state.findings if f["id"] in set(ids)]
     if not sel:
         raise ValueError("没有选中任何需要打码的内容")
@@ -5102,9 +5180,55 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     kw["desktopShortcut"] = bool(data["desktopShortcut"])
                 if "updDismissed" in data:
                     kw["updDismissed"] = str(data["updDismissed"] or "")[:32]
+                if isinstance(data.get("whiteGlobal"), list):
+                    kw["whiteGlobal"] = [str(k).strip()[:64] for k in data["whiteGlobal"]
+                                         if isinstance(k, str) and str(k).strip()][:200]
                 cfg = _update_settings(**kw)
                 return self._json({"ok": True, "settings": cfg,
                                    "path": SETTINGS_PATH})
+            if u.path == "/api/white":
+                # 不打码关键词：add / remove / clear
+                # scope = "doc"（本文档全部页）| "page"（仅当页）| "global"（所有文档）
+                if not self._authed():
+                    return
+                data = json.loads(self._body() or b"{}")
+                st = DOCS.get(data.get("doc", ""))
+                act = (data.get("action") or "add").lower()
+                k = str(data.get("k") or "").strip()[:64]
+                scope = (data.get("scope") or "doc").lower()
+                try:
+                    page = int(data.get("page") or 0)
+                except Exception:
+                    page = 0
+                if scope == "global":
+                    cur = list(_get_settings().get("whiteGlobal") or [])
+                    if act == "add" and k:
+                        if all(_white_norm(x) != _white_norm(k) for x in cur):
+                            cur.append(k)
+                    elif act == "remove":
+                        cur = [x for x in cur if _white_norm(x) != _white_norm(k)]
+                    elif act == "clear":
+                        cur = []
+                    _update_settings(whiteGlobal=cur[:200])
+                else:
+                    if not st:
+                        return self._err("文档已失效")
+                    if act == "add" and k:
+                        pg = page if scope == "page" else 0
+                        if all(not (_white_norm(e.get("k")) == _white_norm(k)
+                                    and int(e.get("page") or 0) == pg)
+                               for e in st.white):
+                            st.white.append({"k": k, "page": pg})
+                    elif act == "remove":
+                        st.white = [e for e in st.white
+                                    if not (_white_norm(e.get("k")) == _white_norm(k)
+                                            and (not page or int(e.get("page") or 0) == page))]
+                    elif act == "clear":
+                        st.white = []
+                return self._json({"ok": True,
+                                   "white": (st.white if st else []),
+                                   "whiteGlobal": list(_get_settings().get("whiteGlobal") or []),
+                                   "doc": st.payload() if st else None})
             if u.path == "/api/shortcut":
                 # 首次运行问一次「要不要桌面 / 开始菜单快捷方式」。
                 # 问过就写 shortcutAsked，以后更新不再打扰。
