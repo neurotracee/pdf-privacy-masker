@@ -170,6 +170,28 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .white-chip button{border:0;background:none;color:#8a93a1;cursor:pointer;font-size:13px;line-height:1;padding:0 2px}
 .white-chip button:hover{color:#d14343}
 .white-empty{font-size:11.5px;color:var(--muted)}
+/* 统一替换：模式三选一 + 自定义映射一行 */
+.rep-bar{padding:0 16px 9px}
+.rep-head{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin-bottom:5px}
+.rep-modes{display:flex;gap:5px;margin-left:auto}
+.rep-mode{font-size:11.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);
+  background:#f4f6f9;color:#3d4655;cursor:pointer;user-select:none}
+.rep-mode.on{background:#e8f1ff;border-color:#9cc4f7;color:#1f4e8c}
+.rep-add{display:flex;gap:6px;align-items:center}
+.rep-add input{flex:1 1 auto;min-width:0;height:28px;padding:0 9px;font-size:12px;
+  border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}
+.rep-add .tb-btn{height:28px;padding:0 10px;font-size:12px}
+.rep-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.rep-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:2px 4px 2px 9px;
+  border-radius:99px;border:1px solid #d8e6da;background:#f4faf5;color:#2f6b3d}
+.rep-chip b{font-weight:600}
+.rep-chip button{border:0;background:none;color:#8a93a1;cursor:pointer;font-size:13px;line-height:1;padding:0 2px}
+.rep-chip button:hover{color:#d14343}
+/* 首次替换询问：全部 / 仅本页 / 只这一个 */
+.repask{padding:8px 10px;border:1px solid #cfe0f5;background:#f4f9ff;border-radius:9px;
+  font-size:12px;color:#2b4d75;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.repask .ask-btns{display:flex;gap:5px;align-items:center;margin-left:auto}
+.repask .tb-btn{height:26px;padding:0 9px;font-size:11.5px}
 .cat-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 9px;
   border-radius:99px;border:1px solid var(--line);background:#f4f6f9;color:#3d4655;
   cursor:pointer;user-select:none;transition:border-color .15s,opacity .15s}
@@ -594,6 +616,29 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
           </div>
           <div class="white-chips" id="whiteChips"></div>
         </div>
+        <div class="rep-bar" id="repBar">
+          <div class="rep-head">
+            <span>统一替换 <b id="repCnt">0</b></span>
+            <span class="rep-modes">
+              <span class="rep-mode" data-m="off">打码</span>
+              <span class="rep-mode" data-m="neutral">替换</span>
+              <span class="rep-mode" data-m="placeholder">占位符</span>
+            </span>
+          </div>
+          <div class="rep-add">
+            <input id="repFrom" maxlength="64" placeholder="替换：原文，如：某姓名">
+            <input id="repTo" maxlength="64" placeholder="改成为，如：张某某" style="flex:0 1 38%">
+            <span class="rep-modes" style="margin:0">
+              <select id="repScopeSel" style="height:28px;font-size:12px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)">
+                <option value="doc">仅本文档</option>
+                <option value="global">全局</option>
+              </select>
+            </span>
+            <button class="tb-btn" id="repAddBtn">添加</button>
+          </div>
+          <div class="rep-chips" id="repChips"></div>
+        </div>
+        <div class="repask" id="repAsk" hidden></div>
         <div class="catbar" id="catBar"></div>
         <div class="list" id="list"></div>
       </aside>
@@ -1357,7 +1402,7 @@ function applyDoc(d){
   if(sc) sc.checked = !!d.nameFull;
   renderMeta();
   renderStats(S.stats);
-  renderList(); renderCatBar(); renderWhite(); renderAskBar(); syncHistBtns(); refreshPreview(); syncBar();
+  renderList(); renderCatBar(); renderWhite(); renderAskBar(); renderRep(); syncHistBtns(); refreshPreview(); syncBar();
 }
 
 /* 文件摘要 + 扫描件提醒：切换语言时要重算，所以单独抽出来 */
@@ -1542,8 +1587,94 @@ function renderAskTypeChips(){
   });
 }
 
-/* 不打码关键词：本文档 / 仅当页 / 全局 三个范围 */
-function whiteChipHtml(k, scope, page){
+/* 统一替换：模式 + 自定义映射 + 首次询问 */
+function repMode(){
+  return (S.doc && S.doc.replaceMode) || (CFG && CFG.replacePreset) || 'off';
+}
+function repMapObj(){
+  return (S.doc && S.doc.replaceMap) || {};
+}
+function renderRep(){
+  const bar = $('repBar'); if(!bar) return;
+  const m = repMode();
+  bar.querySelectorAll('.rep-mode').forEach(el=>{
+    el.classList.toggle('on', el.dataset.m === m);
+  });
+  const map = repMapObj();
+  const n = Object.keys(map).length;
+  if($('repCnt')) $('repCnt').textContent = n;
+  const chips = $('repChips');
+  if(chips){
+    chips.innerHTML = n ? Object.keys(map).map(k=>
+      '<span class="rep-chip"><b>' + esc(k) + '</b> → ' + esc(map[k])
+      + '<button data-k="' + esc(k) + '" title="' + T('移除', 'Remove') + '">×</button></span>'
+    ).join('') : '';
+    chips.querySelectorAll('button').forEach(btn=>{
+      btn.onclick = ()=>repApi({action:'del', k:btn.dataset.k, scope:'doc'});
+    });
+  }
+}
+async function repApi(payload){
+  const body = Object.assign({doc: S.docId || ''}, payload);
+  try{
+    const r = await api('/api/replace', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    if(r && r.doc) applyDoc(r.doc, {keepSel:true});
+    else if(r && r.mode !== undefined && S.doc) S.doc.replaceMode = r.mode;
+  }catch(e){ toast(e.message, true); }
+  renderRep(); renderList(); refreshPreview();
+}
+/* 首次切换到「替换/占位符」时问一次：全部 / 仅本页 / 只当前这一个 */
+function repAskMaybe(mode, fromId){
+  if(!S.doc || mode === 'off') return false;
+  if(S.doc.replaceAsked) return false;
+  const bar = $('repAsk'); if(!bar) return false;
+  bar.hidden = false;
+  bar.innerHTML = '<span>' + T('这次替换的范围？', 'Apply replacement to?')
+    + '</span><span class="ask-btns">'
+    + '<button class="tb-btn" id="repAll">' + T('全部替换', 'All') + '</button>'
+    + '<button class="tb-btn" id="repPage">' + T('仅本页替换', 'This page') + '</button>'
+    + '<button class="tb-btn" id="repOne">' + T('只替换这一个', 'Just this one') + '</button>'
+    + '<button class="link" id="repAskClose">' + T('取消', 'Cancel') + '</button></span>';
+  $('repAll').onclick = ()=>repResolve('all', fromId);
+  $('repPage').onclick = ()=>repResolve('page', fromId);
+  $('repOne').onclick  = ()=>repResolve('one', fromId);
+  $('repAskClose').onclick = ()=>{ bar.hidden = true; bar.innerHTML = ''; };
+  return true;
+}
+async function repResolve(scope, fromId){
+  const bar = $('repAsk'); if(bar){ bar.hidden = true; bar.innerHTML = ''; }
+  await repApi({action:'scope', repScope: scope, page: S.page, id: fromId || ''});
+}
+document.addEventListener('DOMContentLoaded', ()=>{});
+(function bindRep(){
+  const bar = $('repBar');
+  if(!bar) return;
+  bar.querySelectorAll('.rep-mode').forEach(el=>{
+    el.onclick = async ()=>{
+      const m = el.dataset.m;
+      if(repAskMaybe(m, (S.findings||[]).length ? (S.hi || '') : '')){
+        // 先切模式，范围由询问按钮决定；用户取消就退回原模式
+        await repApi({action:'mode', mode: m, scope:'doc'});
+        await repApi({action:'asked', scope:'doc'});
+        renderRep();
+        return;
+      }
+      await repApi({action:'mode', mode: m, scope:'doc'});
+    };
+  });
+  const add = $('repAddBtn');
+  if(add) add.onclick = async ()=>{
+    const from = ($('repFrom').value || '').trim();
+    const to = ($('repTo').value || '').trim();
+    if(!from){ toast(T('请填写要替换的原文', 'Enter the text to replace'), true); return; }
+    if(!to){ toast(T('请填写替换成什么', 'Enter the replacement'), true); return; }
+    const scope = $('repScopeSel') ? $('repScopeSel').value : 'doc';
+    await repApi({action:'set', k:from, v:to, scope});
+    $('repFrom').value = ''; $('repTo').value = '';
+  };
+})();
+/* 不打码关键词：本文档 / 仅当页 / 全局 三个范围 */function whiteChipHtml(k, scope, page){
   const tag = scope === 'global' ? T('全局', 'global')
             : (page ? T('第 ' + page + ' 页', 'page ' + page) : T('本文档', 'this doc'));
   return '<span class="white-chip">' + esc(k)
@@ -1607,6 +1738,9 @@ function renderList(){
                      + T('待确认', 'confirm') + '</span>' : '')
         + (f.white ? '<span class="sus" style="background:#eef0f3;color:#6b7482">'
                      + T('不打码', 'kept') + '</span>' : '')
+        + ((S.doc && S.doc.replaceMap && S.doc.replaceMap[f.text])
+            ? '<span class="sus" style="background:#eef7f0;color:#2f6b3d">'
+              + esc(S.doc.replaceMap[f.text]) + '</span>' : '')
         + (f.suspect ? '<span class="sus">' + T('疑似', 'maybe') + '</span>' : '');
       row.querySelector('input').addEventListener('click', ev=>{
         ev.stopPropagation(); toggle(f.id, ev.target.checked);

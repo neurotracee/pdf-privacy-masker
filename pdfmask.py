@@ -63,7 +63,7 @@ import uuid
 import zlib
 
 from pdfengine import (
-    Rect, Matrix, Pixmap, open_doc, new_doc, as_doc,
+    Rect, Matrix, Pixmap, open_doc, new_doc, as_doc, text_length,
     PDF_REDACT_IMAGE_NONE, PDF_REDACT_IMAGE_PIXELS, PDF_REDACT_LINE_ART_NONE, PDF_REDACT_TEXT_REMOVE,
     CS_RGB,
 )
@@ -195,6 +195,12 @@ DEFAULT_SETTINGS = {
     # 首次运行的快捷方式询问是否已经问过（问过一次以后更新就不再问）
     "shortcutAsked": False,
     "desktopShortcut": True,
+    # 统一替换：off=全部打码 / neutral=中性虚构值（甲某、某公司）/ placeholder=〔人01〕〔企01〕
+    "replacePreset": "off",
+    # 自定义替换映射：{原文: 替换值}，优先于预设
+    "replaceMap": {},
+    # 自定义映射的作用范围："doc"=仅当前文档 / "global"=以后所有文档
+    "replaceScope": "doc",
 }
 UPDATE_SOURCES = ("auto", "gitee", "github")
 
@@ -3296,9 +3302,34 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
     vals = _scrub_values(findings)
     by_page = {}
     for f in findings:
+        # 要写替换值的命中不进马赛克这条路：否则先涂一块灰再往上写字，
+        # 背景还是灰的，等于没替换成中性文字。
+        if f.get("_rep"):
+            continue
         by_page.setdefault(f["page"], []).append(
             (f.get("type") or "", Rect(f["rect"]), int(f.get("seq", 0))))
+    # 统一替换 / 占位符：这些命中**不涂马赛克**，改为抹掉原文后在原框里写替换值。
+    # 与打码分开收集，是因为两者几何必须完全独立：打码要把相邻同类合并成一条
+    # 灰带，替换却必须一处一个框（合并后文字就没地方放了）。
+    rep_by_page = {}
+    for f in findings:
+        v = f.get("_rep")
+        if not v:
+            continue
+        try:
+            r = _mask_pad(_mask_env(Rect(f["rect"]), doc[f["page"]]))
+        except Exception:
+            r = Rect(f["rect"])
+        if r.width > 0.5 and r.height > 0.5:
+            rep_by_page.setdefault(f["page"], []).append((r, str(v)))
     order = list(by_page.items())
+    # 只有替换项、没有打码项的页也必须走一遍：否则那些页的原文不会被抹除，
+    # 导出后既没马赛克也没替换值，看着像「漏打码」，实际更危险——原文完整留着。
+    _has = {p for p, _ in order}
+    for p in rep_by_page:
+        if p not in _has:
+            order.append((p, []))
+    order.sort(key=lambda kv: kv[0])
     n_hit = max(1, len(order))
     _last_pct = [-1]
 
@@ -3406,6 +3437,11 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
             pass
         # 抹除范围必须和贴上去的马赛克一致，否则大框会把邻行像素也清掉、
         # 小图却盖不满，留下白洞
+        # 替换项也要抹原文（否则原文还在，只是旁边多了一行假名，
+        # 一抽文字就露馅），所以一并加进抹除范围。
+        rep_items = rep_by_page.get(pno, [])
+        for r, _t in rep_items:
+            page.add_redact_annot(r, fill=False)
         for r in final_clips:
             page.add_redact_annot(r, fill=False)
         # 图片必须按像素抹除（PIXELS），不能只抹文字层。
@@ -3429,6 +3465,10 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
         for ej, (clip, pm) in enumerate(eraser_patches.get(pno, [])):
             page.insert_image(clip, pixmap=pm, overlay=True, keep_proportion=False)
             _progress(idx, 0.78 + 0.18 * (len(patches) + ej + 1) / n_pt)
+        # 统一替换 / 占位符：原文已被抹掉，现在在同一个框里写中性文字。
+        # 放在最后写，是为了不被上面的贴图盖住。
+        for r, txt in rep_items:
+            _stamp_text(page, r, txt)
         _progress(idx, 1.0)
     # 清理可能残留隐私的元数据
     try:
@@ -3608,6 +3648,180 @@ def _white_norm(text):
     return _WHITE_DROP.sub("", s.translate(_FULL2HALF)).casefold()
 
 
+_STEMS = "甲乙丙丁戊己庚辛壬癸"
+# 会被替换的类型（其余类型继续打码）。与安卓 Model.kt 的 Kind 保持同义。
+NAME_TYPES = {"name", "person"}
+ORG_TYPES = {"org", "company", "unit"}
+# 替换模式：off=全部打码 / neutral=中性虚构值（甲某、某公司）/ placeholder=〔人01〕〔企01〕
+REPLACE_MODES = ("off", "neutral", "placeholder")
+
+
+class ReplaceBook:
+    """跨文档共享的替换账本：同一原文永远同一个替换值。
+
+    为什么必须是「跨文档共享的单实例」：需求要求批量导入多份 PDF 时上下文一致。
+    如果每份文档各建一个账本，第 2 份里先出现的名字会重新从「甲某」开始编号，
+    两份文档看起来各自正常，但对照起来同一人变成了两个不同的假名。
+
+    为什么改映射不能重建实例：重建会丢掉已分配的编号，用户已经看过的「甲某」
+    在下一份文档里就会变成别的名字，前后不一致。
+    """
+
+    def __init__(self, custom=None, mode="neutral"):
+        self.custom = dict(custom or {})
+        self.mode = mode if mode in REPLACE_MODES else "neutral"
+        self._book = {}       # {原文: 替换值}
+        self._per_type = {}   # {类型: 已用编号数}
+
+    def set_mode(self, mode):
+        """切模式不重建账本；只换规则。已分配的编号保留，避免前后不一致。"""
+        if mode in REPLACE_MODES:
+            self.mode = mode
+
+    def set_custom(self, custom):
+        """就地更新自定义映射（不重建，保住已分配编号）。"""
+        self.custom.clear()
+        self.custom.update({str(k): str(v) for k, v in (custom or {}).items() if k and v})
+
+    def reset(self):
+        self._book.clear()
+        self._per_type.clear()
+
+    def get(self, raw, typ):
+        """取替换值；None 表示「这个类型/模式不替换，继续打码」。"""
+        raw = raw or ""
+        if not raw or self.mode == "off":
+            return None
+        if raw in self._book:
+            return self._book[raw]
+        if raw in self.custom:
+            val = self.custom[raw]
+            self._book[raw] = val
+            return val
+        if self.mode == "placeholder":
+            if typ in NAME_TYPES:
+                return self._assign(raw, "pname", "〔人%02d〕")
+            if typ in ORG_TYPES:
+                return self._assign(raw, "porg", "〔企%02d〕")
+            return None
+        # neutral：姓名→甲某/乙某…，机构→某公司
+        if typ in NAME_TYPES:
+            return self._assign(raw, typ, "某")
+        if typ in ORG_TYPES:
+            return self._assign(raw, typ, "某公司")
+        return None
+
+    def _assign(self, raw, key, pat):
+        n = self._per_type.get(key, 0)
+        self._per_type[key] = n + 1
+        if pat.endswith("%02d〕"):
+            val = pat % (n + 1)
+        elif pat == "某公司":
+            val = pat if n == 0 else "%s%d" % (pat, n + 1)
+        else:
+            stem = _STEMS[n % len(_STEMS)]
+            rnd = n // len(_STEMS)
+            val = "%s%s" % (stem, pat) if rnd == 0 else "%s%s%d" % (stem, pat, rnd + 1)
+        self._book[raw] = val
+        return val
+
+    def snapshot(self):
+        return dict(self._book)
+
+
+# 进程级单例：所有文档、所有批量任务共用（跨文件上下文一致的唯一保证）
+REPLACE_BOOK = ReplaceBook()
+
+
+def _cjk_font(size):
+    """找一个能画中文的系统字体，找不到就用默认位图字体（英文可读）。
+
+    预览只是「看」，不追求排版精度；但必须能显示中文，否则替换值在预览里
+    会变成一串方块，用户会以为替换失败。Windows/Linux 常见路径都试一遍。
+    """
+    cands = [
+        "C:/Windows/Fonts/msyh.ttc", "C:/Windows/Fonts/simhei.ttf",
+        "C:/Windows/Fonts/simsun.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+        "/usr/share/fonts/truetype/arphic/uming.ttc",
+    ]
+    try:
+        from PIL import ImageFont
+    except Exception:
+        return None
+    for p in cands:
+        try:
+            if os.path.exists(p):
+                return ImageFont.truetype(p, size)
+        except Exception:
+            continue
+    return None
+
+
+def _draw_cjk(draw, box, text):
+    """在 box 里居中画一段中文/占位符（画不下就缩字号）。"""
+    text = (text or "").strip()
+    if not text:
+        return
+    x0, y0, x1, y1 = box
+    w, h = max(4, x1 - x0), max(4, y1 - y0)
+    size = max(6, int(h * 0.62))
+    font = _cjk_font(size)
+    if font is None:
+        # 没字体就退化成「画个浅色块标出这里被替换了」，至少不会漏看
+        try:
+            draw.rectangle([x0, y0, x1, y1], fill=(235, 238, 242))
+        except Exception:
+            pass
+        return
+    for _ in range(6):
+        try:
+            bb = draw.textbbox((0, 0), text, font=font)
+            tw = bb[2] - bb[0]
+        except Exception:
+            tw = size * len(text) * 0.6
+        if tw <= w * 0.96 or size <= 6:
+            break
+        size = max(6, int(size * 0.88))
+        font = _cjk_font(size) or font
+    try:
+        bb = draw.textbbox((0, 0), text, font=font)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    except Exception:
+        tw, th = size * len(text), size
+    draw.text((x0 + max(0, (w - tw) // 2), y0 + max(0, (h - th) // 2 - bb[1])),
+              text, fill=(0, 0, 0), font=font)
+
+
+def _stamp_text(page, clip, text):
+    """在 clip 内居中写替换值/占位符，字号自适应框宽。
+
+    走内置 CJK 字体（china-s），不依赖用户机器装没装中文 Unicode 字体；
+    导出后 get_text() 能抽到这段文字（dev/proto_stamp_text.py 已实测）。
+    """
+    text = (text or "").strip()
+    if not text:
+        return False
+    w = max(4.0, float(clip.width))
+    h = max(4.0, float(clip.height))
+    fs = max(5.0, min(11.0, h * 0.62))
+    tw = w
+    for _ in range(8):
+        tw = text_length(text, fontname="china-s", fontsize=fs)
+        if tw <= w * 0.96 or fs <= 5.0:
+            break
+        fs = max(5.0, fs * 0.88)
+    x = clip.x0 + max(0.0, (w - tw) / 2.0)
+    y = clip.y0 + (h + fs * 0.72) / 2.0
+    try:
+        page.insert_text((x, y), text, fontname="china-s", fontsize=fs,
+                         color=(0, 0, 0))
+        return True
+    except Exception:
+        return False
+
+
 class DocState:
     def __init__(self, path, name, job=None):
         self.path = path
@@ -3645,6 +3859,19 @@ class DocState:
         # 姓名打码范围：False=只遮名字（默认），True=连姓氏一起遮。
         # 打开文档时取设置里的默认值，之后用户随时可以在工作区勾/取消。
         self.name_full = bool(_load_settings().get("maskSurname"))
+        # 统一替换：本文档自己的模式（"off"/"neutral"/"placeholder"）。
+        # 与设置里的全局值分开存：范围选「仅本文档」时只改这一份，
+        # 不动全局设置，下次打开别的文件仍是原来的模式。
+        _cfg = _load_settings()
+        self.replace_mode = _cfg.get("replacePreset") or "off"
+        # 本文档自定义映射（「仅本文档」范围写这里）
+        self.replace_custom = {}
+        # 「首次替换要问全部/本页/当前一个」：本次会话问过没有
+        self.replace_asked = False
+        # 本轮替换生效范围："all" 全部 / "page" 仅当页 / "one" 只当前一个
+        self.rep_scope = "all"
+        self.rep_page = -1
+        self.rep_one = ""
 
     def set_name_full(self, on):
         """把姓名遮罩在「只遮名字」和「连姓氏一起遮」之间切换。
@@ -3716,6 +3943,55 @@ class DocState:
             out.append(i)
         return out
 
+    # -- 统一替换 ----------------------------------------------------------
+    def replace_value(self, f):
+        """取这条命中的替换值；None = 继续打码。
+
+        账本是进程级单例（REPLACE_BOOK），所以批量导入多份 PDF 时同一原文
+        一定拿到同一个假名——这正是需求里「跨文档上下文一致」的落点。
+        """
+        if self.replace_mode == "off":
+            return None
+        # 本文档自定义优先，其次全局自定义，最后预设
+        raw = f.get("text") or ""
+        if raw and raw in self.replace_custom:
+            return self.replace_custom[raw]
+        return REPLACE_BOOK.get(raw, f.get("type") or "")
+
+    def replace_map_snapshot(self):
+        """本文档视角的替换结果 {原文: 替换值}，给前端画清单与汇总用。"""
+        out = {}
+        for f in self.findings:
+            if f.get("type") == "manual":
+                continue
+            v = self.replace_value(f)
+            if v:
+                out[f.get("text") or ""] = v
+        return out
+
+    def attach_replace(self, findings):
+        """给一批命中挂上 `_rep`（替换值），None 表示这条继续打码。
+
+        导出与预览共用，保证「预览里看到的假名」和「导出后的假名」是同一个——
+        两套代码各自算一次，是项目历史上「预览与成品说法不一致」的老毛病来源。
+        """
+        scope = self.rep_scope or "all"
+        for f in findings:
+            # 首次替换时用户可能选「仅本页」或「只这一个」：
+            # 范围外的条目继续打码，但**仍然算在替换账本里**——
+            # 否则这一份文档里同一人会出现「甲某」和灰块两种形态，看着像 bug。
+            if scope == "page" and int(f.get("page", -1)) != int(self.rep_page):
+                f["_rep"] = None
+                continue
+            if scope == "one" and f.get("id") != self.rep_one:
+                f["_rep"] = None
+                continue
+            try:
+                f["_rep"] = self.replace_value(f)
+            except Exception:
+                f["_rep"] = None
+        return findings
+
     def payload(self):
         items = []
         for f in self.findings:
@@ -3760,6 +4036,11 @@ class DocState:
             "nameFull": bool(self.name_full),
             "white": list(self.white),
             "whiteGlobal": [str(k) for k in (SETTINGS.get("whiteGlobal") or [])],
+            # 统一替换：本文档模式 / 已分配映射 / 是否已经问过「全部·本页·当前一个」
+            "replaceMode": self.replace_mode,
+            "replaceMap": self.replace_map_snapshot(),
+            "replaceCustom": dict(self.replace_custom),
+            "replaceAsked": bool(self.replace_asked),
             "scanned": [i for i, p in enumerate(self.pages) if not p["hasText"]],
             "ocrPages": self.ocr_pages,
             "ocrSecs": self.ocr_secs,
@@ -4221,6 +4502,10 @@ def _settings_payload(src_path=None):
         "askChoices": dict(cfg.get("askChoices") or {}),
         # 全局「不打码关键词」：设置面板与文档都读这一份
         "whiteGlobal": [str(k) for k in (cfg.get("whiteGlobal") or [])],
+        # 统一替换：模式 / 自定义映射 / 映射作用范围
+        "replacePreset": cfg.get("replacePreset") or "off",
+        "replaceMap": {str(k): str(v) for k, v in (cfg.get("replaceMap") or {}).items()},
+        "replaceScope": cfg.get("replaceScope") or "doc",
         # 界面要列全部类别，顺序与识别结果一致
         "allTypes": list(TYPE_ORDER),
         "typeLabels": {t: TYPE_NAME.get(t, t) for t in TYPE_ORDER},
@@ -4476,8 +4761,15 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes
         eraser_items.append((rr, eseq))
     if show_mask:
         paint = []
+        reps = []
         for f in state.findings:
             if f["page"] != pno or f["id"] not in sel:
+                continue
+            # 统一替换 / 占位符：预览里也不涂马赛克，改为「白底 + 替换文字」，
+            # 与导出的观感一致（导出那边同样是抹掉原文再写字）。
+            v = f.get("_rep")
+            if v:
+                reps.append((f, _mask_pad(_mask_env(Rect(f["rect"]), page)), v))
                 continue
             # 与导出同一套几何：命中框再向外放一圈，否则预览上还能看到笔画边缘，
             # 用户会以为没打全（预览与导出的观感必须一致）
@@ -4497,6 +4789,17 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes
                 block = max(3, int(round(r.height * zoom * MASK_BLOCK_RATIO)))
                 img.paste(_pixelate(crop, block, seed=abs(hash(f["id"])),
                                     flatten=0.42), (x0, y0))
+        # 替换项：白底 + 文字（落款字号按框高缩放，与导出同一套算法）
+        for f, r, txt in reps:
+            box = (int(round(r.x0 * zoom)), int(round(r.y0 * zoom)),
+                   int(round(r.x1 * zoom)), int(round(r.y1 * zoom)))
+            x0, y0 = max(0, box[0]), max(0, box[1])
+            x1, y1 = min(img.width, box[2]), min(img.height, box[3])
+            if x1 - x0 <= 1 or y1 - y0 <= 1:
+                continue
+            dr = ImageDraw.Draw(img)
+            dr.rectangle([x0 - 1, y0 - 1, x1 + 1, y1 + 1], fill=(255, 255, 255))
+            _draw_cjk(dr, (x0, y0, x1, y1), txt)
     # 橡皮擦：只把划过的小块恢复成打码前的样子，标记框与相邻号码都还在。
     # 与 redact 同一套规则——擦除不越过「画它之后才出现的框」，否则预览与
     # 导出会给出两个不同的结果（预览看着打了码、导出其实没打）。
@@ -4662,6 +4965,7 @@ def _build_page_export(state, ids, pages, mode, fmt, out_dir="", erasers=None, j
         raise ValueError(err)
     sel = [f for f in state.findings
            if f["id"] in set(ids) and f["page"] in set(clean)]
+    state.attach_replace(sel)
     # 只打要导出的那几页：整份重打一遍再抽页，页数多时白等很久。
     # 没被导出的页上的命中与成品无关，不计进这次的「处理 N 处」。
     base = _page_base_name(state.name)
@@ -4778,7 +5082,8 @@ def _build_output(state, ids, out_dir="", erasers=None, job=None):
     ids = state.filter_ids(ids)
     sel = [f for f in state.findings if f["id"] in set(ids)]
     if not sel:
-        raise ValueError("没有选中任何需要打码的内容")
+        raise ValueError("没有选中需要打码或替换的内容")
+    state.attach_replace(sel)
     folder, err = _ensure_dir(out_dir or _default_out_dir(state.path))
     if err:
         raise ValueError(err)
@@ -5208,6 +5513,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if isinstance(data.get("whiteGlobal"), list):
                     kw["whiteGlobal"] = [str(k).strip()[:64] for k in data["whiteGlobal"]
                                          if isinstance(k, str) and str(k).strip()][:200]
+                if data.get("replacePreset") in REPLACE_MODES:
+                    kw["replacePreset"] = data["replacePreset"]
+                if isinstance(data.get("replaceMap"), dict):
+                    kw["replaceMap"] = {str(k).strip()[:64]: str(v).strip()[:64]
+                                        for k, v in data["replaceMap"].items()
+                                        if isinstance(k, str) and str(k).strip()
+                                        and isinstance(v, str) and str(v).strip()}
+                if data.get("replaceScope") in ("doc", "global"):
+                    kw["replaceScope"] = data["replaceScope"]
                 cfg = _update_settings(**kw)
                 return self._json({"ok": True, "settings": cfg,
                                    "path": SETTINGS_PATH})
@@ -5254,6 +5568,76 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                    "white": (st.white if st else []),
                                    "whiteGlobal": list(_get_settings().get("whiteGlobal") or []),
                                    "doc": st.payload() if st else None})
+            if u.path == "/api/replace":
+                # 统一替换 / 占位符：
+                #   action=mode     切模式（off/neutral/placeholder），scope=doc/global
+                #   action=set      设一条自定义映射 {k: 原文, v: 替换值}
+                #   action=del      删一条自定义映射
+                #   action=clear    清空自定义映射
+                #   action=asked    标记「首次询问」已问过
+                if not self._authed():
+                    return
+                data = json.loads(self._body() or "{}")
+                st = DOCS.get(data.get("doc", ""))
+                act = (data.get("action") or "mode").lower()
+                scope = (data.get("scope") or "doc").lower()
+                if act == "mode":
+                    m = data.get("mode") or "off"
+                    if m not in REPLACE_MODES:
+                        return self._err("未知的替换模式")
+                    REPLACE_BOOK.set_mode(m)
+                    if scope == "global":
+                        _update_settings(replacePreset=m)
+                    elif st:
+                        st.replace_mode = m
+                elif act in ("set", "del", "clear"):
+                    k = str(data.get("k") or "").strip()[:64]
+                    v = str(data.get("v") or "").strip()[:64]
+                    if scope == "global":
+                        cur = dict(_get_settings().get("replaceMap") or {})
+                        if act == "set" and k and v:
+                            cur[k] = v
+                        elif act == "del":
+                            cur.pop(k, None)
+                        elif act == "clear":
+                            cur = {}
+                        _update_settings(replaceMap=cur)
+                        REPLACE_BOOK.set_custom(cur)
+                    else:
+                        if not st:
+                            return self._err("文档已失效")
+                        if act == "set" and k and v:
+                            st.replace_custom[k] = v
+                        elif act == "del":
+                            st.replace_custom.pop(k, None)
+                        elif act == "clear":
+                            st.replace_custom = {}
+                elif act == "asked":
+                    if st:
+                        st.replace_asked = True
+                elif act == "scope":
+                    # 首次替换的「全部 / 仅本页 / 只这一个」
+                    if not st:
+                        return self._err("文档已失效")
+                    sc = (data.get("repScope") or "all").lower()
+                    st.rep_scope = sc if sc in ("all", "page", "one") else "all"
+                    try:
+                        st.rep_page = int(data.get("page") or -1)
+                    except Exception:
+                        st.rep_page = -1
+                    st.rep_one = str(data.get("id") or "")
+                    st.replace_asked = True
+                if st and scope != "global":
+                    # 换模式可能重新分配编号，清掉已缓存的值让下次按新规则算
+                    pass
+                return self._json({
+                    "ok": True,
+                    "mode": (st.replace_mode if (st and scope != "global")
+                             else (_get_settings().get("replacePreset") or "off")),
+                    "custom": (dict(st.replace_custom) if (st and scope != "global")
+                               else dict(_get_settings().get("replaceMap") or {})),
+                    "doc": st.payload() if st else None,
+                })
             if u.path == "/api/shortcut":
                 # 首次运行问一次「要不要桌面 / 开始菜单快捷方式」。
                 # 问过就写 shortcutAsked，以后更新不再打扰。

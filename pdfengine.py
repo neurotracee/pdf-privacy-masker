@@ -33,7 +33,7 @@ CS_RGB = _m.csRGB
 
 __all__ = [
     "Rect", "Point", "Matrix", "Pixmap", "Page", "Doc",
-    "open_doc", "new_doc",
+    "open_doc", "new_doc", "text_length",
     "PDF_REDACT_IMAGE_NONE", "PDF_REDACT_IMAGE_PIXELS", "PDF_REDACT_LINE_ART_NONE",
     "PDF_REDACT_TEXT_REMOVE", "CS_RGB",
 ]
@@ -345,6 +345,20 @@ def _unwrap(x):
     return getattr(x, "_raw", x)
 
 
+def text_length(text, fontname="china-s", fontsize=10.0):
+    """量一段文字在给定字体/字号下的宽度（pt）。
+
+    走底层库自己的度量，避免业务代码里硬编码「一个汉字多宽」这种假设——
+    中英文混排、全角括号的宽度都不一样，猜出来的值会让文字溢出框。
+    底层不可用时退回粗略估算，保证不抛异常打断导出。
+    """
+    try:
+        return float(_m.get_text_length(str(text), fontname=fontname,
+                                        fontsize=float(fontsize)))
+    except Exception:
+        return float(fontsize) * len(str(text)) * 0.6
+
+
 # ---------------------------------------------------------------------------
 # 位图
 # ---------------------------------------------------------------------------
@@ -429,6 +443,11 @@ class Page:
         if "pixmap" in k:
             k["pixmap"] = _unwrap(k["pixmap"])
         return self._raw.insert_image(_to_raw_rect(rect), *a, **k)
+
+    # -- 写字（统一替换 / 占位符用）---------------------------------------
+    def insert_text(self, point, text, *a, **k):
+        """在页面上写一行文字。point 是 (x, y) 基线左端，PDF 坐标。"""
+        return self._raw.insert_text(point, text, *a, **k)
 
     # -- 表单域 / 注释 / 图片信息 ------------------------------------------
     def widgets(self):
