@@ -75,6 +75,12 @@ def main():
         return 2
     tag = sys.argv[1]
     rel_dir = os.path.join(ROOT, "release", tag)
+
+    # 发版前先过站点门禁（只校验，不改文件）：版本号没同步、英文页没重建、
+    # 链接目录与文件名不一致，都在这里停住。2026-12-13 的官网 404 就是没这道关卡。
+    # 要修就先跑 python dev/release_gate.py 再提交推送，然后重新发版。
+    run("release_gate.py", "--check")
+
     run("publish_github_release.py", "--tag", tag)
     # 等 CI 出包 → 走加速节点取回（约 40 秒）→ 落到 release/<tag>/，
     # 这样后面的同步脚本直接从本地传，不必再从 GitHub 拉一遍。
@@ -86,7 +92,18 @@ def main():
     # 这一步幂等：已清理过的版本只会被重写同样的「去 GitHub 下载」说明。
     run("sync_gitee_releases.py", "--prune-old-assets")
     run("sync_gitee_releases.py", "--tag", tag, "--no-prune", "--with-appimage")
-    return check_gitee(tag)
+    rc = check_gitee(tag)
+
+    # 最后一步：抓线上页面、逐个试下载。仓库里的自检只能证明「文件写对了」，
+    # 证明不了「用户点下去能下」——部署延迟、附件被清理都只有这一步看得见。
+    print("\n== 线上下载链接终检 ==", flush=True)
+    vrc = subprocess.call([sys.executable, os.path.join(DEV, "verify_site_links.py"),
+                           "--tag", tag], cwd=ROOT)
+    if vrc:
+        print("!! 官网下载链接不可用，发版未完成：修好站点后重跑 verify_site_links.py",
+              flush=True)
+        return vrc
+    return rc
 
 
 if __name__ == "__main__":

@@ -35,6 +35,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: 校验站点版本号是否与 pdfmask.VERSION 同步
+        # 2026-12-13 的 404 事故：下载链接目录升到 v1.4.12.0、资产文件名还停在
+        # PDFPrivacyMasker-1.4.11.5.exe，官网三个下载按钮全废，而当时没有任何
+        # 环节能拦住它。这里把「同步器是否已跑过」作为部署硬门禁。
+        run: python3 dev/stamp_assets.py --check
+
+      - name: 校验下载链接的目录版本与文件名版本一致
+        # 光有同步器不够：万一有人手写了一条规则覆盖不到的新链接，也要拦住。
+        run: python3 dev/test_site_version.py
+
       - name: 校验 canonical / sitemap / robots 三处一致
         # 地址写错是最容易发生又最不容易被发现的问题，放在部署前拦住
         run: python3 site/seo.py --check
