@@ -9,7 +9,7 @@
 
 | 平台 | 作用 | 我做到哪一步 | 还需你做什么 |
 |---|---|---|---|
-| **winget**（Windows） | 用户敲 `winget install` 就能装 | 清单已更新到 1.4.11.5 并通过官方校验；旧 PR #495843 仍 open、卡在人工审核 | 到 PR 页面催审或按新版本重提（见第一节） |
+| **winget**（Windows） | 用户敲 `winget install` 就能装 | 清单已更新到 1.4.12.1；**已纳入每版同步**，旧 PR #495843 仍 open、卡在人工审核 | 到 PR 页面催审，或按 1.4.12.1 重提（见第一节） |
 | **Scoop**（Windows） | 技术用户装命令行工具的地方 | **bucket 仓库已建好并上线** `neurotracee/scoop-bucket` | 无，用户现在就能装 |
 | **F-Droid**（Android） | 只收开源应用的商店 | RFP 正文已写好，并已写明 ONNX 预编译问题 | 用 GitLab 账号发一个 issue |
 | **酷安**（Android） | 国内安卓用户找工具的主力 | 上架文案、截图清单已写好 | 实名账号提交，等审核 |
@@ -22,7 +22,9 @@
 
 ## 一、winget —— 清单就绪，PR 卡在人工审核
 
-清单位置：`dev/distribution/winget/`，**已更新到当前版本 1.4.11.5**（旧 PR 里是 1.4.10.3）。
+清单位置：`dev/distribution/winget/`，**已更新到当前版本 1.4.12.1**（旧 PR 里是 1.4.10.3）。
+**从 1.4.12.1 起，WinGet 是第 5 个交付渠道，每版由 `dev/stamp_assets.py` 同步版本/URL/SHA256，**
+`dev/check_five_channels.py` 发版前逐项核对；不再需要人记得单独改。
 本地校验：`winget validate --manifest dev/distribution/winget` → 清单验证成功；安装包与隐私政策 URL 均返回 200，SHA256 与官方 Release 资产一致。
 隐私政策已指向专门的 `https://neurotracee.github.io/pdf-privacy-masker/privacy.html`。
 
@@ -39,9 +41,9 @@
 
 - **方式 A**：下载 wingetcreate 后执行
   `wingetcreate submit --token <GitHub Token> <清单目录>`
-- **方式 B**：在 GitHub 网页上按 `manifests/n/Neurotracee/PDFPrivacyMasker/1.4.11.5/` 路径手工建文件并提 PR
+- **方式 B**：在 GitHub 网页上按 `manifests/n/Neurotracee/PDFPrivacyMasker/1.4.12.1/` 路径手工建文件并提 PR
 
-> 注：`winget-pkgs` 的默认分支是 `master`，不是 `main`；新 PR 请带 1.4.11.5，别再用旧号。
+> 注：`winget-pkgs` 的默认分支是 `master`，不是 `main`；新 PR 请带 1.4.12.1，别再用旧号。
 
 ---
 

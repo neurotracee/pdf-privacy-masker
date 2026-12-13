@@ -1723,27 +1723,38 @@ async function repApi(payload){
   }catch(e){ toast(e.message, true); }
   renderRep(); renderList(); refreshPreview();
 }
-/* 首次切换到「替换/占位符」时问一次：全部 / 仅本页 / 只当前这一个 */
+/* 首次切换到「替换/占位符」时问一次：全部 / 仅本页 / 只当前这一个
+   并让用户自己决定「是否记住本次选择」。没点确认之前不切模式，取消就保持原样。 */
+let REP_PENDING = '';
 function repAskMaybe(mode, fromId){
   if(!S.doc || mode === 'off') return false;
   if(S.doc.replaceAsked) return false;
   const bar = $('repAsk'); if(!bar) return false;
+  REP_PENDING = mode;
   bar.hidden = false;
   bar.innerHTML = '<span>' + T('这次替换的范围？', 'Apply replacement to?')
     + '</span><span class="ask-btns">'
     + '<button class="tb-btn" id="repAll">' + T('全部替换', 'All') + '</button>'
     + '<button class="tb-btn" id="repPage">' + T('仅本页替换', 'This page') + '</button>'
     + '<button class="tb-btn" id="repOne">' + T('只替换这一个', 'Just this one') + '</button>'
-    + '<button class="link" id="repAskClose">' + T('取消', 'Cancel') + '</button></span>';
+    + '<button class="link" id="repAskClose">' + T('取消', 'Cancel') + '</button></span>'
+    + '<label class="chk xs" style="margin-left:2px"><input type="checkbox" id="repRemember" checked>'
+    + '<span>' + T('记住本次选择（以后不再问）', 'Remember this choice (do not ask again)') + '</span></label>';
   $('repAll').onclick = ()=>repResolve('all', fromId);
   $('repPage').onclick = ()=>repResolve('page', fromId);
   $('repOne').onclick  = ()=>repResolve('one', fromId);
-  $('repAskClose').onclick = ()=>{ bar.hidden = true; bar.innerHTML = ''; };
+  $('repAskClose').onclick = ()=>{ bar.hidden = true; bar.innerHTML = ''; REP_PENDING = ''; };
   return true;
 }
 async function repResolve(scope, fromId){
-  const bar = $('repAsk'); if(bar){ bar.hidden = true; bar.innerHTML = ''; }
-  await repApi({action:'scope', repScope: scope, page: S.page, id: fromId || ''});
+  const bar = $('repAsk');
+  const remember = !$('repRemember') || $('repRemember').checked;
+  const mode = REP_PENDING;
+  REP_PENDING = '';
+  if(bar){ bar.hidden = true; bar.innerHTML = ''; }
+  if(mode) await repApi({action:'mode', mode, scope:'doc'});
+  await repApi({action:'scope', repScope: scope, page: S.page, id: fromId || '',
+                remember: remember});
 }
 document.addEventListener('DOMContentLoaded', ()=>{});
 (function bindRep(){
@@ -1753,10 +1764,8 @@ document.addEventListener('DOMContentLoaded', ()=>{});
     el.onclick = async ()=>{
       const m = el.dataset.m;
       if(repAskMaybe(m, (S.findings||[]).length ? (S.hi || '') : '')){
-        // 先切模式，范围由询问按钮决定；用户取消就退回原模式
-        await repApi({action:'mode', mode: m, scope:'doc'});
-        await repApi({action:'asked', scope:'doc'});
-        renderRep();
+        // 先只记下待定模式；范围与「是否记住」由用户确认后再一起提交。
+        // 取消就什么都不改，避免「点了取消但模式已经被切走」。
         return;
       }
       await repApi({action:'mode', mode: m, scope:'doc'});

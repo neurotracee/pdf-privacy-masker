@@ -67,7 +67,18 @@ check("页面注释 / softwareVersion / version 三个字段都跟上",
       "页面版本：%s" % V in out2 and '"softwareVersion": "%s"' % V in out2
       and '"version": "%s"' % V in out2, out2.replace("\n", " | "))
 
-# --- 5. 商店包形态 -------------------------------------------------------
+# --- 5. WinGet 清单（第 5 个渠道） ---------------------------------------
+YML = ("PackageVersion: 1.4.11.10\n"
+       "    InstallerUrl: https://github.com/x/y/releases/download/v1.4.11.10/"
+       "PDFPrivacyMasker-1.4.11.10.exe\n")
+yout, _ = S.apply_version(YML, V)
+check("WinGet 的 PackageVersion 跟上 VERSION", ("PackageVersion: %s" % V) in yout, yout.replace("\n", " | "))
+check("WinGet 的 InstallerUrl 目录与文件名成对跟上",
+      "/download/v%s/PDFPrivacyMasker-%s.exe" % (V, V) in yout, yout.replace("\n", " | "))
+yagain, yn = S.apply_version(yout, V)
+check("WinGet 清单同步幂等", yagain == yout and yn == 0, str(yn))
+
+# --- 6. 商店包形态 -------------------------------------------------------
 check("商店包版本 1.4.12.0 → 1.4.1200.0", S.store_version("1.4.12.0") == "1.4.1200.0")
 check("商店包版本 1.4.11.5 → 1.4.1105.0", S.store_version("1.4.11.5") == "1.4.1105.0")
 check("商店包版本 1.4.9.2 → 1.4.902.0", S.store_version("1.4.9.2") == "1.4.902.0")
@@ -75,7 +86,7 @@ ms, _ = S.apply_version(
     "https://g/releases/download/v1.4.12.0/PDFPrivacyMasker_1.4.1105.0_x64.msix", V)
 check("msix 包名按商店形态改写", "PDFPrivacyMasker_1.4.1200.0_x64.msix" in ms, ms)
 
-# --- 6. 判据本身 ---------------------------------------------------------
+# --- 7. 判据本身 ---------------------------------------------------------
 with tempfile.TemporaryDirectory() as tmp:
     site = os.path.join(tmp, "site")
     os.makedirs(site)

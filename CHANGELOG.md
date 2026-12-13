@@ -1,3 +1,71 @@
+# 1.4.12.1（2026-12-13）
+
+**中文** | [English](#14121)
+
+更新级别：建议（补齐五渠道一致性，功能行为不变）
+
+> **一句话**：这一次不加新功能，只把 1.4.12.0 的「统一替换」在五个渠道上真正做齐：
+> 安卓补上首次替换的范围询问，桌面与安卓都能自己决定「是否记住本次选择」，
+> WinGet 清单从 1.4.11.10 一次性纳入每版同步，版本号与商店包也不再各说各话。
+
+## 修复
+
+- **安卓补上替换范围询问**：切到「替换 / 占位符」时，第一次会问「全部 / 仅本页 / 只这一个」，
+  不再悄悄按「全部」执行；范围没选之前不会改模式，点取消就保持原样。
+- **「记住本次选择」可选**：桌面与安卓的首次询问都增加勾选项。勾上以后不再问；
+  不勾就下次继续问。此前桌面是强制记住，安卓则完全没有这一步。
+- **WinGet 纳入每版同步**：四个清单此前一直停在 1.4.11.10，版本、下载链接、SHA256 全是旧的。
+  现在由 `dev/stamp_assets.py` 与站点、scoop 一起同步，`dev/check_five_channels.py` 发版前逐项核对。
+- **`version_info.txt` 的 `prodvers` 修正**：此前长期停在 1.4.11.10，文件版本却显示 1.4.12.0。
+  杀毒软件与 WinGet 读的是 `prodvers`，这次四处一起对齐。
+
+## 说明
+
+- **五个渠道统一 1.4.12.1**：Windows 便携 exe、微软商店 MSIX（`1.4.1201.0`）、Linux AppImage、
+  Android APK、WinGet 清单。以后每次改动都按五个渠道一起做，判据是 `dev/check_five_channels.py` 全绿。
+- 姓名规则、两端规则一致性、桌面自检、安卓单元测试全部重跑通过。
+- **已知边界不变**：识别类型里没有「机构 / 公司」，预设「某公司」与 `〔企01〕` 不会自动触发；
+  机构替换仍请用自定义映射。
+
+---
+
+<a id="14121"></a>
+## English
+
+**English** | [中文](#14121)
+
+Update level: recommended (five-channel consistency; no behaviour change beyond the fixes below)
+
+> **In one line**: no new features this time — 1.4.12.0's consistent replacement is now genuinely complete
+> across all five channels: Android asks for the replacement scope on first use, desktop and Android both let
+> you decide whether to remember that choice, and the WinGet manifests are synced with every release instead of
+> being left at 1.4.11.10.
+
+## Fixed
+
+- **Android now asks for the replacement scope**: the first switch to Replace / Placeholder asks
+  All / This page / Just this one instead of silently applying to everything. The mode is not changed
+  until you choose, and Cancel leaves everything as it was.
+- **"Remember this choice" is optional**: both desktop and Android now offer the checkbox. Ticked, it
+  stops asking; unticked, the next document asks again. Desktop previously always remembered, Android
+  had no such step at all.
+- **WinGet is now part of every release**: all four manifests had been stuck at 1.4.11.10 — old version,
+  old installer URL, old SHA256. They are now synced by `dev/stamp_assets.py` together with the site and
+  scoop, and `dev/check_five_channels.py` verifies all five channels before a release.
+- **`prodvers` in `version_info.txt` corrected**: it had stayed at 1.4.11.10 while the file version showed
+  1.4.12.0. Antivirus tools and WinGet read `prodvers`, so all four version fields are aligned now.
+
+## Notes
+
+- **All five channels are at 1.4.12.1**: Windows portable exe, Microsoft Store MSIX (`1.4.1201.0`),
+  Linux AppImage, Android APK and the WinGet manifests. Every future change covers all five; the gate is
+  `dev/check_five_channels.py`.
+- Name rules, cross-platform rule parity, desktop self-check and Android unit tests were re-run and pass.
+- **Known boundary unchanged**: there is no "organisation / company" detection type, so the built-in
+  "某公司" preset and `〔企01〕` placeholders are never triggered automatically; use a custom mapping instead.
+
+---
+
 # 1.4.12.0（2026-12-13）
 
 **中文** | [English](#14120)

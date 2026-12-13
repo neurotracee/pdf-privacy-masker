@@ -57,14 +57,16 @@ def check_gitee(tag):
     need = {
         "Windows": any(n.lower().endswith(".exe") for n in names),
         "Android": any(n.lower().endswith(".apk") for n in names),
+        "Store": any(n.lower().endswith(".msix") for n in names),
     }
     # 正常发版时 AppImage 由第 2 步自动取回并上传；这里缺失说明自动步骤没成，
     # 照日志补一次即可（也可以自己从 GitHub 下载后手动传，或把文件交给 AI）。
     linux_ok = any(n.lower().endswith(".appimage") for n in names)
-    print("\n== Gitee 三端附件核对 ==")
+    print("\n== Gitee 五渠道附件核对 ==")
     for k, v in need.items():
         print("  %-8s %s" % (k, "✅" if v else "❌ 缺失"))
     print("  %-8s %s" % ("Linux", "✅" if linux_ok else "❌ 缺失（自动取回没成，看上面的日志补一次）"))
+    print("  第 5 渠道 WinGet 不走附件，清单随仓库提交并单独提 PR。")
     print("  Gitee 发布页：https://gitee.com/bio234/pdf-privacy-masker/releases/tag/%s" % tag)
     return 0 if all(need.values()) and linux_ok else 2
 
@@ -80,6 +82,8 @@ def main():
     # 链接目录与文件名不一致，都在这里停住。2026-12-13 的官网 404 就是没这道关卡。
     # 要修就先跑 python dev/release_gate.py 再提交推送，然后重新发版。
     run("release_gate.py", "--check")
+    # 五渠道一票通过：Windows / 商店 MSIX / Linux / 安卓 / WinGet，缺一就停。
+    run("check_five_channels.py", "--tag", tag)
 
     run("publish_github_release.py", "--tag", tag)
     # 等 CI 出包 → 走加速节点取回（约 40 秒）→ 落到 release/<tag>/，

@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -50,9 +51,20 @@ fun ReplaceDialog(vm: AppViewModel, onClose: () -> Unit) {
     var from by remember { mutableStateOf("") }
     var to by remember { mutableStateOf("") }
     var global by remember { mutableStateOf(false) }
+    // 第一次切到「替换/占位符」时先问范围；用户取消就什么都不改。
+    var askOpen by remember { mutableStateOf(false) }
+    var pendingMode by remember { mutableStateOf(ReplaceBook.MODE_OFF) }
+    var rememberAsk by remember { mutableStateOf(true) }
+    val oneId = vm.selected.firstOrNull() ?: -1
     val docMap = vm.docReplaceMap
     val globals = AppPrefs.replaceMap
     val mode = vm.replaceMode()
+
+    fun chooseScope(scope: String, page: Int, id: Int) {
+        vm.setReplaceMode(pendingMode)
+        vm.resolveReplaceScope(scope, page, id, rememberAsk)
+        askOpen = false
+    }
 
     AlertDialog(
         onDismissRequest = onClose,
@@ -77,13 +89,51 @@ fun ReplaceDialog(vm: AppViewModel, onClose: () -> Unit) {
                         FilterChip(
                             selected = mode == m,
                             onClick = {
-                                vm.setReplaceMode(m)
-                                if (m != ReplaceBook.MODE_OFF && !vm.replaceAsked) {
-                                    vm.resolveReplaceScope("all", -1, -1)
+                                if (m == ReplaceBook.MODE_OFF) {
+                                    vm.setReplaceMode(m)
+                                    askOpen = false
+                                } else if (!vm.replaceAsked) {
+                                    // 还没问过：只记下待定模式，等用户选范围后再真正切换
+                                    pendingMode = m
+                                    askOpen = true
+                                } else {
+                                    vm.setReplaceMode(m)
                                 }
                             },
                             label = { Text(label, fontSize = 12.sp) }
                         )
+                    }
+                }
+                if (askOpen) {
+                    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        Text(
+                            T("这次替换的范围？", "Apply replacement to?"),
+                            fontSize = 12.sp, fontWeight = FontWeight.Medium
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { chooseScope("all", -1, -1) }) {
+                                Text(T("全部", "All"), fontSize = 12.sp)
+                            }
+                            TextButton(onClick = { chooseScope("page", vm.current, -1) }) {
+                                Text(T("仅本页", "This page"), fontSize = 12.sp)
+                            }
+                            TextButton(
+                                enabled = oneId >= 0,
+                                onClick = { chooseScope("one", -1, oneId) }
+                            ) {
+                                Text(T("只这一个", "Just this one"), fontSize = 12.sp)
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = rememberAsk, onCheckedChange = { rememberAsk = it })
+                            Text(
+                                T("记住本次选择（以后不再问）", "Remember this choice (do not ask again)"),
+                                fontSize = 11.sp
+                            )
+                        }
+                        TextButton(onClick = { askOpen = false }) {
+                            Text(T("取消", "Cancel"), fontSize = 11.sp)
+                        }
                     }
                 }
                 Text(

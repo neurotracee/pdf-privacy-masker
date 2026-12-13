@@ -582,6 +582,12 @@ def main():
     check("站点/分发清单的版本号已由 stamp_assets 同步到 VERSION", r.returncode == 0,
           "" if r.returncode == 0 else (r.stdout or r.stderr or "")[-200:])
 
+    # 第五个渠道 WinGet：四个清单必须齐全，否则「每版都更」会漏。
+    import glob as _glob
+    wg = sorted(_glob.glob(os.path.join(repo, "dev", "distribution", "winget", "*.yaml")))
+    check("WinGet 四个清单齐全（第 5 个渠道不漏）", len(wg) == 4,
+          "找到 %d 个：%s" % (len(wg), ", ".join(os.path.basename(p) for p in wg)))
+
 
     # 站点日期：sitemap 的 lastmod 与各页 JSON-LD 的 dateModified 必须来自同一来源
     # （site/page-dates.json）。有人手改日期、或改了正文忘了 --update，都会在这里暴露。

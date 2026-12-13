@@ -232,11 +232,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun resolveReplaceScope(scope: String, page: Int, id: Int) {
+    fun resolveReplaceScope(scope: String, page: Int, id: Int, remember: Boolean = true) {
         repScope = if (scope in listOf("all", "page", "one")) scope else "all"
         repPage = page
         repOneId = id
-        replaceAsked = true
+        // 只有用户勾了「记住本次选择」才不再问；没勾就下次继续问。
+        if (remember) replaceAsked = true
     }
 
     /** 姓名是否连姓氏一起遮（true）/ 只遮名字（false，默认） */

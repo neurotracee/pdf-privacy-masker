@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.0"
+VERSION = "1.4.12.1"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -5626,7 +5626,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     except Exception:
                         st.rep_page = -1
                     st.rep_one = str(data.get("id") or "")
-                    st.replace_asked = True
+                    # remember=false：这次只按选的范围做，不写「已问过」，下次继续问。
+                    if data.get("remember", True):
+                        st.replace_asked = True
                 if st and scope != "global":
                     # 换模式可能重新分配编号，清掉已缓存的值让下次按新规则算
                     pass

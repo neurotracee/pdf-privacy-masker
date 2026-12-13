@@ -58,16 +58,33 @@
 
 ## 3. 硬约束（违反会直接翻车）
 
-1. **版本号三处一致**：`pdfmask.py` 的 `VERSION`、`android/app/build.gradle.kts` 的
-   `appVersionName`、`version_info.txt` 的 `filevers` + `FileVersion`。改一处就要改三处。
-2. **发版必须两端同时出包**（Windows + 安卓），不许只发一端；Linux AppImage 由 CI 出。
+> **五渠道铁律（2026-12-13 用户明确，一劳永逸，不是「四端」）**
+>
+> 本产品有 **5 个交付渠道**，每次功能升级、bug 修复、文案/配图改动、发版，都必须**同时覆盖**：
+>
+> 1. **Windows 便携 exe**
+> 2. **微软商店 MSIX**
+> 3. **Linux AppImage**
+> 4. **Android APK**
+> 5. **WinGet 清单**（`dev/distribution/winget/` 四个 yaml）
+>
+> **任何一项没做，都不算完成。** 判据不是口头，而是 `python dev/check_five_channels.py`
+> 五项全绿；发版前必须跑，不过就停。以后写文档、写 Release、写计划，一律用「五个渠道」，
+> 不许再写「四端」「三端」把 WinGet 漏掉。
+
+1. **版本号四处一致**：`pdfmask.py` 的 `VERSION`、`android/app/build.gradle.kts` 的
+   `appVersionName`、`version_info.txt` 的 `filevers` + `prodvers` + `FileVersion` +
+   `ProductVersion`、MSIX 包版本（`store_version(VERSION)`）。改一处就要改四处；
+   `version_info.txt` 的 `prodvers` 曾长期落后，杀软 / WinGet 读到的就是它。
+2. **发版必须五个渠道同时出包**：Windows exe + 商店 MSIX + Linux AppImage + 安卓 APK +
+   WinGet 清单，不许只发其中一部分。Linux AppImage 由本机 WSL 构建，CI 只兜底。
 3. **识别规则改动两端一起改**，并跑 `RuleParityTest` / `dev/selfcheck.py`，基线是
    `test/rules_golden.json`（生成物，勿手改）。
 4. **原 PDF 只读**：不覆盖、不改名、不删除用户文件。
 5. **不引入联网依赖、不接云端模型**：离线是本产品的承诺。
 6. **不擅自 Commit 到发布分支后直接发版**；提交可以，发版要用户点头。
 7. **Release 正文、README/官网、CHANGELOG、以及任何提交进仓库的代码/测试夹具/配置，都不得出现真实姓名、证件号、手机号、住址等隐私信息**；一律换成「某姓名 / 某证件号 / 某手机号 / 某住址」或「张某某 / 李某某」这类中性、脱敏写法。每次发版前、发版后、每次提交前都要反复检索核对（中英文都查），发现即改；这是用户 2026-12-08 明确的硬规则。
-8. **撰写/对比 Release 更新说明时，基线必须是「上一个已公开发布的版本」，不是内部迭代版本，也不是内部已实现但没公开过的功能**。禁止写「桌面端补齐安卓端已有的 XX」这类话——如果 XX 在上一个公开版里并不存在（哪怕内部早做过、只是没发），就是误导。正确写法是「本次 Windows/Linux/Android 三端统一升级并支持 XX」，不暗示任何一端或上一公开版已经发布过该功能。用户 2026-12-08 明确。
+8. **撰写/对比 Release 更新说明时，基线必须是「上一个已公开发布的 Release 正文」，不是内部版本号更迭，也不是内部已实现但没公开过的功能**。每一次发版都适用，包括 1.4.12.1 这种小修。禁止写「桌面端补齐安卓端已有的 XX」这类话——如果 XX 在上一个公开版里并不存在（哪怕内部早做过、只是没发），就是误导。正确写法是「本次 Windows/Linux/Android 三端统一升级并支持 XX」，不暗示任何一端或上一公开版已经发布过该功能。用户 2026-12-08 首次明确，2026-12-13 再次强调「永远」。
 9. **手机/设备管理权限（2026-12-08 用户严厉明确，最高优先级）**：无线调试 / USB 调试（adb）**只允许安装 APK**，装完核对版本即止；**绝不启动应用、不切前台、不点界面、不做功能测试**——用户可能在玩游戏，打断属于严重错误。用户让截图时**只能截图**，不许顺手点按钮、不许做功能测试、不许改变应用状态。任何超范围操作（启动、点击、导航、测试、录屏）都必须**先单独问到明确授权**，不确定一律按「不允许」处理。此前违反导致用户游戏中被扣 16 分。此条同时写入用户级长期记忆。
 
 10. **禁止用 GHProxy 之类镜像推代码（2026-12-09 用户明确，已踩过两次）**：镜像只能读、**不能写**，push 必然 `No anonymous write access`。`origin` 必须是 `https://github.com/neurotracee/pdf-privacy-masker.git` 直连；`~/.gitconfig` 里**不许**再出现 `url."https://ghproxy.net/..."` 那条 `insteadof`（2026-12-09 已删除，备份在 `~/.gitconfig.bak.*`）。推送优先走本地 `~/.git-credentials` 里的 token，不要切匿名镜像、不要等弹窗。

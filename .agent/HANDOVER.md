@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-13 晚段 · 1.4.12.1：五渠道补齐（替换范围询问 + WinGet）
+- 做了什么：安卓补「首次替换范围询问（全部/本页/只这一个）」，桌面与安卓都加「是否记住本次选择」；WinGet 四个清单从 1.4.11.10 纳入每版同步；修正 `version_info.txt` 的 `prodvers` 落后。
+- 改了哪些文件：`pdfmask.py` / `pdfmask_webui.py` / `version_info.txt`、安卓 `AppViewModel.kt` / `ReplaceDialog.kt` / `build.gradle.kts`、`dev/stamp_assets.py` / `dev/selfcheck.py` / `dev/publish_all.py` / `dev/test_site_version.py`、新增 `dev/check_five_channels.py`、`AGENTS.md`、`docs/05-构建与发布.md`、`CHANGELOG.md`、`release/v1.4.12.1/RELEASE-NOTES.md`、站点与 scoop/WinGet 清单。
+- 怎么验证的：桌面自检全绿；摘要回归 30/30；姓名规则 44/44；安卓单测与 `assembleRegularRelease` 通过；`dev/check_five_channels.py` 五项全绿（MSIX 内外 exe 哈希一致）；实测 `remember=false` 下次仍问、`remember=true` 不再问。
+- 本次未做，留待下次：WinGet 的 PR 仍需按 1.4.12.1 重提或到旧 PR 催审（微软志愿者审核，无法代做）。
+- 长期规则：**五个渠道 = Windows exe + 商店 MSIX + Linux AppImage + 安卓 APK + WinGet 清单**，已写进 `AGENTS.md` 第 3 节顶部与 `docs/05` 5.2；判据是 `python dev/check_five_channels.py`。
+
 ## 2026-12-13 下午段 · 1.4.12.0 前两批完成 + 两个原型定死技术路线（未发版）
 - 做了什么：完成需求 5（白名单三范围，桌面+安卓）、需求 1（全类型询问项，年龄性别置顶，桌面+安卓）、需求 8（更新只提示、询问再跳转、已下载自动替换 + `_old` 备份）。下午 13:00 起把需求 2、3 的**算法/技术路线用原型跑通**，避免 18:00 开工时试错。
 - 改了哪些文件：`pdfmask.py`（`_white_norm`、`/api/white`、`selfupdate_scan/apply`、`askTypes/askChoices/updDismissed`）、`pdfmask_webui.py`（白名单条、询问条、更新卡片）、安卓 `Model.kt`/`AppPrefs.kt`/`AppViewModel.kt`/`WhiteDialog.kt`（新）/`SettingsDialog.kt`/`WorkScreen.kt`、`docs/09-1.4.12.0-升级计划.md`、新增 `dev/proto_stamp_text.py`、`dev/proto_replace_map.py`。

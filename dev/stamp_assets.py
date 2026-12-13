@@ -34,6 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 INDEX = os.path.join(SITE, "index.html")
 SCOOP = os.path.join(ROOT, "dev", "distribution", "scoop", "pdf-privacy-masker.json")
+WINGET = sorted(glob.glob(os.path.join(ROOT, "dev", "distribution", "winget", "*.yaml")))
 
 ASSETS = [
     ("assets/site.css", "site/assets/site.css"),
@@ -57,6 +58,8 @@ _MSIX = re.compile(r"(Masker_)" + _VER + r"(_x64\.msix)")
 _PAGE_VER = re.compile(r"(页面版本：)" + _VER)
 _SOFT_VER = re.compile(r'("softwareVersion"\s*:\s*")' + _VER + r'(")')
 _PLAIN_VER = re.compile(r'("version"\s*:\s*")' + _VER + r'(")')
+_YAML_VER = re.compile(r"(?m)^(\s*PackageVersion:\s*)" + _VER)
+_YA_HASH = re.compile(r"(?m)^(\s*InstallerSha256:\s*)[0-9A-Fa-f]{64}")
 _V_TEXT = re.compile(r"(?<![A-Za-z0-9])v" + _VER)
 
 
@@ -113,7 +116,8 @@ def apply_version(text, version):
     # 3) 结构化字段：页面注释、JSON-LD、scoop 清单的 version
     for pat, tmpl in ((_PAGE_VER, r"\g<1>" + version),
                       (_SOFT_VER, r"\g<1>" + version + r"\g<2>"),
-                      (_PLAIN_VER, r"\g<1>" + version + r"\g<2>")):
+                      (_PLAIN_VER, r"\g<1>" + version + r"\g<2>"),
+                      (_YAML_VER, r"\g<1>" + version)):
         out, k = _sub_count(pat, out, tmpl)
         n += k
 
@@ -124,7 +128,7 @@ def apply_version(text, version):
 
 
 def _targets():
-    """需要同步版本号的文件：站点主页面 + site.js + scoop 清单。"""
+    """需要同步版本号的文件：站点主页面 + site.js + scoop / winget 分发清单。"""
     files = [INDEX, os.path.join(SITE, "assets", "site.js")]
     for name in sorted(os.listdir(SITE)):
         p = os.path.join(SITE, name)
@@ -132,6 +136,7 @@ def _targets():
             files.append(p)
     if os.path.isfile(SCOOP):
         files.append(SCOOP)
+    files += WINGET
     return files
 
 
@@ -164,7 +169,8 @@ def link_version_mismatches(root, version):
     scan = []
     for pat in ("site/**/*.html", "site/**/*.js", "README.md", "llms.txt",
                 "docs/before-install.md",
-                "dev/distribution/scoop/pdf-privacy-masker.json"):
+                "dev/distribution/scoop/pdf-privacy-masker.json",
+                "dev/distribution/winget/*.yaml"):
         scan += glob.glob(os.path.join(root, pat), recursive=True)
     bad = []
     for path in scan:
@@ -207,6 +213,26 @@ def sync_scoop_hash(version, check=False):
     return ["dev/distribution/scoop/pdf-privacy-masker.json（hash）"]
 
 
+def sync_winget_hashes(version, check=False):
+    """WinGet 清单的 InstallerSha256 必须对应这一版的 exe，否则校验必失败。
+
+    以前只同步 scoop，WinGet 四个清单一直停在旧版本；现在一版一更，五个渠道同源。
+    """
+    hv = scoop_hash(version)
+    if not hv or not WINGET:
+        return []
+    changed = []
+    for path in WINGET:
+        src = io.open(path, encoding="utf-8").read()
+        new, k = _YA_HASH.subn(r"\g<1>" + hv.upper(), src)
+        if not k or new == src:
+            continue
+        changed.append(os.path.relpath(path, ROOT).replace(os.sep, "/") + "（hash）")
+        if not check:
+            io.open(path, "w", encoding="utf-8", newline="\n").write(new)
+    return changed
+
+
 def main():
     argv = sys.argv[1:]
     check = "--check" in argv
@@ -218,6 +244,7 @@ def main():
 
     changed, total = sync_version(version, check=check, report=report)
     changed += sync_scoop_hash(version, check=check)
+    changed += sync_winget_hashes(version, check=check)
 
     # assets 内容哈希（只在真正写盘时更新）
     stamped = []
