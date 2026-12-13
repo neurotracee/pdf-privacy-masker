@@ -55,6 +55,7 @@ import json
 import os
 import random
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -183,6 +184,8 @@ DEFAULT_SETTINGS = {
     "catsRemember": False,
     # 姓名打码范围：False=只遮名字（保留姓氏），True=连姓氏一起遮
     "maskSurname": False,
+    # 用户说过「这个版本先不更新」：记下被忽略的版本号，同一版本不再反复提示
+    "updDismissed": "",
     # 首次运行的快捷方式询问是否已经问过（问过一次以后更新就不再问）
     "shortcutAsked": False,
     "desktopShortcut": True,
@@ -3752,6 +3755,149 @@ def _update_settings(**kw):
 
 
 # ---------------------------------------------------------------------------
+# 已下载的新版：检测 → 备份 → 替换 → 重启
+#
+# 为什么要有这一段：浏览器下载的 exe 只会落在「下载」文件夹，程序本体不会被
+# 替换。于是「点了更新、重启还是旧版、又提示更新」，下载目录还会越攒越多份。
+# 这里补上最后一环，并且只认自家文件名、只动自己的安装位置。
+# ---------------------------------------------------------------------------
+
+_EXE_VER_RE = re.compile(
+    r"(?:PDFPrivacyMasker|PDF隐私打码工具)[-_ ]?v?(\d+\.\d+\.\d+(?:\.\d+)?)", re.I)
+
+
+def _running_exe():
+    """打包运行的 exe 路径；以源码方式运行时返回空串（不做自替换）。"""
+    if not getattr(sys, "frozen", False):
+        return ""
+    p = os.path.abspath(sys.executable or "")
+    return p if p.lower().endswith(".exe") else ""
+
+
+def _local_newer_exes():
+    """在「下载 / 桌面」里找比当前版本新的安装包（只认自家文件名）。"""
+    cur = _upd.ver_tuple(VERSION)
+    cur_path = os.path.normcase(_running_exe() or "")
+    found = []
+    for d in _user_dirs():
+        try:
+            names = os.listdir(d)
+        except Exception:
+            continue
+        for name in names:
+            low = name.lower()
+            if not low.endswith(".exe"):
+                continue
+            if not (low.startswith("pdfprivacymasker") or name.startswith("PDF隐私打码工具")):
+                continue
+            m = _EXE_VER_RE.search(name)
+            if not m:
+                continue
+            ver = m.group(1)
+            try:
+                if _upd.ver_tuple(ver) <= cur:
+                    continue
+            except Exception:
+                continue
+            path = os.path.join(d, name)
+            if os.path.normcase(path) == cur_path or not os.path.isfile(path):
+                continue
+            try:
+                st = os.stat(path)
+            except OSError:
+                continue
+            found.append({"path": path, "version": ver,
+                          "size": st.st_size, "mtime": int(st.st_mtime)})
+    found.sort(key=lambda x: (_upd.ver_tuple(x["version"]), x["mtime"]), reverse=True)
+    return found
+
+
+def selfupdate_scan():
+    """列出本机已下载、可用来替换的新版本。不做任何写入。"""
+    exe = _running_exe()
+    return {"ok": True, "current": VERSION, "storeBuild": bool(IS_STORE_BUILD),
+            "canApply": bool(exe) and os.name == "nt" and not IS_STORE_BUILD,
+            "exe": exe, "candidates": _local_newer_exes()[:5]}
+
+
+def _clean_stale_update_files():
+    """清掉上次替换留下的 xxx.exe.old-*（只在本程序目录、只认自己的命名）。"""
+    exe = _running_exe()
+    if not exe:
+        return
+    d = os.path.dirname(exe)
+    try:
+        names = os.listdir(d)
+    except OSError:
+        return
+    for name in names:
+        if ".exe.old-" in name.lower():
+            try:
+                os.remove(os.path.join(d, name))
+            except OSError:
+                pass
+
+
+def _restart_self(exe):
+    """稍等 2 秒再启动新进程，先让本进程退出、把端口让出来。"""
+    try:
+        subprocess.Popen('cmd /c ping -n 3 127.0.0.1 >nul & start "" "%s"' % exe,
+                         shell=True, creationflags=0x08000000)
+    except Exception:
+        pass
+    threading.Timer(0.5, lambda: os._exit(0)).start()
+
+
+def selfupdate_apply(src):
+    """把已下载的新版替换到当前安装位置，然后重启。
+
+    顺序：复制旧版进 _old/ 备份 → 改名运行中的 exe（Windows 允许改名运行中的
+    可执行文件，但不允许直接覆盖）→ 复制新版到原路径 → 失败立刻改名回滚。
+    """
+    if os.name != "nt":
+        return {"ok": False, "error": "只有 Windows 版支持自动替换"}
+    if IS_STORE_BUILD:
+        return {"ok": False, "error": "商店版由 Microsoft Store 更新，程序不自行替换"}
+    exe = _running_exe()
+    if not exe:
+        return {"ok": False, "error": "当前是以源码方式运行，无法替换程序本体"}
+    src = os.path.abspath((src or "").strip())
+    allowed = {os.path.normcase(c["path"]) for c in _local_newer_exes()}
+    if os.path.normcase(src) not in allowed:
+        return {"ok": False, "error": "这个文件不在「下载 / 桌面」的新版本列表里，已拒绝"}
+    # 1) 备份旧版
+    stem = os.path.splitext(os.path.basename(exe))[0]
+    old_dir = os.path.join(os.path.dirname(exe), "_old")
+    try:
+        os.makedirs(old_dir, exist_ok=True)
+        backup = os.path.join(old_dir, "%s-%s.exe" % (stem, VERSION))
+        n = 1
+        while os.path.exists(backup):
+            backup = os.path.join(old_dir, "%s-%s_%d.exe" % (stem, VERSION, n))
+            n += 1
+        shutil.copy2(exe, backup)
+    except Exception as e:
+        return {"ok": False, "error": "备份旧版失败，未做替换：%s" % e}
+    # 2) 改名 + 复制，失败回滚
+    tmp = exe + ".old-" + time.strftime("%Y%m%d%H%M%S")
+    try:
+        os.rename(exe, tmp)
+    except Exception as e:
+        return {"ok": False, "error": "改名旧程序失败（可能被占用）：%s" % e}
+    try:
+        shutil.copy2(src, exe)
+    except Exception as e:
+        try:
+            os.rename(tmp, exe)
+        except OSError:
+            pass
+        return {"ok": False, "error": "复制新版本失败，已回滚：%s" % e}
+    _restart_self(exe)
+    return {"ok": True, "restarting": True, "backup": backup,
+            "from": VERSION, "to": _EXE_VER_RE.search(os.path.basename(src)).group(1)}
+
+
+# ---------------------------------------------------------------------------
 # 检查更新：只读公开的版本号，不发送任何本地文件或个人信息
 # 通道（Gitee / GitHub）由设置决定，默认按系统语言选
 # ---------------------------------------------------------------------------
@@ -3983,6 +4129,7 @@ def _settings_payload(src_path=None):
         "shortcutAsked": bool(cfg.get("shortcutAsked")),
         "desktopShortcut": bool(cfg.get("desktopShortcut")),
         "autoCheck": cfg.get("autoCheck", True),
+        "updDismissed": cfg.get("updDismissed", ""),
         "updateSource": cfg.get("updateSource", "auto"),
         # 实际会走哪个源（"auto" 时由系统语言 + 界面语言算出），界面用它高亮
         "resolvedSource": _upd.resolve_source(cfg.get("updateSource"), cfg.get("lang", "zh")),
@@ -4685,6 +4832,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not self._authed():
                 return
             return self._json(check_update())
+        if u.path == "/api/selfupdate/scan":
+            # 只读：看看「下载 / 桌面」里有没有已下载的新版，供前端提示替换
+            if not self._authed():
+                return
+            return self._json(selfupdate_scan())
         if u.path == "/api/settings":
             if not self._authed():
                 return
@@ -4948,6 +5100,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     kw["shortcutAsked"] = bool(data["shortcutAsked"])
                 if "desktopShortcut" in data:
                     kw["desktopShortcut"] = bool(data["desktopShortcut"])
+                if "updDismissed" in data:
+                    kw["updDismissed"] = str(data["updDismissed"] or "")[:32]
                 cfg = _update_settings(**kw)
                 return self._json({"ok": True, "settings": cfg,
                                    "path": SETTINGS_PATH})
@@ -4973,6 +5127,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self._err("链接无效")
                 _browser_open(link)
                 return self._json({"ok": True, "url": link})
+            if u.path == "/api/selfupdate/apply":
+                if not self._authed():
+                    return
+                data = json.loads(self._body() or b"{}")
+                res = selfupdate_apply(data.get("path") or "")
+                return self._json(res)
 
             # ---- 运行日志：写操作 ----
             if u.path == "/api/logs/crash_seen":
@@ -5149,6 +5309,11 @@ def main():
         _log.exception("读取设置")
         raise
     _cleanup_stale()
+    # 上次「替换并重启」留下的 xxx.exe.old-* 在退出后可能删不掉，这里补删
+    try:
+        _clean_stale_update_files()
+    except Exception:
+        _log.exception("清理替换残留")
     for a in sys.argv[1:]:
         if a.lower().endswith(".pdf") and os.path.exists(a):
             BOOT_PATH = a

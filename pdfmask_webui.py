@@ -931,6 +931,8 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
         <div class="upd-actions" id="updActions" hidden>
           <button class="btn primary" id="updOpen">用浏览器打开下载</button>
           <button class="btn" id="updCopy">复制链接</button>
+          <button class="btn" id="updLocal" hidden>用已下载的新版替换并重启</button>
+          <button class="btn" id="updSkip" hidden>这个版本先不提示</button>
         </div>
         <div class="upd-help" id="updHelp" hidden></div>
       </div>
@@ -2262,6 +2264,38 @@ $('langSeg').addEventListener('click', async e=>{
 });
 
 let UPD = null;      // {r: 后端返回, opened: 浏览器是否被成功唤起}
+let LOCALNEW = null; // 下载/桌面里已下载的新版（后端 /api/selfupdate/scan 的结果）
+
+/* 查一下本机是不是已经有下载好的新版。只读，不动任何文件。 */
+async function scanLocalNew(){
+  try{
+    const s = await api('/api/selfupdate/scan');
+    LOCALNEW = (s && s.candidates && s.candidates.length) ? s : null;
+  }catch(e){ LOCALNEW = null; }
+  return LOCALNEW;
+}
+
+/* 用已下载的新版替换当前程序并重启：确认 → 备份旧版 → 替换 → 程序自己重启 */
+async function replaceWithLocal(c){
+  if(!c || !c.path) return;
+  const go = confirm(T(
+    '要把当前程序换成已下载的 v' + c.version + ' 吗？\n\n' +
+    '旧版会自动备份到程序目录的 _old 文件夹，替换完成程序会自己重启。\n' +
+    '如果程序正被占用或没有写入权限，替换会失败并保留原样。',
+    'Replace the current app with the downloaded v' + c.version + '?\n\n' +
+    'The old build is backed up into the _old folder next to the app, then the app restarts itself.\n' +
+    'If the file is locked or not writable, the replacement fails and nothing is changed.'));
+  if(!go) return;
+  try{
+    const r = await api('/api/selfupdate/apply', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({path:c.path})});
+    if(r && r.ok){
+      toast(T('已替换为 v' + (r.to || c.version) + '，正在重启…', 'Replaced with v' + (r.to || c.version) + ', restarting…'));
+    }else{
+      toast((r && r.error) || T('替换失败', 'Replacement failed'), true);
+    }
+  }catch(e){ toast(e.message, true); }
+}
 
 /* ---------- 发布正文 → 弹窗里的两段文字 ----------
    后端已经把发布页正文拆好：一句 100 字以内的摘要 + 按 Windows / 安卓
@@ -2489,6 +2523,7 @@ function renderStoreUpdate(r){
   const urlBox = $('updUrl'), acts = $('updActions'), help = $('updHelp');
   box.hidden = false;
   urlBox.hidden = true; acts.hidden = true; help.hidden = true;
+  $('updLocal').hidden = true; $('updSkip').hidden = true;
   clearDigest('upd'); vpHide('upd');
   const detail = $('updDetail');
   detail.hidden = true; detail.textContent = '';
@@ -2525,10 +2560,18 @@ function renderStoreUpdate(r){
   // 复用现有两个按钮：主按钮引导商店，次按钮去 Release 页面看说明（都是跳转，不是下载）
   $('updOpen').textContent = T('前往 Microsoft Store 更新（推荐）',
                                'Open Microsoft Store to update (recommended)');
-  $('updOpen').onclick = ()=>{ openUpdateUrl(CFG.storeUrl || r.storeUrl || ''); };
+  $('updOpen').onclick = ()=>{
+    const go = confirm(T('要打开 Microsoft Store 吗？\n\n更新由商店托管，程序不会自己下载或安装。',
+                         'Open Microsoft Store?\n\nUpdates are handled by the Store — nothing is downloaded or installed by this app.'));
+    if(go) openUpdateUrl(CFG.storeUrl || r.storeUrl || '');
+  };
   $('updCopy').textContent = T('去 Release 页面看看（不下载）',
                                'View the Release page (no download)');
-  $('updCopy').onclick = ()=>{ openUpdateUrl(r.giteePage || r.githubPage || ''); };
+  $('updCopy').onclick = ()=>{
+    const go = confirm(T('要在浏览器里打开 Release 页面吗？（只查看，不下载）',
+                         'Open the release page in your browser? (view only, no download)'));
+    if(go) openUpdateUrl(r.giteePage || r.githubPage || '');
+  };
   acts.hidden = false;
 }
 
@@ -2540,6 +2583,7 @@ function renderUpdate(){
   const urlBox = $('updUrl'), acts = $('updActions'), help = $('updHelp');
   box.hidden = false;
   urlBox.hidden = true; acts.hidden = true; help.hidden = true;
+  $('updLocal').hidden = true; $('updSkip').hidden = true;
   clearDigest('upd');
   vpHide('upd');
   const detail = $('updDetail');
@@ -2592,6 +2636,22 @@ function renderUpdate(){
   // 按钮写明「装的是哪一版」，翻页不影响它
   $('updOpen').textContent = T('用浏览器下载最新版 v' + r.latest,
                                'Download v' + r.latest + ' in browser');
+  // 下载目录里已经有新版：多给一个「替换并重启」，省掉手动找文件、手动覆盖
+  if (LOCALNEW && LOCALNEW.canApply && LOCALNEW.candidates && LOCALNEW.candidates.length){
+    const c = LOCALNEW.candidates[0];
+    $('updLocal').textContent = T('用已下载的 v' + c.version + ' 替换并重启',
+                                  'Replace with downloaded v' + c.version + ' and restart');
+    $('updLocal').hidden = false;
+    txt.textContent += T('\n另外，下载文件夹里已经有一个更新版（v' + c.version + '），可以直接替换，不用再下一次。',
+                         '\nA newer build (v' + c.version + ') is already in your Downloads folder — you can just replace, no need to download again.');
+  }
+  // 「这个版本先不提示」：写进设置，同一版本不再打扰；换版本会重新问
+  if (CFG && CFG.updDismissed === r.latest){
+    txt.textContent += T('\n（你之前选择过先不提示这个版本；换到更新的版本时会再提醒。）',
+                         '\n(You chose to skip prompts for this version — a newer one will be announced again.)');
+  }else{
+    $('updSkip').hidden = false;
+  }
   urlBox.textContent = r.url || '';
   urlBox.hidden = !urlBox.textContent;
   acts.hidden = false; help.hidden = false;
@@ -2626,6 +2686,7 @@ $('checkBtn').addEventListener('click', async ()=>{
   let r;
   try{ r = await api('/api/check_update'); }
   catch(e){ r = {ok:false, error:e.message}; }
+  await scanLocalNew();
   let opened = false;
   // 只查版本，不主动跳浏览器：查版本是只读动作，下载会占流量、写磁盘，
   // 两者不该绑在一起。用户没点任何按钮就自动下一个 exe，计量网络用户吃亏，
@@ -2640,8 +2701,28 @@ $('checkBtn').addEventListener('click', async ()=>{
 $('updOpen').addEventListener('click', async ()=>{
   if (CFG && CFG.storeBuild) return;   // 商店版走 renderStoreUpdate 里绑定的 .onclick
   const url = (UPD && UPD.r && (UPD.r.url || UPD.r.releasesUrl)) || '';
+  if(!url) return;
+  // 先问再开：自动检查只能提示，真正打开浏览器得用户点头
+  const go = confirm(T('要用浏览器打开下载页吗？\n\n程序不会自己下载，也不会自动安装；下载完还需要你自己替换。',
+                       'Open the download page in your browser?\n\nNothing is downloaded or installed automatically — you still replace the app yourself.'));
+  if(!go) return;
   const ok = await openUpdateUrl(url);
   if(ok && UPD){ UPD.opened = true; renderUpdate(); }
+});
+$('updLocal').addEventListener('click', ()=>{
+  const c = LOCALNEW && LOCALNEW.candidates && LOCALNEW.candidates[0];
+  if(c) replaceWithLocal(c);
+});
+$('updSkip').addEventListener('click', async ()=>{
+  const latest = UPD && UPD.r && UPD.r.latest;
+  if(!latest) return;
+  try{
+    await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({updDismissed: latest})});
+    if(CFG) CFG.updDismissed = latest;
+    toast(T('这个版本不再提示（换版本还会再提醒）', 'No more prompts for this version (a newer one will still be announced)'));
+    renderUpdate();
+  }catch(e){ toast(e.message, true); }
 });
 $('updCopy').addEventListener('click', ()=>{
   if (CFG && CFG.storeBuild) return;   // 商店版走 renderStoreUpdate 里绑定的 .onclick
@@ -2858,17 +2939,21 @@ function autoUpdNew(r, opened){
     if (url) copyText(url, T('已复制下载链接：', 'Download link copied: '));
   });
   autoUpdBtn(T('用浏览器下载最新版 v' + r.latest, 'Download v' + r.latest + ' in browser'), true, async ()=>{
+    const go = confirm(T('要用浏览器打开下载页吗？\n\n程序不会自己下载，也不会自动安装；下载完还需要你自己替换。',
+                         'Open the download page in your browser?\n\nNothing is downloaded or installed automatically — you still replace the app yourself.'));
+    if (!go) return;
     const ok = await openUpdateUrl(r.url || r.releasesUrl);
     if (!ok){
       toast(T('打不开默认浏览器，可以复制链接自己粘到浏览器里。',
               'Could not launch a browser — copy the link and paste it yourself.'), true);
     }
   });
-  if (!AUTO.opened){
-    // 自动跳浏览器失败时，直接把话说清楚，免得用户以为没反应
-    $('autoUpdText').textContent = T(
-      '你当前是 v' + r.current + '，最新是 v' + r.latest + '，但没能自动打开浏览器，点下面的按钮再试一次。',
-      'You have v' + r.current + ' and v' + r.latest + ' is out, but the browser did not open — try the button below.');
+  // 下载目录里已经有新版：直接给「替换并重启」，省掉手动找文件
+  if (LOCALNEW && LOCALNEW.canApply && LOCALNEW.candidates && LOCALNEW.candidates.length){
+    const c = LOCALNEW.candidates[0];
+    autoUpdBtn(T('用已下载的 v' + c.version + ' 替换并重启', 'Replace with downloaded v' + c.version + ' and restart'), false, ()=>{
+      replaceWithLocal(c);
+    });
   }
 }
 
@@ -2922,10 +3007,14 @@ async function autoCheckUpdates(){
   // 断网 / 没有包 / 已是最新：静默，什么都不提示
   if (!r || !r.ok || !r.hasUpdate){ autoUpdHide(); return; }
   if (AUTO.skipped){ autoUpdHide(); return; }
+  // 用户说过「这个版本先不提示」：同一版本不再打扰，换版本才重新问
+  if (CFG && CFG.updDismissed && CFG.updDismissed === r.latest){ autoUpdHide(); return; }
   // 商店特供版：只弹参考版本说明，绝不自动跳浏览器下载
   if (CFG && CFG.storeBuild){ autoUpdStoreNew(r); return; }
-  const opened = await openUpdateUrl(r.url || r.releasesUrl);
-  autoUpdNew(r, opened);
+  // 只提示，不跳浏览器：查版本是只读动作，下载要占流量、写磁盘，得由用户自己点。
+  // 以前这里直接 openUpdateUrl，用户什么都没点就弹出浏览器下载，既吓人又费流量。
+  await scanLocalNew();
+  autoUpdNew(r, false);
 }
 
 /* 启动：先按上次保存的语言刷新整页文案，再决定要不要打开命令行带来的文件 */
