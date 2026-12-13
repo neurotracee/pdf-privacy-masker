@@ -192,6 +192,19 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
   font-size:12px;color:#2b4d75;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .repask .ask-btns{display:flex;gap:5px;align-items:center;margin-left:auto}
 .repask .tb-btn{height:26px;padding:0 9px;font-size:11.5px}
+/* 批量导入汇总：一份一行，成功/失败一眼可见 */
+.batch-box{margin:0 16px 10px;border:1px solid #dbe4ee;border-radius:10px;background:#fbfcfe;overflow:hidden}
+.batch-head{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:12px;color:#3d4655;
+  background:#f2f6fb;border-bottom:1px solid #e5ecf5}
+.batch-head b{font-weight:600;color:#1f4e8c}
+.batch-head .link{margin-left:auto;border:0;background:none;color:#4a6fa5;cursor:pointer;font-size:11.5px}
+.batch-list{max-height:172px;overflow:auto}
+.batch-row{display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:11.5px;border-top:1px solid #f0f3f7}
+.batch-row:first-child{border-top:0}
+.batch-row .ok{color:#2f7d4f;font-weight:700}
+.batch-row .bad{color:#c0392b;font-weight:700}
+.batch-row .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3d4655}
+.batch-row .ct{color:#6b7482;white-space:nowrap}
 .cat-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 9px;
   border-radius:99px;border:1px solid var(--line);background:#f4f6f9;color:#3d4655;
   cursor:pointer;user-select:none;transition:border-color .15s,opacity .15s}
@@ -569,12 +582,13 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
         <h2>把 PDF 拖到这里</h2>
         <p>自动识别手机号、身份证号、银行卡号、邮箱、姓名、座机、地址、出生日期、性别年龄</p>
         <button class="btn primary" id="pickBtn">选择 PDF 文件</button>
-        <input type="file" id="fileInput" accept=".pdf,application/pdf" hidden>
+        <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple hidden>
       </div>
       <div class="tips">
         <span>· 不上传服务器</span><span>· 原文不可还原</span><span>· 版面保持一致</span>
-        <span>· 原文件不改动</span><span>· 保存位置可自定义</span>
+        <span>· 原文件不改动</span><span>· 保存位置可自定义</span><span>· 可一次选多份批量处理</span>
       </div>
+      <div class="batch-box" id="batchBox" hidden></div>
       <div class="credit">
         <span>__CREDIT__</span>
         <span class="credit-url" id="footUrl" data-url="__URL__" title="点击复制原项目地址">原项目地址：__URLSHORT__</span>
@@ -1365,6 +1379,91 @@ async function uploadFile(file){
   }catch(e){ toast(e.message, true); }
   finally{ jobHide(); }
 }
+
+/* ---------- 批量导入：多份 PDF 一次处理 ----------
+ * 需求点：
+ *  1) 一次选多份，逐份识别、逐份打码/替换、逐份导出
+ *  2) **跨文件上下文一致**：共用同一个替换账本，同一个名字在所有文件里
+ *     都是同一个假名（账本是服务端进程级单例，前端不用管）
+ *  3) 勾选规则统一：非疑似、非白名单的全部打码，与单个文件的默认一致
+ *  4) 最后给一份汇总：成功几份、失败几份、共处理多少处
+ */
+let BATCH = null;   // {total, done, items:[{name, ok, count, path, err}]}
+
+function batchUi(show){
+  const box = $('batchBox');
+  if(box) box.hidden = !show;
+}
+function renderBatch(){
+  const box = $('batchBox');
+  if(!box || !BATCH) return;
+  const okN = BATCH.items.filter(x=>x.ok).length;
+  const badN = BATCH.items.length - okN;
+  const total = BATCH.items.reduce((a,x)=>a+(x.count||0), 0);
+  box.innerHTML = '<div class="batch-head">'
+    + '<b>' + T('批量导入 ', 'Batch ') + BATCH.done + '/' + BATCH.total + '</b>'
+    + '<span>' + T('成功 ' + okN + ' 份', okN + ' done')
+    + (badN ? T('，失败 ' + badN + ' 份', ', ' + badN + ' failed') : '')
+    + T('，共 ' + total + ' 处', ', ' + total + ' items') + '</span>'
+    + '<button class="link" id="batchClose">' + T('收起', 'Hide') + '</button>'
+    + '</div>'
+    + '<div class="batch-list">' + BATCH.items.map(x=>
+        '<div class="batch-row"><span class="' + (x.ok?'ok':'bad') + '">'
+        + (x.ok ? '✓' : '✕') + '</span><span class="nm">' + esc(x.name) + '</span>'
+        + '<span class="ct">' + (x.ok ? (x.count || 0) + T(' 处', '') : esc(x.err || '')) + '</span></div>'
+      ).join('') + '</div>';
+  const c = $('batchClose');
+  if(c) c.onclick = ()=>{ batchUi(false); };
+}
+async function uploadBatch(files){
+  const list = Array.from(files).filter(f=>/\.pdf$/i.test(f.name));
+  if(!list.length) return toast(T('只支持 PDF 文件', 'PDF files only'), true);
+  if(list.length === 1) return uploadFile(list[0]);
+  BATCH = {total:list.length, done:0, items:[]};
+  batchUi(true); renderBatch();
+  const dir = (CFG && CFG.effectiveDir) || '';
+  for(const file of list){
+    jobShow(T('批量识别：', 'Batch: ') + file.name);
+    let item = {name:file.name, ok:false, count:0, path:'', err:''};
+    try{
+      const r = await fetch('/api/upload', {method:'POST',
+        headers:{'X-Token':TOKEN,'X-File-Name':encodeURIComponent(file.name)}, body:file});
+      if(!r.ok){
+        let m = T('识别失败', 'Scan failed');
+        try{ const j = await r.json(); m = j.error || m; }catch(e){}
+        throw new Error(m);
+      }
+      const d = await r.json();
+      // 统一勾选规则：非疑似、非白名单命中，与单份导入的默认一致
+      const ids = (d.findings || []).filter(f=>!f.suspect && !f.white).map(f=>f.id);
+      item.count = ids.length;
+      if(ids.length){
+        jobShow(T('批量导出：', 'Exporting: ') + file.name);
+        const res = await api('/api/render', {method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({doc:d.docId, ids:ids, dir:dir})});
+        item.path = res.path || res.dir || '';
+      }
+      item.ok = true;
+    }catch(e){
+      item.err = e.message || 'failed';
+    }
+    BATCH.items.push(item); BATCH.done++;
+    renderBatch();
+    jobHide();
+  }
+  const okN = BATCH.items.filter(x=>x.ok).length;
+  toast(T('批量完成：' + okN + '/' + BATCH.total + ' 份',
+          'Batch done: ' + okN + '/' + BATCH.total));
+  // 批量结束后把最后一份载入工作区，用户还能逐份复核
+  const last = BATCH.items.filter(x=>x.ok).pop();
+  if(last && last.path){
+    const d = await api('/api/open', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({path:last.path})}).catch(()=>null);
+    if(d) applyDoc(d);
+  }
+}
 async function openPath(path){
   jobShow(T('正在识别敏感信息…', 'Scanning for sensitive data…'));
   try{
@@ -1966,7 +2065,7 @@ function refreshPreview(){
 /* ---------- 事件 ---------- */
 $('pickBtn').addEventListener('click', ()=>$('fileInput').click());
 $('dropCard').addEventListener('click', e=>{ if(e.target.id!=='pickBtn') $('fileInput').click(); });
-$('fileInput').addEventListener('change', e=>{ uploadFile(e.target.files[0]); e.target.value=''; });
+$('fileInput').addEventListener('change', e=>{ uploadBatch(e.target.files); e.target.value=''; });
 ['dragenter','dragover'].forEach(ev=>document.addEventListener(ev, e=>{
   e.preventDefault(); $('dropCard').classList.add('over');
 }));
@@ -1977,8 +2076,8 @@ $('fileInput').addEventListener('change', e=>{ uploadFile(e.target.files[0]); e.
 }));
 document.addEventListener('drop', e=>{
   e.preventDefault();
-  const f = e.dataTransfer.files && e.dataTransfer.files[0];
-  if(f) uploadFile(f);
+  const fs = e.dataTransfer.files;
+  if(fs && fs.length) uploadBatch(fs);
 });
 $('reupload').addEventListener('click', ()=>{ resetToDrop(); });
 $('backBtn').addEventListener('click', ()=>{ resetToDrop(); });
