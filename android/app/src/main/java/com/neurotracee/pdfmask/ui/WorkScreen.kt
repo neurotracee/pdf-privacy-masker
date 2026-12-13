@@ -99,6 +99,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.neurotracee.pdfmask.AppPrefs
 import com.neurotracee.pdfmask.AppViewModel
 import com.neurotracee.pdfmask.Stage
 import com.neurotracee.pdfmask.core.Finding
@@ -128,6 +129,8 @@ fun WorkScreen(
     var editMode by remember(vm.docKey) { mutableStateOf(0) }
     // 识别结果面板：默认收起，把屏幕让给预览，需要勾选时再展开
     var listOpen by remember { mutableStateOf(initialListOpen) }
+    // 不打码关键词对话框（本文档 / 仅当页 / 全局）
+    var whiteOpen by remember { mutableStateOf(false) }
     val hinge = if (fold.separating && fold.vertical) fold.hingeWidthDp.dp else 0.dp
 
     Box(Modifier.fillMaxSize()) {
@@ -155,6 +158,17 @@ fun WorkScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.clickable { vm.updateNameFull(!vm.nameFull) }
                 )
+                Spacer(Modifier.weight(1f))
+                val whiteN = vm.docWhite.size + AppPrefs.whiteGlobal.size
+                TextButton(onClick = { whiteOpen = true }) {
+                    Text(
+                        T("不打码词", "Keep as-is") + if (whiteN > 0) " ($whiteN)" else "",
+                        fontSize = 12.sp
+                    )
+                }
+            }
+            if (whiteOpen) {
+                WhiteDialog(vm) { whiteOpen = false }
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),

@@ -20,6 +20,8 @@ import com.neurotracee.pdfmask.core.EraserMark
 import com.neurotracee.pdfmask.core.Finding
 import com.neurotracee.pdfmask.core.JobCancelled
 import com.neurotracee.pdfmask.core.JobControl
+import com.neurotracee.pdfmask.core.WhiteEntry
+import com.neurotracee.pdfmask.core.whiteNorm
 import com.neurotracee.pdfmask.core.Kind
 import com.neurotracee.pdfmask.core.MaskSummary
 import com.neurotracee.pdfmask.core.PageText
@@ -75,6 +77,59 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var selected by mutableStateOf<Set<Int>>(emptySet())
         private set
+    /** 本文档的「不打码关键词」条目（全局词在 AppPrefs.whiteGlobal 里） */
+    var docWhite by mutableStateOf<List<WhiteEntry>>(emptyList())
+        private set
+
+    /** 命中白名单：文字里包含关键词就不打码（仅当页条目只对该页生效） */
+    fun whiteHit(f: Finding): Boolean {
+        val txt = whiteNorm(f.text)
+        if (txt.isEmpty()) return false
+        val all = docWhite + AppPrefs.whiteGlobal.map { WhiteEntry(it, 0) }
+        return all.any { e ->
+            val key = whiteNorm(e.k)
+            key.isNotEmpty() && (e.page == 0 || e.page == f.page + 1) && txt.contains(key)
+        }
+    }
+
+    /** 添加一条关键词：scope = doc / page / global */
+    fun addWhite(k: String, scope: String, page: Int = 0) {
+        val word = k.trim().take(64)
+        if (word.isEmpty()) return
+        if (scope == "global") {
+            AppPrefs.updateWhiteGlobal(AppPrefs.whiteGlobal + word)
+        } else {
+            val pg = if (scope == "page") page else 0
+            if (docWhite.none { whiteNorm(it.k) == whiteNorm(word) && it.page == pg }) {
+                docWhite = docWhite + WhiteEntry(word, pg)
+            }
+        }
+        reselectExcludingWhite()
+    }
+
+    fun removeWhite(k: String, scope: String, page: Int = 0) {
+        val key = whiteNorm(k)
+        if (scope == "global") {
+            AppPrefs.updateWhiteGlobal(AppPrefs.whiteGlobal.filter { whiteNorm(it) != key })
+        } else {
+            docWhite = docWhite.filterNot { whiteNorm(it.k) == key && (page == 0 || it.page == page) }
+        }
+        reselectExcludingWhite()
+    }
+
+    fun clearWhite() {
+        docWhite = emptyList()
+        AppPrefs.updateWhiteGlobal(emptyList())
+        reselectExcludingWhite()
+    }
+
+    /** 白名单变动后：把命中的条目从选择里摘掉，其余保持原样 */
+    private fun reselectExcludingWhite() {
+        selected = selected.filter { id ->
+            findings.none { it.id == id && whiteHit(it) }
+        }.toSet()
+    }
+
     /** 姓名是否连姓氏一起遮（true）/ 只遮名字（false，默认） */
     var nameFull by mutableStateOf(false)
         private set
@@ -350,7 +405,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!hadEraser && !hadManual && !hadOff) return false
         erasers = emptyMap()
         findings = findings.filter { it.type != Kind.MANUAL }
-        selected = findings.filter { !it.suspect }.map { it.id }.toSet()
+        selected = findings.filter { !it.suspect && !whiteHit(it) }.map { it.id }.toSet()
         // 重置是「回到起点」，起点之前没有可撤销的东西，历史一并清掉
         clearHistory()
         return true
@@ -534,7 +589,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 docFile = r.file
                 pages = r.pages
                 findings = r.findings
-                selected = r.findings.filter { !it.suspect }.map { it.id }.toSet()
+                // 换了文件：本文档白名单从零开始（全局词仍从 AppPrefs 生效）
+                docWhite = emptyList()
+                selected = r.findings.filter { !it.suspect && !whiteHit(it) }.map { it.id }.toSet()
                 summary = null
                 savedName = ""
                 doneIsExport = false
@@ -619,7 +676,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun selectAll(on: Boolean) {
         pushEdit()
-        selected = if (on) findings.map { it.id }.toSet() else emptySet()
+        selected = if (on) findings.filter { !whiteHit(it) }.map { it.id }.toSet() else emptySet()
     }
 
     fun goPage(page: Int) {

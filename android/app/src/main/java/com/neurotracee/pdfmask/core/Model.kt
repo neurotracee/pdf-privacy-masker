@@ -152,3 +152,24 @@ data class MaskSummary(
     val stats: Map<String, Int>,
     val hitPages: Int
 )
+
+
+/**
+ * 一条「不打码关键词」：命中文字里包含该词就不打码。
+ *
+ * page = 0 表示本文档全部页；>0 表示只对那一页生效（界面上的「仅当页」）。
+ */
+data class WhiteEntry(
+    val k: String,
+    val page: Int = 0
+)
+
+/** 白名单比对用的归一化：去空白标点、全角转半角、忽略大小写 */
+fun whiteNorm(text: String): String {
+    val dropped = Regex("[\\s\\u3000:：,，.。;；、·\\-—_()（）\\[\\]【】<>《》]+")
+    val sb = StringBuilder(text.length)
+    for (c in text) {
+        sb.append(if (c.code in 0xFF01..0xFF5E) (c.code - 0xFEE0).toChar() else c)
+    }
+    return dropped.replace(sb.toString(), "").lowercase()
+}

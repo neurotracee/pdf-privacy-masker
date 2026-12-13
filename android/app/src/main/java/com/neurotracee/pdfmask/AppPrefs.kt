@@ -79,6 +79,15 @@ object AppPrefs {
     var envPrefersGitee by mutableStateOf(true)
         private set
 
+    /**
+     * 全局「不打码关键词」：命中的内容在任何文档里都不打码。
+     *
+     * 范围由用户选：本文档 / 仅当页 / 全局。选「全局」才写进这里，
+     * 另外两种只存在当前文档的编辑状态里，导出后即失效。
+     */
+    var whiteGlobal by mutableStateOf<List<String>>(emptyList())
+        private set
+
     private var sp: SharedPreferences? = null
 
     fun init(ctx: Context) {
@@ -102,6 +111,8 @@ object AppPrefs {
         updateSource = p.getString("updateSource", "auto")
             ?.takeIf { it == "gitee" || it == "github" || it == "auto" } ?: "auto"
         seenCrashSession = p.getString("seenCrashSession", "") ?: ""
+        whiteGlobal = (p.getString("whiteGlobal", "") ?: "")
+            .split("\n").map { it.trim() }.filter { it.isNotEmpty() }.take(200)
     }
 
     fun updateLang(v: String) {
@@ -132,6 +143,11 @@ object AppPrefs {
     fun updateAutoCheck(v: Boolean) {
         autoCheck = v
         sp?.edit()?.putBoolean("autoCheck", v)?.apply()
+    }
+
+    fun updateWhiteGlobal(list: List<String>) {
+        whiteGlobal = list.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(200)
+        sp?.edit()?.putString("whiteGlobal", whiteGlobal.joinToString("\n"))?.apply()
     }
 
     fun updateKeepLastEdit(v: Boolean) {
