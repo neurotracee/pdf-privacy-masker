@@ -89,12 +89,42 @@ CASES = [
     ("生僻名", "姓名：曹操", ["曹操"], []),          # 名用字不在常用表，靠强上下文兜住
     ("单名", "签字：李方", ["李方"], []),            # 「方」不在 GIVEN_CHARS
     ("单名", "委托人：高圆", ["高圆"], []),          # 「圆」不在 GIVEN_CHARS
+
+    # ---- 1.4.12.2：律所落款裸句式（复核包 R-12.1-03）----
+    # 律师函页尾写「王振华 律师」，OCR 把「王」认成「年」。旧规则要求「本所」前缀，
+    # 整条姓名一个都没命中，签名区只靠旁边的证号/电话框顺带盖住。
+    ("律师", "年振华律师", ["年振华"], []),
+    ("律师", "王振华 律师", ["王振华"], []),
+    ("律师", "本所李思远律师", ["李思远"], []),
+    ("律师", "本所全体律师均未出席", [], ["全体律师"]),
+    ("律师", "招商银行律师函", [], ["招商银行"]),
+]
+
+# 单字姓补遮（角色词 + 一个姓 + 不是汉字）必须在「带版面坐标」时测：
+# entries 为 None 时这条路径本来就不生成矩形（见 _surname_stub 的 r0 判空）。
+# (场景, 文本, 必须命中的姓名, 必须不命中的文本片段)
+STUB_CASES = [
+    # 复核包 R-12.1-01：介词「于」+ 年份，被补遮成「申请人█026年」
+    ("误伤", "申请人于2026年10月12日注册使用被申请人运营的APP。", [], ["于"]),
+    ("误伤", "被申请人于2026年11月3日委托山西云衡律师事务所发出律师函。", [], ["于"]),
+    # 真漏打：名字被 OCR 吞成乱码，只剩一个姓，必须继续补遮
+    ("补遮", "二、当事人委托代理人孙YN-2026-1103-017)1份。", ["孙"], []),
 ]
 
 
 def names_of(text):
     out = []
     for f in m._scan_line(text, None, 0):
+        if f["type"] == "name":
+            out.append(f["text"])
+    return out
+
+
+def names_with_layout(text):
+    """带版面坐标跑一遍：单字姓补遮只在有坐标时才会生成矩形。"""
+    entries = [(c, m.Rect(i * 10, 0, i * 10 + 10, 10)) for i, c in enumerate(text)]
+    out = []
+    for f in m._scan_line(text, entries, 0):
         if f["type"] == "name":
             out.append(f["text"])
     return out
@@ -112,6 +142,16 @@ def main():
             if any(one in g for g in got):
                 print("FAIL [%s] 误判「%s」：%r -> %s" % (scene, one, text, got))
                 bad += 1
+    for scene, text, must, must_not in STUB_CASES:
+        got = names_with_layout(text)
+        for want in must:
+            if want not in got:
+                print("FAIL [%s] 漏了「%s」：%r -> %s" % (scene, want, text, got))
+                bad += 1
+        for one in must_not:
+            if any(one == g or one in g for g in got):
+                print("FAIL [%s] 误判「%s」：%r -> %s" % (scene, one, text, got))
+                bad += 1
     # 地址折行：行首是行政层级字时也要认作续行
     entries = [("x", m.Rect(i * 12, 0, i * 12 + 12, 12)) for i in range(30)]
     seg = m._addr_continuation("市城区示例北路429-2-4-11", entries)
@@ -123,7 +163,7 @@ def main():
         print("FAIL [地址] 普通正文被当成地址续行：%r" % seg2)
         bad += 1
 
-    total = len(CASES) + 2
+    total = len(CASES) + len(STUB_CASES) + 2
     if bad:
         print("\n结论：%d/%d 项未通过" % (bad, total))
         return 1

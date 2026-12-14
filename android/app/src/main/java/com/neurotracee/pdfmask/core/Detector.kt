@@ -304,9 +304,19 @@ object Detector {
                 "申请人|被申请人|当事人|受害人|被害人|证人|见证人)$"
         )
 
+        // 角色词后面那个「单字姓」未必是人：公文里紧跟日期的介词「于」形状完全一样。
+        // 「申请人于2026年10月12日注册」会被补遮成「申请人█026年」——既删了正文里的
+        // 介词，灰块又压住年份首字（复核包 R-12.1-01）。两道闸：① 单字是公文高频虚词；
+        // ② 紧跟四位年份。名字被吞成乱码时后面是「YN-2026…」这类字母串，两道闸都不会拦。
+        val stubNotName = "于在向从由为和与及经据按对让使被将把以至就因则并而或如之其此该" +
+            "各每某未无有是的着了过".toSet()
+
         fun surnameStub(s0: Int, e0: Int, cand0: String) {
             val cand = cand0.trim()
             if (cand.length != 1 || !T.SURNAME_1.contains(cand)) return
+            if (cand[0] in stubNotName) return
+            val tail4 = text.substring(e0, minOf(e0 + 4, text.length))
+            if (Regex("^(?:19|20)[0-9]{2}$").matches(tail4)) return
             if (s0 <= 0) return
             if (!stubRole.containsMatchIn(text.substring(maxOf(0, s0 - 6), s0))) return
             if (e0 < text.length && isHan(text[e0])) return
@@ -715,7 +725,7 @@ object Detector {
         for (m in T.RE_NAME_STUB.findAll(text)) {
             surnameStub(m.range.first, m.range.last + 1, m.value)
         }
-        for (rx in listOf(T.RE_NAME_LABEL, T.RE_NAME_LABEL_CUT, T.RE_NAME_SIGN, T.RE_NAME_SELF, T.RE_NAME_ROLE, T.RE_NAME_BEFORE_LAWYER)) {
+        for (rx in listOf(T.RE_NAME_LABEL, T.RE_NAME_LABEL_CUT, T.RE_NAME_SIGN, T.RE_NAME_SELF, T.RE_NAME_ROLE, T.RE_NAME_BEFORE_LAWYER, T.RE_NAME_LAWYER_BARE)) {
             for (m in rx.findAll(text)) {
                 val g = m.groups[1] ?: continue
                 if (g.value.isEmpty()) continue
@@ -729,8 +739,13 @@ object Detector {
                 // 强上下文只认「字段名/角色词 + 冒号逗号分隔」。
                 // 「申请人申请回避」这种标签后直接接动词的不算，否则整串被当名字。
                 val head = text.substring(m.range.first, g.range.first)
-                val delim = head.any { it in ":：,，、" }
-                addName(s, e, cand, if (delim) "strong" else "weak")
+                var strong = head.any { it in ":：,，、" }
+                // 「X 律师」后面紧跟的就是「律师」，右侧是硬锚点，不靠冒号也成立；
+                // 律所落款那一行 OCR 常把「王」认成「年」，不放开首字就整条漏打。
+                if ((rx === T.RE_NAME_BEFORE_LAWYER || rx === T.RE_NAME_LAWYER_BARE) && cand.length <= 3) {
+                    strong = true
+                }
+                addName(s, e, cand, if (strong) "strong" else "weak")
             }
         }
         for (m in T.RE_NAME_HONOR.findAll(text)) {

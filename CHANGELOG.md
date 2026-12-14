@@ -1,3 +1,67 @@
+# 1.4.12.2（2026-12-14）
+
+**中文** | [English](#14122)
+
+更新级别：建议（修掉 1.4.12.1 新引入的误伤，并补上律师落款姓名）
+
+> **一句话**：修掉「申请人于 2026 年」里的「于」被当成人名打码的误伤，补上律师函落款
+> 「某某 律师」认不出的姓名，号码被切碎成伪条目也一并合并成整串。
+
+## 修复
+
+- **「于」被当成人名打码（1.4.12.1 新引入）**：角色词后只剩一个姓、且紧跟数字时，程序会
+  按「名字被 OCR 吞掉」补遮。公文里「申请人于 2026 年 10 月 12 日」正好是这个形状，
+  结果介词「于」被糊掉、灰块还压住年份首字。现在单字是公文虚词、或紧跟四位年份时不补遮；
+  真正的漏打（「代理人孙 YN-2026-…」）照旧补。
+- **律师落款姓名认不出**：落款写「某某 律师」时前面没有「本所」，旧规则整条不认；
+  扫描件还把「王」认成「年」。现在裸「X 律师」句式也会命中，页尾签名区不再靠旁边号码框顺带盖住。
+- **号码被切碎成伪条目**：一串长号码里只认出其中 11 位手机号形态时，剩下的碎片会单独成条，
+  结果清单里会冒出「身份证号 743」「手机号 1xx…」这类假条目，命中数跟着虚高。
+  现在碎片并回紧邻的那一条，框取并集、文本恢复成整串，覆盖范围只增不减。
+
+## 说明
+
+- **五个渠道统一 1.4.12.2**：Windows 便携 exe、微软商店 MSIX（`1.4.1202.0`）、Linux AppImage、
+  Android APK、WinGet 清单；两端规则文本与识别行为同步，安卓单元测试全过。
+- **仍存在的边界**：扫描件行距极紧时，OCR 会把相邻两行并成一个检测框，单个姓名补遮的灰块
+  可能竖着跨两行（字的下半截被盖、上半截仍可读）。这是行切分问题，不是规则问题，留待单独处理。
+
+---
+
+<a id="14122"></a>
+## English
+
+**English** | [中文](#14122)
+
+Update level: recommended (fixes a false positive introduced in 1.4.12.1, plus signature names)
+
+> **In one line**: stops masking the preposition "于" in dates, recognises lawyer signature names, and merges number fragments into one entry.
+
+## Fixed
+
+- **A date preposition was being masked (introduced in 1.4.12.1)**: when a role word is followed by a
+  single surname and then digits, the app assumed OCR had swallowed the given name and patched a block
+  over it. "申请人于 2026 年 10 月 12 日" has exactly that shape, so the preposition was erased and the
+  block also covered the first digit of the year. Now a function word or a following four-digit year
+  cancels the patch, while genuine cases (e.g. a name swallowed into "孙 YN-2026-…") are still covered.
+- **Lawyer signature names were missed**: a line like "某某 律师" has no "本所" prefix, so the older
+  rule skipped it entirely — and scans often read 王 as 年. Bare "X 律师" lines now match, so the
+  signature block no longer depends on neighbouring number boxes for coverage.
+- **Long numbers were split into fake entries**: when only an 11-digit window of a longer number looked
+  like a mobile number, the leftover digits became separate entries such as "ID card 743". Fragments are
+  now merged back into the adjacent entry, with the box taking the union and the text restored to the
+  whole number.
+
+## Notes
+
+- **All five channels are at 1.4.12.2**: Windows portable exe, Microsoft Store MSIX (`1.4.1202.0`),
+  Linux AppImage, Android APK and the WinGet manifests. Rule text and behaviour match across platforms.
+- **Known limit**: on tightly spaced scans OCR can merge two adjacent text lines into one detection box,
+  so a single-name patch may span two lines vertically. That is a line-segmentation issue, not a rule
+  issue, and is left for a separate change.
+
+---
+
 # 1.4.12.1（2026-12-13）
 
 **中文** | [English](#14121)

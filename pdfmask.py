@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.1"
+VERSION = "1.4.12.2"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -502,6 +502,13 @@ RE_NAME_BEFORE_LAWYER = re.compile(
     r"(?!全体|全部|所有|代理|委托|其他|每位|各位|相关|本所|我所|该所|以上|下列)"
     r"([\u4e00-\u9fa5·]{2,4})\s*(?=\s*律师)"
 )
+# 落款那种裸写法：「王振华 律师」前面没有「本所」，上行写的是「XX 律师事务所」。
+# 实测复核包的律师函第 2 页就是这一种，且 OCR 把「王」认成「年」——旧规则要求
+# 「本所」前缀，整条姓名一个都没命中，页尾签名区最后靠旁边的证号/电话框顺带盖住
+# （复核包 R-12.1-03）。这里只认「2~3 字 + 紧跟律师」，且仍要过姓名判定。
+RE_NAME_LAWYER_BARE = re.compile(
+    r"(?:^|(?<=[，,。、；;：:（()\s的是和与由对及所]))([\u4e00-\u9fa5]{2,3})\s*(?=律师)"
+)
 # 「本人某某，」「我叫某某。」这类无标签自指姓名
 RE_NAME_SELF = re.compile(
     r"(?:本人|我\s*叫|申请人|甲方|乙方|丙方|借款人|出借人|出租人|承租人)\s*([\u4e00-\u9fa5·]{2,4})"
@@ -886,7 +893,7 @@ NAME_TAIL_BAD = set("省市区县镇乡村街道路号楼层室幢园湖山河�
 
 NAME_TAIL_HARD = set("人员者比共计其此该各个位份项条款页次之们等么呢吧吗啊呀")
 NAME_TAIL_ROLE = set("方长会局所行委办厅署团社组队界性率度值量费价额类批期中前后内外上下左右多余")
-SURNAME_OCR_FIX = set("主住壬玉涨阵季扬")
+SURNAME_OCR_FIX = set("主住壬玉涨阵季扬年")
 # weak 上下文兜底：这两个字是常见单名但不在 GIVEN_CHARS 里
 NAME_SINGLE_OK = set("方圆")
 
@@ -1515,6 +1522,7 @@ def _scan_line(text, entries, pno):
             item["start"] = start
             item["end"] = end
         found.append(item)
+        return item
 
     # 1. 身份证
     def _id_rect(s0, e0):
@@ -1601,6 +1609,8 @@ def _scan_line(text, entries, pno):
     for m in re.finditer(r"[0-9]{11,}", text):
         run, base = m.group(0), m.start()
         used = [False] * len(run)
+        run_items = []
+        run_spans = []
 
         def free(i, n):
             return not any(used[i:i + n])
@@ -1608,7 +1618,10 @@ def _scan_line(text, entries, pno):
         def take(i, n, kind, note):
             for k in range(i, i + n):
                 used[k] = True
-            add(kind, base + i, base + i + n, run[i:i + n], note)
+            it = add(kind, base + i, base + i + n, run[i:i + n], note)
+            if it is not None:
+                run_items.append(it)
+                run_spans.append((base + i, base + i + n))
 
         # 先取身份证（校验位 + 省份码 + 日期三重约束，最不容易撞）
         for i in range(0, len(run) - 17):
@@ -1663,8 +1676,30 @@ def _scan_line(text, entries, pno):
                     j += 1
                 covered = any(a < base + j and base + k < b for (a, b) in taken)
                 if not covered:
-                    add("idcard", base + k, base + j, run[k:j], "长串补位",
-                        _id_rect(base + k, base + j))
+                    # 残段不是一个独立号码，而是隔壁那条号码被位数/校验规则切出去
+                    # 的首尾。单独成条会在结果清单里冒出「身份证号 743」这种假条目，
+                    # 命中数与分类统计跟着虚高（复核包 R-12.1-04）。并进紧邻的
+                    # 那一条：框取并集、文本恢复成整串，覆盖范围只增不减。
+                    anchor = None
+                    for it, (a0, a1) in zip(run_items, run_spans):
+                        if a1 == base + k or a0 == base + j:
+                            anchor = (it, a0, a1)
+                            break
+                    if anchor is not None:
+                        it, a0, a1 = anchor
+                        lo = min(a0, base + k)
+                        hi = max(a1, base + j)
+                        rr = _id_rect(lo, hi) if entries is not None else None
+                        if rr is not None and it.get("rect") is not None:
+                            it["rect"] = it["rect"] | rr
+                        elif rr is not None:
+                            it["rect"] = rr
+                        it["text"] = text[lo:hi].strip()
+                        it["note"] = "长串粘连"
+                        taken.append((base + k, base + j))
+                    else:
+                        add("idcard", base + k, base + j, run[k:j], "长串补位",
+                            _id_rect(base + k, base + j))
                 k = j
 
     # 4. 邮箱
@@ -1877,6 +1912,14 @@ def _scan_line(text, entries, pno):
         r"申请人|被申请人|当事人|受害人|被害人|证人|见证人)\s*[:：]?\s*"
         r"([\u4e00-\u9fa5])(?=[A-Za-z0-9])")
 
+    # 角色词后面那个「单字姓」未必是人：公文里紧跟日期的介词「于」形状完全一样。
+    # 「申请人于2026年10月12日注册」会被补遮成「申请人█026年」——既删了正文里的
+    # 介词，灰块又压住年份首字（复核包 R-12.1-01，实测 4 处）。
+    # 两道闸：① 单字是公文高频虚词；② 紧跟四位年份。名字被吞成乱码时后面是
+    # 「YN-2026…」这类字母串，两道闸都不会拦，真漏打照样补。
+    _STUB_NOT_NAME = set("于在向从由为和与及经据按对让使被将把以至就因则并而或如之其此该"
+                         "各每某未无有是的着了过")
+
     def _surname_stub(s, e, cand):
         """角色词后只认出一个姓、名字被 OCR 吞成乱码时，补遮两个字宽。
 
@@ -1888,6 +1931,10 @@ def _scan_line(text, entries, pno):
         """
         if len(cand) != 1 or cand not in SURNAME_1:
             return
+        if cand in _STUB_NOT_NAME:
+            return                      # 介词/连词，不是姓名
+        if re.match(r"(?:19|20)[0-9]{2}", text[e:e + 4]):
+            return                      # 紧跟年份：这是「X于 2026 年」的日期句
         if s <= 0 or not _STUB_ROLE.search(text[max(0, s - 6):s]):
             return
         if e < len(text) and _is_han(text[e]):
@@ -1967,7 +2014,7 @@ def _scan_line(text, entries, pno):
         _surname_stub(m.start(1), m.end(1), m.group(1))
 
     for rx in (RE_NAME_LABEL, RE_NAME_LABEL_CUT, RE_NAME_SIGN, RE_NAME_SELF, RE_NAME_ROLE,
-               RE_NAME_BEFORE_LAWYER):
+               RE_NAME_BEFORE_LAWYER, RE_NAME_LAWYER_BARE):
         for m in rx.finditer(text):
             # 扫描件会把长标签的尾巴再吐一次：「被保险人:险人:某姓名」——OCR 把
             # 标签末两字又输出一遍、还补了个冒号。正则于是把「险人」当成字段值，
@@ -1985,6 +2032,13 @@ def _scan_line(text, entries, pno):
                 cand = text[s:e]
             # 匹配段里带冒号/逗号分隔符的，说明前面是明确的字段名，可放宽姓氏校验
             loose = bool(re.search(r"[:：,，、]", text[m.start(0):vs]))
+            # 「本所 X 律师」「X 律师」后面紧跟的就是「律师」二字，右侧是硬锚点，
+            # 不靠冒号也成立。律所落款那一行 OCR 常把「王」认成「年」，实测
+            # 「王振华律师」读成「年振华律师」→ 整条姓名漏打，页尾签名区只靠
+            # 旁边的证号/电话框"顺带"盖住，换排版就露（复核包 R-12.1-03）。
+            # 只对这组句式放开首字，长度与末字约束一条不放。
+            if rx in (RE_NAME_BEFORE_LAWYER, RE_NAME_LAWYER_BARE) and len(cand) <= 3:
+                loose = True
             # loose 只为「姓氏被 OCR 认错」（主建国 / 关建国）放开姓氏表校验，
             # 不能连长度和机构尾字一起放开：否则「申请人：示例市示例大酒店」
             # 会把整段单位名当人名糊掉。四字以上、或末字是机构/地名尾字的，

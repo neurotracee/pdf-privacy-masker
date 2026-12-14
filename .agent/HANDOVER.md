@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-14 · 1.4.12.2：逐条核实外部复核包（v1.4.12.1）并修复
+- 做了什么：复核包 4 条逐条本机复现。修 3 条：①「申请人于 2026 年」的介词「于」被补遮（1.4.12.1 新引入的误伤）；②律师函落款裸「X 律师」认不出（OCR 把「王」读成「年」）；③长号码碎片单独成伪条目（`idcard 743` 一类）。第 4 条（灰块竖跨两行）查明是 OCR 行合并，未改，列为已知边界。
+- 改了哪些文件：`pdfmask.py`（`_STUB_NOT_NAME` + 年份闸、`RE_NAME_LAWYER_BARE`、`SURNAME_OCR_FIX` 补「年」、长串碎片合并）、安卓 `Tables.kt` / `Detector.kt`、`dev/test_name_rules.py`（44→52 项）、`docs/08`、`docs/03`、新增 `docs/11-复核包v1.4.12.1处理记录.md`。
+- 怎么验证的：合集图片版逐条 diff 基线（消失的全是误判/碎片，新增的是真名与整串，覆盖只增不减）；姓名回归 52/52；两端规则文本一致；安卓 165 项单测 0 失败。
+- 本次未做，留待下次：R-12.1-02（行距极紧时 OCR 并两行 → 灰块竖跨两行），需在 `pdfmask_ocr.py` 的行切分层做，风险单独评估。
+- 复核包其余说法（商店按钮失效、自动开浏览器、更新无闭环、WinGet 落后）经核实**均已被 1.4.12.1 修掉**，复核包读的是更早的代码。
+
 ## 2026-12-13 晚段 · 1.4.12.1：五渠道补齐（替换范围询问 + WinGet）
 - 做了什么：安卓补「首次替换范围询问（全部/本页/只这一个）」，桌面与安卓都加「是否记住本次选择」；WinGet 四个清单从 1.4.11.10 纳入每版同步；修正 `version_info.txt` 的 `prodvers` 落后。
 - 改了哪些文件：`pdfmask.py` / `pdfmask_webui.py` / `version_info.txt`、安卓 `AppViewModel.kt` / `ReplaceDialog.kt` / `build.gradle.kts`、`dev/stamp_assets.py` / `dev/selfcheck.py` / `dev/publish_all.py` / `dev/test_site_version.py`、新增 `dev/check_five_channels.py`、`AGENTS.md`、`docs/05-构建与发布.md`、`CHANGELOG.md`、`release/v1.4.12.1/RELEASE-NOTES.md`、站点与 scoop/WinGet 清单。
