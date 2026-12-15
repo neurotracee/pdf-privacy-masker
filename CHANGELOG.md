@@ -1,3 +1,95 @@
+# 1.4.12.3（2026-12-15）
+
+**中文** | [English](#14123)
+
+更新级别：建议（修掉文字层多处过宽遮盖与漏打，识别结果更准）
+
+> **一句话**：修掉文字层姓名框吞后文、号码框过宽、整句误判成邮箱、跨行地址断开等问题，并补上漏打姓名。
+
+## 1. 修复：文字层姓名框不再吞掉后文
+
+文字层里每个字符都是完整的，旧逻辑却按 OCR 行那样向右多吞几个字，把「某某等三人」里的「等三」一起糊掉。现在只有 OCR 行保留补边，文字层按真实字符框遮盖；身份证号、银行卡号、手机号在文字层也不再左右各多扩半个字高，不会压到相邻标点。
+
+## 2. 修复：整句不再被误判成邮箱
+
+邮箱规则加上左右边界、长度上限与常见顶级域白名单，长句中恰好带 @ 的片段不会再被整段遮住，正常邮箱照常识别。
+
+## 3. 修复：同一人全篇命中一致，虚词与岗位后的姓名不再漏打
+
+补充「受让人 / 转让人 / 受让方 / 转让方 / 出让方」等角色词，放宽已确认姓名在全篇再次出现时的左右边界；补齐左边界虚词「为、把、及」等、右边界虚词与常用名用字；补充「工作人员、负责人、承办人、主办人、协办人、人员」等岗位词与「为 / 是」句式，并支持「某某建材」「某某石材」这类字号里的姓名。
+
+## 4. 修复：长号码首位不再漏遮，号码不再整串误判
+
+修复长数字串合并残段时沿用旧起点、导致首位被切掉的缺陷；17 位执业证号、18 位身份证号整串优先，不再被切成半截手机号或改判成银行卡。出生日期支持 M/D/YYYY；文字层也启用地址跨行承接；地址前的「住 / 住所地 / 其户籍地」等多层前缀循环剥离。
+
+## 5. 修复：字段行不再被当成表头
+
+含冒号的字段行不再参与表头列判定，避免该列下方正文里的普通词被误认成姓名。安卓端 Tables.kt 同步词表与角色正则，两端规则文本保持一致。
+
+## 6. 说明：五个渠道一起更新
+
+Windows 便携 exe、微软商店 MSIX（1.4.1203.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.3。本次只修改中文识别规则，英文姓名与英文格式规则留待后续单独处理。姓名规则 52/52、误伤回归 0 命中、两端规则文本一致、桌面自检全部通过。
+
+## 安装前请先看
+
+首次使用，或不确定正文是否可能被遮盖，请先读安装与使用须知：
+https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md
+
+## 下载文件
+
+- Windows 便携版：PDFPrivacyMasker-1.4.12.3.exe
+- Windows 商店包：PDFPrivacyMasker_1.4.1203.0_x64.msix
+- Linux：PDFPrivacyMasker-1.4.12.3-x86_64.AppImage
+- Android：PDFPrivacyMasker-1.4.12.3-arm64.apk
+
+---
+
+<a id="14123"></a>
+## English
+
+**English** | [中文](#14123)
+
+
+> **In one line**: Fixes text-layer name boxes eating following text, over-wide number boxes, sentence-as-email false positives, split addresses, and missed names.
+
+## 1. Fixed: text-layer name boxes no longer swallow following text
+
+In the text layer every character is complete, but the old logic extended the box to the right as if it were an OCR line, erasing characters such as the last two of a three-person phrase. Only OCR lines keep the padding now; the text layer masks the real character box. Text-layer ID card, bank card and mobile numbers also no longer pad half a character height on each side.
+
+## 2. Fixed: long sentences are no longer misread as emails
+
+The email rule now has left/right boundaries, a length cap and a common TLD allow-list, so a long sentence containing @ is not masked as a whole; real email addresses still match.
+
+## 3. Fixed: consistent hits for the same person, and names after function words
+
+Added role words for assignee and transferor, relaxed boundary checks when a confirmed name appears again elsewhere, added missing left-boundary function words and common given-name characters, added job-title words and the "为 / 是" pattern, and names inside sole-trader names such as a building-materials shop are now recognised.
+
+## 4. Fixed: long numbers keep their first digit
+
+Fixed fragment merging using a stale start offset that cut the first digit. 17-digit licence numbers and 18-digit ID numbers are claimed as a whole instead of becoming half phone numbers or bank cards. Birth dates accept M/D/YYYY; the text layer continues addresses across lines; stacked prefixes such as its registered address are stripped before masking.
+
+## 5. Fixed: field lines are no longer treated as table headers
+
+Lines containing a colon are skipped when detecting header columns, so ordinary words below are not misread as names. The Android Tables.kt file now mirrors the word lists and role regex, keeping both platforms in parity.
+
+## 6. Notes: all five channels together
+
+Windows portable exe, Microsoft Store MSIX (1.4.1203.0), Linux AppImage, Android APK and the WinGet manifests are all at 1.4.12.3. This release changes Chinese rules only; English name and format rules are left for a separate follow-up. Name rules 52/52, false-positive regression 0 hits, cross-platform rule parity and desktop self-check all pass.
+
+## Before you install
+
+If this is your first run, or you are unsure whether body text might be covered, please read the install and usage notes first:
+https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md
+
+## Downloads
+
+- Windows portable: PDFPrivacyMasker-1.4.12.3.exe
+- Windows Store package: PDFPrivacyMasker_1.4.1203.0_x64.msix
+- Linux: PDFPrivacyMasker-1.4.12.3-x86_64.AppImage
+- Android: PDFPrivacyMasker-1.4.12.3-arm64.apk
+
+---
+
 # 1.4.12.2（2026-12-14）
 
 **中文** | [English](#14122)
