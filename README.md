@@ -59,7 +59,7 @@
 
 全程在你自己的电脑上跑，不上传任何内容，原文件不动。打码后的文件存到哪个文件夹由你决定，不硬塞进某个固定位置。
 
-目前有 **Windows 版**（单文件 exe）、**安卓版**（arm64 apk）和 **Linux 版**（x86_64 AppImage），三端用同一套识别规则：Windows 与 Linux 是同一份代码，安卓端按同一套规则原生重写，并有跨端一致性测试守着两边不许跑偏。**版本号各自独立**。
+目前有 **Windows 版**（单文件 exe）、**安卓版**（arm64 apk）和 **Linux 版**（x86_64 AppImage），三端用同一套识别规则：Windows 与 Linux 是同一份代码，安卓端按同一套规则原生重写，并有跨端一致性测试守着两边不许跑偏。**版本号各自独立**。Windows 版另有**微软商店**与 **WinGet** 两种安装方式，见下方「[怎么用](#怎么用)」。
 
 ---
 
@@ -300,8 +300,19 @@
 
 > 不想用 AppImage 也可以直接从源码跑：`python3 -m pip install -r requirements.txt && python3 pdfmask.py`。
 
-权限两个，都只服务于更新：`INTERNET` 用来读公开的版本号、下载安装包；`REQUEST_INSTALL_PACKAGES`（「安装应用」）只把安装包交给系统安装器，系统还会再问你一次。没有存储权限，选文件走系统文件选择器，打码全程本地完成。
+### 方式一之四：微软商店（Windows）
 
+1. 打开商店页安装：[PDF 隐私打码工具 · Microsoft Store](https://apps.microsoft.com/detail/9MZ3NMPZW0WB)。
+2. 商店版以 MSIX 包分发（x64），**更新由微软商店托管**，后续升级不用手动下载。
+3. 商店上架版本可能比发布页稍晚；想第一时间用上最新版，请选方式一。
+
+### 方式一之五：WinGet（Windows，命令行）
+
+```bash
+winget install --id Neurotracee.PDFPrivacyMasker
+```
+
+WinGet 清单正在 winget-pkgs 仓库审核中（[PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843)），**合并后上面的命令才可用**；审核期间请先用方式一或微软商店。
 
 ### 打码后的文件存在哪
 
@@ -601,7 +612,7 @@ Parts it can't auto-detect can be manually boxed and redacted, also pixel-level 
 
 Runs entirely on your own machine. No network, no upload, original file untouched. You choose where the redacted file is saved.
 
-Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux** (x86_64 AppImage). All three apply the same detection rules: Windows and Linux run the same code, while Android is a native rewrite of those rules, kept in step by a cross-platform parity test. **Each platform still has its own version number.**
+Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux** (x86_64 AppImage). All three apply the same detection rules: Windows and Linux run the same code, while Android is a native rewrite of those rules, kept in step by a cross-platform parity test. **Each platform still has its own version number.** On Windows you can also install from **Microsoft Store** or **WinGet** — see [How to use](#how-to-use) below.
 
 ---
 
@@ -786,6 +797,20 @@ Two permissions, both only for updates: `INTERNET` reads the public version numb
 5. First launch is slower (the AppImage unpacks itself into a temp directory), later launches are faster. The baseline is Ubuntu 22.04 (glibc 2.35); newer distros are fine, older ones (e.g. Ubuntu 20.04) may not run.
 
 > Prefer not to use the AppImage? Run from source: `python3 -m pip install -r requirements.txt && python3 pdfmask.py`.
+
+### Option 1d: Microsoft Store (Windows)
+
+1. Open the store page and install: [PDF Privacy Masker · Microsoft Store](https://apps.microsoft.com/detail/9MZ3NMPZW0WB).
+2. The store build ships as an MSIX package (x64) and **is updated by Microsoft Store**, so later upgrades need no manual download.
+3. The store listing may lag slightly behind the release page; pick Option 1 if you want the newest build right away.
+
+### Option 1e: WinGet (Windows, command line)
+
+```bash
+winget install --id Neurotracee.PDFPrivacyMasker
+```
+
+The manifest is under review in the winget-pkgs repository ([PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843)); **the command works once it is merged**. Until then use Option 1 or Microsoft Store.
 
 ### Where are the redacted files saved
 

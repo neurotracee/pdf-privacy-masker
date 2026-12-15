@@ -19,6 +19,11 @@
 
 ---
 
+## 2026-12-15 深夜 · 核查微软商店版是否最新（只读核查，未改未提交）
+- 做了什么：用户质疑「商店版能否下到最新」。查三份独立证据：① 微软官方目录 API `displaycatalog.mp.microsoft.com/v7.0/products?bigIds=9MZ3NMPZW0WB` 返回 `Version=281492228997120` 解码为 `1.4.1105.0`、`PackageFullName=2A1119AD.PDFPrivacyMasker_1.4.1105.0_x64__jbdmqey3c3vrj`；② 商店页 `apps.microsoft.com/detail/9MZ3NMPZW0WB` HTTP 200、标题/描述真实存在（说明已上架，docs/08 里「尚未提交」是 12-11 旧记录）；③ 本地产物已到 `dist/msix/PDFPrivacyMasker_1.4.1203.0_x64.msix`，GitHub v1.4.12.3 Release 也含该 MSIX 附件。
+- 结论：商店实际上架版本仍是 `1.4.1105.0`（产品 1.4.11.5，12-11 上架），比项目最新 1.4.12.3 落后 4 个小版本；1.4.12.2/1.4.12.3 的 MSIX 只进了本地与 GitHub Release，**从未提交到 Partner Center**。五渠道检查里的「MSIX ✓」只代表本地产物就绪，不代表商店已更新。
+- 本次未做，留待下次：让商店用户下到最新，必须账号本人在 Partner Center 草稿 Submission 1 上传 `1.4.1203.0` 包并提交认证，Agent 无账号无法代做；程序内「检查更新」跳 GitHub 下载 exe 与商店托管更新冲突， docs/08 §6 仍挂账。
+
 ## 2026-12-15 · 1.4.12.3：复核包 Rev2 中文端修复发版
 - 做了什么：按复核包 Rev2 逐条修中文端识别：文字层姓名框不再吞后文、去掉号码/姓名冗余扩边、邮箱加边界与 TLD 白名单、地址前缀循环剥离与文字层跨行承接、17/18 位整串优先与残段合并修复、补虚词/角色词/岗位词与名用字、表头列跳过含冒号字段行、出生日期支持 M/D/YYYY。英文端按用户要求留待单独处理。
 - 改了哪些文件：`pdfmask.py`、安卓 `Tables.kt`、`CHANGELOG.md`、`release/v1.4.12.3/RELEASE-NOTES.md`、`version_info.txt`、`android/app/build.gradle.kts`、站点与 WinGet/scoop 清单、`dev/publish_github_release.py` 与 `dev/sync_gitee_releases.py`（补 `.msix` 上传）、`AGENTS.md`（收尾话术精简为「隐私核对已过 / 五端自检发布已过 / ZIP 已解压归档」）。

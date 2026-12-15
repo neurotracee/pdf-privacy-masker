@@ -238,7 +238,7 @@
           <span data-i18n="hero.ctaLinux">Linux download</span><small style="font-weight:500;font-size:.72em;opacity:.85" data-i18n="hero.ctaLinuxNote">.AppImage · x86_64</small>
         </a>
         </div>
-        <p class="meta"><span data-i18n="hero.ctaHint">Not sure? .exe on Windows, .apk on a phone, .AppImage on Linux.</span></p><p class="meta">
+        <p class="meta"><span data-i18n="hero.ctaHint">Not sure? .exe on Windows, .apk on a phone, .AppImage on Linux. On Windows you can also install from Microsoft Store or WinGet.</span></p><p class="meta">
           <span data-i18n="hero.meta">Windows · Android · Linux · portable · v1.4.12.3</span>
         </p>
       </div>
@@ -292,7 +292,7 @@
           <span data-i18n="hero.ctaLinux">Linux download</span><small style="font-weight:500;font-size:.72em;opacity:.85" data-i18n="hero.ctaLinuxNote">.AppImage · x86_64</small>
         </a>
       </div>
-      <p class="meta"><span data-i18n="hero.ctaHint">Not sure? .exe on Windows, .apk on a phone, .AppImage on Linux.</span></p>
+      <p class="meta"><span data-i18n="hero.ctaHint">Not sure? .exe on Windows, .apk on a phone, .AppImage on Linux. On Windows you can also install from Microsoft Store or WinGet.</span></p>
     </section>
   </div>
 
@@ -795,7 +795,7 @@
           <div>
             <span class="kicker" data-i18n="download.kicker">GET IT</span>
             <h2 data-i18n="download.h2">Get it</h2>
-            <p data-i18n="download.lead">Windows exe, Android apk and Linux AppImage are all on the release page, version in the file name. Gitee and GitHub serve the same package — pick either.</p>
+            <p data-i18n="download.lead">Windows exe, Android apk and Linux AppImage are all on the release page, version in the file name. Gitee and GitHub serve the same package — pick either; on Windows you can also install from Microsoft Store or WinGet.</p>
             <p class="dl-ver" data-i18n="download.ver">Current version v1.4.12.3 — same build for Windows, Android and Linux</p>
           </div>
           <div class="dl-btns">
@@ -807,6 +807,14 @@
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 015 0c1.9-1.3 2.74-1.03 2.74-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0012 2z"/></svg>
               <span data-i18n="download.github">GitHub Releases</span><span data-i18n="download.githubNote">Same package</span>
             </a>
+            <a class="btn" href="https://apps.microsoft.com/detail/9MZ3NMPZW0WB" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9.5h18"/><path d="M8 14.5h4"/></svg>
+              <span data-i18n="download.store">Microsoft Store</span><span data-i18n="download.storeNote">Store-managed updates</span>
+            </a>
+            <a class="btn" href="https://github.com/microsoft/winget-pkgs/pull/495843" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9.5l3 2.5-3 2.5"/><path d="M12.5 14.5H17"/></svg>
+              <span data-i18n="download.winget">Install via WinGet</span><span data-i18n="download.wingetNote">Manifest in review</span>
+            </a>
             <a class="btn" href="https://github.com/neurotracee/pdf-privacy-masker" target="_blank" rel="noopener">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 6l-5 6 5 6"/><path d="M16 6l5 6-5 6"/></svg>
               <span data-i18n="download.src">Source & Issues</span>
@@ -814,6 +822,7 @@
           </div>
         </div>
         <p class="dl-note" data-i18n="download.note">Update checks go to Gitee by default (faster in mainland China) and fall back to GitHub automatically.</p>
+        <p class="dl-note" data-i18n="download.channels">The Microsoft Store build is updated by the Store, so the listed version may lag behind the release page. The WinGet manifest is under review in winget-pkgs (PR #495843); once merged, install with winget install Neurotracee.PDFPrivacyMasker.</p>
       </div>
     </section>
   </div>
@@ -889,6 +898,6 @@
 
 <div class="toast" id="toast" data-i18n="toast">Copied</div>
 
-<script src="../assets/site.js?v=85a97c61"></script>
+<script src="../assets/site.js?v=64c88ca9"></script>
 <script src="../assets/dl.js"></script></body>
 </html>
