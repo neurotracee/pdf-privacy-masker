@@ -14,6 +14,18 @@
 </p>
 
 <p align="center">
+  <sub><b>快速导航：</b>
+  <a href="#这个项目是谁做的">谁做的</a> ·
+  <a href="#能识别什么">能识别什么</a> ·
+  <a href="#怎么用">怎么用 / 下载安装</a> ·
+  <a href="#方式一之四微软商店windows">微软商店</a> ·
+  <a href="#处理效果打码前后">效果对比</a> ·
+  <a href="#已知限制">已知限制</a></sub>
+</p>
+
+> **30 秒看完**：本地离线 PDF 打码工具。**谁做的**：初中生指导、腾讯 WorkBuddy × DeepSeek-V4.1-Flash 开发，AGPL-3.0 开源。**怎么做**：本地规则识别 + 本机 PP-OCRv4，全程不联网、不上传。**怎么用**：Windows 下载 exe（也可以直接走<a href="https://apps.microsoft.com/detail/9MZ3NMPZW0WB">微软商店</a>或 WinGet），安卓下 apk，Linux 下 AppImage，把 PDF 拖进去点「生成」——详见 [怎么用](#怎么用)。
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/hero-zh-dark.webp">
     <img src="docs/img/shot/hero-zh-light.webp" width="100%" alt="PDF 隐私打码工具：把 PDF 拖进去，自动打上马赛克；安卓端主界面与打码效果">
@@ -131,17 +143,19 @@
 
 ---
 
+<a id="处理效果打码前后"></a>
+
 <h3 align="center">处理效果，打码前后</h3>
 
 <p align="center">同一条竖线从左推到右，推过的地方就是打完码的样子；下面那张静态对比图可以放大看细节。</p>
 
 ![打码效果演示：一条竖线推过去，推过的地方就是打码后的样子](docs/img/demo-wipe.gif)
 
-> 这段动图不是画的界面，是把同一份文档打码前后的两页真实结果叠在一起，竖线推过去的地方就是打码后的样子。姓氏保留，名字与所有号码被马赛克盖住；会议日期、金额、快递单号等普通信息原样保留。
+> 这不是画的界面：把同一份**虚构劳务合同扫描件**（底稿参考复核包里的合同，真实字体、无文字层；地名改为虚构的「江临省 / 汀州市」）打码前后的两页真实结果叠在一起。竖线推过去的地方就是打码后的样子：姓氏默认保留，名字、身份证号、电话、邮箱、地址与银行卡号被马赛克盖住；合同编号、日期、金额等普通信息原样保留。
 
 ![打码前后对比](docs/img/comparison.png)
 
-> 左侧是原始文档，右侧是打码后的结果。原图 2100×1182，网页里会被缩小显示——**[点这里打开原图放大看细节](docs/img/comparison.png)**（Gitee / GitHub 页面里也可以直接点上面的图放大）。
+> 左侧是原始扫描件，右侧是打码后的结果。原图 2064×1432，网页里会被缩小显示——**[点这里打开原图放大看细节](docs/img/comparison.png)**（Gitee / GitHub 页面里也可以直接点上面的图放大）。
 
 
 
@@ -149,15 +163,15 @@
 
 ## 这个项目是谁做的
 
-- **指导作者：项目创作时为初中生。** 需求、识别规则的设计、验收测试全部由本人完成。
-- **开发：腾讯 WorkBuddy × DeepSeek-V4.1-Flash。** 在指导作者的指令与反复验收下实现代码。说明：常用、惯用、主要是 DeepSeek-V4.1-Flash——大多数场景和功能维护升级都由它作核心骨架；偶尔也会用其他模型，如 GLM 5.3 Flash、Hy4 Flash。
-- **开源协议：GNU AGPL-3.0-or-later。** 详见 [LICENSE](LICENSE)，另附 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md)。
-- **维护方式**：个人业余时间维护，代码全部公开，欢迎任何人 fork 自行改进，不必询问。具体节奏与反馈渠道见文末「[维护节奏与反馈](#维护节奏与反馈)」。
+- **指导作者**：项目创作时为初中生，需求、识别规则与验收测试由本人完成。
+- **开发**：腾讯 WorkBuddy × DeepSeek-V4.1-Flash（绝大多数功能的核心骨架；偶尔用 GLM 5.3 Flash、Hy4 Flash）。
+- **许可**：GNU AGPL-3.0-or-later，见 [LICENSE](LICENSE) 与 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md)。
+- **维护**：个人业余时间维护，代码全公开，欢迎 fork；节奏与反馈见文末「[维护节奏与反馈](#维护节奏与反馈)」。
 
 <details>
 <summary>模型版本说明</summary>
 
-2026 年 12 月 14 日以前可较明确确认使用 DeepSeek V4.1 Flash 1017 版；随官方更新，自 2026 年 12 月 15 日起切换为 1214 版。
+2026 年 12 月 14 日以前可较明确确认使用 DeepSeek V4.1 Flash 1017 版；自 2026 年 12 月 15 日起随官方更新切换为 1214 版。
 
 </details>
 
@@ -181,28 +195,13 @@
 | 床号      | 「床号 / 床位号」后面那一段（1～6 位，可带区号或字母）    | 整段覆盖 |
 | 姓名      | 默认保留姓氏，只遮名字：`张某某` → `张██`；勾「姓氏也打码」后 `张某某` → `██` | 姓氏默认保留，可勾选一起遮 |
 
-**处理过程看得见、随时能停。** 打开文件后，窗口底部会出现一块进度面板：上面是**当前页**的进度、下面是**整个文件**的进度（第 3 / 12 页 + 百分比），旁边是**暂停 / 停止**两颗按钮，暂停后第一颗变成**继续**。暂停在页与页之间生效，停下不会留下半页的坏状态；停止会直接把这次处理中止，原文件始终不动。
+**扫描件 / 拍照件也可以**：没有文字层的页面先用本机 PP-OCRv4 认出文字与坐标，再套同一套规则；受清晰度、倾斜、光照影响，重要文件建议核对。处理有进度、可暂停/停止，原文件不动。
 
-**扫描件 / 拍照件 / 整页图片的 PDF 也支持。** 没有文字层的页面会先用本机 OCR 认出文字与每个字的坐标，再套用上面同一套规则——不是另做一套降级逻辑。识别受拍摄清晰度、倾斜、光照影响，重要文件建议核对一遍结果。
-
-**正文之外，这些地方也一起处理。** 同一个隐私往往在别处还留了一份，只盖住页面上的字是不够的：
-
-| 位置 | 怎么处理 |
-| --- | --- |
-| 页面正文与文字层 | 命中处盖马赛克，同时删除该处文字层；复制、搜索、提取文字都拿不到原文 |
-| 同名在别处再次出现 | 姓名一旦确认为人名，它在全文其它位置单独出现时同样打码，不会「表格里打好了、正文里还裸着」 |
-| 表单域（可填写的字段） | 字段里填的值按同一套规则识别，命中后字段值从文件里清除 |
-| 注释 / 批注 | 批注、便签、FreeText 的文字不在正文流里，单独读出来判断；Windows 端命中后整条删除该注释（作者名、回复一并没了），安卓端把该注释的矩形整块盖成马赛克 |
-| 书签 / 目录标题 | Windows 端把书签标题里的隐私换成掩码，层级与跳转页码不变；安卓端书签保持原样 |
-| 文档属性（元数据） | 输出的新文件清空文档属性，不写工具名，也不留原文件的作者、时间戳 |
-
-**表格只有表头、单元格里没有关键字时**（表头写「姓名」「性别」，下面只填了名字或「男 / 女」），会按列对齐来判断；**号码、地址被折行拆成两截时**，会先把两截拼起来再校验——银行卡号、手机号、地址、出生日期各有一套拼接规则，确认是同一串才打码，不会把两行无关数字连起来。
-
-**普通日期（会议、合同、签署）、金额、快递单号、工号、型号等不会被误打。** 号码类都做了校验，干扰信息会原样保留。车牌号是例外：单独出现时当作编号原样保留，只有附近有「车辆 / 机动车 / 行驶证 / 车主 / 名下」这类归属语境时才打码——因为那种场合下它能定位到具体个人。以上识别、OCR 与打码**全程离线**完成，不需要把文档发到任何服务器。
+**正文之外也处理**：命中处同时删除文字层（复制、搜索、提取都拿不到原文）；同名在全文其它位置再次出现也打码；表单域、注释/批注、书签（Windows）、文档属性一并清理。表格只有表头时按列对齐判断；号码折行先拼接再校验；普通日期、金额、快递单号、工号、型号等不误打（车牌仅在「车辆/行驶证/车主/名下」等归属语境附近才打）。
 
 ## 三大特色：离线优先 · 轻量部署 · 低配置可跑
 
-> **离线是本项目的第一原则。** 程序默认不联网：识别、打码、生成文件都在本机内存与临时目录里完成，退出即清理。唯一的网络访问是**可选的更新检查**（启动时静默读一次公开版本号，可在设置里改成只手动查），断网就静默跳过，**不影响任何打码功能**。没有第三方 SDK，不统计、不埋点、不上传文档内容。
+> **离线是第一原则。** 识别、打码、写文件都在本机完成，退出即清理；唯一联网的是**可选的更新检查**，断网静默跳过，不影响任何打码功能。无第三方 SDK，不统计、不埋点、不上传文档。
 
 | 特色 | 对你的意义 | 适用场景 |
 | --- | --- | --- |
@@ -212,99 +211,73 @@
 
 > 一句话：**把敏感文件交给自己电脑，而不是上传到别人的服务器。** 重视隐私、需要离线处理、希望开箱即用的人，就是这个工具的目标用户。
 
-## 除了涂黑，还能换成中性文字
+## 除了马赛克，还能换成中性文字
 
-涂黑是最彻底的做法，但有些场合——对外发的证明、要给别人看的材料——黑块会影响阅读。这一版加入了两种替代方式，都由你手动选择，默认仍是涂黑。
+马赛克是最彻底的做法，但对外发的证明、要给别人看的材料，大块马赛克会影响阅读。另有两种替代方式，手动选择，默认仍是马赛克。
 
 | 方式 | 效果 | 适合 |
 | --- | --- | --- |
-| **打码**（默认） | 原位涂成马赛克，原文在文件里被抹掉 | 材料只给自己或少数人看 |
-| **统一替换** | 换成中性假名（甲某、乙某、丙某…），同一份文件里同一个名字永远是同一个假名 | 需要文字读得通，又不想露出真名 |
-| **占位符** | 换成 `〔人01〕`、`〔人02〕` 这类编号，导出后文字可选中、可复制 | 需要逐条对照、又不露任何原意 |
+| **马赛克**（默认） | 原位盖成马赛克，原文从文件里抹掉 | 只给自己或少数人看 |
+| **统一替换** | 换成中性假名（甲某、乙某……），同一份文件里同一个名字永远是同一个假名 | 文字要读得通，又不想露真名 |
+| **占位符** | 换成 `〔人01〕`、`〔人02〕`，导出后文字可选中、可复制 | 需要逐条对照，又不露原意 |
 
-- 自定义映射：可以指定「某原文 → 改成什么」，优先级高于预设。
-- 范围可选 **仅本文档** 或 **全局**；选全局后，以后打开的每份文件都按同一张表替换。
-- 首次切换时会问一次「全部替换 / 仅本页替换 / 只替换这一个」，避免一次性改动太多。
-- 替换与占位符只作用于**姓名**；证件号、电话、地址等仍按原规则打码。
+可自定义映射（优先级高于预设）；范围可选仅本文档或全局；替换与占位符只作用于姓名，证件号、电话、地址等仍按原规则打码。
 
-## 一次处理多份：批量导入
+## 一次处理多份，两个省事的开关
 
-- 选择文件时可多选，也可以把多份 PDF 一起拖进来。
-- 逐份识别、逐份处理，结束后给出汇总：成功几份、失败几份、共处理多少处。
-- 多份文件共用同一套替换映射，**同一个人在不同文件里得到同一个假名**，不会一份叫甲某、另一份又叫乙某。
+- **批量**：多选或直接拖入多份 PDF，逐份处理并汇总结果；多份共用同一张替换映射（同一个人在不同文件里得到同一个假名）。
+- **不打码关键词**：单位名、公开机构名填进去就不打码，范围可选本文档 / 仅当页 / 全局。
+- **按类型询问**：把某一类（如姓名、住址）设成「先问我」，识别后先不勾选，等你确认。
 
-## 两个省事的开关
+## 自动之外，还能手动
 
-- **不打码关键词**：单位名、公开机构名这类不需要遮的内容，填进去就不打码；范围可选本文档 / 仅当页 / 全局。
-- **按类型询问**：把某一类（比如姓名、住址）设成「先问我」，识别后先不勾选，等你确认；年龄、性别在设置里排最前。
-
-## 自动之外，还能手动作
-
-| 功能      | 说明                                                                                                                    |
-| ------- | --------------------------------------------------------------------------------------------------------------------- |
-| 框选手动打码  | 点工具栏「框选手动打码」，在页面上按住鼠标拉一个框，松手即成。适合 OCR 没认出的扫描件、文字层 PDF 里嵌的图片、程序保守放过的地方。安卓端用手指拖，手指右上方会自动浮出 **2.8 倍放大镜**，你正在拉的虚线框也一起放大显示 |
-| 双击取消打码  | 在页面上**双击任意一个方框**（自动认的红框、手画的蓝虚线框都算），这一处打码立刻取消、框变灰；再双击恢复。顶部有一条提示条写明这个操作                                                 |
-| 逐条确认    | 每条识别结果都有勾选框，不想打的取消勾选即可；点一条会跳到对应页面并高亮                                                                                  |
-| 自定义保存位置 | 点「生成」时先弹窗问你存到哪个文件夹，可勾「下次默认此路径」「不再询问」                                                                                  |
-| 设置里随时改  | 右上角「设置」用勾选的方式改：默认保存位置、是否每次都问。不用改配置文件，也没有命令行参数                                                                         |
-| 原文件零改动  | 只读取原 PDF，另存为新文件；同名自动加序号，不覆盖                                                                                           |
+- **框选打码**：工具栏「框选手动打码」，拉框松手即成（安卓端手指上方浮出 2.8 倍放大镜）。
+- **双击取消**：双击任意方框（自动/手画都算）取消该处，变灰；再双击恢复。
+- **逐条确认**：每条结果都有勾选框，点一条跳到对应页并高亮。
+- **保存位置**：生成时先问存哪里，可勾「下次默认此路径」「不再询问」；设置里也能改。
+- **原文件零改动**：只读原 PDF，另存新文件，同名自动加序号。
 
 ## 怎么用
 
-### 安装包下载与版本保留规则（先看这一段）
+### 下载与版本保留（先看这一段）
 
-| 情况                            | Gitee（国内，推荐）                                                                                                                                                      | GitHub                                                                                                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **最新版**（Windows + 安卓 + Linux） | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) 附件区：`PDFPrivacyMasker-<版本号>.exe`、`.apk`、`-x86_64.AppImage`、`SHA256SUMS.txt` **都在** | 同一版本，附件齐全                                                                                                                                         |
-| **上一版**（三端）                   | 同样保留三端安装包，从 [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) 进入对应 tag                                                                             | 同一版本，附件齐全                                                                                                                                         |
-| **更早的版本**                     | 只留更新说明，**没有安装包**——只能到 GitHub 查看和下载                                                                                                                                | [全部历史版本](https://github.com/neurotracee/pdf-privacy-masker/releases)；指定版本：`https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<版本号>` |
+| 情况 | Gitee（国内推荐） | GitHub |
+| --- | --- | --- |
+| **最新版**（三端） | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest)：exe、apk、AppImage、`SHA256SUMS.txt` 都在 | 同一版本，附件齐全 |
+| **上一版**（三端） | 同样保留三端安装包，从 [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) 找对应 tag | 同一版本，附件齐全 |
+| **更早版本** | 只有更新说明，无安装包 | [全部历史版本](https://github.com/neurotracee/pdf-privacy-masker/releases)；指定 tag：`https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<版本号>` |
 
-> **为什么要这样分**：Gitee 仓库的 Release 附件总额度只有 **1 GB（按所有历史版本累计）**，装不下十几个版本的三端安装包。所以 Gitee **只保留最新版和上一版的三端安装包**（exe + apk + AppImage，**额度没满就一起传，不做平台取舍**），更早版本的附件才统一清理——清理时**每一版的更新说明一个字都不动**，只是安装包去 GitHub 取。**最新版三端都没有被挪到 GitHub**，exe、apk 和 AppImage 一样都在 Gitee 附件区。
->
-> - 最新版：<https://gitee.com/bio234/pdf-privacy-masker/releases/latest>
-> - 全部历史版本（GitHub）：<https://github.com/neurotracee/pdf-privacy-masker/releases>
-> - 指定旧版本：<https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v\`><版本号>`（把 `<版本号>`换成具体版本，例如`v1.4.2\`）
+> Gitee 的 Release 附件总额度只有 1 GB（所有历史版本累计），所以只保留最新版与上一版的三端安装包；更早的安装包去 GitHub 取，更新说明都保留。**最新版三端都在 Gitee，没有哪个平台被挪走。**
 
-### 方式一：直接用打包好的 exe（Windows，推荐）
+### 方式一：Windows exe（推荐）
 
-1. 到发布页下载 `PDFPrivacyMasker-<版本号>.exe`（文件名里的版本号就是当前最新版）：[Gitee 发布页](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub 发布页](https://github.com/neurotracee/pdf-privacy-masker/releases/latest)。**两个平台的安装包都在 Gitee 最新版附件区**，GitHub 是同一份文件，就近选一个下即可。
-2. 双击运行。**不需要安装 Python，也不需要联网。**
-3. 第一次启动会慢 1–2 秒（单文件程序要先自解压到临时目录），属正常现象。
-4. 如果 Windows 弹「已保护你的电脑」，点「更多信息 → 仍要运行」——程序没有购买数字签名证书，不影响功能。
+1. 从 [Gitee 最新版](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) 或 [GitHub 最新版](https://github.com/neurotracee/pdf-privacy-masker/releases/latest) 下载 `PDFPrivacyMasker-<版本号>.exe`（文件名里的版本号就是当前最新版）。
+2. 双击运行，无需安装 Python，也不用联网；首次启动慢 1–2 秒（自解压到临时目录）属正常。
+3. 若提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」——程序未购买数字签名证书，不影响功能。
 
-界面会自己打开在浏览器里，地址是 `127.0.0.1` 的一个随机端口。关闭程序点右上角「退出」。
+界面会在默认浏览器打开 `127.0.0.1` 的随机端口，关闭程序点右上角「退出」。
 
-> 安装包文件名带版本号，文档里不再写死某个具体版本 —— 永远去发布页拿最新的那一份，就不会下到旧包。
+### 方式一之二：安卓 apk
 
-### 方式一之二：安装 apk（安卓）
-
-1. 到发布页下载 `PDFPrivacyMasker-<版本号>-arm64.apk`（Android 8.0 及以上，arm64 机型）：[Gitee 发布页](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub 发布页](https://github.com/neurotracee/pdf-privacy-masker/releases/latest)。最新版和上一版的 apk 都留在 Gitee。
+1. 下载 `PDFPrivacyMasker-<版本号>-arm64.apk`（Android 8.0 及以上，arm64）。
 2. 点开安装；系统提示「未知来源」时，允许当前文件管理器安装即可。
-3. 打开后在首页点一下选 PDF，确认勾选，点「生成打码 PDF」再选保存目录。
+3. 打开后选 PDF、确认勾选、点「生成打码 PDF」再选保存目录。
 
-> **装的时候弹「开发者身份未验证」「信息将被第三方收集」都是正常的，不是包坏了。** 两者的原因、装法（勾选「已知悉应用风险」→「仍然安装」）和本程序唯一的联网行为，都写在 👉 [安装前须知](docs/before-install.md)，不必在这里重复。
+> 安装时弹「开发者身份未验证」「信息将被第三方收集」属正常，原因与装法见 👉 [安装前须知](docs/before-install.md)（勾选「已知悉应用风险」→「仍然安装」）。
 
-权限两个，都只服务于更新：`INTERNET` 用来读公开的版本号、下载安装包；`REQUEST_INSTALL_PACKAGES`（「安装应用」）只把安装包交给系统安装器，系统还会再问你一次。没有存储权限，选文件走系统文件选择器，打码全程本地完成。
+权限只有两个，都只服务于更新：`INTERNET` 与 `REQUEST_INSTALL_PACKAGES`；没有存储权限，选文件走系统选择器，打码全程本地完成。
 
-### 方式一之三：Linux（AppImage，免安装）
+### 方式一之三：Linux AppImage
 
-1. 下载 `PDFPrivacyMasker-<版本号>-x86_64.AppImage`（约 88 MB）：[Gitee 发布页](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub 发布页](https://github.com/neurotracee/pdf-privacy-masker/releases/latest)。**最新版和上一版的 AppImage 两边都有**，就近选一个下。
-2. 给它执行权限再运行，或者直接在文件管理器里双击：
-   ```bash
-   chmod +x PDFPrivacyMasker-<版本号>-x86_64.AppImage
-   ./PDFPrivacyMasker-<版本号>-x86_64.AppImage
-   ```
-3. 程序会在 `127.0.0.1` 起一个本地服务并打开默认浏览器，用完后关掉页面或按 `Ctrl+C` 即可。
-4. 选保存文件夹时，装了 `zenity` 或 `kdialog` 会弹系统对话框；两个都没有就在页面上直接输入路径，一样能用。
-5. 首次启动会慢一点（AppImage 要先把自身解包到临时目录），之后会快。基线是 Ubuntu 22.04（glibc 2.35），更新的发行版都没问题；更老的（如 Ubuntu 20.04）可能跑不起来。
-
-> 不想用 AppImage 也可以直接从源码跑：`python3 -m pip install -r requirements.txt && python3 pdfmask.py`。
+1. 下载 `PDFPrivacyMasker-<版本号>-x86_64.AppImage`（约 88 MB）。
+2. `chmod +x` 后运行，或在文件管理器里双击；程序在 `127.0.0.1` 起本地服务并打开默认浏览器（`Ctrl+C` 或关掉页面即可）。
+3. 基线 Ubuntu 22.04（glibc 2.35），更新的发行版没问题，更老的（如 Ubuntu 20.04）可能跑不起来。
 
 ### 方式一之四：微软商店（Windows）
 
 1. 打开商店页安装：[PDF 隐私打码工具 · Microsoft Store](https://apps.microsoft.com/detail/9MZ3NMPZW0WB)。
-2. 商店版以 MSIX 包分发（x64），**更新由微软商店托管**，后续升级不用手动下载。
-3. 商店上架版本可能比发布页稍晚；想第一时间用上最新版，请选方式一。
+2. MSIX（x64）分发，**更新由微软商店托管**。
+3. 上架版本可能比发布页稍晚；想第一时间用最新版，请选方式一。
 
 ### 方式一之五：WinGet（Windows，命令行）
 
@@ -312,7 +285,7 @@
 winget install --id Neurotracee.PDFPrivacyMasker
 ```
 
-WinGet 清单正在 winget-pkgs 仓库审核中（[PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843)），**合并后上面的命令才可用**；审核期间请先用方式一或微软商店。
+清单正在 [winget-pkgs PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843) 审核，**合并后才可用**；审核期间请用方式一或微软商店。
 
 ### 打码后的文件存在哪
 
@@ -568,6 +541,17 @@ by the Free Software Foundation, either version 3 of the License, or
 </p>
 
 <p align="center">
+  <sub><b>Quick links:</b>
+  <a href="#who-made-this">Who made it</a> ·
+  <a href="#what-it-can-detect">What it detects</a> ·
+  <a href="#how-to-use">How to use</a> ·
+  <a href="#option-1d-microsoft-store-windows">Microsoft Store</a> ·
+  <a href="#known-limitations">Known limitations</a></sub>
+</p>
+
+> **30-second version**: an offline PDF redaction tool. **Who**: guided by a junior high school student, built with Tencent WorkBuddy × DeepSeek-V4.1-Flash, AGPL-3.0. **How**: local rules + on-device PP-OCRv4, nothing uploaded. **How to use**: on Windows download the exe (or install from Microsoft Store / WinGet), on Android the apk, on Linux the AppImage — drop a PDF in and click Generate; see [How to use](#how-to-use) below.
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/hero-en-dark.webp">
     <img src="docs/img/shot/hero-en-light.webp" width="100%" alt="PDF Privacy Masker: drop a PDF in and it masks itself">
@@ -692,10 +676,10 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 
 ## Who made this
 
-- **Lead author: was a junior high school student when this project was created.** Requirements, detection rule design, and acceptance testing were all completed by the author.
-- **Development: Tencent WorkBuddy × DeepSeek-V4.1-Flash.** Code was written under the author's direction and repeated acceptance reviews. Note: DeepSeek-V4.1-Flash is the model we usually and mainly rely on - the core backbone for most scenarios and maintenance; other models such as GLM 5.3 Flash and Hy4 Flash are used occasionally.
-- **License: GNU AGPL-3.0-or-later.** See [LICENSE](LICENSE), and [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md) for extra terms.
-- **Maintained** in spare time by one person. The code is fully open — fork and improve it whenever you like, no need to ask. See [Maintenance & feedback](#maintenance--feedback) at the end for details.
+- **Lead author**: was a junior high school student when this project was created. Requirements, detection rule design and acceptance testing were all completed by the author.
+- **Development**: Tencent WorkBuddy × DeepSeek-V4.1-Flash (the core backbone for most scenarios; GLM 5.3 Flash and Hy4 Flash are used occasionally).
+- **License**: GNU AGPL-3.0-or-later — see [LICENSE](LICENSE) and [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
+- **Maintained** in spare time by one person; code is fully open, fork freely. See [Maintenance & feedback](#maintenance--feedback) at the end.
 
 <details>
 <summary>Model version note</summary>
@@ -735,14 +719,11 @@ Before 14 December 2026, build 1017 can be fairly confidently confirmed as the D
 
 ## Beyond auto-detection, manual tools
 
-| Feature | Description |
-| --- | --- |
-| Manual box redaction | Click "Box redaction" in the toolbar, drag a box on the page, release to finish. For scans the OCR could not read, images embedded in a text-layer PDF, or conservative misses. On Android you drag with a finger and a **2.8× loupe** follows your fingertip, magnifying the dashed box you are drawing too |
-| Double-click to mute | Double-click (double-tap on Android) any box — auto-detected or hand-drawn — to cancel that redaction; the box turns grey. Double-click again to restore. A hint bar at the top says so |
-| Per-item confirmation | Each detection result has a checkbox; uncheck what you don't want redacted. Click an item to jump to the page and highlight it |
-| Custom save location | Click "Generate" and it pops up a folder picker first; optionally check "default to this path" and "don't ask again" |
-| Change anytime in Settings | Top-right "Settings" panel with checkboxes: default save path, whether to ask each time. No config file, no CLI arguments |
-| Zero changes to original | Only reads the original PDF, saves as a new file; auto-numbers to avoid overwriting |
+- **Box redaction**: click "Box redaction" in the toolbar, drag a box and release. On Android a **2.8× loupe** follows your fingertip while you draw.
+- **Double-click to cancel**: double-click (double-tap on Android) any box — auto or hand-drawn — to mute that redaction; double-click again to restore.
+- **Per-item confirmation**: every result has a checkbox; click an item to jump to its page and highlight it.
+- **Save location**: "Generate" asks where to save first; optionally tick "default to this path" / "don't ask again", changeable in Settings.
+- **Original untouched**: reads the original PDF only and writes a new file; auto-numbers on name clashes.
 
 ## How to use
 
@@ -750,59 +731,41 @@ Before 14 December 2026, build 1017 can be fairly confidently confirmed as the D
 
 | Case | Gitee (China, recommended) | GitHub |
 | --- | --- | --- |
-| **Latest release** (Windows + Android + Linux) | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) — `PDFPrivacyMasker-<version>.exe`, `.apk`, `-x86_64.AppImage` and `SHA256SUMS.txt` are **all there** | Same release, all assets |
-| **Previous release** (all three) | All three installers are kept too; open [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) and pick its tag | Same release, all assets |
-| **Older releases** | Release notes only, **no installers** — you have to check GitHub for them | [All releases](https://github.com/neurotracee/pdf-privacy-masker/releases); a specific one: `https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<version>` |
+| **Latest release** (all three) | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest): exe, apk, AppImage and `SHA256SUMS.txt` are all there | Same release, all assets |
+| **Previous release** (all three) | All three installers kept too; open [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) and pick its tag | Same release, all assets |
+| **Older releases** | Release notes only, no installers | [All releases](https://github.com/neurotracee/pdf-privacy-masker/releases); specific tag: `https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<version>` |
 
-> **Why**: Gitee allows only **1 GB of release attachments per repository** (across all versions), which cannot hold a dozen installers across three platforms. So Gitee keeps installers for **the latest and the previous release only** — exe, apk and AppImage together, **as long as the quota allows, with no platform left behind**; only older attachments are removed in one batch, and **their release notes are left untouched**. Older versions are therefore unavoidable GitHub-only — sorry about that.
-> **No platform of the latest release is GitHub-only**: the exe, the apk and the AppImage all sit in the Gitee assets area.
->
-> - Latest: https://gitee.com/bio234/pdf-privacy-masker/releases/latest
-> - All history (GitHub): https://github.com/neurotracee/pdf-privacy-masker/releases
-> - Specific older version: https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v`<version>`
+> Gitee allows only **1 GB of release attachments per repository** across all versions, so it keeps installers for the latest and the previous release only; older installers live on GitHub and all release notes are kept. **No platform of the latest release is GitHub-only.**
 
 ### Option 1: Use the packaged exe (recommended, Windows)
 
-1. Download `PDFPrivacyMasker-<version>.exe` from a release page — the version in the file name is whatever is current: [Gitee releases](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub releases](https://github.com/neurotracee/pdf-privacy-masker/releases/latest). Both repos publish the same build; use whichever is faster for you.
-2. Double-click to run. **No Python install needed, no network needed.**
-3. First launch takes 1–2 seconds (single-file app self-extracts to temp dir), that's normal.
-4. If Windows shows "Windows protected your PC", click "More info → Run anyway" — the app has no code signing certificate, but it works fine.
+1. Download `PDFPrivacyMasker-<version>.exe` from [Gitee releases](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) or [GitHub releases](https://github.com/neurotracee/pdf-privacy-masker/releases/latest). Both publish the same build.
+2. Double-click to run — no Python install, no network needed. First launch takes 1–2 seconds (self-extract to a temp dir), that is normal.
+3. If Windows shows "Windows protected your PC", click "More info → Run anyway" (the app has no code-signing certificate; it still works).
 
-The UI opens automatically in your browser at a random `127.0.0.1` port. Close the app by clicking "Exit" in the top-right corner.
-
-> Installer names carry the version now, and these docs no longer pin one — always take the newest from the releases page and you cannot end up with a stale build.
+The UI opens in your default browser at a random `127.0.0.1` port; click "Exit" in the top-right to close the app.
 
 ### Option 1b: Install the apk (Android)
 
-1. Download `PDFPrivacyMasker-<version>-arm64.apk` (Android 8.0+, arm64 devices) from a release page: [Gitee releases](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub releases](https://github.com/neurotracee/pdf-privacy-masker/releases/latest). Both repos publish the same build.
-2. Tap to install; allow "unknown sources" for your file manager if the system asks.
-3. Tap a PDF on the home screen, confirm the detections, then tap "Mask PDF" and pick a folder.
+1. Download `PDFPrivacyMasker-<version>-arm64.apk` (Android 8.0+, arm64) from a release page.
+2. Tap to install; allow "unknown sources" for your file manager if asked.
+3. Pick a PDF, confirm the detections, tap "Mask PDF" and choose a folder.
 
-> **An "unverified developer" or "information may be collected by third parties" warning is expected — your download is not broken.** What each one means, how to install (tick "I understand the risk", then "Install anyway"), and the only network access this app performs are all covered in 👉 [Before You Install](docs/before-install.md), so they are not repeated here.
+> An **"unverified developer"** or **"information may be collected by third parties"** warning is expected. What it means, how to install (**tick "I understand the risk"**, then **"Install anyway"**), and the app's only network access are in 👉 [Before You Install](docs/before-install.md).
 
-Two permissions, both only for updates: `INTERNET` reads the public version number and downloads the installer; `REQUEST_INSTALL_PACKAGES` hands the installer to the system installer, which asks you once more. No storage permission — files are picked through the system file picker, and all masking happens on device.
+Two permissions, both for updates only: `INTERNET` and `REQUEST_INSTALL_PACKAGES`. No storage permission — files go through the system picker; masking stays on device.
 
 ### Option 1c: Linux (AppImage, no installation)
 
-1. Download `PDFPrivacyMasker-<version>-x86_64.AppImage` (about 88 MB): [Gitee releases](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub releases](https://github.com/neurotracee/pdf-privacy-masker/releases/latest). **The AppImage for the latest and the previous release is available on both**, so pick the closer one.
-2. Make it executable and run it, or just double-click it in your file manager:
-
-   ```bash
-   chmod +x PDFPrivacyMasker-<version>-x86_64.AppImage
-   ./PDFPrivacyMasker-<version>-x86_64.AppImage
-   ```
-
-3. It starts a local server on `127.0.0.1` and opens your default browser. Close the page or press `Ctrl+C` when you are done.
-4. When choosing an output folder, a native dialog appears if `zenity` or `kdialog` is installed; otherwise type the path into the page — either works.
-5. First launch is slower (the AppImage unpacks itself into a temp directory), later launches are faster. The baseline is Ubuntu 22.04 (glibc 2.35); newer distros are fine, older ones (e.g. Ubuntu 20.04) may not run.
-
-> Prefer not to use the AppImage? Run from source: `python3 -m pip install -r requirements.txt && python3 pdfmask.py`.
+1. Download `PDFPrivacyMasker-<version>-x86_64.AppImage` (about 88 MB).
+2. `chmod +x` and run it, or double-click it in your file manager. It starts a local server on `127.0.0.1` and opens your browser; press `Ctrl+C` or close the page when done.
+3. Baseline is Ubuntu 22.04 (glibc 2.35); newer distros are fine, older ones (e.g. Ubuntu 20.04) may not run.
 
 ### Option 1d: Microsoft Store (Windows)
 
 1. Open the store page and install: [PDF Privacy Masker · Microsoft Store](https://apps.microsoft.com/detail/9MZ3NMPZW0WB).
-2. The store build ships as an MSIX package (x64) and **is updated by Microsoft Store**, so later upgrades need no manual download.
-3. The store listing may lag slightly behind the release page; pick Option 1 if you want the newest build right away.
+2. Shipped as an MSIX package (x64), **updated by Microsoft Store**.
+3. The store version may lag behind the release page; for the newest build choose Option 1.
 
 ### Option 1e: WinGet (Windows, command line)
 
@@ -810,7 +773,7 @@ Two permissions, both only for updates: `INTERNET` reads the public version numb
 winget install --id Neurotracee.PDFPrivacyMasker
 ```
 
-The manifest is under review in the winget-pkgs repository ([PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843)); **the command works once it is merged**. Until then use Option 1 or Microsoft Store.
+The manifest is under review in [winget-pkgs PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843) — **the command works once merged**; until then use Option 1 or Microsoft Store.
 
 ### Where are the redacted files saved
 
