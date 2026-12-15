@@ -154,6 +154,13 @@
 - **开源协议：GNU AGPL-3.0-or-later。** 详见 [LICENSE](LICENSE)，另附 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md)。
 - **维护方式**：个人业余时间维护，代码全部公开，欢迎任何人 fork 自行改进，不必询问。具体节奏与反馈渠道见文末「[维护节奏与反馈](#维护节奏与反馈)」。
 
+<details>
+<summary>模型版本说明</summary>
+
+2026 年 12 月 14 日以前可较明确确认使用 DeepSeek V4.1 Flash 1017 版；随官方更新，自 2026 年 12 月 15 日起切换为 1214 版。
+
+</details>
+
 ## 能识别什么
 
 | 类型      | 说明                            | 打码后  |
@@ -678,6 +685,13 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 - **Development: Tencent WorkBuddy × DeepSeek-V4.1-Flash.** Code was written under the author's direction and repeated acceptance reviews. Note: DeepSeek-V4.1-Flash is the model we usually and mainly rely on - the core backbone for most scenarios and maintenance; other models such as GLM 5.3 Flash and Hy4 Flash are used occasionally.
 - **License: GNU AGPL-3.0-or-later.** See [LICENSE](LICENSE), and [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md) for extra terms.
 - **Maintained** in spare time by one person. The code is fully open — fork and improve it whenever you like, no need to ask. See [Maintenance & feedback](#maintenance--feedback) at the end for details.
+
+<details>
+<summary>Model version note</summary>
+
+Before 14 December 2026, build 1017 can be fairly confidently confirmed as the DeepSeek V4.1 Flash version in use; from 15 December 2026 it was switched to build 1214 following the official update.
+
+</details>
 
 ## What it can detect
 

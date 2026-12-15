@@ -330,6 +330,14 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .foot h5{margin:0 0 12px;font-size:11.5px;letter-spacing:1.5px;text-transform:uppercase;color:#7f8c9f;font-weight:700}
 .foot .credit p{margin:0 0 6px;font-size:13px;line-height:1.8;color:#aab5c4}
 .foot .credit b{color:#fff;font-weight:600}
+.foot .model-note{margin:8px 0 4px;font-size:12px;line-height:1.8;color:#8794a6}
+.foot .model-note summary{cursor:pointer;display:inline-block;color:#aab5c4;font-size:12px;
+  border-bottom:1px dashed #34445c;list-style:none;padding:0;user-select:none}
+.foot .model-note summary::-webkit-details-marker{display:none}
+.foot .model-note summary::after{content:" ＋";font-size:11px;color:#7f8c9f}
+.foot .model-note[open] summary::after{content:" －"}
+.foot .model-note p{margin:6px 0 0;font-size:12px;color:#8794a6}
+.foot .model-note b{color:#aab5c4;font-weight:600}
 .urlrow{display:flex;flex-direction:column;gap:8px}
 .urlbtn{display:flex;align-items:center;gap:8px;background:transparent;border:1px solid #232c3a;
   color:#c8d0dc;padding:8px 11px;border-radius:9px;font-size:12px;cursor:pointer;text-align:left;
