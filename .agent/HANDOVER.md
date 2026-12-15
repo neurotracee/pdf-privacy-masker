@@ -19,6 +19,14 @@
 
 ---
 
+## 2026-12-15 · 1.4.12.3：复核包 Rev2 中文端修复发版
+- 做了什么：按复核包 Rev2 逐条修中文端识别：文字层姓名框不再吞后文、去掉号码/姓名冗余扩边、邮箱加边界与 TLD 白名单、地址前缀循环剥离与文字层跨行承接、17/18 位整串优先与残段合并修复、补虚词/角色词/岗位词与名用字、表头列跳过含冒号字段行、出生日期支持 M/D/YYYY。英文端按用户要求留待单独处理。
+- 改了哪些文件：`pdfmask.py`、安卓 `Tables.kt`、`CHANGELOG.md`、`release/v1.4.12.3/RELEASE-NOTES.md`、`version_info.txt`、`android/app/build.gradle.kts`、站点与 WinGet/scoop 清单、`dev/publish_github_release.py` 与 `dev/sync_gitee_releases.py`（补 `.msix` 上传）、`AGENTS.md`（收尾话术精简为「隐私核对已过 / 五端自检发布已过 / ZIP 已解压归档」）。
+- 怎么验证的：姓名规则 52/52、误伤 0、两端规则文本一致、桌面自检全过、安卓单测通过；复核包中文样本 99/101（余 2 项为英文姓名）；`check_five_channels.py` 五项全绿；`release_gate.py` / `verify_site_links.py` / `test_release_digest.py` 全过；两端 Release 四件附件核对一致。
+- 本次未做，留待下次：英文姓名与英文格式规则（属 1.4.13.0 功能级）；R-12.1-02 行距极紧 OCR 并行问题。
+- 附带修复：迁盘后 M 盘「PDF隐私打码工具-开源包」junction 指向已失效的 C 盘旧路径，已重建 `C://Users//YB//PDF隐私打码工具-开源包` → `D://PDF隐私打码工具-开源包` 并镜像同步。
+
+
 ## 2026-12-14 · 1.4.12.2：逐条核实外部复核包（v1.4.12.1）并修复
 - 做了什么：复核包 4 条逐条本机复现。修 3 条：①「申请人于 2026 年」的介词「于」被补遮（1.4.12.1 新引入的误伤）；②律师函落款裸「X 律师」认不出（OCR 把「王」读成「年」）；③长号码碎片单独成伪条目（`idcard 743` 一类）。第 4 条（灰块竖跨两行）查明是 OCR 行合并，未改，列为已知边界。
 - 改了哪些文件：`pdfmask.py`（`_STUB_NOT_NAME` + 年份闸、`RE_NAME_LAWYER_BARE`、`SURNAME_OCR_FIX` 补「年」、长串碎片合并）、安卓 `Tables.kt` / `Detector.kt`、`dev/test_name_rules.py`（44→52 项）、`docs/08`、`docs/03`、新增 `docs/11-复核包v1.4.12.1处理记录.md`。

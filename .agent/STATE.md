@@ -1,32 +1,32 @@
 # STATE.md — 当前事实快照
 
-> **自动生成，勿手改**：`python dev/agent_state.py`（2026-12-14 14:36）。
+> **自动生成，勿手改**：`python dev/agent_state.py`（2026-12-15 22:02）。
 > 想要长期有效的信息写 `.agent/CONTEXT.md`，一次性的经过写 `.agent/HANDOVER.md`。
 
 ## 版本
 
 | 位置 | 值 |
 | --- | --- |
-| `pdfmask.py` VERSION | `1.4.12.2` |
-| 安卓 `appVersionName` | `1.4.12.2` |
-| `version_info.txt` FileVersion | `1.4.12.2` |
-| `version_info.txt` filevers | `(1,4,12,2)` |
+| `pdfmask.py` VERSION | `1.4.12.3` |
+| 安卓 `appVersionName` | `1.4.12.3` |
+| `version_info.txt` FileVersion | `1.4.12.3` |
+| `version_info.txt` filevers | `(1,4,12,3)` |
 
 **三处是否对齐**：✅ 一致
 
 ## 仓库
 
-- 分支：`main`　工作区：干净
-- 最新 tag：`v1.4.12.2`
+- 分支：`main`　工作区：4 个未提交改动
+- 最新 tag：`v1.4.12.3`
 
 ## 最近 5 次提交
 
 ```
+dff1884  2026-12-15  release: 1.4.12.3 版本号、CHANGELOG、站点与 WinGet 清单同步
+48f9e6d  2026-12-15  fix: 逐条核实复核包 Rev2（v1.4.12.2）并修中文端识别问题
+ccc08f5  2026-12-15  docs: 新增外部反馈ZIP包处理流程与收尾话术三句法
+5325c14  2026-12-14  chore: 刷新交接状态快照到 1.4.12.2
 9ac1768  2026-12-14  fix: 逐条核实复核包（v1.4.12.1）并修掉三处识别问题（1.4.12.2）
-8104c80  2026-12-13  docs: 发版流程与配额说明统一改为五渠道
-6125cd1  2026-12-13  chore: 刷新交接状态快照到 1.4.12.1
-1ebfdd2  2026-12-13  fix: 补齐五个渠道的统一替换范围询问 + WinGet 每版同步（1.4.12.1）
-42c7125  2026-12-13  fix(site): 版本号同步改成「成对重写 + 三道门禁」，同类 404 不再可能
 ```
 
 ## CI
