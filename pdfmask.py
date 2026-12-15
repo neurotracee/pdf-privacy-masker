@@ -225,7 +225,7 @@ MASK_BLOCK_RATIO = 0.75
 
 SURNAME_1 = (
     "王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾肖田董袁潘于蒋蔡余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤"
-    "常温康施文牛樊葛邢安齐易乔伍庞颜倪庄聂章鲁岳翟殷詹申欧耿关兰焦俞左柳甘祝包宁尚符舒阮柯纪梅童凌毕单季裴霍涂成苗谷盛曲翁冉骆蓝路游辛靳管柴蒙鲍华喻祁蒲房滕屈饶解牟艾尤阳时穆农司卓古吉缪简车项连芦麦褚娄窦戚岑景"
+    "和常温康施文牛樊葛邢安齐易乔伍庞颜倪庄聂章鲁岳翟殷詹申欧耿关兰焦俞左柳甘祝包宁尚符舒阮柯纪梅童凌毕单季裴霍涂成苗谷盛曲翁冉骆蓝路游辛靳管柴蒙鲍华喻祁蒲房滕屈饶解牟艾尤阳时穆农司卓古吉缪简车项连芦麦褚娄窦戚岑景"
 )
 COMPOUND_SURNAME = [
     "欧阳", "司马", "上官", "诸葛", "东方", "皇甫", "尉迟", "公孙", "慕容", "长孙",
@@ -302,7 +302,8 @@ RE_ANY_DATE = re.compile(DATE_BODY)
 # 出生语境的宽松版：扫描件常把年份认少一位（1983 → 193），严格 4 位会让整条
 # 出生日期漏打——而出生日期是身份证号之外最好用的重识别线索，宁宽勿漏。
 # 只在「出生/生日/…日生」这种明确语境里用，普通文书日期仍走 DATE_BODY。
-DATE_BODY_LOOSE = r"[0-9]{2,4}\s*[年\-/\.]\s*[0-9]{1,2}\s*[月\-/\.]\s*[0-9]{1,2}\s*日?"
+DATE_BODY_LOOSE = (r"(?:[0-9]{1,2}\s*[/\-]\s*[0-9]{1,2}\s*[/\-]\s*[0-9]{4}"
+                    r"|[0-9]{2,4}\s*[年\-/\.]\s*[0-9]{1,2}\s*[月\-/\.]\s*[0-9]{1,2}\s*日?)")
 RE_BIRTH_LABEL = re.compile(
     # 「出生日期」里的「日」在扫描件里常被认成「口/目」，标签整条就匹配不上了
     # （实测「出生日期：1994年3月8日」被读成「出生口期:1994年3月8」，生日整条漏掉）
@@ -329,7 +330,16 @@ RE_MOBILE_LABEL = re.compile(
     r"(?:手机号码|手机号|手机|移动电话|联系方式|联系电话|联系号码)\s*(?:是|为)?\s*[:：]?\s*"
     r"([0-9][0-9\-\s]{7,17}[0-9])"
 )
-RE_EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}")
+EMAIL_TLD_OK = set("""
+com cn net org edu gov mil int info biz name pro mobi asia aero coop museum travel
+xyz top vip shop site online tech store cloud link work wang email group club live
+fun icu art design space website host press ltd inc
+""".split())
+RE_EMAIL = re.compile(
+    r"(?<![A-Za-z0-9._%+\-])(?![.\-])[A-Za-z0-9._%+\-]{1,64}@"
+    r"(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+"
+    r"(?:" + "|".join(sorted(EMAIL_TLD_OK, key=len, reverse=True)) + r"|[A-Za-z]{2})"
+    r"(?![A-Za-z0-9\-])", re.I)
 
 # 门诊号 / 就诊号 / 挂号号 / 病案号：医院单据上唯一标识一次就诊，
 # 配合姓名、科室、日期足以定位到具体某个人。
@@ -358,11 +368,6 @@ RE_BED_LABEL = re.compile(
 # 整条邮箱于是不再含 `@`，上面两条规则一条都不命中，邮箱原样留在页面上（实测 2/2 全漏）。
 # 只在「邮箱」标签后面、且该段确实没有 `@` 时，才按「本地部分 + 域名 + 顶级域」骨架
 # 重切一次。顶级域走白名单或两字母国家码，避免把 photo.jpg 这类普通文件名当邮箱。
-EMAIL_TLD_OK = set("""
-com cn net org edu gov mil int info biz name pro mobi asia aero coop museum travel
-xyz top vip shop site online tech store cloud link work wang email group club live
-fun icu art design space website host press ltd inc
-""".split())
 EMAIL_SEP_CHARS = "@oO0◎"
 
 
@@ -484,16 +489,32 @@ RE_NAME_ROLE = re.compile(
     # 「承办律师：周雅琴」「主办律师 李振华」——律师函、委托书、合同落款都是这种写法，
     # 只有「律师」二字、前面带承办/主办/委托/代理的也一并认。
     r"承办律师|主办律师|委托律师|代理律师|律师|鉴定人|检验人|勘验人|记录人|记录员|翻译人|"
-    r"证人|旁听人|出席人|法定代表人|法定代理人|委托代理人)\s*"
-    r"(?:[（(][^）)]{0,12}[）)])?\s*[:：,，、]?\s*"
+    r"证人|旁听人|出席人|法定代表人|法定代理人|委托代理人|"
+    r"工作人员|负责人|承办人|主办人|协办人|人员|受让人|转让人|受让方|转让方|出让方)\s*"
+    r"(?:[（(][^）)]{0,12}[）)])?\s*[:：,，、]?\s*(?:为|是)?\s*"
     # 右边界：标点、空白、行尾，或者常见虚词/动词。光标点会漏掉正文里
     # 「原告陈志远与被告王建国买卖合同纠纷」这种写法——名字后面直接跟
     # 「与/买/到/向」，光看标点一个都抓不到。虚词表只影响「名字后面紧接
     # 什么」，名字本身仍要过姓氏表，所以「向本院提」这类不会被当成姓名。
-    r"([\u4e00-\u9fa5·]{2,4})"
-    r"(?=[，,。、；;：:）)】\s]|$|（|\(|与|和|及|向|到|在|系|为|是|已|未|将|应|"
-    r"称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不)"
+    r"([\u4e00-\u9fa5·]{2,4}?)"
+    r"(?=[，,。、；;：:）)】\s]|$|（|\(|与|和|及|向|到|在|系|为|是|已|未|将|应|于|"
+    r"称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不|至|负|各|二|三|四|五|六|七|八|九|十)"
 )
+# 「被告某某为某公司法定代表人」：角色词 + 两字姓名 + 为/系/担任，
+# 即便姓名恰好撞了普通词也按姓名处理——「X为/系+机构职务」是强人物槽位，
+# 普通动词/名词进不来（「被告陈述未」后面不是为/系）。
+RE_NAME_ROLE_AS = re.compile(
+    r"(?:原告|被告|第三人|上诉人|被上诉人|申请人|被申请人|承租人|借款人|担保人|"
+    r"法定代表人|负责人|当事人)\s*([\u4e00-\u9fa5]{2,3})\s*(?=为|系|担任)"
+)
+# 个体工商户字号常写成「姓名+行业词」：王强石材经营部、李静建材。
+# 只在后接行业词时认，字号仍要过姓名判定；纯行业词（「宏达建材」）不会命中。
+RE_NAME_BIZ = re.compile(
+    r"(?:^|(?<=[\s，,。、；;：:（()与和跟及由给向对为把的]))"
+    r"([\u4e00-\u9fa5]{2,3})"
+    r"(?=(?:建材|石材|五金|餐饮|商贸|超市|商行|经营部|门市|批发部|加工厂|工作室|诊所))"
+)
+
 # 「指派本所 某姓名 律师」「本所某姓名律师」——名字写在角色词**前面**，
 # 上面那套「角色词 + 姓名」的正则天生抓不到，律所公文里这种句式很常见。
 # 姓名仍要过姓氏表，所以「本所全体律师」「本所代理律师」不会被误判成人名。
@@ -569,6 +590,7 @@ GIVEN_CHARS = set("""
 苑 若 茉 茗 荔 莞 菡 萌 萱 葵 蓉 蕊 蕾 藜 虹 蝶 诗 语 诺 谨 谷 丰 豫 贝 贺 超 跃 轶 辰 迎
 邦 郁 钰 铮 锋 锡 锦 长 阔 阳 雁 青 靓 韬 顺 颖 风 香 驰 骏 高 鸿 鹏 鹤 黎 默 龄 龙
 晓 兰 晴 红 翠 娟 英 华 国 民 志 凤 娥 菊 荷 莲 柳 柏 鹤 鸿 雁 玲 珑 琴 书 墨 韵 律 声 歌
+珍 海 江 林
 舞 姿 妍 姝 媛 婉 娴 淑 慈 恩 情 意 忠 孝 仁 义 礼 智 信 温 良 恭 俭 谦 逊 敬 慎 勤 朴 诚 实
 真 善 妙 优 秀 卓 越 灿 烂 辉 煌 昌 盛 兴 旺 富 贵 寿 喜 庆 吉 祥 瑞 康 泰 稳 久 伟 雄 壮 猛
 毅 坚 韧 奋 努 拼 搏 进 取 开 拓 创 新 发 展 腾 翔 跃 奔 驰 骋 航 攀 登 岩 溪 涧 潭 泊 波 涛
@@ -585,10 +607,11 @@ RIGHT_PRED = set("""
 递 示 阅 看 查 登 预 等 离 返 前 请 入 调 转 派 落 执 馈 沟 协 配 承 经 受 立 申 顺 另 当 今
 昨 明 次 每 此 遂 即 则 惟 愿 肯 敢 愿 会 亦 皆 均 尚 且 或 若 如 由 自 至 往 朝 沿 随 依 靠
 牵 率 担 监 督 促 迎 待 候 托 委 命 令 邀 约 拜 访 探 寻 求 供 属 归 涉 抵 达 赴 承 蒙
+借 作 列 损 至 负 二 三 四 五 六 七 八 九 十
 """.split())
 
 # 人名左侧允许出现的「软边界」：单个字
-LEFT_SOFT_CHARS = set("由让给和与跟向对请派邀叫找是的了在都也还就又再才便却已将被从同陪带替帮交送到见知说问据经系")
+LEFT_SOFT_CHARS = set("由让给和与跟向对请派邀叫找是的了在都也还就又再才便却已将被从同陪带替帮交送到见知说问据经系为把及")
 # 人名左侧允许出现的「软边界」：词
 LEFT_SOFT_WORDS = (
     "安排", "委托", "交给", "联系", "通知", "见到", "认识", "包括", "其中", "还有", "后来",
@@ -1186,10 +1209,17 @@ def _clip_value(text, value_start):
 
 def _trim_addr_prefix(text, s, e):
     """去掉「现居住于 / 家里住在 / 位于」这类引导词"""
-    for pre in ("现居住于", "现居住在", "现居于", "现居住", "居住于", "居住地", "住所在", "家住",
-                "住在", "居所", "位于", "地址为", "为", "在"):
-        if text[s:e].startswith(pre) and (e - s) - len(pre) >= 4:
-            return s + len(pre)
+    # 可能叠了两层前缀：「地址为」+「其户籍地」……循环剥到剥不动为止
+    changed = True
+    while changed:
+        changed = False
+        for pre in ("其户籍地", "现居住于", "现居住在", "现居于", "现居住", "居住于", "居住地", "住所在",
+                    "户籍所在地", "户籍地", "住所地", "家住", "住在", "居所", "位于", "地址为", "住所",
+                    "现住址", "住址", "为", "在", "住"):
+            if text[s:e].startswith(pre) and (e - s) - len(pre) >= 4:
+                s += len(pre)
+                changed = True
+                break
     # 兜底：前几个字里出现「在 / 于」，说明地址从它后面开始。
     # 范围放到 12 字：合同里常写「甲方将坐落于示例省…」，那个「于」在第 6 位。
     for k in range(min(12, e - s)):
@@ -1495,7 +1525,7 @@ def _phone_across_lines(text, entries, nxt_text, nxt_entries):
     return (Rect(ra), Rect(rb), m.group(0), mb.group(0))
 
 
-def _scan_line(text, entries, pno):
+def _scan_line(text, entries, pno, ocr=False):
     found = []
     taken = []  # 已占用的 (start,end)，避免重复命中
 
@@ -1532,6 +1562,8 @@ def _scan_line(text, entries, pno):
         r = _span_rect(entries, s0, e0) if entries is not None else None
         if r is None:
             return None
+        if not ocr:
+            return r
         w = r.width / max(1, e0 - s0)
         return r.__class__(r.x0 - w, r.y0, r.x1 + w, r.y1)
     for m in RE_ID18.finditer(text):
@@ -1622,6 +1654,17 @@ def _scan_line(text, entries, pno):
             if it is not None:
                 run_items.append(it)
                 run_spans.append((base + i, base + i + n))
+            return it
+
+        # 整串就是一个号码时先整体认领，避免被窗口切出「半截手机号」：
+        #   · 17 位且 1 开头：执业证号/资格证号常见形态，不是手机号；
+        #   · 18 位且省码、出生日期合理：身份证号（校验位没过也按证件号打，
+        #     不能因为 Luhn 恰好成立就改判成银行卡）。
+        if len(run) == 17 and run[0] == "1":
+            take(0, 17, "idcard", "证件号整串")
+        elif len(run) == 18 and _id_plausible(run) \
+                and 1940 <= int(run[6:10]) <= 2010:
+            take(0, 18, "idcard", "证件号整串·校验位异常")
 
         # 先取身份证（校验位 + 省份码 + 日期三重约束，最不容易撞）
         for i in range(0, len(run) - 17):
@@ -1666,6 +1709,10 @@ def _scan_line(text, entries, pno):
         # 只补「和已覆盖段紧贴」的残段；整串都没认出号码的业务编号（运单号、
         # 订单号）一位都不会动，避免误伤。
         if any(used) and not all(used):
+            # 每个已认领条目当前覆盖的绝对区间。合并首/尾残段必须用它，
+            # 不能用 run_spans 初始值：先并入左侧残段后，右侧残段再合并
+            # 若仍用初始起点，会把刚补上的首位又切掉（R-12.15-07）。
+            cur = [[it, a0, a1] for it, (a0, a1) in zip(run_items, run_spans)]
             k = 0
             while k < len(run):
                 if used[k]:
@@ -1676,19 +1723,16 @@ def _scan_line(text, entries, pno):
                     j += 1
                 covered = any(a < base + j and base + k < b for (a, b) in taken)
                 if not covered:
-                    # 残段不是一个独立号码，而是隔壁那条号码被位数/校验规则切出去
-                    # 的首尾。单独成条会在结果清单里冒出「身份证号 743」这种假条目，
-                    # 命中数与分类统计跟着虚高（复核包 R-12.1-04）。并进紧邻的
-                    # 那一条：框取并集、文本恢复成整串，覆盖范围只增不减。
                     anchor = None
-                    for it, (a0, a1) in zip(run_items, run_spans):
-                        if a1 == base + k or a0 == base + j:
-                            anchor = (it, a0, a1)
+                    for rec in cur:
+                        if rec[2] == base + k or rec[1] == base + j:
+                            anchor = rec
                             break
                     if anchor is not None:
-                        it, a0, a1 = anchor
-                        lo = min(a0, base + k)
-                        hi = max(a1, base + j)
+                        it, lo, hi = anchor
+                        lo = min(lo, base + k)
+                        hi = max(hi, base + j)
+                        anchor[1], anchor[2] = lo, hi
                         rr = _id_rect(lo, hi) if entries is not None else None
                         if rr is not None and it.get("rect") is not None:
                             it["rect"] = it["rect"] | rr
@@ -1696,6 +1740,10 @@ def _scan_line(text, entries, pno):
                             it["rect"] = rr
                         it["text"] = text[lo:hi].strip()
                         it["note"] = "长串粘连"
+                        if it.get("type") == "phone" \
+                                and len(re.sub(r"[^0-9]", "", it["text"])) >= 16:
+                            # 17~19 位整串不是一个手机号，是卡号/证件号
+                            it["type"] = "bankcard"
                         taken.append((base + k, base + j))
                     else:
                         add("idcard", base + k, base + j, run[k:j], "长串补位",
@@ -1863,7 +1911,10 @@ def _scan_line(text, entries, pno):
         # 姓名后面紧跟着的一定不是汉字（逗号、男、女、职务），所以把其后连续
         # 汉字全部算进姓名区间是安全的；再封顶三个字宽，防止整行没标点时吃太多。
         try:
-            for k in range(s + keep, min(e + 4, len(entries))):
+            # 文字层每个字符都是完整的，不存在「末字被 OCR 截掉」的问题。
+            # 只有 OCR 行才需要向右多吞几个连续汉字兜住漏字；文字层照做会把
+            # 「某某等三人」里的「等三」一起糊掉（复核包 R-12.15-01）。
+            for k in (range(s + keep, min(e + 4, len(entries))) if ocr else ()):
                 it = entries[k]
                 if not it or it[1] is None:
                     break
@@ -1879,7 +1930,9 @@ def _scan_line(text, entries, pno):
         # 末字的右边界是 CTC 反推的，系统性偏里 1~3 pt，末字右沿的笔画常常
         # 整条露在马赛克外面。往右再放 0.18 个字宽——不到半个字，不会咬到
         # 后面的逗号，但足够盖住抗锯齿化的右沿。
-        x1 = min(x1, x0 + cw * 3.2) + cw * 0.18
+        x1 = min(x1, x0 + cw * 3.2)
+        if ocr:
+            x1 += cw * 0.18
         return full.__class__(x0, full.y0, max(x1, x0 + cw), full.y1)
 
     def _name_rect_wide(s, e, keep, rov):
@@ -2154,6 +2207,14 @@ def _scan_line(text, entries, pno):
             continue
         add_name(m.start(1), m.end(1), cand)
 
+    # 15. 角色词 + 姓名 + 为/系/担任（强人物槽位，允许两字词形姓名）
+    for m in RE_NAME_ROLE_AS.finditer(text):
+        add_name(m.start(1), m.end(1), m.group(1), "strong")
+
+    # 16. 个体工商户字号里的姓名：王强石材、李静建材
+    for m in RE_NAME_BIZ.finditer(text):
+        add_name(m.start(1), m.end(1), m.group(1), "weak")
+
     return found
 
 
@@ -2282,6 +2343,10 @@ def _header_cols(page_lines, headers):
     """
     cols = []
     for text, entries in page_lines:
+        # 「当事人 :某某」是字段行，不是表格表头。带冒号的行若当表头，
+        # 这一列下方所有正文都会被误当姓名（复核包 R-12.15-12「文书退」）。
+        if ":" in text or "：" in text:
+            continue
         box = _line_box(entries)
         if box is None:
             continue
@@ -2401,8 +2466,12 @@ def _spread_confirmed_names(doc, findings):
                     # 两侧都是汉字时，只有它们属于「的/是/和/与/在…」这类虚词才认，
                     # 否则可能是更长词语的一部分（如「江苏」嵌在「江苏省」里）。
                     soft = "的是了和与跟由对把被让给从在、，。；："
-                    left_ok = (not befor) or not ("\u4e00" <= befor <= "\u9fa5") or befor in soft
-                    right_ok = (not aftr) or not ("\u4e00" <= aftr <= "\u9fa5") or aftr in soft
+                    left_ok = ((not befor) or not ("\u4e00" <= befor <= "\u9fa5")
+                               or befor in soft or befor in LEFT_SOFT_CHARS)
+                    if not left_ok and i >= 2 and text[i - 2:i] in LEFT_SOFT_WORDS:
+                        left_ok = True
+                    right_ok = ((not aftr) or not ("\u4e00" <= aftr <= "\u9fa5")
+                                or aftr in soft or aftr in RIGHT_PRED)
                     if not (left_ok or right_ok):
                         continue
                     keep = 2 if (len(nm) >= 3 and nm[:2] in COMPOUND_SURNAME) else 1
@@ -2735,7 +2804,7 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                 pass
         for i, (text, entries) in enumerate(lines):
             is_ocr = i >= ocr_from
-            line_findings = _scan_line(text, entries, pno)
+            line_findings = _scan_line(text, entries, pno, ocr=is_ocr)
             for f in line_findings:
                 # OCR 给的矩形本来就在显示坐标系里，不用再转一次
                 f["rect"] = Rect(f["rect"]) if is_ocr else _to_page_rect(f["rect"], page)
@@ -2743,7 +2812,7 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                     f["src"] = "ocr"
                 findings.append(f)
             # 地址折行：本行的地址若有顶到行尾的，把下一行开头那截地址也打上
-            if is_ocr and i + 1 < len(lines) and entries:
+            if i + 1 < len(lines) and entries:
                 tail = entries[-1][1]
                 touched = tail is not None and any(
                     f["type"] == "address" and f["rect"].x1 >= tail.x1 - 2
@@ -2755,9 +2824,13 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                         got = _span_rect_contig(nxt_entries, 0, len(seg))
                         if got is not None:
                             r, n = got
+                            r = Rect(r)
+                            if not is_ocr:
+                                r = _to_page_rect(r, page)
                             findings.append({
-                                "type": "address", "text": seg[:n].strip(), "rect": Rect(r),
-                                "page": pno, "note": "跨行承接", "src": "ocr"})
+                                "type": "address", "text": seg[:n].strip(), "rect": r,
+                                "page": pno, "note": "跨行承接",
+                                "src": "ocr" if is_ocr else "text"})
                             line_findings.append(findings[-1])
             # 地址折行（前半截无门牌、后半截从行政区中段开始）：
             # 「…，住示例省示例 / 市示例区示例北路429-2-4-11」这类写法，
@@ -2846,10 +2919,11 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
     # 露在外面——「1402」露出来，配合出生日期就能猜出整个号码。
     # 号码两侧通常只可能是冒号、逗号、空白，扩半个字高不会盖掉有意义的正文。
     for f in findings:
-        if f.get("type") in ("idcard", "bankcard", "phone", "tel"):
+        if f.get("type") in ("idcard", "bankcard", "phone", "tel") \
+                and f.get("src") == "ocr":
             r = f["rect"]
             h = max(1.0, float(r.height))
-            f["rect"] = Rect(r.x0 - h * 0.45, r.y0, r.x1 + h * 0.45, r.y1)
+            f["rect"] = Rect(r.x0 - h * 45 / 100, r.y0, r.x1 + h * 45 / 100, r.y1)
     findings = _dedupe(findings)
     findings = _dedupe(_spread_confirmed_names(doc, findings))
     # 疑似人名：证据不足、默认不打码，但列出来让用户一眼确认
