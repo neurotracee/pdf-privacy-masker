@@ -7,7 +7,7 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/neurotracee/pdf-privacy-masker/releases/download/v1.4.12.3/PDFPrivacyMasker-1.4.12.3.exe#/pdfmask.exe",
-            "hash": "b29b43ecf7f098a316dec3fbe223159aef4d5a5285effb16f747de3f01d69759"
+            "hash": "e954b6e84ea215cdd0fd59001c08d5db5b11081fd3fb454c450e0152579f2784"
         }
     },
     "bin": "pdfmask.exe",

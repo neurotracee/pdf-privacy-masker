@@ -152,6 +152,26 @@ fun AboutPanel(
             T("模型说明", "Model note"),
             T("注：常用、惯用、主要是 DeepSeek-V4.1-Flash（核心骨架）；偶尔 GLM 5.3 Flash / Hy4 Flash。", "Note: usually/mainly DeepSeek-V4.1-Flash (core); occasionally GLM 5.3 Flash / Hy4 Flash.")
         )
+        var showModelVersion by remember { mutableStateOf(false) }
+        InfoRow(
+            "",
+            (if (showModelVersion) "▾ " else "▸ ") + T("模型版本说明", "Model version note"),
+            onClick = { showModelVersion = !showModelVersion }
+        )
+        if (showModelVersion) {
+            Text(
+                T(
+                    "2026 年 12 月 14 日以前：可较明确确认使用 DeepSeek-V4.1-Flash 1017 版。\n" +
+                        "2026 年 12 月 15 日起：随官方更新，已切换为 DeepSeek-V4.1-Flash 1214 版。",
+                    "Before 14 December 2026: confirmed as DeepSeek-V4.1-Flash build 1017.\n" +
+                        "From 15 December 2026: switched to DeepSeek-V4.1-Flash build 1214 following the official update."
+                ),
+                fontSize = 11.5.sp,
+                lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 82.dp, bottom = 6.dp)
+            )
+        }
         InfoRow(T("开源协议", "License"), "AGPL-3.0-or-later")
         InfoRow(T("原项目地址", "Upstream"), "github.com/neurotracee/pdf-privacy-masker")
         // 国内访问 GitHub 常被拦，声明里再给一个 Gitee 镜像，方便追溯来源

@@ -53,6 +53,14 @@ header{height:66px;flex:0 0 66px;display:flex;align-items:center;justify-content
 .about-box dl{margin:16px 0 0;display:grid;grid-template-columns:88px 1fr;gap:9px 12px;font-size:12.5px}
 .about-box dt{color:var(--ink3)}
 .about-box dd{margin:0;color:var(--ink);word-break:break-word}
+.about-box details.about-model{margin-top:7px;font-size:11.5px;color:var(--ink3);line-height:1.7}
+.about-box details.about-model summary{cursor:pointer;display:inline-block;color:var(--ink3);
+  border-bottom:1px dashed var(--line);list-style:none;user-select:none}
+.about-box details.about-model summary::-webkit-details-marker{display:none}
+.about-box details.about-model summary::after{content:" ＋";font-size:10.5px;color:var(--ink3)}
+.about-box details.about-model[open] summary::after{content:" －"}
+.about-box details.about-model div{margin-top:5px;color:var(--ink3)}
+.about-box details.about-model b{color:var(--ink2)}
 .about-note{margin:16px 0 0;padding:12px 14px;background:#f7f9fc;border-left:2px solid var(--accent);
   font-size:12px;line-height:1.75;color:var(--ink2);border-radius:0 8px 8px 0}
 .about-note b{color:var(--ink)}
@@ -748,7 +756,11 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     <div class="ver">版本 __VERSION__ · <span id="verNote">本地处理 · 不上传文件</span></div>
     <dl>
       <dt>指导作者</dt><dd>__AUTHOR__。<br>需求、识别规则的设计、验收测试全部由本人完成。</dd>
-      <dt>开发</dt><dd>__DEVELOPER__<br><span data-en-html='Note: DeepSeek-V4.1-Flash is the model we usually and mainly rely on - the core backbone for most scenarios and maintenance; other models such as GLM 5.3 Flash and Hy4 Flash are used occasionally.'>说明：常用、惯用、主要是 DeepSeek-V4.1-Flash——大多数场景和功能维护升级都由它作核心骨架；偶尔也会用其他模型，如 GLM 5.3 Flash、Hy4 Flash。</span></dd>
+      <dt>开发</dt><dd>__DEVELOPER__<br><span data-en-html='Note: DeepSeek-V4.1-Flash is the model we usually and mainly rely on - the core backbone for most scenarios and maintenance; other models such as GLM 5.3 Flash and Hy4 Flash are used occasionally.'>说明：常用、惯用、主要是 DeepSeek-V4.1-Flash——大多数场景和功能维护升级都由它作核心骨架；偶尔也会用其他模型，如 GLM 5.3 Flash、Hy4 Flash。</span>
+        <details class="about-model">
+          <summary>模型版本说明</summary>
+          <div data-en-html='<b>Before 14 December 2026:</b> confirmed as DeepSeek-V4.1-Flash build 1017.<br><b>From 15 December 2026:</b> switched to DeepSeek-V4.1-Flash build 1214 following the official update.'><b>2026 年 12 月 14 日以前：</b>可较明确确认使用 DeepSeek-V4.1-Flash 1017 版。<br><b>2026 年 12 月 15 日起：</b>随官方更新，已切换为 DeepSeek-V4.1-Flash 1214 版。</div>
+        </details></dd>
       <dt>开源协议</dt><dd>__LICENSE__</dd>
       <dt>原项目地址</dt><dd class="url" id="aboutUrl" data-url="__URL__" title="点击复制">__URL__</dd>
       <dt>Gitee 镜像</dt><dd class="url" id="aboutUrlGitee" data-url="__URLGITEE__" title="点击复制">__URLGITEE__</dd>
@@ -1128,6 +1140,7 @@ const DICT = {
   '重新选择文件':'Choose another file', '生成打码 PDF':'Generate masked PDF',
   '处理中…':'Working…',
   '指导作者':'Advisor', '开发':'Built by', '开源协议':'License', '原项目地址':'Upstream',
+  '模型版本说明':'Model version note',
   'Gitee 镜像':'Gitee mirror',
   '本地处理 · 不上传文件':'runs locally · no file uploads',
   '腾讯 WorkBuddy × DeepSeek-V4.1-Flash':'Tencent WorkBuddy × DeepSeek-V4.1-Flash',
