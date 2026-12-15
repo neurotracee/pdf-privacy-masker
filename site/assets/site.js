@@ -4,7 +4,7 @@ const I18N = {
     "ai.note":"网页为 AI 生成，仅供创意参考，具体以实际为准。",
     "nav.detect":"能认出什么","nav.privacy":"隐私","nav.platforms":"界面","nav.effect":"效果","nav.faq":"常见问题","nav.download":"下载",
     "hero.badge":"本地离线的 PDF 隐私打码工具：自动识别手机号、身份证号、银行卡号、姓名、地址，用不可还原的马赛克盖掉并抹除文字层。",
-    "hero.h1":"PDF 隐私打码工具：识别并遮住敏感信息，<br><span class=\"grad\">全程不上传。</span>",
+    "hero.h1":"<span class=\"h1-k\">PDF 隐私打码工具：</span><span class=\"h1-k\">识别并遮住敏感信息，</span><br><span class=\"grad\">全程不上传。</span>",
     "hero.lead":"把 PDF 拖进去，手机号、身份证号、银行卡号、姓名、地址自动认出，用<b>不可还原的马赛克</b>盖掉，并把底层文字层一并抹除。全程在你自己的电脑上跑，原文件一个字节都不动。",
     "hero.ctaGitee":"Gitee 免费下载","hero.ctaGiteeNote":"国内推荐 · 更快更稳","hero.ctaGithub":"GitHub 下载",
     "hero.meta":"Windows · Android · Linux 三端 · 免安装 · v1.4.12.3",

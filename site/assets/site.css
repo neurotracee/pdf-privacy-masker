@@ -73,7 +73,7 @@ button{font-family:inherit}
 /* ---------- hero ---------- */
 .wrap{width:min(1180px,92vw);margin:0 auto}
 .hero{display:block;padding:56px 0 30px}
-.hero-copy{max-width:860px;margin:0 auto;text-align:center}
+.hero-copy{max-width:1000px;margin:0 auto;text-align:center}
 .hero-banner{margin:38px 0 0;border-radius:24px;overflow:hidden;border:1px solid #e0e5ee;background:#eef1f6;
   box-shadow:0 40px 80px -44px rgba(16,26,46,.5),0 2px 6px rgba(16,26,46,.06)}
 .hero-banner img{width:100%;height:auto;display:block}
@@ -82,7 +82,8 @@ button{font-family:inherit}
   color:#0b7a4d;font-size:12.5px;font-weight:600;letter-spacing:.2px}
 .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);
   box-shadow:0 0 0 4px rgba(15,157,99,.14)}
-h1{font-size:clamp(40px,4.5vw,64px);line-height:1.07;letter-spacing:-.025em;margin:22px 0 0;font-weight:800}
+h1{font-size:clamp(28px,4.8vw,52px);line-height:1.1;letter-spacing:-.025em;margin:22px 0 0;font-weight:800}
+h1 .h1-k{white-space:nowrap}
 h1 .grad{background:linear-gradient(100deg,#2f6bff 0%,#6a4cff 62%,#8b5cf6 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{font-size:17px;line-height:1.8;color:var(--ink2);max-width:52ch;margin:22px auto 0}
@@ -401,7 +402,7 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
   .hero-banner{margin-top:26px;border-radius:clamp(16px,2.6vw,26px)}
   body{font-size:clamp(16px,3.3vw,36px);line-height:1.72}
   .eyebrow{font-size:clamp(12px,2.4vw,26px);padding:6px 14px}
-  h1{font-size:clamp(38px,7.4vw,80px);margin-top:18px}
+  h1{margin-top:18px;line-height:1.12}
   .lead{font-size:clamp(15.5px,3vw,33px);max-width:none;margin-top:16px}
   .cta{gap:10px;margin-top:26px}
   .btn{padding:clamp(13px,2.2vw,24px) clamp(18px,3vw,32px);font-size:clamp(14px,2.6vw,28px);
