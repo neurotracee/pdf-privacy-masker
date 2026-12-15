@@ -27,10 +27,10 @@ const I18N = {
     "steps.s1t":"拖进去","steps.s1d":"拖入或双击打开 PDF，全程离线处理。扫描件、拍照件也直接丢进来，不用先转成文字版。",
     "steps.s2t":"核对","steps.s2d":"每条结果都能取消勾选；认不出的地方，框选一下手动打码。",
     "steps.s3t":"生成","steps.s3d":"保护新文件：问你要存到哪，另存为新文件，原文件只读、同名自动加序号；也支持按页导出或自定义导出页面。",
-    "hero.ctaWin":"Windows 下载","hero.ctaWinNote":".exe · 免安装",
+    "hero.ctaWin":"Windows 下载","hero.ctaWinNote":".exe / 商店 ▾",
     "hero.ctaAndroid":"Android 下载","hero.ctaAndroidNote":".apk · 手机",
     "hero.ctaLinux":"Linux 下载","hero.ctaLinuxNote":".AppImage · x86_64",
-    "hero.ctaHint":"不确定？Windows 选 .exe，手机选 .apk，Linux 选 .AppImage；Windows 也可从 <a href='https://apps.microsoft.com/detail/9MZ3NMPZW0WB' target='_blank' rel='noopener'>微软商店</a> 或 <a href='https://github.com/microsoft/winget-pkgs/pull/495843' target='_blank' rel='noopener'>WinGet</a> 安装",
+    "hero.ctaHint":"不确定？点「Windows 下载」可选 .exe（Gitee / GitHub）或微软商店；手机选 .apk，Linux 选 .AppImage",
     "why.kicker":"WHY","why.h2":"为什么做这个",
     "why.p1":"父亲处理劳动纠纷时，手里那几份判决书上写着手机号、身份证号和家庭住址。材料要给别人看，却不敢直接上传——在线打码网站要传文件，发给 AI 助手也一样，文件先离开了自己的电脑。",
     "why.p2":"所以做了这个工具：离线是第一原则——识别和打码全程在本机完成，不联网、不上传，只把遮好的新文件拿出去用，原件一直留在自己手里。",
@@ -134,6 +134,7 @@ const I18N = {
     "download.gitee":"Gitee 发布页","download.giteeNote":"国内推荐 · 更快更稳",
     "download.github":"GitHub Releases","download.githubNote":"同一份文件","download.src":"源码与 Issues",
     "download.store":"微软商店","download.storeNote":"Microsoft Store · 商店托管更新",
+    "winDl.exeTitle":"发布页下载 .exe（免安装）","winDl.storeTitle":"或从微软商店安装","winDl.storeNote":"商店托管更新 · 上架版本可能稍晚",
     "download.winget":"WinGet 安装","download.wingetNote":"清单审核中 · 合并后可用",
     "download.note":"更新检查默认走 Gitee（中国大陆更快），连不上会自动换 GitHub。",
     "download.channels":"<a href='https://apps.microsoft.com/detail/9MZ3NMPZW0WB' target='_blank' rel='noopener'>微软商店</a>版由商店托管更新，上架版本可能比发布页稍晚；WinGet 清单正在 <a href='https://github.com/microsoft/winget-pkgs/pull/495843' target='_blank' rel='noopener'>winget-pkgs 审核</a>，合并后可用 winget install Neurotracee.PDFPrivacyMasker。",
@@ -230,10 +231,10 @@ const I18N = {
     "steps.s1t":"Drop it in","steps.s1d":"Drag in or double-click a PDF — processed fully offline. Scans and photos work too — no need to convert them to text first.",
     "steps.s2t":"Review","steps.s2d":"Uncheck anything you want to keep. Missed something? Draw a box over it.",
     "steps.s3t":"Export","steps.s3d":"Protect the new file: pick a folder and save a copy — the original stays read-only and same-name files get numbered. You can also export selected pages or custom page ranges.",
-    "hero.ctaWin":"Windows download","hero.ctaWinNote":".exe · no install",
+    "hero.ctaWin":"Windows download","hero.ctaWinNote":".exe / Store ▾",
     "hero.ctaAndroid":"Android download","hero.ctaAndroidNote":".apk · phone",
     "hero.ctaLinux":"Linux download","hero.ctaLinuxNote":".AppImage · x86_64",
-    "hero.ctaHint":"Not sure? .exe on Windows, .apk on a phone, .AppImage on Linux. On Windows you can also install from <a href='https://apps.microsoft.com/detail/9MZ3NMPZW0WB' target='_blank' rel='noopener'>Microsoft Store</a> or <a href='https://github.com/microsoft/winget-pkgs/pull/495843' target='_blank' rel='noopener'>WinGet</a>.",
+    "hero.ctaHint":"Not sure? Click \"Windows download\" to pick .exe (Gitee / GitHub) or Microsoft Store; .apk on a phone, .AppImage on Linux.",
     "why.kicker":"WHY","why.h2":"Why this exists",
     "why.p1":"While my father was dealing with a labour dispute, the court documents in his hands carried phone numbers, ID numbers and our home address. They had to be shown to other people, but uploading them felt wrong — online redaction sites take your file, and sending it to an AI assistant means the file leaves your computer first.",
     "why.p2":"So I built this, with offline as the first principle: detection and redaction run entirely on your own machine, with nothing uploaded. Only the masked copy goes out; the original stays with you.",
@@ -337,6 +338,7 @@ const I18N = {
     "download.gitee":"Gitee Releases","download.giteeNote":"Faster in mainland China",
     "download.github":"GitHub Releases","download.githubNote":"Same package","download.src":"Source & Issues",
     "download.store":"Microsoft Store","download.storeNote":"Store-managed updates",
+    "winDl.exeTitle":"Download .exe from the release page (no install)","winDl.storeTitle":"Or install from Microsoft Store","winDl.storeNote":"Updated by the Store · may lag behind releases",
     "download.winget":"Install via WinGet","download.wingetNote":"Manifest in review",
     "download.note":"Update checks go to Gitee by default (faster in mainland China) and fall back to GitHub automatically.",
     "download.channels":"The <a href='https://apps.microsoft.com/detail/9MZ3NMPZW0WB' target='_blank' rel='noopener'>Microsoft Store</a> build is updated by the Store, so the listed version may lag behind the release page. The WinGet manifest is under review in <a href='https://github.com/microsoft/winget-pkgs/pull/495843' target='_blank' rel='noopener'>winget-pkgs</a>; once merged, install with winget install Neurotracee.PDFPrivacyMasker.",
@@ -462,6 +464,19 @@ handle.addEventListener('keydown',e=>{
   const cur=parseFloat(wipe.style.getPropertyValue('--pos'))||52;
   if(e.key==='ArrowLeft'){ setPos(wipe.getBoundingClientRect().left+wipe.offsetWidth*Math.max(3,cur-4)/100); e.preventDefault(); }
   if(e.key==='ArrowRight'){ setPos(wipe.getBoundingClientRect().left+wipe.offsetWidth*Math.min(97,cur+4)/100); e.preventDefault(); }
+});
+
+/* ---- Windows download menu: close other open menus / outside click / Esc ---- */
+document.querySelectorAll('details.win-dl').forEach(d=>{
+  d.addEventListener('toggle',()=>{
+    if(d.open) document.querySelectorAll('details.win-dl[open]').forEach(o=>{ if(o!==d) o.open=false; });
+  });
+});
+document.addEventListener('click',e=>{
+  document.querySelectorAll('details.win-dl[open]').forEach(d=>{ if(!d.contains(e.target)) d.open=false; });
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') document.querySelectorAll('details.win-dl[open]').forEach(d=>d.open=false);
 });
 
 /* ---- copy to clipboard ---- */

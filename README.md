@@ -18,12 +18,12 @@
   <a href="#这个项目是谁做的">谁做的</a> ·
   <a href="#能识别什么">能识别什么</a> ·
   <a href="#怎么用">怎么用 / 下载安装</a> ·
-  <a href="#方式一之四微软商店windows">微软商店</a> ·
+  <a href="#windows-下载">Windows 下载</a> ·
   <a href="#处理效果打码前后">效果对比</a> ·
   <a href="#已知限制">已知限制</a></sub>
 </p>
 
-> **30 秒看完**：本地离线 PDF 打码工具。**谁做的**：初中生指导、腾讯 WorkBuddy × DeepSeek-V4.1-Flash 开发，AGPL-3.0 开源。**怎么做**：本地规则识别 + 本机 PP-OCRv4，全程不联网、不上传。**怎么用**：Windows 下载 exe（也可以直接走<a href="https://apps.microsoft.com/detail/9MZ3NMPZW0WB">微软商店</a>或 WinGet），安卓下 apk，Linux 下 AppImage，把 PDF 拖进去点「生成」——详见 [怎么用](#怎么用)。
+> **30 秒看完**：本地离线 PDF 打码工具。**谁做的**：初中生指导、腾讯 WorkBuddy × DeepSeek-V4.1-Flash 开发，AGPL-3.0 开源。**怎么做**：本地规则识别 + 本机 PP-OCRv4，全程不联网、不上传。**怎么用**：Windows 点「Windows 下载」可选 exe（Gitee / GitHub）或微软商店，安卓下 apk，Linux 下 AppImage，把 PDF 拖进去点「生成」——详见 [怎么用](#怎么用)。
 
 <p align="center">
   <picture>
@@ -249,7 +249,11 @@
 
 > Gitee 的 Release 附件总额度只有 1 GB（所有历史版本累计），所以只保留最新版与上一版的三端安装包；更早的安装包去 GitHub 取，更新说明都保留。**最新版三端都在 Gitee，没有哪个平台被挪走。**
 
-### 方式一：Windows exe（推荐）
+<a id="windows-下载"></a>
+
+### 方式一：Windows（exe / 微软商店 / WinGet）
+
+**① 发布页下载 exe（推荐，免安装）**
 
 1. 从 [Gitee 最新版](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) 或 [GitHub 最新版](https://github.com/neurotracee/pdf-privacy-masker/releases/latest) 下载 `PDFPrivacyMasker-<版本号>.exe`（文件名里的版本号就是当前最新版）。
 2. 双击运行，无需安装 Python，也不用联网；首次启动慢 1–2 秒（自解压到临时目录）属正常。
@@ -273,19 +277,19 @@
 2. `chmod +x` 后运行，或在文件管理器里双击；程序在 `127.0.0.1` 起本地服务并打开默认浏览器（`Ctrl+C` 或关掉页面即可）。
 3. 基线 Ubuntu 22.04（glibc 2.35），更新的发行版没问题，更老的（如 Ubuntu 20.04）可能跑不起来。
 
-### 方式一之四：微软商店（Windows）
+**② 微软商店（MSIX，由商店托管更新）**
 
 1. 打开商店页安装：[PDF 隐私打码工具 · Microsoft Store](https://apps.microsoft.com/detail/9MZ3NMPZW0WB)。
 2. MSIX（x64）分发，**更新由微软商店托管**。
-3. 上架版本可能比发布页稍晚；想第一时间用最新版，请选方式一。
+3. 上架版本可能比发布页稍晚；想第一时间用最新版，选 ①。
 
-### 方式一之五：WinGet（Windows，命令行）
+**③ WinGet（命令行）**
 
 ```bash
 winget install --id Neurotracee.PDFPrivacyMasker
 ```
 
-清单正在 [winget-pkgs PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843) 审核，**合并后才可用**；审核期间请用方式一或微软商店。
+清单正在 [winget-pkgs PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843) 审核，**合并后才可用**；审核期间请用 ① 或 ②。
 
 ### 打码后的文件存在哪
 
@@ -545,11 +549,11 @@ by the Free Software Foundation, either version 3 of the License, or
   <a href="#who-made-this">Who made it</a> ·
   <a href="#what-it-can-detect">What it detects</a> ·
   <a href="#how-to-use">How to use</a> ·
-  <a href="#option-1d-microsoft-store-windows">Microsoft Store</a> ·
+  <a href="#windows-download">Windows download</a> ·
   <a href="#known-limitations">Known limitations</a></sub>
 </p>
 
-> **30-second version**: an offline PDF redaction tool. **Who**: guided by a junior high school student, built with Tencent WorkBuddy × DeepSeek-V4.1-Flash, AGPL-3.0. **How**: local rules + on-device PP-OCRv4, nothing uploaded. **How to use**: on Windows download the exe (or install from Microsoft Store / WinGet), on Android the apk, on Linux the AppImage — drop a PDF in and click Generate; see [How to use](#how-to-use) below.
+> **30-second version**: an offline PDF redaction tool. **Who**: guided by a junior high school student, built with Tencent WorkBuddy × DeepSeek-V4.1-Flash, AGPL-3.0. **How**: local rules + on-device PP-OCRv4, nothing uploaded. **How to use**: on Windows click "Windows download" to pick the exe (Gitee / GitHub) or Microsoft Store, on Android the apk, on Linux the AppImage — drop a PDF in and click Generate; see [How to use](#how-to-use) below.
 
 <p align="center">
   <picture>
@@ -737,7 +741,11 @@ Before 14 December 2026, build 1017 can be fairly confidently confirmed as the D
 
 > Gitee allows only **1 GB of release attachments per repository** across all versions, so it keeps installers for the latest and the previous release only; older installers live on GitHub and all release notes are kept. **No platform of the latest release is GitHub-only.**
 
-### Option 1: Use the packaged exe (recommended, Windows)
+<a id="windows-download"></a>
+
+### Option 1: Windows (exe / Microsoft Store / WinGet)
+
+**1) Download the exe from a release page (recommended, no install)**
 
 1. Download `PDFPrivacyMasker-<version>.exe` from [Gitee releases](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) or [GitHub releases](https://github.com/neurotracee/pdf-privacy-masker/releases/latest). Both publish the same build.
 2. Double-click to run — no Python install, no network needed. First launch takes 1–2 seconds (self-extract to a temp dir), that is normal.
@@ -761,19 +769,19 @@ Two permissions, both for updates only: `INTERNET` and `REQUEST_INSTALL_PACKAGES
 2. `chmod +x` and run it, or double-click it in your file manager. It starts a local server on `127.0.0.1` and opens your browser; press `Ctrl+C` or close the page when done.
 3. Baseline is Ubuntu 22.04 (glibc 2.35); newer distros are fine, older ones (e.g. Ubuntu 20.04) may not run.
 
-### Option 1d: Microsoft Store (Windows)
+**2) Microsoft Store (MSIX, updates managed by the Store)**
 
 1. Open the store page and install: [PDF Privacy Masker · Microsoft Store](https://apps.microsoft.com/detail/9MZ3NMPZW0WB).
 2. Shipped as an MSIX package (x64), **updated by Microsoft Store**.
-3. The store version may lag behind the release page; for the newest build choose Option 1.
+3. The store version may lag behind the release page; for the newest build choose 1).
 
-### Option 1e: WinGet (Windows, command line)
+**3) WinGet (command line)**
 
 ```bash
 winget install --id Neurotracee.PDFPrivacyMasker
 ```
 
-The manifest is under review in [winget-pkgs PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843) — **the command works once merged**; until then use Option 1 or Microsoft Store.
+The manifest is under review in [winget-pkgs PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843) — **the command works once merged**; until then use 1) or 2).
 
 ### Where are the redacted files saved
 

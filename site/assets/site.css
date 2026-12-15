@@ -88,6 +88,26 @@ h1 .grad{background:linear-gradient(100deg,#2f6bff 0%,#6a4cff 62%,#8b5cf6 100%);
 .lead{font-size:17px;line-height:1.8;color:var(--ink2);max-width:52ch;margin:22px auto 0}
 .lead b{color:var(--ink);font-weight:700}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px;justify-content:center}
+/* Windows 下载：主按钮展开，内含发布页（Gitee 默认 / GitHub）与微软商店 */
+.win-dl{position:relative}
+.win-dl>summary{list-style:none;user-select:none}
+.win-dl>summary::-webkit-details-marker{display:none}
+.win-dl[open]>.btn{box-shadow:0 18px 36px -16px rgba(47,107,255,1)}
+.win-dl-menu{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);z-index:70;
+  width:min(520px,86vw);display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px;
+  background:#fff;border:1px solid #dfe5ee;border-radius:16px;text-align:left;
+  box-shadow:0 24px 60px -24px rgba(16,26,46,.45),0 2px 6px rgba(16,26,46,.08)}
+.win-dl-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.win-dl-h{font-size:11.5px;font-weight:700;letter-spacing:.3px;color:var(--ink3);padding:2px 4px}
+.win-dl-opt{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:11px;
+  border:1px solid var(--line);background:#f7f9fc;color:var(--ink);text-decoration:none;
+  transition:border-color .2s,background .2s,transform .2s}
+.win-dl-opt:hover{border-color:var(--accent);background:#fff;transform:translateY(-1px)}
+.win-dl-opt b{font-size:13.5px;font-weight:650;line-height:1.35}
+.win-dl-opt small{font-size:11.5px;color:var(--ink3);line-height:1.45}
+@media(max-width:640px){
+  .win-dl-menu{grid-template-columns:1fr;width:min(88vw,340px)}
+}
 .meta{margin:18px 0 0;font-size:12.5px;color:var(--ink3);display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center}
 .meta span{display:inline-flex;align-items:center;gap:6px}
 .meta i{width:4px;height:4px;border-radius:50%;background:#c3cad6}
