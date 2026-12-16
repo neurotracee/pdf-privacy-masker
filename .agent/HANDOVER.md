@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-16 · 1.4.12.4：复核包 Rev3 中文端修复发版
+- 做了什么：复核包 Rev3（第四批刁难报告 + 12.3 复核）12 条逐条复跑核实，全部成立并已修：①OCR 路径：近白噪点页不做对比度拉伸、最小行高按本页框中位封顶、表格竖线不算墨；②词表：单姓 349 / 复姓 64（均含繁体）、名用字补常用与繁体；③规则：连续姓名串、间隔号/空格/少数民族名、竖排旋转按字符框并集、月级出生日期、跨行邮箱、文字层不做字距纠偏、命中占位防半截重复；④误伤：停用词补 21 个常用词；⑤抹除：文字删除框收缩到不碰邻行字符（页眉不再删标题）。
+- 改了哪些文件：`pdfmask.py`、`pdfmask_ocr.py`、安卓 `Detector.kt` / `Tables.kt`、`CHANGELOG.md`、`release/v1.4.12.4/RELEASE-NOTES.md`、`version_info.txt`、`android/app/build.gradle.kts`、`docs/08`、新增 `docs/12-复核包v1.4.12.3处理记录.md`、站点与 WinGet/scoop 清单。
+- 怎么验证的：15 份样本复跑（T1–T9 全中、I1/I2/I3 全中、S1/S3 全中，S2 姓名 8 为 OCR 认错字）；姓名规则 52/52、两端规则文本一致、桌面自检全过；安卓 debug 167 / release 165 单测 0 失败 + assembleRegularRelease 成功；`check_five_channels.py --tag v1.4.12.4` 五项全绿；`release_gate.py` / `test_release_digest.py` 通过。
+- 本次未做，留待下次：英文姓名与英文格式规则（1.4.13.0）；S2 低质扫描的 OCR 错字属模型精度；R-12.1-02 行距极紧 OCR 并行仍挂账；商店 MSIX 1.4.1204.0 仍待账号本人上传 Partner Center。
+- 备注：Rev3 ZIP 副本已在 `D://_zip_archive//`，解压目录 `D://_zip_work//Rev3_20261216//`，等用户确认后再压缩归档并删散文件。
+
 ## 2026-12-15 深夜 · 核查微软商店版是否最新（只读核查，未改未提交）
 - 做了什么：用户质疑「商店版能否下到最新」。查三份独立证据：① 微软官方目录 API `displaycatalog.mp.microsoft.com/v7.0/products?bigIds=9MZ3NMPZW0WB` 返回 `Version=281492228997120` 解码为 `1.4.1105.0`、`PackageFullName=2A1119AD.PDFPrivacyMasker_1.4.1105.0_x64__jbdmqey3c3vrj`；② 商店页 `apps.microsoft.com/detail/9MZ3NMPZW0WB` HTTP 200、标题/描述真实存在（说明已上架，docs/08 里「尚未提交」是 12-11 旧记录）；③ 本地产物已到 `dist/msix/PDFPrivacyMasker_1.4.1203.0_x64.msix`，GitHub v1.4.12.3 Release 也含该 MSIX 附件。
 - 结论：商店实际上架版本仍是 `1.4.1105.0`（产品 1.4.11.5，12-11 上架），比项目最新 1.4.12.3 落后 4 个小版本；1.4.12.2/1.4.12.3 的 MSIX 只进了本地与 GitHub Release，**从未提交到 Partner Center**。五渠道检查里的「MSIX ✓」只代表本地产物就绪，不代表商店已更新。
@@ -66,94 +73,3 @@
 - Gitee 坑：改旧版正文后 API `/releases/latest` 落到 v1.4.3（网页 302 仍正确）；对 v1.4.11.0 正文做实质性 PATCH 后恢复，标记已移除。已写入 CONTEXT.md。
 - 终检：两端各 33 个 Release、手机号格式命中 0；GitHub/Gitee 网页与 API latest 均为 v1.4.11.0。
 - 本次未做，留待下次：用户浏览器「登录账号只见最早两个版本号」的具体页面未提供，等其给出网址与版本号再定位。
-
-## 2026-12-08 · Release 文案基线纠正 + 官网「主要功能一览」板块（已发布）
-- 用户纠正：v1.4.11.0 正文写「桌面端补齐安卓端已有的按页导出」会误导——按页导出在上一个公开版 v1.4.10.8 并不存在，仅内部版出现过。统一改成「本次 Windows/Linux/Android 三端统一升级并支持按页导出」（中英都改），`update_release_notes.py v1.4.11.0` 已 PATCH 两端线上正文；本地 `release/` 被 gitignore，正文留档在该目录。
-- 新硬规则：写/对比 Release 说明时基线必须是「上一个已公开发布版本」，不是内部迭代版或内部已实现功能。已写入 `AGENTS.md` 第 8 条 + 项目/用户级长期记忆。
-- 官网：三步第 3 步补「也支持按页导出或自定义导出页面」；新增「主要功能一览」三列板块（主界面/自动打码/按页导出），竖版带壳真机图 `site/assets/feature-{home,mask,export}.webp`（脚本 `D:/1-临时备份/make_feature_cards.py`）；中英 `site.js` 词条与 `build_en.py` 重建校验通过。
-- 校验：隐私/误导表述检索 0 命中；test_release_digest 全过。官网改动已 commit+push 两端，待 CI/Pages 复核。旧 HANDOVER 含真实姓名片段的条目已按只留最近 8 条规范裁掉（历史见 git log）。
-
-## 2026-12-08 · 修复真机带壳侧键压进屏幕（本地已改，未提交）
-- 用户指出：带壳截图的电源键/音量键有一半画进了屏幕显示区，不正常；要求检查所有安卓带壳截图一并修。
-- 根因：两个合成脚本按键内端坐标越过了屏幕边界——三屏脚本 `make_realframe_v3.py` 左键 `OUT+BEZEL+4`/右键 `bx1-BEZEL-4`（各进屏幕4px）；横幅脚本 `make_hero_real.py` 各进2px。
-- 修复：按键内端停在屏幕显示区之外（左 `bx0+BEZEL-1/2`、右 `bx1-BEZEL+1/2`），只压黑边并向外凸。放大复核左右键均不压画面、边界自然。
-- 已重生成：`docs/img/shot/phone-feature-{zh,en}-{light,dark}.webp`、`hero-{zh,en}-{light,dark}.webp`、`site/assets/platform-android{,-en}.webp`、`hero-app{,-en}.webp`。脚本同步已改。
-- 本次未做，留待下次：`docs/img/android-interface-framed.png` 是另一张独立旧文档配图（旧版界面+状态栏/手势条，但无按键压屏问题），此前用户说过「先不动」，如需换真机新版待明确要求。
-
-## 2026-12-08 · 横幅主视觉两台手机换真机带壳（本地已改，未提交）
-- 用户澄清之前说的「Redmi」是语音误转，实为「README」；要求 README 与官网**置顶横幅主视觉**里两台旧合成手机换成真机带壳（新壳含侧边按键）。
-- 脚本 `D:/1-临时备份/make_hero_real.py`：保留左侧文案+Windows浏览器+渐变底，只覆盖两台手机。左手机初版误用按页导出`17_export_final`，用户纠正后改为**打开应用主界面**`01_home`（选择 PDF 文件），右=工作区打码`11_stable`。细窄黑边+挖孔+侧边按键，裁状态栏/手势条；底图取自最初原始横幅`hero_backup/`避免旧壳重影；底部说明真机口径。备份 `D:/1-临时备份/hero_real_backup/` 与 `hero_backup/`。
-- 已改：`docs/img/shot/hero-{zh,en}-{light,dark}.webp` + `site/assets/hero-app{,-en}.webp`；dark 复制 light。中英文案 `site.js` 的 `hero.note`/`platforms.lead` 与 `site/index.html` 改真机口径，`site/build_en.py` 重建英文页并 `--check` 通过。
-- 未提交未推送：与 v3 三屏图一起等用户复核后再决定 commit/push。
-- 备注：`docs/img/android-interface-framed.png`（安卓文档里的旧带壳图，带状态栏+手势条+旧「选好了去处理」）**本次未动**——用户澄清不是 Redmi，暂未点名要换它；如要换待明确要求。
-
-## 2026-12-08 · 真机带壳重截安卓配图 v3（本地已改，未提交，待复核）
-- 用户要求：无线调试重截安卓真实界面做带壳图，去状态栏 + 底部白色手势横条。v1 套壳错→v2 手搓细窄壳被认可但「只是重套黑框」→v3 按用户要求补回**侧边按键**。
-- 连线：配对码 892969 + 192.168.31.12:42343 配对，连 192.168.31.12:40459。截图源 `D:/1-临时备份/android_shots/`。
-- 三屏（用户明确，勿改）：左=打开应用主界面(`01_home`)、中=处理文档打码效果(`11_stable`，用户说中间这张不要动)、右=按页导出选第1/4页(`17_export_final`)；设置图去掉。裁 y<105 状态栏、y≥3110 底部导航。
-- 脚本：`D:/1-临时备份/make_realframe_v3.py`（v2 基础上加侧边按键：左侧音量+/音量- 两段、右侧电源键，深灰小凸条；机身画布左右各留 OUT=8 给按键凸出）。旧壳备份 `D:/1-临时备份/realframe_backup/`。
-- 已改：`docs/img/shot/phone-feature-{zh,en}-{light,dark}.webp` + `site/assets/platform-android{,-en}.webp`；dark 复制 light 统一亮色。已目视复核：按键自然、顺序对、单挖孔、圆角平滑、无状态栏/手势条。
-- 未提交未推送：等用户复核后再决定 commit/push（不要擅自提交）。
-- 本次未做，留待下次：hero 横幅（hero-zh/en、hero-app）两台手机是否也换真机带壳图——待问；README/site 文案仍写“界面示意”，待定。
-
-## 2026-12-08 · 隐私零容忍入必读 + Windows 图补齐新版功能
-- 做了什么：①用户明确 Release / README / 官网 / 代码与测试夹具**一律不得出现真实姓名、证件号、手机号、住址**，已写进 `AGENTS.md` 第 3 节第 7 条和长期记忆；仓库内命中全部改成中性/脱敏写法，两端各 33 个 Release 正文已 PATCH 并复核 0 命中。②Windows 工作区 / 中英对比 / 设置图保留原浏览器窗口，只按真实 UI 补「按页导出」按钮，设置版本号改 1.4.11.0，深浅统一亮色；README 中英 alt/文案与官网 `platform-windows*` 同步。
-- 改了哪些文件：`AGENTS.md`、`.agent/HANDOVER.md`、`release/*/RELEASE-NOTES.md`、`CHANGELOG.md`、`docs/03`、`pdfmask.py`、`pdfmask_ocr.py`、安卓 `Detector/OcrEngine/Tables/CharLayout` 与相关单测、`dev/*` 夹具脚本、`test/测试文档_含隐私.pdf` + `rules_golden.json`、12 张 `docs/img/shot/*.webp`、`site/assets/platform-windows*.webp`、`README.md`、`site/index.html`、`site/en/index.html`、`site/assets/site.js`。
-- 怎么验证的：GitHub / Gitee 各 33 个 Release 正文真实姓名命中 0；仓库代码/文档真实姓名命中 0；安卓 158 项单测 BUILD SUCCESSFUL；桌面自检、规则一致性、发布摘要/时间戳测试全绿；Windows 中英图逐张目视确认浏览器窗口完整、按钮位置自然、说明更新、无深浅混搭。
-- 本次未做，留待下次：无。
-
-## 2026-12-08 · v1.4.11.0 已发版 + 横幅图换新版界面
-- 做了什么：①两端 Release（GitHub + Gitee）均创建并上传 5 个附件（三端包 + 两份 SHA256SUMS），tag v1.4.11.0 两端对齐；②发版前 CI 自检发现 Windows 端「某派件员」泄漏与发布正文拆分两处问题，已修（字符框宽度改按「框宽/字数」估，不再按字高撑到 24pt；英文发布说明改编号条目），自检 20/20 全绿后重打包三端并替换两端已上传附件；③README 中英四张横幅 + 官网 `site/assets/hero-app*.webp` 两台手机换成新版工作区与按页导出界面，深浅统一亮色；底部说明改成「按当前版本绘制、手机为新界面示意」；官网版本号与下载链接 1.4.10.8 → 1.4.11.0，中英词条经 `site/build_en.py` 重新生成同步。
-- 改了哪些文件：`pdfmask_ocr.py`（字符框最小宽度）、`release/v1.4.11.0/RELEASE-NOTES.md`、`docs/img/shot/hero-{zh,en}-{light,dark}.webp`、`site/assets/hero-app*.webp`、`site/index.html`、`site/en/index.html`、`site/assets/site.js`、`README.md`。
-- 怎么验证的：`dev/selfcheck.py` 全部通过（含 hard4 86/86、姓氏保留、正文拆分）；GitHub `pages`/`mirror-gitee`/`selfcheck` 对最终提交均 success；线上 Pages 页面版本号 1.4.11.0、横幅图 md5 与本地一致；Gitee 三端附件核对 0 缺失；APK 已装手机并复核 versionName 1.4.11.0 / versionCode 1041100。
-- 本次未做，留待下次：无。
-
-## 2026-12-07 · 1.4.11.0（未发版）：打码块悬浮/漏字修复 + 导出命名 + 三端出包
-- 做了什么：①**根因**——这份材料是手机拍的申请表，整页带透视，检测头把相邻两行连成一个 L 形连通域；旧 `_split_rows` 横着一刀切出来的「段」一头压上一头压下，行带整体高出一行，打码块就浮到上一行（住址与证人两处**同因**）；②修法（两端同构）：切段**只用于识别裁剪**，报告矩形按真实墨迹给；切段后再把**整框也识别一遍**、两次结果互补（切段认得准姓名号码，整框认得准跨段住址省市）；墨迹范围**只扩不缩**（检测框掐字底，实测「某姓名」框高 11.7pt、字高 26pt）；行距改取 **75 分位**并按 `0.80×pitch` 给**最小行高兜底**（原中位数被行内碎片拉低）；`_ink_env` 重叠判据从「碰到 1 像素」改成「压住 ≥35% 框高且 ≥40% 段高」，未压住时向下取最近段；③姓名遮罩右边界补到「姓氏之后连续汉字串」末尾（OCR 漏字时不再只盖半截）+ 0.18 字宽；身份证左右各补一字宽；新增「省+市」两级地址规则与「住址尾部兜底」；④导出命名：非连续页用顿号（英文逗号），只有连续段用 `-`（`[0,3]`→`第1、4页`，`[0,1,2]`→`第1-3页`）；⑤版本号三处统一 **1.4.11.0**（从 1.4.12.0 降回）。
-- 改了哪些文件：`pdfmask_ocr.py`（切段/整框双识别、墨迹只扩不缩、pitch 75 分位、最小行高）、`pdfmask.py`（`_ink_env` 判据、`_name_rect`、`_id_rect`、`_page_tag`/`_merged_file_name`、省+市规则、住址尾部兜底、VERSION）、`version_info.txt`、`android/.../core/OcrEngine.kt`（同构：双识别、pitch 分位、最小行高、`ROW_SPLIT=true`）、`Detector.kt`（姓名/身份证范围）、`Tables.kt`、`PageExport.kt`、`MaskGeom.kt`、对应单测。
-- 怎么验证的：原文档第 1、4 页叠加框目视——「某姓名」三字全覆盖、住址盖住、身份证整条盖住且块压在字上不再悬浮；第 4 页「某姓名」+ 身份证完整盖住。Python 侧 `test_ocr` / `test_name_rules`(44/44) / `test_no_false_positive`(0 误报) / `test_ocr_redact` / `test_addr_wrap`(12/12) / `test_hard4`(86/86) / `test_fp_extra` / 规则一致性全通过；安卓 `testDebugUnitTest` 158 项全通过。三端包均已产出并核对版本号 1.4.11.0（APK versionCode 1041100）。
-- 本次未做，留待下次：**未发 Release**（用户明确要求）；APK 未安装到手机（需用户授权）；README/CHANGELOG 未动。
-
-## 2026-12-07 · 1.4.12.0（未发版）：桌面端（Win+Linux）补齐按页导出；三端版本统一
-- 做了什么：①桌面端新增「按页导出」——与安卓端 core/PageExport.kt 同一套规则：点选顺序=输出顺序、重复点取消、越界页剔除（`_sanitize_pages`），三种方式（合并 PDF / 每页 PDF / 每页图片）+ PNG/JPG，文件名同规则（`_第3页`、`_第3-1页`、>6 页 `_已选N页`，重名加 ` (2)`）；②界面是两列大缩略图（走 `/api/preview` 同一条渲染路径，`boxes=0` 不画标记框），全选/倒序/清空，未选禁用确认；③后端 `_build_page_export` 先写目标目录下临时文件夹、全部成功才搬进目标目录，任一步失败删干净；只打「要导出的那几页」的命中，页数多不再白等；④`/api/render` 新增 pages/mode/format，结果卡支持多文件（列文件名 + 打开文件夹）；⑤桌面 OCR 几何与安卓同构：移植 `_split_rows`（纸面 85% 分位×0.60、0.08 字高空白门槛、两段各到裁剪框两端）+ `_ink_bounds` 顶端屑墨补边（≥2 像素、最多 0.45 框高）+ 行距封顶改成「上边保住、只从下面收」；加护栏：检测碎成小块（字高中位数 < 框高中位数×0.5）时不做切分，宁可漏切不切错；⑥三处版本号 1.4.11.0 → 1.4.12.0。
-- 改了哪些文件：`pdfmask.py`（`PAGE_*` 常量、`_unique_file`、`_build_page_export`、`/api/render` 分派、`_preview_jpeg(show_boxes)`）、`pdfmask_ocr.py`（`_split_rows`、`_ink_bounds` 补边、封顶、page_lines 切段识别）、`pdfmask_webui.py`（按页导出弹窗/网格/三种方式/结果卡多文件/英文词条）、`version_info.txt`、`android/app/build.gradle.kts`。
-- 怎么验证的：①端到端冒烟（真起服务 → 上传真 PDF → 四种导出 → PIL 校验 PNG/JPG 尺寸、fitz 校验 PDF 页数）；②合并顺序：三页样品选 [2,0] 导出，文本层读出 PAGE-3 / PAGE-1；③文件名与越界：`[0,0,5,-1]` → dropped=3；④Python 测试：check_rule_parity_text（两端规则文本一致）、test_ocr、test_ocr_redact、test_no_false_positive、test_name_rules(44/44)、test_hard4(86/86) 全过；⑤真实两页夹具改动前后命中一致（第1页 name「杨刊栋」1 条、第5页 0 条），未因切行引入回归。
-- 本次未发版：APK 1.4.12.0 已 `assembleRelease`（49.3MB，versionCode 1041200）**未安装**（用户在核验 1.4.11.0 现场，不能换包）；Windows/Linux 安装包未打包；README/CHANGELOG/站点版本未动。
-- 本次未做，留待下次：①桌面端没有 `blankEdge`——横向 pad 是 0.85 字高，裁切边离字身够远，未复现「行首 1 被切掉半个」；若真机出现再补。②`test_hard3` 有 2 处姓名漏检（姓名A / 姓名B），是文本层规则 + 随机种子的既有问题，与本次无关，未动。③桌面端缩略图按页请求 `/api/preview`，几百页文档首屏会并发几十个渲染请求，暂未做串行/缓存，真实大文档再优化。
-
----
-
-## 2026-12-07 · 1.4.11.0（未发版）：按页导出 + 拍照件漏打修复（切行/字顶/身份证首尾/预览一致/暗色页码）
-- 做了什么：①新增「按页导出」（多选页合并 PDF / 逐页 PDF / 逐页图片，PNG/JPG，两列大缩略图）；②`splitRows` 重写（纸面 85% 分位×0.60 相对阈值、只看检测框内容范围、两段各延伸到 crop 两端、空白段门槛 0.08 字高）——两行挤成一个检测框时切开分别识别，第 1 页姓名「利栋」由此重新识别出来；③`CharLayout` 加「顶端屑墨」补边（`rowInk>=2` 就往上蹭，最多 0.45 字高）；④页级行距封顶改为「补过边的上边保住、只从下面收」，否则草字头会被封顶重新切掉；⑤识别裁切不再从字中间起止（`blankEdge`：首/末列有墨就往空白列退，最多 1.2 字高）——身份证号行首「1」就是被切掉半个才整字丢失；⑥打码余量抽出 `MaskGeom.pad`（上 16%/下 12%），预览与导出共用一份几何；⑦按页导出页码角标改死黑底白字+白描边；⑧新增 `RE_ADDR_STREET_NUM`+`ADDR_REGION_HINT` 兜「只剩路名+门牌」的住址，并把字段名前缀从匹配里剔掉。
-- 改了哪些文件：`android/.../core/{OcrEngine,CharLayout,Detector,Tables,PdfMasker,MaskGeom(新)}.kt`、`core/PageExport.kt`(新)、`ui/{WorkScreen,PageExportDialog(新),HomeScreen,AppInfoDialog}.kt`、`App.kt`、`AppViewModel.kt`、`test/.../{PageExport,AddressChain,NameScan,SplitRows,CharLayout}Test.kt`；`version_info.txt`、`pdfmask.py`、`android/app/build.gradle.kts` 版本号一并 1.4.11.0。
-- 怎么验证的：全量单测 158 项通过（含新 `SplitRowsTest`）；用真实页夹具跑产品几何（Robolectric 探针）+ 在原始页图上按命中重画打码块逐像素核对：第1页姓名「某姓名」恢复命中且只露姓氏、住址命中、身份证 17/18 位被打码、第5页「某姓名」行带上边从 1922 上移到 1885（草字头进块内）。
-- 本次未发版：APK 已 `assembleRelease` 出包（49.3 MB），当前**没有设备连接**，待用户开无线调试/USB 后再装。发版（双平台+site+CHANGELOG）未做。
-- 本次未做，留待下次：①拍照件里 DB 头偶尔对同一处出两个重叠检测框（226 高与 205 高），同一行文字被识别两遍 → 住址块偏宽（x512..2008）且部分行带偏高；治法：按「被另一个框几乎完全包住且宽度相近」去重，需真机/新夹具验证后再上。②桌面端 `pdfmask_ocr.py` 还没有 `split_rows`、`blankEdge` 与 9.1 路名门牌规则，两端几何尚未同构（`RuleParityTest` 只校正则，不校几何）。③第5页 `idcard` 只认出 16 位（末两位「30」在裁剪边界外），同属①的重复框问题。
-
----
-
-## 2026-12-06 · 1.4.10.8：exe 数值版号补齐 + GitHub 历代安装包全量回填 + 双平台发版
-- 做了什么：`version_info.txt` 的 `filevers`/`prodvers` 从 `(1,4,10,6)` 补到 `(1,4,10,8)`（此前 exe 显示 1.4.10.7、winget/杀软读到的却是 1.4.10.6）；GitHub 公开仓库把 `v1.3.0` 起 31 个版本、102 个附件全部补齐（此前只有最后三版有安装包，老用户检查更新会因缺包走不下去）。三端出包并同版本发布。
-- 改了哪些文件：`version_info.txt`、`pdfmask.py`、`android/app/build.gradle.kts`、`CHANGELOG.md`、`release/v1.4.10.8/RELEASE-NOTES.md`、`site/{index.html,en/index.html,assets/site.js,build_en.py}`、`.github/workflows/linux-appimage.yml`（CI 只兜底：Release 已有 AppImage 就跳过上传，别再 `--clobber` 覆盖本机产物）、`dev/publish_github_release.py`（附件过滤补 `.appimage`）。
-- 怎么验证的：`FileVersion` 与 `FileVersionRaw` 均为 1.4.10.8；自检全过、两端规则文本一致、`test_release_digest`/`test_release_stamp` 通过；exe 冒烟 260 项无残留；AppImage 冒烟 200；GitHub 5 个附件 digest 与本机 sha256 逐项一致；Gitee v1.4.10.8 五个附件齐全，`v1.4.10.7` 仍留（前两版）。
-- 流程变更（用户 2026-12-06 定）：**历史附件回填走 GitHub Actions 内部复制**（runner 拉私有旧库→传新库，7 分钟搬完 3.0 GB、平均约 7 MB/s），比本机走加速站（640 KB/s）快一个量级；**加速站不转发鉴权头，私有库附件走不了公网节点**。
-- 本次未做，留待下次：①GitHub 上 `pdf-privacy-masker-legacy`（私有、装着原始历史、壳子还在）仍待用户网页删除，`delete_repo` 权限当前令牌没有；②Cloudflare Pages 需用户在后台重新指向新仓库；③`dev/build_appimage_local.py` 首次在 WSL 冷启动时会静默复制失败（drvfs 未挂载），重跑即可，脚本可加"失败重试一次"。
-
----
-
-## 2026-12-06 · 1.4.10.7：打码覆盖率修复（墨迹测量/同行对齐/块尺寸）+ 两端同构 + 双平台发版
-- 做了什么：打码框改为量真实墨迹（框上下 0.85 倍字高内 Otsu 找纸/墨分界）→ 同一视觉行的块统一上下边界 → 马赛克块 0.42→0.75 字高、压平 0.42 → 只留上 16%/下 12% 外扩（左右 8% 会切半邻字，去掉）。规则侧：出生年份放宽 2~4 位、结构锚点取名、长号码左右留 0.45 字高。安卓同步块尺寸/FLATTEN/上下外扩，OCR 字符框补偿 12%→16%。
-- 改了哪些文件：`pdfmask.py`（`_ink_env`/`_snap_line_bands`/`_mask_pad` 重写，`_mask_env` 在 redact 与预览同序调用）、`pdfmask_ocr.py`（`_otsu_thr`/`_ink_bounds`，行高封顶 0.68→0.92）、`PdfMasker.kt`、`OcrEngine.kt`、`dev/selfcheck.py`（纹理判据改灰度标准差）、`CHANGELOG.md`、`version_info.txt`、`build.gradle.kts`、新增 `dev/build_appimage_local.py`。
-- 怎么验证的：8 份版式各不相同的样本按「块外 2pt 内原稿有墨且成品仍是墨」统计，新版露字全面减少或持平、过盖未增加（最难样本 30→19）；自检 91、姓名 44/44、地址折行 12/12、盲测 54/54、两端规则一致全过；exe 与源码处理同一文件字节数一致。GitHub/Gitee 三端附件已核对，CI 全 success，邮箱无失败通知。
-- **流程变更（用户 2026-12-06 定）**：Linux AppImage **改由本机 WSL 构建**（`python dev/build_appimage_local.py`，走 `/root/pdfmask-build` + `/root/venv312`），不再等 GitHub Actions；CI 的 `linux-appimage.yml` 保留作兜底，发版时不必再 `--wait-ci`。
-- 本次未做，留待下次：①「乙方签字：×××」这类**签字行**不在角色词表，整名漏打（既有行为，非本版引入）；②桌面端没有 gender 规则，安卓有 `Kind.GENDER`，两端口径不一致。
-
----
-
-## 2026-12-06 · 本机 WSL Linux 构建环境搭好（一次性，未发版）
-- 做了什么：装好 WSL 2.7.14 + Ubuntu 22.04.5（glibc 2.35，装在 `D:\WSL\Ubuntu-22.04`），Python 3.12.16 venv，构建出 1.4.10.6 的 AppImage 并冒烟三关全过；产物已回拷到 `dist/PDFPrivacyMasker-1.4.10.6-x86_64.AppImage`（80,001,528 字节，SHA256 `cc8ce20496f503142fe1ca8ee7c718b93ed3a9646ef88feae7c2a50640798ea4`）。
-- 改了哪些文件：仅新增 `dev/wsl-linux-build.md`（可照抄的一条构建命令 + 环境 + 坑）和本条交接；业务代码、现有文档、版本号、CI 全部未改，未 commit / push / 打 tag / 上传。
-- 怎么验证的：`bash dev/build_linux_appimage.sh --smoke` 通过（`--about`、`--ocr-check`、首页 HTTP 200）；AppImage 直接 `--about` 打印 v1.4.10.6；`ldd --version` = 2.35；Windows 侧复核 SHA256 与 WSL 侧一致。
-- 本次未做，留待下次：这只是本地环境，没有发版；以后 Linux 包是否改成本机构建、要不要停 CI，由主对话定。环境细节见 `dev/wsl-linux-build.md`。
-
----
