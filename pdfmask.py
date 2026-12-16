@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.3"
+VERSION = "1.4.12.4"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -226,10 +226,18 @@ MASK_BLOCK_RATIO = 0.75
 SURNAME_1 = (
     "王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾肖田董袁潘于蒋蔡余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤"
     "和常温康施文牛樊葛邢安齐易乔伍庞颜倪庄聂章鲁岳翟殷詹申欧耿关兰焦俞左柳甘祝包宁尚符舒阮柯纪梅童凌毕单季裴霍涂成苗谷盛曲翁冉骆蓝路游辛靳管柴蒙鲍华喻祁蒲房滕屈饶解牟艾尤阳时穆农司卓古吉缪简车项连芦麦褚娄窦戚岑景"
+    "仉亓佘郗隗晁仝蒯訾逯萧卞邬邝揭练战冷鹿雍桑扈燕冀浦郜蔺胥莘党劳姬扶宰郦璩濮晏瞿阎茹习宦鱼慎庾暨满弘匡寇禄阙殳沃蔚夔隆师巩厍勾敖融阚那鞠巢查荆竺权盖桓毋乜养"
+    "劉張陳楊黃趙吳孫馬羅鄭謝許韓馮鄧蕭蔣葉蘇呂盧鍾譚陸賈韋鄒閆龍賀顧龔萬錢嚴湯溫喬龐顏莊聶魯歐關蘭紀畢單塗駱藍遊繆簡車項連蘆麥婁竇閻饒陽時農"
 )
 COMPOUND_SURNAME = [
     "欧阳", "司马", "上官", "诸葛", "东方", "皇甫", "尉迟", "公孙", "慕容", "长孙",
     "宇文", "司徒", "夏侯", "令狐", "独孤", "南宫", "西门", "百里", "钟离", "轩辕",
+    "端木", "澹台", "公冶", "公羊", "乐正", "拓跋", "夹谷", "东郭", "南门", "呼延",
+    "羊舌", "微生", "梁丘", "左丘", "东门", "第五", "万俟", "闻人", "赫连", "完颜", "耶律",
+    # 繁体写法（港澳台文件直接出现，不做简繁转换也能命中）
+    "歐陽", "司馬", "諸葛", "東方", "尉遲", "公孫", "長孫", "獨孤", "南宮", "西門",
+    "鍾離", "軒轅", "澹臺", "樂正", "拓跋", "夾谷", "東郭", "南門", "東門", "萬俟",
+    "聞人", "赫連", "完顏",
 ]
 
 # 非姓名的常见词，避免「地址」「性别」等被当成人名
@@ -485,7 +493,7 @@ RE_NAME_ROLE = re.compile(
     r"投保人|被保险人|受益人|监护人|委托人|受托人|代理人|见证人|经办人|"
     r"举报人|被举报人|投诉人|被投诉人|报案人|报警人|控告人|举报者|举报人员|"
     r"受害人|被害人|申诉人|信访人|来访人|当事人|相对人|行政相对人|"
-    r"甲方|乙方|丙方|丁方|审判员|执行员|书记员|法官|仲裁员|检察员|公证员|"
+    r"甲方|乙方|丙方|丁方|申方|内方|审判员|执行员|书记员|法官|仲裁员|检察员|公证员|"
     # 「承办律师：周雅琴」「主办律师 李振华」——律师函、委托书、合同落款都是这种写法，
     # 只有「律师」二字、前面带承办/主办/委托/代理的也一并认。
     r"承办律师|主办律师|委托律师|代理律师|律师|鉴定人|检验人|勘验人|记录人|记录员|翻译人|"
@@ -498,7 +506,7 @@ RE_NAME_ROLE = re.compile(
     # 什么」，名字本身仍要过姓氏表，所以「向本院提」这类不会被当成姓名。
     r"([\u4e00-\u9fa5·]{2,4}?)"
     r"(?=[，,。、；;：:）)】\s]|$|（|\(|与|和|及|向|到|在|系|为|是|已|未|将|应|于|"
-    r"称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不|至|负|各|二|三|四|五|六|七|八|九|十)"
+    r"称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不|至|负|各|二|三|四|五|六|七|八|九|十|出|[甲乙丙丁申内]方)"
 )
 # 「被告某某为某公司法定代表人」：角色词 + 两字姓名 + 为/系/担任，
 # 即便姓名恰好撞了普通词也按姓名处理——「X为/系+机构职务」是强人物槽位，
@@ -536,6 +544,12 @@ RE_NAME_SELF = re.compile(
     r"(?=[，,。、；;：:\s（）()]|$)"
 )
 RE_NAME_SIGN = re.compile(r"(?:签名|签字|盖章)\s*[:：]?\s*([\u4e00-\u9fa5·]{2,4})")
+# OCR 把姓氏字形认成符号：收款人±建国、申请人⊕明远（符号位就是姓，后面是名）
+RE_NAME_JUNK_SEP = re.compile(
+    r"(?:收款人|付款人|申请人|被申请人|原告|被告|第三人|证人|当事人|联系人|"
+    r"委托人|受托人|代理人|见证人|签字人|经办人|法定代表人)\s*[±⊕¤※]\s*"
+    r"([\u4e00-\u9fa5]{2,3}?)(?=账号|帐号|账户|电话|手机|身份证|日期|签字|住址|[^\u4e00-\u9fa5]|$)"
+)
 # 无标签、无表头、无称谓的人名：姓名 + 后接人做的事（言说/动作/时间状语）。
 # 刻意只认「后接动词或时间词」，不认标点，避免把「徐家汇。」「王府井，」当地名吃掉。
 RE_NAME_BARE = re.compile(
@@ -552,6 +566,14 @@ RE_NAME_BARE = re.compile(
 RE_BIRTH_SUFFIX = re.compile(
     r"(%s)\s*(?:出\s*生|诞\s*辰|生(?!\s*效|产|育|成|还|活))" % DATE_BODY_LOOSE
 )
+# 只写到「年+月」的出生日期：1985年3月出生 / 出生年月：1990年7月
+RE_BIRTH_YM = re.compile(
+    r"(?<![0-9])([0-9]{2,4}\s*年\s*[0-9]{1,2}\s*月)\s*(?:出\s*生|诞\s*辰|生(?!\s*效|产|育|成|还|活))"
+)
+RE_BIRTH_YM_LABEL = re.compile(
+    r"(?:出生\s*年\s*月|出\s*生\s*年\s*月\s*日|生\s*日|出\s*生)\s*(?:是|为|于)?\s*[:：,，、]?\s*"
+    r"([0-9]{2,4}\s*年\s*[0-9]{1,2}\s*月)"
+)
 
 # 人名枚举：「张三、李四、王五三个人」「张三和王五」
 RE_NAME_LIST = re.compile(
@@ -559,6 +581,14 @@ RE_NAME_LIST = re.compile(
 )
 RE_NAME_CONJ = re.compile(
     r"([\u4e00-\u9fa5]{2,3})(?:和|与|跟)([\u4e00-\u9fa5]{2,3})"
+)
+# 间隔号姓名 / 少数民族音译名：欧阳·明轩、买买提·吐尔逊、阿依古丽·买买提
+RE_NAME_DOT = re.compile(
+    r"(?<![\u4e00-\u9fa5·])([\u4e00-\u9fa5]{2,8}·[\u4e00-\u9fa5]{2,8})(?![\u4e00-\u9fa5·])"
+)
+# 字与字之间被空格/全角空格隔开的姓名：王 建 国（去空格后再判姓名）
+RE_NAME_SPACED = re.compile(
+    r"(?<![\u4e00-\u9fa5])([\u4e00-\u9fa5](?:[ \u3000\u00a0][\u4e00-\u9fa5]){1,3})(?![\u4e00-\u9fa5])"
 )
 # 「同行的某某」「随行的某某」「另一位某某」这类带引入语的人名
 RE_NAME_CTX = re.compile(
@@ -597,6 +627,16 @@ GIVEN_CHARS = set("""
 潮 汐 霜 雾 霞 霓 雷 电 夏 秋 冬 竹 槐 榕 樟 杉 桐 樱 杏 桃 梨 菱 藕 稻 麦 芽 果 藤 草 苔 笋
 珠 银 铜 铁 钢 宝 晶 陶 瓷 绸 缎 绣 纱 丝 绳 结 织 染 绘 雕 塑 铸 锻 磨 镀 涂 装 饰 筑 东
 """.split())
+# 1.4.12.4 追加：第四批复核里漏掉的常用名用字（设/丹/爽/巍/甜/玮…）与繁体名用字
+GIVEN_CHARS |= set("""
+设 丹 爽 巍 甜 玮
+偉 強 濤 傑 軍 龍 飛 鵬 輝 堅 國 東 華 興 慶 蘭 雲 紅 麗 寶 貴 榮 樂 愛 曉 藝 詩 語
+諾 謹 謙 誠 誼 瑤 璽 瑋 設 軼 軒 寧 澤 濱 曄 煒 燦 煥 燁 爍 鑠 錦 銘 銳 鋒 鎮 鎔 欽
+錫 鐸 鑒 鑄 鈞 鈺 銀 鐵 鋼 銅 鈴 銓 鏗 穎 頻 顏 風 馬 馳 駿 騫 鴻 鶴 鶯 魚 鳴 鳳 鮮
+齊 儀 儉 傑 傳 優 蘭 剛 創 勵 勝 勳 勤 華 協 單 嚴 團 園 圓 聖 堅 執 培 基 堯 場 凱
+""".split())
+# 繁体名用字视图（供「复姓·名」等点检路径复用；与 GIVEN_CHARS 内容相同即可）
+GIVEN_TRAD = GIVEN_CHARS
 
 # 姓名后面紧跟的字——一句话里人名的下一字，几乎总落在这些「谓语/介词/副词」上
 RIGHT_PRED = set("""
@@ -607,7 +647,7 @@ RIGHT_PRED = set("""
 递 示 阅 看 查 登 预 等 离 返 前 请 入 调 转 派 落 执 馈 沟 协 配 承 经 受 立 申 顺 另 当 今
 昨 明 次 每 此 遂 即 则 惟 愿 肯 敢 愿 会 亦 皆 均 尚 且 或 若 如 由 自 至 往 朝 沿 随 依 靠
 牵 率 担 监 督 促 迎 待 候 托 委 命 令 邀 约 拜 访 探 寻 求 供 属 归 涉 抵 达 赴 承 蒙
-借 作 列 损 至 负 二 三 四 五 六 七 八 九 十
+借 作 列 损 至 负 二 三 四 五 六 七 八 九 十 男 女
 """.split())
 
 # 人名左侧允许出现的「软边界」：单个字
@@ -624,6 +664,10 @@ LEFT_SOFT_WORDS = (
     "协办", "负责", "监督", "检查", "审查", "审批", "核准", "批准", "同意", "支持", "帮助",
     "协助", "配合", "陪同", "跟随", "带领", "转给", "移交", "接手", "跟踪", "跟进", "落实",
     "指派给", "授权", "委派", "代管", "接替", "顶替", "代理", "合作", "对接", "洽商", "沟通",
+    # 角色词 + 姓名（无冒号）：「证人郗建军出具证言」「原告王建国」等
+    "证人", "原告", "被告", "第三人", "申请人", "被申请人", "当事人", "代理人", "委托人",
+    "受托人", "法定代表人", "负责人", "联系人", "收款人", "见证人", "签字人", "经办人",
+    "甲方", "乙方", "丙方", "丁方", "本人", "兹有", "今有", "现有", "经查",
 )
 
 # 「看起来像人名、其实是普通词」的黑名单。词的第二个字往往正好是名字常用字，
@@ -714,6 +758,8 @@ COMMON_WORD_STOP = set("""
 谷草 谷丙 谷氨 白细 白蛋 总蛋 前白 球蛋 单核 红细 血红 高密 低密 极低
 总胆 间胆 直胆 尿胆 胆固 甘油 葡萄 甲胎 癌胚 促甲 游离 孕酮 睾酮 皮质
 胰岛 尿素 肌酐 尿酸 中性 淋巴 嗜酸 嗜碱 凝血 纤维 平板 培养 药敏 标本
+成语 成长 成绩 成就 成果 成交 成套 成文 成行 成型 成虫 成药 成家 成婚 成亲 成色 成规 成见
+成为 成天 成风 成人 成片 成材
 """.split())
 
 # 表格表头里的「姓名类」列名：出现在表头上时，该列下方所有短中文名都按姓名处理
@@ -921,12 +967,34 @@ SURNAME_OCR_FIX = set("主住壬玉涨阵季扬年")
 NAME_SINGLE_OK = set("方圆")
 
 
+def _name_keep(cand):
+    """默认保留的姓氏字数：复姓 2；带间隔号的非复姓（少数民族/音译名）不保留、整名打码。"""
+    if len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME:
+        return 2
+    if "·" in cand:
+        return 0
+    return 1
+
+
 def _name_ok(word, ctx="weak"):
     """统一姓名判定。ctx: "strong"=字段名/角色词+分隔符；"weak"=叙述、枚举等。"""
     w = (word or "").strip(" ·\t")
-    if not w or len(w) < 2 or len(w) > 4:
+    if not w:
         return False
-    if not all(_is_han(c) or c == "·" for c in w):
+    if "·" in w:
+        parts = w.split("·")
+        if len(parts) != 2 or not parts[0] or not parts[1]:
+            return False
+        if not all(_is_han(c) for p in parts for c in p):
+            return False
+        if parts[0] in COMPOUND_SURNAME:
+            # 复姓 + 间隔号 + 名：欧阳·明轩
+            return 1 <= len(parts[1]) <= 2 and all(c in GIVEN_CHARS or c in GIVEN_TRAD for c in parts[1])
+        # 少数民族/音译姓名：买买提·吐尔逊、阿依古丽·买买提
+        return len(parts[0]) >= 2 and len(parts[1]) >= 2 and len(parts[0]) + len(parts[1]) <= 8
+    if len(w) < 2 or len(w) > 4:
+        return False
+    if not all(_is_han(c) for c in w):
         return False
     if w in NAME_STOP or w in COMMON_WORD_STOP:
         return False
@@ -934,13 +1002,18 @@ def _name_ok(word, ctx="weak"):
         return False
     if len(w) >= 3 and w[-1] in NAME_TAIL_ROLE:
         return False
-    keep = 2 if (len(w) >= 3 and w[:2] in COMPOUND_SURNAME) else 1
+    keep = _name_keep(w)
     if keep == 1:
         if w[0] in SURNAME_1:
             pass
         elif ctx == "strong" and w[0] in SURNAME_OCR_FIX:
             # 只救 2~3 字短名，且后面必须是名用字；四字串一律不救
             return len(w) <= 3 and any(c in GIVEN_CHARS for c in w[1:])
+        elif (ctx == "strong" and 2 <= len(w) <= 3
+              and all(c in GIVEN_CHARS or c in GIVEN_TRAD for c in w[1:])):
+            # OCR 把姓氏认成普通字/吞掉（仉→价、隗→限、郗→丢字只剩「建军」）：
+            # 强角色/标签上下文里，后面全是名用字就仍按姓名处理。
+            pass
         else:
             return False
     if len(w) == 2 and ctx == "strong":
@@ -1005,8 +1078,30 @@ def _scan_names_prose(text):
     n = len(text)
     if n < 2:
         return out
+    chain_ends = set()
+
+    def starts_name(q):
+        """q 位置是否开始另一个姓名（连续姓名串：王建国李秀英张伟）。"""
+        if q >= n or not _is_han(text[q]):
+            return False
+        if q + 1 < n and text[q:q + 2] in COMPOUND_SURNAME:
+            ks = (2,)
+        elif text[q] in SURNAME_1:
+            ks = (1,)
+        else:
+            return False
+        for k in ks:
+            for g in (2, 1):
+                qq = q + k + g
+                if qq <= n:
+                    gv = text[q + k:qq]
+                    if gv and all(c in GIVEN_CHARS for c in gv):
+                        return True
+        return False
 
     def left_ok(p):
+        if p in chain_ends:
+            return True
         if p <= 0:
             return True
         c = text[p - 1]
@@ -1030,7 +1125,10 @@ def _scan_names_prose(text):
             return False
         if not _is_han(c):
             return True
-        return c in RIGHT_PRED
+        if c in RIGHT_PRED:
+            return True
+        # 连续姓名串：名字后面紧挨着下一个姓名（王建国李秀英张伟三人）
+        return starts_name(q)
 
     p = 0
     while p < n - 1:
@@ -1068,6 +1166,7 @@ def _scan_names_prose(text):
                 break
         if hit:
             out.append(hit)
+            chain_ends.add(hit[1])
             p = hit[1]
         else:
             p += 1
@@ -1434,10 +1533,10 @@ def _name_across_lines(text, entries, nxt_text, nxt_entries):
     if full is None:
         return None
     r_all, n_all = full
-    keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
+    keep = _name_keep(cand)
     if len(cand) - keep < 1:
         return None
-    sur = _span_rect_contig(nxt_entries, s + keep - 1, s + keep)
+    sur = None if keep <= 0 else _span_rect_contig(nxt_entries, s + keep - 1, s + keep)
     if sur is not None:
         r_s, _ = sur
         x0 = min(r_s.x1, r_all.x1)
@@ -1523,6 +1622,30 @@ def _phone_across_lines(text, entries, nxt_text, nxt_entries):
     if ra is None or rb is None:
         return None
     return (Rect(ra), Rect(rb), m.group(0), mb.group(0))
+
+
+def _email_across_lines(text, entries, nxt_text, nxt_entries):
+    """邮箱在 @ 处折行：本行以「本地名@」结尾，下行以「域名.TLD」开头。
+    「联系邮箱 wangjianguo@ / example.com」单行各自都不像邮箱，正则全都不认。"""
+    t = (text or "").rstrip()
+    m = re.search(r"([A-Za-z0-9._%+\-]{1,64}@)$", t)
+    if not m or not re.search(r"[A-Za-z]", m.group(1)):
+        return None
+    nt = (nxt_text or "").lstrip()
+    md = re.match(r"([A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?"
+                  r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)+)", nt)
+    if not md:
+        return None
+    host = md.group(1)
+    tld = host.rsplit(".", 1)[1].lower()
+    if tld not in EMAIL_TLD_OK and not (len(tld) == 2 and tld.isalpha()):
+        return None
+    ra = _span_rect(entries, m.start(1), m.end(1))
+    lead = len(nxt_text) - len(nt)
+    rb = _span_rect(nxt_entries, lead, lead + md.end(1))
+    if ra is None or rb is None:
+        return None
+    return (Rect(ra), Rect(rb), m.group(1) + host, m.group(1), host)
 
 
 def _scan_line(text, entries, pno, ocr=False):
@@ -1793,6 +1916,10 @@ def _scan_line(text, entries, pno, ocr=False):
     # 出生词写在日期后面的写法：1992年7月18日出生 / 本人1992年07月18日生
     for m in RE_BIRTH_SUFFIX.finditer(text):
         add("birth", m.start(1), m.end(1), m.group(1).strip(), "后缀:出生")
+    for m in RE_BIRTH_YM.finditer(text):
+        add("birth", m.start(1), m.end(1), m.group(1).strip(), "后缀:出生")
+    for m in RE_BIRTH_YM_LABEL.finditer(text):
+        add("birth", m.start(1), m.end(1), m.group(1).strip(), "标签:出生")
 
     # 7. 性别
     for m in RE_GENDER.finditer(text):
@@ -1887,7 +2014,20 @@ def _scan_line(text, entries, pno, ocr=False):
         full = _span_rect(entries, s, e)
         if full is None:
             return None
-        sur = _span_rect(entries, s + keep - 1, s + keep)
+        # 竖排 / 旋转 90° 的行：字符沿 y 方向排列，姓名遮罩只能按字符框并集取，
+        # 不能套用横排「从姓氏右边界向右铺」的规则（那会把框画到空白处）。
+        _vrs = [entries[i][1] for i in range(s, min(e, len(entries)))
+                if i < len(entries) and entries[i][1] is not None]
+        if len(_vrs) >= 2:
+            _xc = [(r.x0 + r.x1) / 2.0 for r in _vrs]
+            _yc = [(r.y0 + r.y1) / 2.0 for r in _vrs]
+            if (max(_yc) - min(_yc)) > (max(_xc) - min(_xc)) * 1.2:
+                if keep <= 0:
+                    return full
+                r = _span_rect(entries, s + keep, e)
+                if r is not None:
+                    return r
+        sur = None if keep <= 0 else _span_rect(entries, s + keep - 1, s + keep)
         if sur is not None and sur.x1 >= full.x1:
             # 姓氏已经是最后一个字（单名、或 OCR 只认出姓氏）：右边界退到
             # 「姓氏右边再给一个字宽」，别把框缩成零宽——零宽框画不出马赛克。
@@ -1900,7 +2040,10 @@ def _scan_line(text, entries, pno, ocr=False):
         # 字距其实只有 7）。拿姓氏框的右沿 236 当起点，等于从「思」的中段开始
         # 遮，名字前两个字整个露在马赛克外面。框明显比字距宽时，改用按字距
         # 推算的姓氏右边界，起点就落在姓氏与名字之间。
-        if sur is not None and (sur.x1 - sur.x0) > cw0 * 1.15:
+        # 仅 OCR 路径需要按字距纠偏；文字层的字框是精确字形边界，
+        # 混字号行（28pt 的「杨」+ 6pt 的「帆」）平均字宽会被大字号拉偏，
+        # 再纠偏就会把框推进姓氏里面（复核包 R-12.16-12）。
+        if ocr and sur is not None and (sur.x1 - sur.x0) > cw0 * 1.15:
             x0 = min(full.x1, full.x0 + cw0 * keep)
         else:
             x0 = full.x0 if sur is None else min(sur.x1, full.x1)
@@ -1930,10 +2073,12 @@ def _scan_line(text, entries, pno, ocr=False):
         # 末字的右边界是 CTC 反推的，系统性偏里 1~3 pt，末字右沿的笔画常常
         # 整条露在马赛克外面。往右再放 0.18 个字宽——不到半个字，不会咬到
         # 后面的逗号，但足够盖住抗锯齿化的右沿。
-        x1 = min(x1, x0 + cw * 3.2)
         if ocr:
+            x1 = min(x1, x0 + cw * max(3.2, float(e - s - keep + 1)))
             x1 += cw * 0.18
-        return full.__class__(x0, full.y0, max(x1, x0 + cw), full.y1)
+        # 文字层字框精确，最小宽度只留 1pt（混字号时不能被平均字宽撑宽去吃逗号）；
+        # OCR 框可能过窄，仍按一个字宽兜底。
+        return full.__class__(x0, full.y0, max(x1, x0 + (cw if ocr else 1.0)), full.y1)
 
     def _name_rect_wide(s, e, keep, rov):
         """「连姓氏一起遮」用的矩形：把姓氏那一段并进来。
@@ -2043,7 +2188,12 @@ def _scan_line(text, entries, pno, ocr=False):
         if not _name_ok(cand, ctx):
             _surname_stub(s, e, cand)
             return
-        keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
+        keep = _name_keep(cand)
+        if (ctx == "strong" and keep == 1 and len(cand) == 2
+                and cand[0] not in SURNAME_1 and cand[:2] not in COMPOUND_SURNAME
+                and all(c in GIVEN_CHARS or c in GIVEN_TRAD for c in cand)):
+            # 姓氏整字被 OCR 吞掉（只剩「建军」）：两字都是名用字，整段遮
+            keep = 0
         if len(cand) - keep < 1:
             return
         # 遮罩范围用「姓氏末字的右边界 → 候选末字的右边界」，而不是「姓氏之后
@@ -2058,6 +2208,7 @@ def _scan_line(text, entries, pno, ocr=False):
         _n0 = len(found)
         add("name", s + keep, e, cand, "保留姓氏:%s" % cand[:keep], rov)
         if len(found) > _n0 and found[-1].get("type") == "name":
+            taken.append((s, e))          # 整段占位，挡住后续规则再切出半截姓名
             found[-1]["rectFull"] = rov_full
             found[-1]["nameKeep"] = keep
             found[-1]["nameAll"] = cand
@@ -2098,7 +2249,15 @@ def _scan_line(text, entries, pno, ocr=False):
             # 无论有没有冒号都不是个人姓名。
             if loose and (len(cand) > 3 or (cand and cand[-1] in NAME_TAIL_BAD)):
                 loose = False
-            add_name(s, e, cand, "strong" if loose else "weak")
+            _strong_rx = (RE_NAME_LABEL, RE_NAME_LABEL_CUT, RE_NAME_SIGN,
+                          RE_NAME_SELF, RE_NAME_ROLE, RE_NAME_BEFORE_LAWYER,
+                          RE_NAME_LAWYER_BARE)
+            add_name(s, e, cand, "strong" if (loose or rx in _strong_rx) else "weak")
+    # 10.0b 标签与姓名之间夹着 OCR 乱码符号（符号位通常就是姓氏字形）
+    for m in RE_NAME_JUNK_SEP.finditer(text):
+        cand = m.group(1)
+        if len(cand) == 2 and all(c in GIVEN_CHARS for c in cand):
+            add("name", m.start(1), m.end(1), cand, "符号隔断")
     # 10.0 称谓「X先生 / X女士」：右侧称谓是硬锚点，姓名从锚点左侧按姓氏表回取。
     #     原来的写法是 `([\u4e00-\u9fa5·]{2,4})(?=先生|…)`，左侧没有边界，
     #     于是「接受李思远先生」会从「受」起算、贪婪取满 4 字，得到「受李思远」，
@@ -2123,6 +2282,7 @@ def _scan_line(text, entries, pno, ocr=False):
         n0 = len(found)
         add("name", s + keep, e, cand, note % cand[:keep], r)
         if len(found) > n0 and found[-1].get("type") == "name":
+            taken.append((s, e))
             found[-1]["rectFull"] = alt
             found[-1]["nameKeep"] = keep
             found[-1]["nameAll"] = cand
@@ -2132,7 +2292,7 @@ def _scan_line(text, entries, pno, ocr=False):
         got = _name_left_of(text, m.start(), 4)
         if got:
             s, e, cand = got
-            keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
+            keep = _name_keep(cand)
             if len(cand) - keep >= 1:
                 _add_name_rect(s, e, keep, cand, "锚点·性别出生 保留姓氏:%s")
     for m in RE_ANCHOR_ID.finditer(text):
@@ -2141,7 +2301,7 @@ def _scan_line(text, entries, pno, ocr=False):
         # 正文里的「本人，身份证号…」前面那截形容词当成姓名
         if got and got[0] > 0 and text[got[0] - 1] in ":：":
             s, e, cand = got
-            keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
+            keep = _name_keep(cand)
             if len(cand) - keep >= 1:
                 _add_name_rect(s, e, keep, cand, "锚点·身份证 保留姓氏:%s")
     # 10.2 行尾「员：姓名」：长标签被 OCR 吃成单个残字
@@ -2149,9 +2309,19 @@ def _scan_line(text, entries, pno, ocr=False):
         add_name(m.start(1), m.end(1), m.group(1), "strong")
 
     # 11. 完全无提示的人名
-    #    11a 叙述文本通用规则：姓氏 + 名字常用字（覆盖 2 字、3 字、复姓 4 字）
+    #    11a 间隔号姓名 / 空格夹姓名（先于叙述规则，避免「欧阳·明轩」只认成「欧阳」）
+    for m in RE_NAME_DOT.finditer(text):
+        cand = m.group(1)
+        if _name_ok(cand, "weak"):
+            add_name(m.start(1), m.end(1), cand, "weak")
+    for m in RE_NAME_SPACED.finditer(text):
+        raw = m.group(1)
+        cand = re.sub(r"[ \u3000\u00a0]", "", raw)
+        if _name_ok(cand, "weak"):
+            add_name(m.start(1), m.end(1), cand, "weak")
+    #    11b 叙述文本通用规则：姓氏 + 名字常用字（覆盖 2 字、3 字、复姓 4 字）
     for (s, e, cand) in _scan_names_prose(text):
-        keep = 2 if (len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME) else 1
+        keep = _name_keep(cand)
         if len(cand) - keep < 1:
             continue
         _add_name_rect(s, e, keep, cand, "叙述·保留姓氏:%s")
@@ -2427,7 +2597,7 @@ def _scan_name_columns(page_lines, pno):
             s = "".join(c[0] for c in cand).strip().strip(_PUNCT)
             if not (2 <= len(s) <= 4) or not _looks_name(s):
                 continue
-            keep = 2 if (len(s) >= 3 and s[:2] in COMPOUND_SURNAME) else 1
+            keep = _name_keep(s)
             if len(s) - keep < 1:
                 continue
             masked = cand[keep:]
@@ -2439,10 +2609,12 @@ def _scan_name_columns(page_lines, pno):
     return out
 
 
-def _spread_confirmed_names(doc, findings):
+def _spread_confirmed_names(doc, findings, ocr_lines=None):
     """已确认的姓名，在全文其它位置独立出现时同样打码。
 
     否则「表格里认出来了、正文叙述里又裸奔一次」这种真实场景会漏。
+    ocr_lines: {pno: [(text, entries), ...]}，扫描件 OCR 行也要参与扩散
+    （OCR 识别出的姓名后接「人民币」这类非谓语上下文时，第一遍规则没命中）。
     """
     names = {}
     for f in findings:
@@ -2452,7 +2624,10 @@ def _spread_confirmed_names(doc, findings):
         return findings
     extra = []
     for pno in range(doc.page_count):
-        for text, entries in _visual_lines(doc[pno]):
+        _all = [(text, entries, False) for text, entries in _visual_lines(doc[pno])]
+        for _t, _e in (ocr_lines or {}).get(pno, []):
+            _all.append((_t, _e, True))
+        for text, entries, _is_ocr in _all:
             for nm in names:
                 start = 0
                 while True:
@@ -2474,16 +2649,18 @@ def _spread_confirmed_names(doc, findings):
                                 or aftr in soft or aftr in RIGHT_PRED)
                     if not (left_ok or right_ok):
                         continue
-                    keep = 2 if (len(nm) >= 3 and nm[:2] in COMPOUND_SURNAME) else 1
+                    keep = _name_keep(nm)
                     r = _span_rect(entries, i + keep, i + len(nm))
                     if r is None:
                         continue
                     extra.append({"type": "name", "text": nm, "rect": r,
-                                  "page": pno, "note": "同名扩散:%s" % nm[:keep]})
+                                  "page": pno, "note": "同名扩散:%s" % nm[:keep],
+                                  "src": "ocr" if _is_ocr else "text"})
     if not extra:
         return findings
     for f in extra:
-        f["rect"] = _to_page_rect(f["rect"], doc[f["page"]])
+        if f.get("src") != "ocr":
+            f["rect"] = _to_page_rect(f["rect"], doc[f["page"]])
     return findings + extra
 
 
@@ -2602,7 +2779,7 @@ def _scan_names_suspect(doc, findings):
     for nm, lst in cand.items():
         if len(lst) < 2 or nm in taken:
             continue
-        keep = 2 if (len(nm) >= 3 and nm[:2] in COMPOUND_SURNAME) else 1
+        keep = _name_keep(nm)
         if len(nm) - keep < 1:
             continue
         for (pno, r) in lst:
@@ -2772,6 +2949,7 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
     LAST_OCR["secs"] = 0.0
     LAST_OCR["used"] = False
     findings = []
+    ocr_lines = {}
     total = doc.page_count
     for pno in range(doc.page_count):
         if only_pages is not None and pno not in only_pages:
@@ -2798,6 +2976,7 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                     LAST_OCR["secs"] += time.time() - _t0
                     if got:
                         lines = lines + got
+                        ocr_lines[pno] = got
                         LAST_OCR["pages"].append(pno)
                         LAST_OCR["used"] = True
             except Exception:
@@ -2885,6 +3064,19 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                             "type": "phone", "text": tb, "rect": rb, "page": pno,
                             "note": "跨行拼接", "src": "ocr"})
                         line_findings.extend(findings[-2:])
+                # 邮箱折行：「本地名@」+ 下一行「域名.TLD」
+                em = _email_across_lines(text, entries, nxt_text, nxt_entries)
+                if em:
+                    ra, rb, whole, ta, tb = em
+                    if not any(f["type"] == "email" and not (f["rect"] & ra).is_empty
+                               for f in line_findings):
+                        findings.append({
+                            "type": "email", "text": whole, "rect": ra, "page": pno,
+                            "note": "跨行拼接", "src": "ocr"})
+                        findings.append({
+                            "type": "email", "text": whole, "rect": rb, "page": pno,
+                            "note": "跨行拼接", "src": "ocr"})
+                        line_findings.extend(findings[-2:])
                 # 银行卡折行：两段都不到 16 位，单行匹配不上
                 got = _bank_across_lines(text, entries, nxt_text, nxt_entries)
                 if got:
@@ -2925,7 +3117,7 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
             h = max(1.0, float(r.height))
             f["rect"] = Rect(r.x0 - h * 45 / 100, r.y0, r.x1 + h * 45 / 100, r.y1)
     findings = _dedupe(findings)
-    findings = _dedupe(_spread_confirmed_names(doc, findings))
+    findings = _dedupe(_spread_confirmed_names(doc, findings, ocr_lines))
     # 疑似人名：证据不足、默认不打码，但列出来让用户一眼确认
     try:
         sus = _scan_names_suspect(doc, findings)
@@ -3104,7 +3296,11 @@ def _ink_env(page, r, reach=0.85, zoom=3.0):
         thr = _o._otsu_thr(arr)
         thr = thr + (255.0 - thr) * 0.35
         dark = (arr < max(60.0, thr)).sum(axis=1)
-        need = max(2, int(w * 0.004))
+        # 忽略表格竖线：贯穿整列的竖线每行只贡献几个暗像素，会被旧阈值
+        # （0.4% 宽）当成「这一行有墨」，整块窗口并成一条，遮罩高成 70pt
+        # （复核包 R-12.16-02 表格图片大片色块）。3% 宽刚好滤掉 1~2 条竖线，
+        # 真文字行的暗像素通常占 20%~50% 宽。
+        need = max(2, int(w * 0.03))
         segs = []
         run = None
         for y in range(hh):
@@ -3147,7 +3343,8 @@ def _ink_env(page, r, reach=0.85, zoom=3.0):
         # 低于框中心」的最近一段，整段采信，不再做 ±30% 收口——那一步正是
         # 把块又拉回上方、字继续露在外面的原因。
         cand = [(win.y0 + s[0] / zoom, win.y0 + s[1] / zoom) for s in segs]
-        cand = [c for c in cand if (c[1] - c[0]) >= max(3.0, h * 0.35)]
+        cand = [c for c in cand if (c[1] - c[0]) >= max(3.0, h * 0.35)
+                and (c[1] - c[0]) <= h * 1.9]
         if not cand:
             return None
         rc = (r.y0 + r.y1) / 2.0
@@ -3368,6 +3565,47 @@ def _scrub_toc(doc, vals):
     return changed
 
 
+def _text_safe_redact_rect(page, r):
+    """把文本抹除框收缩到不碰「中心在框外」的邻行/邻字。
+
+    PDF 文本抹除（add_redact_annot）按字符 bbox 整字删除：真正要遮的名字框
+    与上一行/下一行只差零点几 pt 时，邻行整字也会被删掉（复核包 R-12.16-11：
+    页眉姓名框擦到标题字符 bbox，标题开头的「页眉」两字直接消失）。
+    可见的马赛克贴图仍按原框铺；这里只收窄「删文字」用的框。
+    """
+    try:
+        data = page.get_text("rawdict")
+    except Exception:
+        return Rect(r)
+    x0, y0, x1, y1 = r.x0, r.y0, r.x1, r.y1
+    for blk in data.get("blocks", []):
+        if blk.get("type", 0) != 0:
+            continue
+        for line in blk.get("lines", []):
+            for sp in line.get("spans", []):
+                for ch in sp.get("chars", []):
+                    c = ch.get("c", "")
+                    if not c or not c.strip():
+                        continue
+                    bx0, by0, bx1, by1 = ch["bbox"]
+                    if bx1 <= x0 or bx0 >= x1 or by1 <= y0 or by0 >= y1:
+                        continue
+                    cx, cy = (bx0 + bx1) / 2.0, (by0 + by1) / 2.0
+                    if x0 <= cx <= x1 and y0 <= cy <= y1:
+                        continue          # 框内字符：本来就要删
+                    if cy > y1:
+                        y1 = min(y1, by0 - 0.05)
+                    elif cy < y0:
+                        y0 = max(y0, by1 + 0.05)
+                    elif cx > x1:
+                        x1 = min(x1, bx0 - 0.05)
+                    elif cx < x0:
+                        x0 = max(x0, bx1 + 0.05)
+    if x1 - x0 < 0.5 or y1 - y0 < 0.5:
+        return Rect(r)
+    return Rect(x0, y0, x1, y1)
+
+
 def redact(doc, findings, review_rects=None, erasers=None, job=None):
     """执行打码：先按原文渲染像素 → 马赛克 → 抹除文本层 → 贴回马赛克块
 
@@ -3569,9 +3807,9 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
         # 一抽文字就露馅），所以一并加进抹除范围。
         rep_items = rep_by_page.get(pno, [])
         for r, _t in rep_items:
-            page.add_redact_annot(r, fill=False)
+            page.add_redact_annot(_text_safe_redact_rect(page, r), fill=False)
         for r in final_clips:
-            page.add_redact_annot(r, fill=False)
+            page.add_redact_annot(_text_safe_redact_rect(page, r), fill=False)
         # 图片必须按像素抹除（PIXELS），不能只抹文字层。
         # 扫描件 / 拍照件的正文是整页底图，马赛克只是盖在上面的一层新图；
         # 以前用 IMAGE_NONE 保留底图不动，视觉上盖住了，但把 PDF 里的图片

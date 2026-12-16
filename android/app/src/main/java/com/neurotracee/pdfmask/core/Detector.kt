@@ -103,22 +103,43 @@ object Detector {
      *                  只在这一档放宽「首字必须是标准姓氏」（OCR 会把王认成主）。
      * ctx = "weak"  ：叙述、枚举、无分隔符的标签。仍要求名用字证据。
      */
+    fun nameKeep(cand: String): Int {
+        if (cand.length >= 3 && cand.substring(0, 2) in T.COMPOUND_SURNAME) return 2
+        if ('·' in cand) return 0
+        return 1
+    }
+
     fun nameOk(word0: String, ctx: String = "weak"): Boolean {
         val w = word0.trim(' ', '·', '\t')
+        if (w.isEmpty()) return false
+        if ('·' in w) {
+            val parts = w.split('·')
+            if (parts.size != 2 || parts[0].isEmpty() || parts[1].isEmpty()) return false
+            if (parts.any { p -> p.any { !isHan(it) } }) return false
+            if (parts[0] in T.COMPOUND_SURNAME) {
+                return parts[1].length in 1..2 && parts[1].all { it in T.GIVEN_CHARS }
+            }
+            return parts[0].length >= 2 && parts[1].length >= 2 &&
+                parts[0].length + parts[1].length <= 8
+        }
         if (w.length < 2 || w.length > 4) return false
         if (w.any { it in '0'..'9' }) return false
         if (w.any { !isHan(it) && it != '·' }) return false
         if (w in T.NAME_STOP || w in T.COMMON_WORD_STOP) return false
         if (w.last() in T.NAME_TAIL_HARD || w.last() in T.NAME_TAIL_BAD) return false
         if (w.length >= 3 && w.last() in T.NAME_TAIL_ROLE) return false
-        val keep = if (w.length >= 3 && w.substring(0, 2) in T.COMPOUND_SURNAME) 2 else 1
+        val keep = nameKeep(w)
         if (keep == 1) {
             if (w[0] !in T.SURNAME_1) {
                 if (ctx == "strong" && w[0] in T.SURNAME_OCR_FIX) {
                     // 只救 2~3 字短名，且后面必须是名用字；四字串一律不救
                     return w.length <= 3 && w.substring(1).any { it in T.GIVEN_CHARS }
                 }
-                return false
+                // OCR 把姓氏认成普通字/吞掉：强上下文里后面全是名用字仍按姓名处理
+                if (!(ctx == "strong" && w.length in 2..3 &&
+                        w.substring(1).all { it in T.GIVEN_CHARS })) {
+                    return false
+                }
             }
         }
         // 强上下文里的两字值几乎只能是姓名（常用两字词已被 L1 拦掉）
@@ -365,14 +386,19 @@ object Detector {
                 surnameStub(s0, e, cand)
                 return
             }
-            val keep = if (cand.length >= 3 && cand.substring(0, 2) in T.COMPOUND_SURNAME) 2 else 1
+            var keep = nameKeep(cand)
+            if (ctx == "strong" && keep == 1 && cand.length == 2 &&
+                cand[0] !in T.SURNAME_1 && cand.all { it in T.GIVEN_CHARS }) {
+                // 姓氏整字被 OCR 吞掉（只剩「建军」）：两字都是名用字，整段遮
+                keep = 0
+            }
             if (cand.length - keep < 1) return
             // 遮罩范围用「姓氏末字的右边界 → 候选末字的右边界」，而不是「姓氏之后第一个
             // 字的左边界」。OCR 漏字时（「某姓名」被认成「某姓名片段」）中间那个字在字符框
             // 数组里根本没有位置，按字符下标取框就只能盖住后半截，「利」整个露在外面。
             // 用两端的边界值取区间，漏掉的字形落在区间内，自然一起被盖住。
             var full = spanRect(chars, s0, e)
-            val surname = spanRect(chars, s0 + keep - 1, s0 + keep)
+            val surname = if (keep <= 0) null else spanRect(chars, s0 + keep - 1, s0 + keep)
             if (full != null && surname != null && surname.x1 >= full.x1) {
                 // 姓氏已经是最后一个字（单名，或 OCR 只认出姓氏）：右边界退到
                 // 「姓氏右边再给一个字宽」，别把框缩成零宽——零宽框画不出灰块。
@@ -403,7 +429,7 @@ object Detector {
                     x1 = maxOf(x1, cr.x1)
                     k++
                 }
-                x1 = minOf(x1, x0 + cw0 * 3.2f) + cw0 * 0.18f
+                x1 = minOf(x1, x0 + cw0 * maxOf(3.2f, (cand.length - keep + 1).toFloat())) + cw0 * 0.18f
                 Rect(x0, f.y0, maxOf(x1, x0 + cw0), f.y1)
             }
             // 「连姓氏一起遮」的备用矩形：并集，只多盖不少盖。
@@ -782,7 +808,7 @@ object Detector {
 
         // 11a. 纯叙述文本里的姓名
         for ((s, e, cand) in scanNamesProse(text)) {
-            val keep = if (cand.length >= 3 && cand.substring(0, 2) in T.COMPOUND_SURNAME) 2 else 1
+            val keep = nameKeep(cand)
             if (cand.length - keep < 1) continue
             add(Kind.NAME, s + keep, e, cand, "叙述·保留姓氏:" + cand.substring(0, keep))
         }
@@ -1195,7 +1221,7 @@ object Detector {
                         val leftOk = before == null || !isHan(before) || before in soft
                         val rightOk = after == null || !isHan(after) || after in soft
                         if (!(leftOk || rightOk)) continue
-                        val keep = if (nm.length >= 3 && nm.substring(0, 2) in T.COMPOUND_SURNAME) 2 else 1
+                        val keep = nameKeep(nm)
                         val r = spanRect(line.chars, i + keep, i + nm.length) ?: continue
                         extra.add(
                             Finding(p.index, Kind.NAME, nm, r, "同名扩散:" + nm.substring(0, keep))
@@ -1274,7 +1300,7 @@ object Detector {
         val out = mutableListOf<Finding>()
         for ((nm, list) in cand) {
             if (list.size < 2 || nm in taken) continue
-            val keep = if (nm.length >= 3 && nm.substring(0, 2) in T.COMPOUND_SURNAME) 2 else 1
+            val keep = nameKeep(nm)
             if (nm.length - keep < 1) continue
             for ((pno, r) in list) {
                 out.add(

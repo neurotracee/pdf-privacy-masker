@@ -117,7 +117,16 @@ def normalize_contrast(rgb):
     sub = g[::4, ::4]
     lo, hi = np.percentile(sub, [CONTRAST_LO_P, CONTRAST_HI_P])
     med = float(np.percentile(sub, 50))
+    # 「白纸 + 少量浅灰噪点/抗锯齿」不是低对比度文档：噪声页的 5% 分位
+    # 仍在 240 以上、与纸底只差几个灰阶，硬拉伸会把整页噪点放大成满屏
+    # 假笔画，检测头反而全面失效（倾斜扫描件 S1/S3 即因此错位）。
+    # 只有纸底确有较暗墨迹（lo 明显低于白场、且与纸底拉开距离）才拉伸。
     if med < CONTRAST_PAPER_MIN or (hi - lo) >= CONTRAST_MIN_RANGE or (hi - lo) < 2:
+        return rgb
+    # 近纯白纸面（>92% 像素在 246 以上）才是「白纸 + 噪点」：此时拉伸只会
+    # 放大噪点。带浅灰纸底/浅色纹理的正常扫描件（P5 那种纸底 240~246 占
+    # 一成多）仍需拉伸，否则识别率会掉（王→主）。
+    if lo > 235.0 and float((sub >= 246).mean()) > 0.92:
         return rgb
     out = np.clip((g - lo) * (255.0 / float(hi - lo)), 0, 255).astype(np.uint8)
     return np.repeat(out[:, :, None], 3, axis=2)
@@ -1195,7 +1204,13 @@ class OcrEngine(object):
                 # 反过来也兜一次底：DBNet 对小字给的框常常只有字高的一半
                 # （实测「某姓名」框高 11.7pt，字高约 26pt），打码块只盖住字的
                 # 上半截，下半截露在外面照样认得出。按行距给最小高度，只向下补。
-                minh = pitch * 0.80
+                # 但最小高度不能直接取 0.80×行距：正常行距约为字高的 2 倍时，
+                # 这个值会把本来贴合的检测框撑高近一倍，灰块上下各压到邻行
+                # （图片版 I1 的框高 20.8pt vs 字高 12.6pt，连盖三行）。
+                # 用「本页框中位高度 × 1.25」封顶，只补真正偏矮的框。
+                _hs = sorted(max(0.0, it["y1"] - it["y0"]) for it in items)
+                _medh = _hs[len(_hs) // 2] if _hs else 0.0
+                minh = min(pitch * 0.80, max(pitch * 0.30, _medh * 1.25))
                 for it in items:
                     h = it["y1"] - it["y0"]
                     if h > cap:
