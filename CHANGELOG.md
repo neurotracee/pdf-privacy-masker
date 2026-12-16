@@ -1,3 +1,125 @@
+# 1.4.12.4（2026-12-16）
+
+**中文** | [English](#english)
+
+更新级别：建议（图片型/扫描件遮盖更准，生僻、繁体、黏连姓名不再漏，误伤更少）
+
+> **一句话**：修掉图片型与扫描件遮罩错位、表格大片色块，补齐生僻、繁体、连续、间隔号、竖排姓名与跨行邮箱，去掉「成语」误伤。
+
+## 1. 修复：图片型与扫描件遮罩错位、表格大片色块
+
+- 近纯白纸面叠加浅灰噪点的页面不再被对比度拉伸放大成满屏假笔画——倾斜扫描件整页漂移的主因。
+- OCR 行框的最小高度改为按本页行高中位数封顶，本来就贴合文字的框不再被撑高压到邻行。
+- 表格图里贯穿整列的竖线与异常高的段落不再被当成一行文字，遮罩回到每个单元格，不再涂成大片色块。
+- 墨迹带只采纳正常行高范围，倾斜、低质扫描的灰块不再偏高跨行。
+
+## 2. 修复：生僻姓、复姓与繁体姓名
+
+- 单姓表补到 349 个（含常见繁体姓写法），复姓表补到 64 个（含繁体写法）；生僻姓与复姓不再整名漏打，也不会只遮半个名字。
+- 名用字表补入常用取名用字与繁体名用字，缺字导致的漏遮明显减少。
+
+## 3. 修复：连续姓名串、空格与间隔号姓名
+
+- 「甲姓名乙姓名丙姓名」这种姓名紧挨姓名的句子，逐个切出并遮盖。
+- 新增间隔号姓名（少数民族音译名整名遮盖）与字间夹空格的姓名。
+- 角色词与姓名之间夹着 OCR 乱码符号也能接上；OCR 把姓氏认成普通字时，强标签/角色上下文仍按姓名处理。
+
+## 4. 修复：常用词误伤
+
+- 停用词表补入「成语、成长、成绩」等 21 个姓氏开头的常用词，副标题里的「成语」不再被当成姓名。
+
+## 5. 修复：竖排/旋转行的遮盖范围与出生日期
+
+- 竖排与旋转 90° 的行按字符框并集遮盖，不再套用横排向右铺的规则，不再多吞冒号与相邻字。
+- 新增「YYYY年M月出生」「出生年月：YYYY年M月」两种只写到月份的出生日期写法。
+
+## 6. 修复：跨行邮箱与页眉误删
+
+- 「本地名@」折到下一行「域名.后缀」的邮箱合并为一条并跨行遮盖。
+- 抹除文字层前把删除框收缩到不碰邻行字符，页眉姓名遮罩不再把下一行标题开头删掉；可见的马赛克块位置不变。
+
+## 7. 修复：混字号行的姓名框
+
+- 文字层不再套用 OCR 的字距纠偏，混字号行不再连姓遮盖或吞掉后随的逗号与性别字。
+
+## 8. 说明：五个渠道一起更新
+
+Windows 便携 exe、微软商店 MSIX（1.4.1204.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.4。安卓端 Tables.kt / Detector.kt 同步词表与判定，两端规则文本一致；姓名规则 52/52、误伤回归 0 命中、桌面自检全部通过，安卓单测 167/165 全过。英文姓名与英文格式规则留待后续单独处理。
+
+## 安装前请先看
+
+首次使用，或不确定正文是否可能被遮盖，请先读安装与使用须知：
+https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md
+
+## 下载文件
+
+- Windows 便携版：PDFPrivacyMasker-1.4.12.4.exe
+- Windows 商店包：PDFPrivacyMasker_1.4.1204.0_x64.msix
+- Linux：PDFPrivacyMasker-1.4.12.4-x86_64.AppImage
+- Android：PDFPrivacyMasker-1.4.12.4-arm64.apk
+
+---
+
+<a id="14124"></a>
+## English
+
+**English** | [中文](#14124)
+
+
+> **In one line**: Fixes mask misalignment on images and scans, rare and traditional names, chained and vertical names, wrapped emails, and word false positives.
+
+## 1. Fixed: misaligned masks on image-only and scanned pages, and huge blocks on table images
+
+- Near-white pages with faint noise are no longer contrast-stretched into fake strokes, the main cause of whole-page drift on skewed scans.
+- The minimum OCR line height is now capped by the page's median line height, so boxes that already fit the text are not inflated over adjacent lines.
+- Table grid lines and abnormally tall segments are no longer treated as text lines, so masks fall back to each cell instead of painting a large block.
+- Ink bands only accept normal line heights, so masks on skewed or low-quality scans stay on the right row.
+
+## 2. Fixed: rare surnames, compound surnames and traditional Chinese names
+
+- The single-surname list now has 349 entries and the compound-surname list 64, including common traditional forms; such names are no longer missed or half-masked.
+- The given-name character set gains common naming characters and traditional forms.
+
+## 3. Fixed: chained names, spaced names and middle-dot names
+
+- Adjacent names such as "name A name B name C" are now split and masked one by one.
+- Middle-dot names (transliterated ethnic-minority names masked whole) and names with spaces between characters are recognised.
+- Context rules tolerate OCR noise symbols between a role word and a name, and treat a strong label or role context as a name even if OCR turned the surname into an ordinary character.
+
+## 4. Fixed: common words wrongly masked
+
+- Twenty-one common words starting with a surname character are added to the stop list, so a subtitle word is no longer masked as a name.
+
+## 5. Fixed: mask extent and birth dates on vertical/rotated lines
+
+- Vertical and 90-degree rotated lines are masked by the union of character boxes instead of the horizontal rightward rule, no longer swallowing colons or neighbouring characters.
+- Birth dates written as "YYYY month" or "birth month: YYYY month" are now recognised.
+
+## 6. Fixed: wrapped emails and header masks erasing the next line
+
+- An email split as "local@" + "domain.tld" on the next line is merged and masked across both lines.
+- Before erasing the text layer the redaction box is shrunk away from characters centred outside it, so a header mask no longer deletes the start of the following title; visible mosaic blocks stay where they were.
+
+## 7. Fixed: name boxes on mixed font-size lines
+
+- Text-layer lines no longer use OCR character-gap correction, so mixed-size lines no longer mask the surname or swallow the trailing comma and gender word.
+
+## 8. Notes: all five channels together
+
+Windows portable exe, Microsoft Store MSIX (1.4.1204.0), Linux AppImage, Android APK and the WinGet manifests are all at 1.4.12.4. Android Tables.kt / Detector.kt mirror the word lists and checks. Name rules 52/52, false-positive regression 0 hits, cross-platform rule parity and desktop self-check all pass; Android unit tests 167/165 pass. English name and format rules are left for a separate follow-up.
+
+## Before you install
+
+If this is your first run, or you are unsure whether body text might be covered, please read the install and usage notes first:
+https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md
+
+## Downloads
+
+- Windows portable: PDFPrivacyMasker-1.4.12.4.exe
+- Windows Store package: PDFPrivacyMasker_1.4.1204.0_x64.msix
+- Linux: PDFPrivacyMasker-1.4.12.4-x86_64.AppImage
+- Android: PDFPrivacyMasker-1.4.12.4-arm64.apk
+
 # 1.4.12.3（2026-12-15）
 
 **中文** | [English](#14123)
