@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: 想贡献代码 / 想知道版权与 PR 规则
+    url: https://github.com/neurotracee/pdf-privacy-masker/blob/main/COPYRIGHT.md
+    about: 版权归项目所有者单独所有；外部 PR 只接受不涉及版权转让的小补丁，不签 CLA，提交即按文件里的条款授权。
   - name: 我不知道该开哪种 issue / 只是想问怎么用
     url: https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/04-%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98.md
     about: 先看常见问题：扫描件、加密文件、误报漏报、检查更新、下载后带 .zip 等都有答案。

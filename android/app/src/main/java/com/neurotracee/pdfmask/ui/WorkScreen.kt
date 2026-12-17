@@ -134,6 +134,8 @@ fun WorkScreen(
     var whiteOpen by remember { mutableStateOf(false) }
     // 统一替换 / 占位符对话框
     var repOpen by remember { mutableStateOf(false) }
+    // 打码效果对话框（像素 / 模糊 / 擦色 / 圆点）
+    var styleOpen by remember { mutableStateOf(false) }
     val hinge = if (fold.separating && fold.vertical) fold.hingeWidthDp.dp else 0.dp
 
     Box(Modifier.fillMaxSize()) {
@@ -181,6 +183,27 @@ fun WorkScreen(
                         fontSize = 12.sp
                     )
                 }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    T("打码效果", "Mask style"),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { styleOpen = true }) {
+                    Text(StyleLabel(AppPrefs.maskStyle) + " ▾", fontSize = 12.5.sp)
+                }
+            }
+            if (styleOpen) {
+                MaskStyleDialog(
+                    current = AppPrefs.maskStyle,
+                    onPick = { AppPrefs.updateMaskStyle(it) },
+                    onClose = { styleOpen = false }
+                )
             }
             if (whiteOpen) {
                 WhiteDialog(vm) { whiteOpen = false }

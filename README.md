@@ -175,6 +175,16 @@
 
 </details>
 
+## 主要功能一览
+
+挑三处最常用的功能给你看（演示截图见上方）：
+
+- **打开就能用**：选好 PDF 即可开始，原件只读、不会被改动；扫描件、拍照件也直接丢进来。
+- **自动打码，逐条核对**：左边列出识别结果，右边预览马赛克；不想涂的取消勾选，漏掉的手动框选。
+- **按页导出 / 自定义导出页面**：两列大缩略图选页，点选顺序即输出顺序；可合并 PDF、每页 PDF 或每页图片，只导出你要的几页。
+
+Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演示图里的界面是程序真实运行画面，外侧手机外壳为展示用合成，详见图片下方的说明。
+
 ## 能识别什么
 
 | 类型      | 说明                            | 打码后  |
@@ -387,8 +397,9 @@ https://gitee.com/bio234/pdf-privacy-masker      # mirror / 镜像（国内访�
 - **换个名字**：程序名「PDF 隐私打码工具」与图标不在授权范围内（第 7 条 (e) 项），
   fork 请改名换图标，避免别人误认。
 
-需要闭源商用？那必须**同时**取得本项目作者的豁免（回复可能需要等几周，请不要指望快速回应）
-**和** PyMuPDF 版权方 Artifex 的商业许可（见 [NOTICE.md](NOTICE.md)）。两条缺一不可。
+需要闭源商用？那必须**同时**就本项目原创部分取得版权所有人的另行授权（是否授予、条件如何由版权所有人决定，
+见 [COPYRIGHT.md](COPYRIGHT.md) 第 2 节）**和** PyMuPDF 版权方 Artifex 的商业许可（见 [NOTICE.md](NOTICE.md)）。
+两条缺一不可；项目所有者也不能替第三方组件放宽许可。
 
 ## 赞赏
 
@@ -492,8 +503,14 @@ GNU Affero General Public License v3.0 or later，见 [LICENSE](LICENSE)。
 另附依据该协议第 7 条 (b) 项制定的附加条款，见 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md)
 ——核心是一句话：**二次开发或商用，必须在程序里留着作者署名和原项目地址**。
 
+**版权归项目所有者单独所有**，完整规则见 [COPYRIGHT.md](COPYRIGHT.md)：默认 AGPL-3.0 开源，
+版权所有者保留日后以商业条款另行授权（双授权）的权利；外部 PR 默认只接受不涉及版权转让的
+小补丁，提交即按约定授权，不会因此成为项目共同版权人。这些规则只约束向本项目提交代码，
+**不增加下游按 AGPL 使用者的任何义务**。想贡献代码请先读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
 ```
-Copyright (C) 2026 项目创作时为初中生
+Copyright (C) 2026 PDF Privacy Masker Project Owner. See COPYRIGHT.md.
+Attribution: 指导作者：项目创作时为初中生
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published
@@ -507,6 +524,7 @@ by the Free Software Foundation, either version 3 of the License, or
 | --- | --- |
 | 这一版更新了什么、修了什么 | [CHANGELOG.md](CHANGELOG.md) |
 | 文档地图：哪个文件在哪、怎么找 | [DOCS.md](DOCS.md) |
+| 版权归谁、外部 PR 怎么算、双授权如何保留 | [COPYRIGHT.md](COPYRIGHT.md) |
 | Windows / 安卓 完整操作说明 | [docs/01](docs/01-使用说明-Windows.md) · [docs/02](docs/02-使用说明-安卓.md) |
 | 识别规则与已知限制 | [docs/03](docs/03-识别规则与已知限制.md) |
 | 常见问题 | [docs/04](docs/04-常见问题.md) |
@@ -523,8 +541,20 @@ by the Free Software Foundation, either version 3 of the License, or
 这个项目由个人在业余时间维护，取舍很直白：**识别准不准、文件会不会坏、隐私有没有漏**这类问题优先处理；界面润色、锦上添花的功能可以慢慢来。代码全部公开，任何人不经询问就可以 fork 自行改进，不必等作者回复。
 
 - **报缺陷**：到 Issues 按模板填，写清版本号、系统、怎么复现。两端 Issues 都开着：[Gitee Issues](https://gitee.com/bio234/pdf-privacy-masker/issues) · [GitHub Issues](https://github.com/neurotracee/pdf-privacy-masker/issues/new/choose)。
-- **提改进 / 提代码**：先看 [CONTRIBUTING.md](CONTRIBUTING.md)，里面有目录结构、怎么跑自检、以及提交时会被要求做什么。
+- **提改进 / 提代码**：先看 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [COPYRIGHT.md](COPYRIGHT.md)——目录结构、怎么跑自检、以及外部 PR 的版权边界都写在里面。默认只接受不涉及版权转让的小补丁（文案 / 文档 / 测试 / 配置小修 / 一两行缺陷修复）；大改动欢迎 fork 自行发布，不必等我批准。
 - **回复可能不快**：看到了会处理，没回不代表没看见，也不代表被否掉。
+
+### 识别不准，怎么反馈最有用
+
+自动识别一定会漏。你手头那份真实文档，比任何精心造的测试集、任何 AI 生成的样例都更有价值——它带着真实排版、真实印章、真实扫描噪声，正是规则最需要见过的情形。**花一分钟反馈，下一版就可能少漏一类；你的一次反馈，帮的是所有拿到同类文件的人。** 不用有压力，按下面任一方式都可以：
+
+1. **只描述问题**（最省事，也很有用）：不必附文件，一句话说清文档类型和出错现象即可，比如「双栏排版下数字被漏打码」「印章盖住文字的扫描件没有识别到」。写清这两点，我们就能照着补。
+2. **附处理前后对比截图**：最直观。截图里的姓名、证件号、地址请先遮住——图片同样不能带真实信息。
+3. **愿意的话提交脱敏样例**：只提交脱敏后的单页或局部页面即可，用马赛克或纯黑块遮住姓名、证件号、地址等信息。**不要提交未脱敏原件，也不要上传整份文件**——我们只要出问题的那一页。
+
+> **所有反馈都不要出现真实姓名**：统一写「某先生 / 某女士」或用占位符；证件号、手机号、住址一律换成假的或遮掉。这一步不分平台：[GitHub Issues](https://github.com/neurotracee/pdf-privacy-masker/issues/new/choose) 与 [Gitee Issues](https://gitee.com/bio234/pdf-privacy-masker/issues) 都开着，选「识别不准反馈」模板按三行提示填写即可，两边内容都会看，不必重复提。
+
+> 放心：这只是反馈说明与跳转链接，**程序里没有表单、没有上传按钮、不会发送你的文件**，识别与打码始终在本机完成，「全程本地、不上传」的口径不变。五端应用内补齐这段说明与链接已排入待办，随下次发版一并处理。
 
 ---
 ---
@@ -691,6 +721,16 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 Before 14 December 2026, build 1017 can be fairly confidently confirmed as the DeepSeek V4.1 Flash version in use; from 15 December 2026 it was switched to build 1214 following the official update.
 
 </details>
+
+## Main features at a glance
+
+Three of the most-used features (see the screenshots above):
+
+- **Open and go**: pick a PDF to start — the original stays read-only and untouched. Scans and photos work too.
+- **Auto-redact, review each hit**: hits listed on the left, mosaic preview on the right. Uncheck anything to keep, or draw a box over what was missed.
+- **Page-by-page / custom page export**: pick pages in a two-column thumbnail grid; click order defines output order. Merge into one PDF, one PDF per page, or one image per page — only the pages you choose.
+
+All three platforms share the same rules and version number. In the phone screenshot above, everything inside the screen is the app actually running; only the outer phone shell is composited for display, as noted under the image.
 
 ## What it can detect
 
@@ -871,7 +911,7 @@ This prevents people from mistaking a modified version as the original author's 
 - **Don't add stricter restrictions**: you can't change it to "no commercial use" or "no modification" — that conflicts with AGPL-3.0 and won't take effect.
 - **Rename it**: the program name "PDF Privacy Masker" and icon are not covered by the license (Section 7(e)). Forks must rename and rebrand to avoid confusion.
 
-Need closed-source commercial use? You must **both** get an exemption from the project author (response may take weeks, so don't count on it) **and** a commercial license from Artifex, the PyMuPDF copyright holder (see [NOTICE.md](NOTICE.md)). Both are required.
+Need closed-source commercial use? You must **both** obtain a separate licence from the Project Owner for the original portions of this project (whether it is granted and on what terms is up to the owner; see [COPYRIGHT.md](COPYRIGHT.md) §2) **and** a commercial licence from Artifex, the PyMuPDF copyright holder (see [NOTICE.md](NOTICE.md)). Both are required; the Project Owner cannot relax a third party's licence.
 
 ---
 
@@ -978,8 +1018,11 @@ This project chooses AGPL-3.0 precisely because the core PDF library PyMuPDF is 
 GNU Affero General Public License v3.0 or later, see [LICENSE](LICENSE).
 Extra terms under Section 7(b), see [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md) — the core is one sentence: **fork or commercial use must keep the author attribution and original project URL in the program.**
 
+Copyright in all original project material is held **solely by the Project Owner**; see [COPYRIGHT.md](COPYRIGHT.md). The owner reserves the right to offer commercial or dual-licensed terms later. External PRs are limited to small patches that involve no copyright assignment; submitting one grants the licence set out in `COPYRIGHT.md` and does **not** make the contributor a co-owner. These contribution rules only govern code submitted to this project — **they add no obligations for downstream AGPL users**. Before contributing, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ```
-Copyright (C) 2026 a junior high school student at the time of project creation
+Copyright (C) 2026 PDF Privacy Masker Project Owner. See COPYRIGHT.md.
+Attribution: advisor was a junior high school student when the project was created
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published
@@ -993,6 +1036,7 @@ by the Free Software Foundation, either version 3 of the License, or
 | --- | --- |
 | What changed in this version, what got fixed | [CHANGELOG.md](CHANGELOG.md) |
 | Doc map — where every file is, how to find things | [DOCS.md](DOCS.md) |
+| Who owns the copyright, how external PRs work, how dual licensing is preserved | [COPYRIGHT.md](COPYRIGHT.md) |
 | Windows / Android user guides | [docs/01](docs/01-使用说明-Windows.md) · [docs/02](docs/02-使用说明-安卓.md) |
 | Detection rules & limitations | [docs/03](docs/03-识别规则与已知限制.md) |
 | FAQ | [docs/04](docs/04-常见问题.md) |
@@ -1009,6 +1053,18 @@ The Android app has no separate README on purpose: both platforms share one set 
 This project is maintained by one person in their spare time, and the priorities are plain: **does it detect correctly, does it ever break a file, can anything private slip through** — those come first; cosmetic polish and nice-to-haves can wait. The code is fully open — fork and improve it whenever you like, no need to wait for a reply.
 
 - **Report a bug**: use the issue templates and include the version, your OS, and the steps to reproduce. Issues are open on both hosts: [Gitee Issues](https://gitee.com/bio234/pdf-privacy-masker/issues) · [GitHub Issues](https://github.com/neurotracee/pdf-privacy-masker/issues/new/choose).
-- **Suggest a change or send code**: read [CONTRIBUTING.md](CONTRIBUTING.md) first — it covers the layout, how to run the self-check, and what a patch is expected to include.
+- **Suggest a change or send code**: read [CONTRIBUTING.md](CONTRIBUTING.md) first — it covers the layout, how to run the self-check, and what a patch is expected to include. Then read [COPYRIGHT.md](COPYRIGHT.md): only small patches that involve no copyright assignment are merged as PRs (docs, typos, tests, config, one- or two-line fixes); bigger changes are welcome in your own fork, no approval needed.
 - **Replies may be slow**: if it is seen it gets handled. No reply does not mean it was ignored or rejected.
+
+### Detection off? How to report it most usefully
+
+Automatic detection will always miss something. A real document from your own hands is more valuable than any carefully built test set or AI-generated sample — it carries real layouts, real stamps and real scan noise, exactly what the rules need to see. **One minute of feedback can save the next release from missing a whole class of cases; your report helps everyone working with the same kind of file.** No pressure — any of the following works:
+
+1. **Just describe the problem** (easiest, and genuinely useful): no file needed. One line naming the document type and what went wrong is enough, e.g. "numbers missed in a two-column layout" or "text under a stamp on a scan was not detected". Those two points are what we need to fix it.
+2. **Attach a before / after screenshot**: the clearest form. Please mask names, ID numbers and addresses in the screenshot first — images must not carry real personal information either.
+3. **If you're willing, send a de-identified sample**: just one de-identified page or an excerpt, with names, ID numbers and addresses covered by mosaic or a solid black block. **Do not send unredacted originals or whole files** — we only need the page with the problem.
+
+> **Never use real names in feedback**: write "Mr. Somebody / Ms. Somebody" or a placeholder; replace ID numbers, phone numbers and addresses with fake values or mask them. Same on both hosts: [GitHub Issues](https://github.com/neurotracee/pdf-privacy-masker/issues/new/choose) and [Gitee Issues](https://gitee.com/bio234/pdf-privacy-masker/issues) are both open — pick the "Detection feedback" template and fill in the three lines. I read both, so no need to post twice.
+
+> Rest assured: this is only a feedback note plus links. **There is no form, no upload button, and the app never sends your file** — detection and redaction always run locally, so the "nothing uploaded" promise is unchanged. Adding this note and the links inside all five app builds is on the to-do list, to be done with the next release.
 

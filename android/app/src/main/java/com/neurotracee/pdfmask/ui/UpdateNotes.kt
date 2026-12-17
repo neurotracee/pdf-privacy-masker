@@ -226,6 +226,12 @@ private fun NotesBody(digest: ReleaseDigest.Digest?, accent: Color) {
         }
     }
 
+    // 摘要区配图（放在「一句话」下面、条目之前）
+    if (n.images.isNotEmpty()) {
+        Spacer(Modifier.height(6.dp))
+        NoteImages(n.images)
+    }
+
     if (n.items.isNotEmpty()) {
         Spacer(Modifier.height(4.dp))
         n.items.forEachIndexed { i, item ->
@@ -258,8 +264,24 @@ private fun NotesBody(digest: ReleaseDigest.Digest?, accent: Color) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (item.images.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    NoteImages(item.images)
+                }
             }
         }
+    }
+}
+
+/** 说明里的图片 / 动图：竖排居中，带说明文字；失败占位由 RemoteNoteImage 负责 */
+@Composable
+private fun NoteImages(imgs: List<ReleaseDigest.Img>) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        imgs.forEach { im -> RemoteNoteImage(im) }
     }
 }
 
@@ -294,6 +316,8 @@ private fun MoreLink(onOpenPage: () -> Unit) {
  */
 @Composable
 private fun InstallHint() {
+    // 用户点过「不再提醒」就不再显示（持久化在 AppPrefs，设置里可随时重新打开）
+    if (AppPrefs.hideInstallHint) return
     Spacer(Modifier.height(6.dp))
     Surface(
         shape = RoundedCornerShape(10.dp),
@@ -311,18 +335,30 @@ private fun InstallHint() {
             Spacer(Modifier.height(2.dp))
             Text(
                 tr(
-                    "勾选「已知悉应用风险」，再点「仍然安装」就能装（个别机型还要输一次锁屏密码）。" +
-                        "这是国内 OPPO / vivo / 小米 / 荣耀 从 2026 年 11 月起的侧载校验，" +
-                        "安装包本身没有问题，功能也不受影响；每次更新都会再提示一次。",
-                    "Tick \"I understand the risk\", then tap \"Install anyway\" (some phones ask " +
-                        "for your screen-lock PIN). This is the mainland sideload check that OPPO / " +
-                        "vivo / Xiaomi / HONOR introduced in November 2026 — the download itself is " +
-                        "fine and nothing is lost in functionality. It reappears on every update."
+                    "这是国内手机系统（OPPO / vivo / 小米 / 荣耀等）的侧载校验，" +
+                        "安装包本身没问题、所有功能也不受影响。勾选「已知悉应用风险」，" +
+                        "再点「仍然安装」就能装（个别机型还要输一次锁屏密码）。",
+                    "This is the sideload check of mainland Chinese phone systems (OPPO / vivo / " +
+                        "Xiaomi / HONOR and others). The APK itself is fine and every feature works. " +
+                        "Tick \"I understand the risk\", then tap \"Install anyway\" (some phones ask " +
+                        "for your screen-lock PIN)."
                 ),
                 fontSize = 11.sp,
                 lineHeight = 16.5.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Spacer(Modifier.height(2.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = { AppPrefs.updateHideInstallHint(true) }) {
+                    Text(
+                        tr("不再提醒", "Don't show again"),
+                        fontSize = 11.sp
+                    )
+                }
+            }
         }
     }
 }

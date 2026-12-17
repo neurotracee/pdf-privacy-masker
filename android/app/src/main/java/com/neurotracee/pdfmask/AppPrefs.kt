@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
+import com.neurotracee.pdfmask.core.Mosaic
 import com.neurotracee.pdfmask.core.ReplaceBook
 
 /**
@@ -64,6 +65,18 @@ object AppPrefs {
      * 工作区上方勾/取消，勾选状态同时写进这里，下次打开不用再点。
      */
     var maskSurname by mutableStateOf(false)
+        private set
+
+    /** 打码效果：pixel（默认）/ blur / smear / dots，与桌面端 maskStyle 同一套取值 */
+    var maskStyle by mutableStateOf(Mosaic.STYLE_PIXEL)
+        private set
+
+    /**
+     * 更新弹窗里「开发者身份未验证」的侧载说明是否不再提醒。
+     * 默认 false（每次更新都正常显示）；用户点「不再提醒」后为 true 并持久化；
+     * 设置里可随时重新打开（改成 false）。
+     */
+    var hideInstallHint by mutableStateOf(false)
         private set
 
     /**
@@ -132,6 +145,8 @@ object AppPrefs {
         autoCheck = !BuildConfig.IS_FDROID && p.getBoolean("autoCheck", true)
         keepLastEdit = p.getBoolean("keepLastEdit", false)
         maskSurname = p.getBoolean("maskSurname", false)
+        maskStyle = Mosaic.normalizeStyle(p.getString("maskStyle", Mosaic.STYLE_PIXEL))
+        hideInstallHint = p.getBoolean("hideInstallHint", false)
         updateSource = p.getString("updateSource", "auto")
             ?.takeIf { it == "gitee" || it == "github" || it == "auto" } ?: "auto"
         seenCrashSession = p.getString("seenCrashSession", "") ?: ""
@@ -220,6 +235,16 @@ object AppPrefs {
     fun updateMaskSurname(v: Boolean) {
         maskSurname = v
         sp?.edit()?.putBoolean("maskSurname", v)?.apply()
+    }
+
+    fun updateMaskStyle(v: String) {
+        maskStyle = Mosaic.normalizeStyle(v)
+        sp?.edit()?.putString("maskStyle", maskStyle)?.apply()
+    }
+
+    fun updateHideInstallHint(v: Boolean) {
+        hideInstallHint = v
+        sp?.edit()?.putBoolean("hideInstallHint", v)?.apply()
     }
 
     /** "auto" 表示跟随环境，界面高亮时用 [resolvedUpdateSource] */

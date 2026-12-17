@@ -19,6 +19,16 @@
 
 ---
 
+## 2026-12-17 · 版权归属与贡献规则（仓库层，未提交）
+- 新增 `COPYRIGHT.md`：版权归项目所有者单独持有；默认 AGPL-3.0-or-later；保留未来商业双授权；外部 PR 只接受不转让版权的小补丁；提交即授予全球/永久/不可撤销/可再许可（含商用）授权；明确不构成共同版权人。
+- 同步更新：`CONTRIBUTING.md` 第 5 节、`.github/PULL_REQUEST_TEMPLATE.md`（版权确认勾选，镜像 `.gitee/` 同款）、`.github/ISSUE_TEMPLATE/config.yml`、`ADDITIONAL-TERMS.md` 第六节+英文摘要、`NOTICE.md`、`README.md` 中英许可/文档表/反馈段、`DOCS.md` 索引、`docs/13` 待办。
+- 本次未做，留待下次：五端应用内版权声明、源码版权头、`version_info.txt` 的 LegalCopyright —— 全部登记在 `docs/13`，不改 .py/.kt，不重打包，不发版。上一轮展示层反馈说明改动仍留在工作区未提交。
+## 2026-12-17 · 识别不准反馈说明（展示层，未发版）
+- 做了什么：官网首页新增「识别不准反馈」区块（中英双语 i18n + 重生成英文页），README 中英补同款说明与官网「主要功能一览」三卡文案，新增 Issue 模板 `recognition-feedback.yml`（三行必填：文档类型/出错现象/能否附脱敏样例），新增待办 `docs/13-识别不准反馈-五端补齐待办.md`。
+- 说明口径：真实样本优于测试集/AI 样例；只描述问题也有用；可附对比截图或脱敏单页；禁未脱敏原件与整份文件；不出现真实姓名（某先生/某女士）；渠道 GitHub/Gitee Issues 选「识别不准反馈」；程序内无表单无上传，保持全程本地。
+- 本次未做，留待下次：五端应用内补齐该说明与 Issue 链接（见 docs/13），本次未改程序、未重打包、未发版，等用户明确发版或修大 bug 时一并处理。
+- 备注：本次为展示层改动，未提交、未升版本号。
+
 ## 2026-12-16 · 1.4.12.4：复核包 Rev3 中文端修复发版
 - 做了什么：复核包 Rev3（第四批刁难报告 + 12.3 复核）12 条逐条复跑核实，全部成立并已修：①OCR 路径：近白噪点页不做对比度拉伸、最小行高按本页框中位封顶、表格竖线不算墨；②词表：单姓 349 / 复姓 64（均含繁体）、名用字补常用与繁体；③规则：连续姓名串、间隔号/空格/少数民族名、竖排旋转按字符框并集、月级出生日期、跨行邮箱、文字层不做字距纠偏、命中占位防半截重复；④误伤：停用词补 21 个常用词；⑤抹除：文字删除框收缩到不碰邻行字符（页眉不再删标题）。
 - 改了哪些文件：`pdfmask.py`、`pdfmask_ocr.py`、安卓 `Detector.kt` / `Tables.kt`、`CHANGELOG.md`、`release/v1.4.12.4/RELEASE-NOTES.md`、`version_info.txt`、`android/app/build.gradle.kts`、`docs/08`、新增 `docs/12-复核包v1.4.12.3处理记录.md`、站点与 WinGet/scoop 清单。
@@ -59,17 +69,3 @@
 - 怎么验证的：`test_name_rules` 44/44、`check_rule_parity_text` 两端一致、`test_hard4` 通过；真实 HTTP 端到端（设置写入读回、白名单 16→15）；Windows exe 重打包 78,218,897 B + `--cli` 冒烟；Android `assembleRegularRelease` 成功；桌面 exe 已替换为新包（旧版留 `_old`），M 盘 dist 同步 exe + APK。三方 SHA 均 `eb0c3a2`。
 - 原型结论：①占位符可直接用内置 `china-s` 写中文，导出后 `get_text()` 可抽取，**不必退回 PNG 贴图**（5/5）；②统一替换账本必须跨文档共享单实例，改 custom 不重建，`None` 表示继续打码（7/7）。两条都写进施工图 5.6 / 2.1。
 - 本次未做，留待下次：需求 2 接进 `DocState` 与 `/api/replace`（账本算法已定稿，剩接线 + UI，预估降到 2–3h）；需求 3 按 exp5 接进 `_build_output`（预估 2–3h）；需求 4 批量导入四端（5–7h）；需求 6 Word 调研（1–2h）；最后统一发版 1.4.12.0。
-
-## 2026-12-11 · 官网识别类型补到 12 类 + 修浅底白字对比度（已发布，仅网页）
-- 做了什么：用户要求补齐「程序支持但网页没写」的项目。以 `pdfmask.py` 的 `TYPE_NAME` 为准，对外 12 类自动 + 1 类手动框选；原网页与 README 写「九类」，漏邮编、车牌号，且性别与年龄挤一行。另补表头按列对齐、折行拼接、注释批注、书签目录、同名扩散、表单域与元数据等已支持项。修浅底复用了深色区反白按钮导致的白字（1.07:1）。
-- 改了哪些文件：仅网页与说明——`site/{index,limits,faq,id-card}.html`、`site/en/*.html`（脚本生成）、`site/en_texts.py`、`site/build_en_pages.py`、`site/assets/{site,pages}.css`、`site/assets/site.js`、`site/{page-dates.json,sitemap.xml}`、`README.md`。提交 `f85c42d`，**不含任何程序源文件**。
-- 怎么验证的：`build_en_pages.py --check` 无未译残留、中英 12 行表格逐行对齐、`page_dates.py --check` 一致、`selfcheck.py` 全过；WCAG 计算对比度（旧 1.07:1 → 新 5.09:1）。
-- 本次未做，留待下次：**已确认但未修的程序显示缺陷**——`pdfmask_webui.py` 前端三处映射（`TYPE_EN` / `STAT_EN` / `TYPE_COLOR`）与 `renderStats` 的 `order`、反查表均缺 `plate`。后端 `TYPE_NAME` 有车牌，故打码与结果列表正常，但统计条丢车牌、顶部「识别结果 N 处」少计；仅有车牌命中时会误显「未识别到敏感信息」。另英文模式下该行名称回落中文、配色兜底 `#555`。影响自 `c972f10`（2026-11-15）起。修法：5 处补 `plate`；**注意 `pdfmask_webui.py` 被 Windows spec 与 `dev/build_appimage_local.py` 同时打入，改动须两端一起重打包**。用户本轮决定「暂不修，先记进待办」。
-- 本次未做，留待下次：本轮曾被误导越界改了该程序文件并重打 exe，已 `git checkout` 全部回滚、exe 用 M 盘原版覆盖还原（两边 SHA256 一致）。已重新明确边界：**这类任务只改 HTML/CSS/JS 与说明文本，不碰程序代码、不重打包**。
-
-## 2026-12-08 · Release 完整性核查 + v1.4.3 正文脱敏（未重传附件/未改版本）
-- 用户误以为两端 Release 缺旧版：实测 GitHub / Gitee 各 33 个、tag 一一对应、正文均非空；网页只显示第一页（GitHub 10 条止于 v1.4.9.1，Gitee 20 条止于 v1.4.7.x），无需重建或重传。
-- 复核发现 v1.4.3 正文含示例手机号（11 位数字写法），按隐私铁律改为「某手机号 / [已脱敏]」，同步仓库与 M 盘留档；`update_release_notes.py v1.4.3` 两端 PATCH 200。
-- Gitee 坑：改旧版正文后 API `/releases/latest` 落到 v1.4.3（网页 302 仍正确）；对 v1.4.11.0 正文做实质性 PATCH 后恢复，标记已移除。已写入 CONTEXT.md。
-- 终检：两端各 33 个 Release、手机号格式命中 0；GitHub/Gitee 网页与 API latest 均为 v1.4.11.0。
-- 本次未做，留待下次：用户浏览器「登录账号只见最早两个版本号」的具体页面未提供，等其给出网址与版本号再定位。

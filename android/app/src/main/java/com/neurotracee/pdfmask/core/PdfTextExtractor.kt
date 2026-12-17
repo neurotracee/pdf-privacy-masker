@@ -44,6 +44,16 @@ object PdfTextExtractor {
                             var x = text.xDirAdj
                             val list = glyphs.getOrPut(pno) { mutableListOf() }
                             for (c in uni) {
+                                if (c == ' ') {
+                                    // 保留真实空格字符（英文词间空格很窄，低于几何补空阈值，
+                                    // 丢掉会把整句英文粘成一个词）
+                                    val list = glyphs.getOrPut(pno) { mutableListOf() }
+                                    if (list.isEmpty() || list.last().ch != ' ') {
+                                        list.add(RawGlyph(' ', x, x + per, base, fs))
+                                    }
+                                    x += per
+                                    continue
+                                }
                                 if (c.isWhitespace()) {
                                     x += per
                                     continue

@@ -75,9 +75,9 @@ https://gitee.com/bio234/pdf-privacy-masker      （国内镜像，两处写任�
   必须向这些使用者提供**完整对应源代码**的获取方式；
 - AGPL-3.0 第 6 条：分发 exe 时，必须一并提供可编译出该 exe 的源代码。
 
-想闭源商用？那需要**同时**做两件事：向本项目的作者取得豁免（作者维护频率很低，
-一两个月才看一次，大概率不会回应，请不要指望），以及向 PyMuPDF 的版权方 Artifex 购买商业许可
-（这是硬约束，见 `NOTICE.md`）。不要试图绕过。
+想闭源商用？那需要**同时**做两件事：就本项目的原创部分向版权所有人取得另行授权（是否授予、
+条件如何由版权所有人决定，见 [COPYRIGHT.md](COPYRIGHT.md) 第 2 节），以及向 PyMuPDF 的版权方 Artifex
+购买商业许可（这是硬约束，见 `NOTICE.md`，项目所有者无法替第三方组件放宽许可）。不要试图绕过。
 
 ---
 
@@ -107,7 +107,20 @@ https://gitee.com/bio234/pdf-privacy-masker      （国内镜像，两处写任�
 
 ---
 
-## 六、English Summary
+## 六、版权归属与向本项目提交代码
+
+上面的署名要求是 **AGPL-3.0 第 7 条 (b) 项允许的作者署名**，不是共同版权声明：
+本项目全部原创内容的著作权由**项目所有者单独享有**，定义见 [COPYRIGHT.md](COPYRIGHT.md)。
+按本项目立场，AI 助手与模型不列为版权人、不主张著作权；第三方组件版权归各自权利人（见 `NOTICE.md`）。
+
+- 默认许可仍是 AGPL-3.0-or-later；版权所有者保留日后以商业条款另行授权（双授权）的权利。
+- 向本项目提交 PR / 合并请求，即按 `COPYRIGHT.md` 授予许可；不签 CLA、不转让版权，
+  提交者不因此成为项目整体代码的共同版权人。
+- 外部 PR 默认只接受不涉及版权转让的小补丁；新规则、核心算法、架构与大段新代码
+  建议 fork 后自行发布，或在 Issue 中先讨论。
+- 以上只约束「向本项目提交代码」的行为，**不增加下游按 AGPL-3.0 使用者的义务**。
+
+## 七、English Summary
 
 This project is licensed under **AGPL-3.0-or-later**, with additional terms
 under **Section 7(b)** of that license:
@@ -127,6 +140,12 @@ under **Section 7(b)** of that license:
 5. Commercial use **is** permitted. If you run a modified version as a network
    service, AGPL-3.0 Section 13 requires you to offer the complete corresponding
    source code to its users.
+6. Copyright in all original project material is held **solely by the Project Owner**
+   (see `COPYRIGHT.md`); the credit above is attribution, not co-ownership. The owner
+   reserves the right to offer commercial or dual-licensed terms later. External PRs
+   are limited to small patches that involve no copyright assignment; submitting a PR
+   grants the licence set out in `COPYRIGHT.md` and does not make the contributor a
+   co-owner. These contribution rules do not add obligations for downstream AGPL users.
 
 These terms are additional permissions-style requirements allowed by AGPL-3.0 §7;
 where this file is ambiguous, the AGPL-3.0 text prevails.

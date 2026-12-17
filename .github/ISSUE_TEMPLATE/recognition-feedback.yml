@@ -1,0 +1,54 @@
+name: 识别不准反馈 / Detection feedback
+description: "漏打码、认错、扫描件识别不到——真实样本比测试集更有价值（三行填完即可）"
+title: "[识别不准] "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢你愿意花这一分钟。
+
+        **你的真实文档，比任何测试集或 AI 生成的样例都更有价值**：真实排版、真实印章、真实扫描噪声，正是规则最需要见过的情形。你的一次反馈，帮的是所有拿到同类文件的人——下一版就可能少漏一类。
+
+        **只描述问题就很有用**，不必附文件。愿意的话再附对比截图或脱敏样例。
+
+        **隐私底线（务必遵守）**：
+        - 不要出现真实姓名，统一写「某先生 / 某女士」或用占位符；
+        - 证件号、手机号、住址一律换成假的或遮掉；
+        - 截图也要遮干净；样例只提交脱敏后的单页或局部页面，**不要传未脱敏原件或整份文件**。
+
+  - type: dropdown
+    id: doc_type
+    attributes:
+      label: "① 文档类型"
+      description: "选最接近的一种，便于统计样本分布"
+      options:
+        - 扫描件（图片型 PDF / 拍照件）
+        - 电子版（带文字层的 PDF）
+        - 表格
+        - 多栏排版
+    validations:
+      required: true
+
+  - type: textarea
+    id: symptom
+    attributes:
+      label: "② 出错现象"
+      description: "一句话说清哪里错了即可，不必附文件。写清「哪类文档 + 什么没认出来 / 认错了」。"
+      placeholder: |
+        例如：双栏排版下，右栏的手机号被漏打码
+        例如：印章盖住文字的扫描件，姓名没有识别到
+    validations:
+      required: true
+
+  - type: dropdown
+    id: sample
+    attributes:
+      label: "③ 能否附脱敏样例"
+      description: "选一项即可。样例请只提交脱敏后的单页或局部，遮住姓名、证件号、地址；不要上传原件或整份文件。"
+      options:
+        - 能附处理前后对比截图（已遮住个人信息）
+        - 能附脱敏后的单页 / 局部页面
+        - 只能文字描述，不附样例
+    validations:
+      required: true

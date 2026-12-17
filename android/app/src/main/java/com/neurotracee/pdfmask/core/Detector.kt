@@ -206,7 +206,8 @@ object Detector {
         }
         for (m in T.RE_BANK_GROUPED.findAll(text)) {
             val d = m.value.filter { it.isDigit() }
-            if (d.length in 16..19 && luhnOk(d) && d.toSet().size >= 5) return true
+            val binOk = Regex("""[3-6][0-9]{3}(?:[ \-][0-9]{4}){3}""").matches(m.value)
+            if (d.length in 16..19 && (luhnOk(d) || binOk) && d.toSet().size >= 5) return true
         }
         if (scanNamesProse(text).isNotEmpty()) return true
         return false
@@ -293,6 +294,104 @@ object Detector {
             if (text[s + k] in "在于" && (e - (s + k + 1)) >= 4) return s + k + 1
         }
         return s
+    }
+
+    // ------------------------------------------------------------ 英文规则
+    private data class EnTok(val s: Int, val e: Int, val w: String)
+
+    private fun enIsInit(t: String) = Regex("""[A-Z]\.""").matches(t)
+
+    private fun enPartsOk(parts: List<String>): Boolean {
+        if (parts.isEmpty()) return false
+        for (w in parts) {
+            val lw = w.lowercase().trimEnd('.', ',')
+            if (lw in T.EN_STOP || lw in T.EN_DOC_WORDS || lw in T.EN_ORG_SUFFIX) return false
+            if (w.trimEnd('.').length < 2) return false
+        }
+        return true
+    }
+
+    private fun enFollowOrg(text: String, end: Int): Boolean {
+        if (end >= text.length) return false
+        val seg = text.substring(end, minOf(end + 30, text.length))
+        val m = Regex("""\s+([A-Za-z][A-Za-z.]*)""").find(seg) ?: return false
+        return m.groupValues[1].lowercase() in T.EN_ORG_SUFFIX
+    }
+
+    private fun enChunks(toks: List<EnTok>): List<List<EnTok>>? {
+        val n = toks.size
+        if (n == 0) return emptyList()
+        for (k in minOf(n, 4) downTo 1) {
+            val chunk = toks.subList(0, k)
+            val inits = chunk.filter { enIsInit(it.w) }
+            val words = chunk.filter { !enIsInit(it.w) }
+            if (words.isEmpty()) continue
+            if (words.size < 2 && inits.size < 2) continue
+            if (!enPartsOk(words.map { it.w })) continue
+            val rest = enChunks(toks.subList(k, n)) ?: continue
+            return listOf(chunk) + rest
+        }
+        return null
+    }
+
+    private fun scanEnNames(text: String): List<Triple<Int, Int, String>> {
+        val out = mutableListOf<Triple<Int, Int, String>>()
+        var pos = 0
+        val wsRe = Regex("""\S+""")
+        val suffixSet = setOf("jr", "sr", "ii", "iii", "iv")
+        while (true) {
+            val m = T.RE_EN_RUN.find(text, pos) ?: break
+            val s = m.range.first
+            val endAll = m.range.last + 1
+            val toks = wsRe.findAll(m.value)
+                .map { EnTok(s + it.range.first, s + it.range.last + 1, it.value) }.toList()
+            if (toks.isEmpty()) { pos = s + 1; continue }
+            if (toks.last().w.lowercase().trimEnd('.') in T.EN_ORG_SUFFIX) { pos = s + 1; continue }
+            val core = toks.toMutableList()
+            var hadSuffix = false
+            while (core.isNotEmpty() && core.last().w.lowercase().trimEnd('.') in suffixSet) {
+                core.removeAt(core.size - 1); hadSuffix = true
+            }
+            val stopUnion = T.EN_STOP + T.EN_DOC_WORDS
+            while (core.isNotEmpty() && core.first().w.lowercase().trimEnd('.') in stopUnion) core.removeAt(0)
+            while (core.isNotEmpty() && core.last().w.lowercase().trimEnd('.') in stopUnion) {
+                core.removeAt(core.size - 1); hadSuffix = false
+            }
+            if (core.isEmpty()) { pos = s + 1; continue }
+            val chunks = enChunks(core)
+            if (chunks == null) { pos = s + 1; continue }
+            for ((ci, ch) in chunks.withIndex()) {
+                if (ch.none { !enIsInit(it.w) }) continue
+                var lastEnd = ch.last().e
+                if (ci == chunks.size - 1 && hadSuffix) lastEnd = endAll
+                if (enFollowOrg(text, lastEnd)) continue
+                out.add(Triple(ch.first().s, lastEnd, "英文姓名"))
+            }
+            pos = endAll
+        }
+        for (m in T.RE_EN_TITLE.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            val ws = g.value.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+            if (ws.isEmpty()) continue
+            if (ws.any { it.lowercase().trimEnd('.') in (T.EN_STOP + T.EN_DOC_WORDS + T.EN_ORG_SUFFIX) }) continue
+            out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·称谓"))
+        }
+        for (m in T.RE_EN_TRIG_COMPOUND.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·复合姓"))
+        }
+        for (m in T.RE_EN_PARTICLE_NAME.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            val ws = g.value.split(Regex("""\s+"""))
+            if (ws.isEmpty() || !enPartsOk(listOf(ws.last()))) continue
+            out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·前缀姓"))
+        }
+        for (m in T.RE_EN_INITIALS.findAll(text)) {
+            val w = m.value.split(Regex("""\s+""")).last()
+            if (!enPartsOk(listOf(w))) continue
+            out.add(Triple(m.range.first, m.range.last + 1, "英文姓名·缩写"))
+        }
+        return out
     }
 
     private fun scanLine(line: Line, page: Int): List<Finding> {
@@ -485,7 +584,8 @@ object Detector {
         // 2b. 卡面那样 4 位一组的写法：去掉分隔符后校验长度与 Luhn
         for (m in T.RE_BANK_GROUPED.findAll(text)) {
             val d = m.value.filter { it.isDigit() }
-            if (d.length in 16..19 && luhnOk(d) && d.toSet().size >= 5) {
+            val binOk = Regex("""[3-6][0-9]{3}(?:[ \-][0-9]{4}){3}""").matches(m.value)
+            if (d.length in 16..19 && (luhnOk(d) || binOk) && d.toSet().size >= 5) {
                 add(Kind.BANKCARD, m.range.first, m.range.last + 1, m.value)
             }
         }
@@ -880,6 +980,36 @@ object Detector {
             val cand = g.value
             if (cand in T.NAME_STOP || !looksName(cand)) continue
             addName(g.range.first, g.range.last + 1, cand)
+        }
+
+        // 15. 角色词 + 姓名 + 为/系/担任（强人物槽位）
+        for (m in T.RE_NAME_ROLE_AS.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            if (g.value.isNotEmpty()) addName(g.range.first, g.range.last + 1, g.value, "strong")
+        }
+
+        // 16. 个体工商户字号里的姓名：王强石材、李静建材
+        for (m in T.RE_NAME_BIZ.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            if (g.value.isNotEmpty()) addName(g.range.first, g.range.last + 1, g.value, "weak")
+        }
+
+        // 17. 英文实体：电话 / SSN / 驾照号 / 街道地址
+        for (m in T.RE_EN_PHONE.findAll(text)) {
+            add(Kind.TEL, m.range.first, m.range.last + 1, m.value, "英文电话")
+        }
+        for (m in T.RE_EN_SSN.findAll(text)) {
+            add(Kind.IDCARD, m.range.first, m.range.last + 1, m.value, "英文社保号SSN")
+        }
+        for (m in T.RE_EN_DL.findAll(text)) {
+            add(Kind.IDCARD, m.range.first, m.range.last + 1, m.value, "英文驾照号")
+        }
+        for (m in T.RE_EN_ADDR.findAll(text)) {
+            add(Kind.ADDRESS, m.range.first, m.range.last + 1, m.value, "英文地址")
+        }
+        // 18. 英文姓名
+        for ((s, e, note) in scanEnNames(text)) {
+            add(Kind.NAME, s, e, text.substring(s, e).trim(), note)
         }
 
         return found

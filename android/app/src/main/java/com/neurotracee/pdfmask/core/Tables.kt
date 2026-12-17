@@ -45,6 +45,11 @@ val NAME_FALSE: Set<String> = setOf(
     "何时", "何必", "何处", "何人", "何事", "何地", "何以", "何其",
     "万一", "万分", "万全", "万能", "万岁", "万物",
     "时代", "时尚", "时期", "时段", "时机", "时任", "时空", "时效", "时长", "时辰",
+    // 1.4.12.5 追加：虚词 + 常见名词组合（复核包 R-12.4-01「甲方按月向乙方支付」）
+    "按月", "按年", "按日", "按期", "按次", "按天", "按周", "按季", "按份", "按件", "按笔", "按批",
+    "上月", "下月", "本月", "次月", "当月", "每月", "该月", "逐月", "本周", "上周", "下周", "该周", "逐周",
+    "本年", "次年", "当年", "每年", "该年", "逐日", "全日", "半日",
+    "法庭", "文书", "卷宗", "案卷", "款项", "条款",
 )
 
 /** 不是人名的常见词 */
@@ -236,9 +241,11 @@ val RE_BED_LABEL = Regex(
     """(?:床\s*号|床位号|病床号)\s*(?:是|为)?\s*[:：]?\s*(?<![0-9A-Za-z])((?:[A-Za-z]{1,2})?[0-9]{1,6}(?:[\-－][0-9]{1,4})?)(?![0-9A-Za-z])"""
 )
 
-/** 邮箱 */
+/** 邮箱（与 Windows 端 pdfmask.RE_EMAIL 同构：左右边界 + 本地部分 ≤64 + TLD 白名单/两字母国家码）
+ *  没有右边界会把「by email to a@b.com within…」整句当成邮箱地址（复核包 R-12.15-03）。 */
 val RE_EMAIL = Regex(
-    """[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}"""
+    """(?<![A-Za-z0-9._%+\-])(?![.\-])[A-Za-z0-9._%+\-]{1,64}@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+(?:website|online|design|museum|travel|cloud|store|email|space|group|press|asia|coop|mobi|info|name|aero|site|tech|link|work|wang|club|live|host|inc|ltd|top|vip|art|biz|com|net|org|edu|gov|mil|int|pro|fun|icu|xyz|cn|[A-Za-z]{2})(?![A-Za-z0-9\-])""",
+    RegexOption.IGNORE_CASE
 )
 
 /** 宽松邮箱标签：值里不强求 `@`，交给 emailSkeleton 判「像不像邮箱」。
@@ -332,6 +339,16 @@ val RE_NAME_LABEL_CUT = Regex(
  */
 val RE_NAME_ROLE = Regex(
     """(?:原告|被告|第三人|上诉人|被上诉人|申请执行人|被执行人|申请人|被申请人|借款人|出借人|担保人|保证人|出租人|承租人|出租方|承租方|出售方|购买方|委托方|受托方|出卖人|买受人|收货人|发货人|投保人|被保险人|受益人|监护人|委托人|受托人|代理人|见证人|经办人|举报人|被举报人|投诉人|被投诉人|报案人|报警人|控告人|举报者|举报人员|受害人|被害人|申诉人|信访人|来访人|当事人|相对人|行政相对人|甲方|乙方|丙方|丁方|申方|内方|审判员|执行员|书记员|法官|仲裁员|检察员|公证员|承办律师|主办律师|委托律师|代理律师|律师|鉴定人|检验人|勘验人|记录人|记录员|翻译人|证人|旁听人|出席人|法定代表人|法定代理人|委托代理人|工作人员|负责人|承办人|主办人|协办人|人员|受让人|转让人|受让方|转让方|出让方)\s*(?:[（(][^）)]{0,12}[）)])?\s*[:：,，、]?\s*(?:为|是)?\s*([\u4e00-\u9fa5·]{2,4}?)(?=[，,。、；;：:）)】\s]|\z|（|\(|与|和|及|向|到|在|系|为|是|已|未|将|应|于|称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不|至|负|各|二|三|四|五|六|七|八|九|十|出|[甲乙丙丁申内]方)"""
+)
+
+/** 「被告某某为某公司法定代表人」：角色词 + 两字姓名 + 为/系/担任（强人物槽位） */
+val RE_NAME_ROLE_AS = Regex(
+    """(?:原告|被告|第三人|上诉人|被上诉人|申请人|被申请人|承租人|借款人|担保人|法定代表人|负责人|当事人)\s*([\u4e00-\u9fa5]{2,3})\s*(?=为|系|担任)"""
+)
+
+/** 个体工商户字号里的姓名：王强石材经营部、李静建材（后接行业词才认） */
+val RE_NAME_BIZ = Regex(
+    """(?:^|(?<=[\s，,。、；;：:（()与和跟及由给向对为把的]))([\u4e00-\u9fa5]{2,3})(?=(?:建材|石材|五金|餐饮|商贸|超市|商行|经营部|门市|批发部|加工厂|工作室|诊所))"""
 )
 
 /** 角色词后只剩一个姓、紧跟英数字：名字被 OCR 吞成乱码时的补遮锚点。
@@ -545,6 +562,100 @@ val RE_ANY_LABEL = Regex(
 /** 出生语境 */
 val RE_BIRTH_CTX = Regex(
     """(出生|生日|生于|诞辰|DOB|birth)""", RegexOption.IGNORE_CASE
+)
+
+// ---------------------------------------------------------------------------
+// 英文规则（v1.4.12.5，与 Windows 端 pdfmask.py 同名表/正则同构）
+// ---------------------------------------------------------------------------
+
+val EN_STOP: Set<String> = setOf(
+    "the", "and", "of", "for", "to", "with", "from", "at", "in", "on", "by", "a", "an", "as", "or",
+    "but", "nor", "so", "yet", "if", "than", "then", "this", "that", "these", "those", "there",
+    "here", "when", "where", "which", "while", "who", "whom", "whose", "what", "why", "how",
+    "it", "its", "he", "him", "his", "she", "her", "hers", "they", "them", "their", "we", "us",
+    "our", "you", "your", "yours", "i", "me", "my", "mine", "not", "no", "any", "all", "each",
+    "every", "both", "either", "neither", "some", "such", "other", "another", "same", "own",
+    "more", "most", "less", "least", "many", "much", "few", "several", "one", "two", "three",
+    "four", "five", "six", "seven", "eight", "nine", "ten", "first", "second", "third", "last",
+    "next", "previous", "following", "above", "below", "under", "over", "between", "among",
+    "through", "during", "after", "before", "upon", "within", "without", "against", "about",
+    "into", "onto", "per", "via", "across", "along", "around", "behind", "is", "are", "was",
+    "were", "be", "been", "being", "am", "do", "does", "did", "done", "have", "has", "had",
+    "having", "will", "would", "shall", "should", "can", "could", "may", "might", "must",
+    "please", "note", "see", "also", "only", "just", "very", "too", "still", "even", "ever",
+    "never", "always", "often", "sometimes", "usually", "already", "almost", "quite", "rather",
+    "really", "actually", "however", "therefore", "moreover", "furthermore", "nevertheless",
+    "meanwhile", "otherwise", "instead", "besides", "thus", "hence", "accordingly", "regarding",
+    "concerning"
+)
+
+val EN_DOC_WORDS: Set<String> = setOf(
+    "agreement", "lease", "contract", "notice", "report", "section", "article", "exhibit", "schedule",
+    "appendix", "addendum", "amendment", "address", "phone", "email", "ssn", "date", "birth", "gender",
+    "age", "signature", "name", "title", "page", "table", "contents", "clause", "tenant", "landlord",
+    "party", "parties", "rent", "deposit", "payment", "fee", "fees", "interest", "default", "liability",
+    "warranty", "representation", "governing", "law", "jurisdiction", "notices", "entire", "severability",
+    "counterpart", "execution", "effective", "initial", "original", "copy", "draft", "final",
+    "confidential", "summary", "overview", "introduction", "background", "purpose", "scope",
+    "definitions", "general", "provisions", "miscellaneous", "residential", "commercial", "employment",
+    "service", "services", "purchase", "sale", "supply", "consulting", "cooperation", "memorandum",
+    "understanding", "policy", "procedure", "terms", "conditions", "street", "avenue", "road",
+    "boulevard", "lane", "drive", "court", "place", "terrace", "circle", "highway", "way", "apt",
+    "unit", "suite", "floor", "bank", "account", "driver", "license", "social", "security", "number",
+    "card", "company", "corporation", "group", "holdings", "partners", "associates", "university",
+    "college", "school", "hospital", "institute", "foundation", "agency", "department", "ministry",
+    "bureau", "committee", "council", "association", "society", "club", "technologies", "systems",
+    "solutions", "industries", "enterprises", "ventures", "capital", "properties", "realty",
+    "insurance", "trust", "fund", "office", "center", "centre", "building", "tower", "plaza",
+    "january", "february", "march", "april", "june", "july", "august", "september", "october",
+    "november", "december", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+    "sunday", "new", "old", "north", "south", "east", "west", "middle", "upper", "lower", "central",
+    "greater", "united", "states", "america", "american", "york", "los", "angeles", "san", "francisco",
+    "hong", "kong", "london", "paris", "tokyo", "beijing", "shanghai", "europe", "asia", "africa",
+    "india", "canada", "mexico", "texas", "california", "oregon", "washington", "georgia", "virginia",
+    "florida", "st", "ave", "rd", "blvd", "ln", "dr", "ct", "pl", "sq", "hwy", "pkwy", "cir", "ter",
+    "associate", "manager", "director", "officer", "agent", "buyer", "seller", "witness", "client",
+    "counsel", "attorney", "representative", "employee", "employer", "member", "guarantor", "borrower",
+    "lender", "owner", "holder", "signer", "executor", "trustee", "beneficiary", "president",
+    "secretary", "treasurer", "chairman", "chief", "head", "senior", "junior", "primary", "secondary",
+    "authorized"
+)
+
+val EN_ORG_SUFFIX: Set<String> = setOf(
+    "inc", "inc.", "incorporated", "llc", "l.l.c.", "llp", "l.l.p.", "ltd", "ltd.", "corp", "corp.",
+    "corporation", "co", "co.", "company", "group", "holdings", "partners", "associates", "bank",
+    "university", "college", "school", "hospital", "institute", "foundation", "agency", "department",
+    "ministry", "bureau", "committee", "council", "association", "society", "club", "technologies",
+    "systems", "solutions", "services", "industries", "enterprises", "ventures", "capital", "realty",
+    "insurance", "trust", "fund", "plc", "gmbh", "sa", "nv", "bv", "lp", "pllc", "n.a.", "l.p.", "s.a."
+)
+
+private const val EN_PARTICLE = "(?:van|von|de|den|der|del|della|la|le|du|bin|al|da|di|ter|ten)"
+private const val EN_WORD = "(?:(?:O['’]|Mc|Mac|Al-|El-)?[A-Z][a-z]+(?:-[A-Z][a-z]+)*)"
+private const val EN_INIT = "[A-Z]\\."
+
+val RE_EN_RUN = Regex(
+    """(?<![A-Za-z'’\-])(?:$EN_INIT|$EN_WORD)(?:\s+(?:$EN_INIT|$EN_WORD))+(?![A-Za-z\-])"""
+)
+val RE_EN_TITLE = Regex(
+    """(?<![A-Za-z'’\-])(?:(?:Mr|Mrs|Ms|Dr|Prof|Hon|Sen|Gov|Lt|Col|Rev|Sgt|Capt|Gen|Maj|Fr)\.\s+)+((?:(?:$EN_PARTICLE)\s+){0,2}$EN_WORD(?:\s+$EN_WORD){0,3})"""
+)
+val RE_EN_TRIG_COMPOUND = Regex(
+    """(?<![A-Za-z'’])(?:by|to|for|from|with|at|of|and)\s*:?\s+((?:O['’]|Mc|Mac|Al-|El-)[A-Z][a-z]+)"""
+)
+val RE_EN_PARTICLE_NAME = Regex(
+    """(?<![A-Za-z'’\-])($EN_PARTICLE(?:\s+$EN_PARTICLE){0,2}\s+[A-Z][a-z]+(?:-[A-Z][a-z]+)*)(?![A-Za-z'\-])"""
+)
+val RE_EN_INITIALS = Regex(
+    """(?<![A-Za-z'’\.])(?:[A-Z]\.\s+){2,}[A-Z][a-z]+(?:-[A-Z][a-z]+)*(?!\.)"""
+)
+val RE_EN_PHONE = Regex(
+    """(?<![0-9A-Za-z])(?:\+?1[\s\-\.]?)?(?!(?:800|400)[\s\-\.])(?:\(\d{3}\)\s*|\d{3}[\s\-\.])\d{3}[\s\-\.]\d{4}(?![0-9A-Za-z])"""
+)
+val RE_EN_SSN = Regex("""(?<![0-9A-Za-z\-])\d{3}-\d{2}-\d{4}(?![0-9A-Za-z\-])""")
+val RE_EN_DL = Regex("""(?<![A-Za-z0-9])[A-Z]{2}-[A-Z]\d{7}(?![A-Za-z0-9])""")
+val RE_EN_ADDR = Regex(
+    """(?<![0-9A-Za-z])[0-9]{1,5}\s+(?:[A-Z0-9][A-Za-z0-9'\.\-]*\s+){1,3}(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Lane|Ln\.?|Drive|Dr\.?|Court|Ct\.?|Way|Place|Pl\.?|Terrace|Circle|Cir\.?|Parkway|Pkwy\.?|Highway|Hwy\.?)(?![A-Za-z])(?:,\s*(?:Apt|Apartment|Unit|Suite|Ste|Fl|Floor|#)\.?\s*[A-Za-z0-9\-]+)?(?:,\s*[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)*)?(?:,\s*[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?)?"""
 )
 
 }

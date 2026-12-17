@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.4"
+VERSION = "1.4.12.5"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -184,6 +184,8 @@ DEFAULT_SETTINGS = {
     "catsRemember": False,
     # 姓名打码范围：False=只遮名字（保留姓氏），True=连姓氏一起遮
     "maskSurname": False,
+    # 打码效果：pixel（默认）/ blur / smear / dots
+    "maskStyle": "pixel",
     # 用户说过「这个版本先不更新」：记下被忽略的版本号，同一版本不再反复提示
     "updDismissed": "",
     # 全局「不打码关键词」：命中文案的条目在任何文档里都不打码（设置里可改）
@@ -218,6 +220,9 @@ MOSAIC_ZOOM = 4.0
 # 马赛克块 ≈ 字高的这个比例：0.42（每字约 3×3 块）时人眼仍能拼出笔画走向，
 # 0.75 后每个汉字只剩 1~2 块，字形结构不复存在。预览与导出共用这个值。
 MASK_BLOCK_RATIO = 0.75
+
+# 打码效果：pixel=传统像素马赛克（默认）/ blur=模糊 / smear=擦色 / dots=圆点
+MASK_STYLES = ("pixel", "blur", "smear", "dots")
 
 # ---------------------------------------------------------------------------
 # 词表
@@ -284,6 +289,13 @@ NAME_FALSE |= set("""
 何时 何必 何处 何人 何事 何地 何以 何其
 万一 万分 万全 万能 万岁 万物
 时代 时尚 时期 时段 时机 时任 时空 时效
+""".split())
+# 1.4.12.5 追加：虚词 + 常见名词组合（复核包 R-12.4-01「甲方按月向乙方支付」）
+NAME_FALSE |= set("""
+按月 按年 按日 按期 按次 按天 按周 按季 按份 按件 按笔 按批
+上月 下月 本月 次月 当月 每月 该月 逐月 本周 上周 下周 该周 逐周
+本年 次年 当年 每年 该年 逐日 全日 半日
+法庭 文书 卷宗 案卷 款项 条款
 """.split())
 NAME_STOP |= NAME_FALSE
 
@@ -1174,6 +1186,245 @@ def _scan_names_prose(text):
 
 
 # ---------------------------------------------------------------------------
+# 英文规则（v1.4.12.5：复核包 R-12.15-02 / 04_英文专项）
+#
+# 英文不做「首字母大写就当姓名」——那会把 May / Will / Mark / Bill / Grace
+# 整片误伤。四张表 + 配对规则：
+#   1) 称谓表（Mr./Mrs./Dr./Prof./Hon./Sen./Gov./Lt./Col./Rev./Sgt.）先剥后认；
+#   2) 常用词排除表（EN_STOP）与文档/机构词表（EN_DOC_WORDS）；
+#   3) 名 + 姓配对：至少两个大写词（可夹 J. 这类首字母缩写）才认；
+#   4) 复合姓氏：撇号式 / 前缀式 / 连字符式 / 连字符双名。
+# 与安卓 Detector.kt / Tables.kt 同构：改一端必须改另一端。
+# ---------------------------------------------------------------------------
+EN_STOP = set("""
+the and of for to with from at in on by a an as or but nor so yet if than then
+this that these those there here when where which while who whom whose what why how
+it its he him his she her hers they them their we us our you your yours i me my mine
+not no any all each every both either neither some such other another same own
+more most less least many much few several one two three four five six seven eight nine ten
+first second third last next previous following above below under over between among through during
+after before upon within without against about into onto per via across along around behind
+is are was were be been being am do does did done have has had having will would shall should
+can could may might must please note see also only just very too also still even ever never
+always often sometimes usually already almost quite rather really actually however therefore moreover furthermore
+nevertheless meanwhile otherwise instead besides thus hence accordingly regarding concerning
+""".split())
+
+# 标题式词组 / 机构名 / 地址常见词：配对时命中任一即不当姓名
+EN_DOC_WORDS = set("""
+agreement lease contract notice report section article exhibit schedule appendix addendum amendment
+address phone email ssn date birth gender age signature name title page table contents clause
+tenant landlord party parties rent deposit payment fee fees interest default liability warranty
+representation governing law jurisdiction notices entire severability counterpart execution effective
+initial original copy draft final confidential summary overview introduction background purpose scope
+definitions general provisions miscellaneous residential commercial employment service services purchase
+sale supply consulting cooperation memorandum understanding policy procedure terms conditions
+street avenue avenue road boulevard lane drive court place terrace circle highway way apt unit suite floor
+bank account driver license social security number card company corporation group holdings partners
+associates university college school hospital institute foundation agency department ministry bureau
+committee council association society club technologies systems solutions industries enterprises
+ventures capital properties realty insurance trust fund office center centre building tower plaza
+january february march april june july august september october november december monday tuesday
+wednesday thursday friday saturday sunday
+new old north south east west middle upper lower central greater united states america american
+york los angeles san francisco hong kong london paris tokyo beijing shanghai europe asia africa
+india canada mexico texas california oregon washington georgia virginia florida
+st ave rd blvd ln dr ct pl sq hwy pkwy cir ter
+associate partner manager director officer agent tenant landlord buyer seller witness client counsel
+attorney representative employee employer member guarantor borrower lender owner holder signer
+executor trustee beneficiary president secretary treasurer chairman chief head senior junior primary
+secondary authorized
+""".split())
+
+EN_ORG_SUFFIX = set("""
+inc inc. incorporated llc l.l.c. llp l.l.p. ltd ltd. corp corp. corporation co co. company
+group holdings partners associates bank university college school hospital institute foundation
+agency department ministry bureau committee council association society club technologies systems
+solutions services industries enterprises ventures capital realty insurance trust fund
+plc gmbh sa nv bv lp pllc n.a. l.p. s.a.
+""".split())
+
+_EN_PARTICLE = r"(?:van|von|de|den|der|del|della|la|le|du|bin|al|da|di|ter|ten)"
+_EN_WORD = r"(?:(?:O['’]|Mc|Mac|Al-|El-)?[A-Z][a-z]+(?:-[A-Z][a-z]+)*)"
+_EN_INIT = r"[A-Z]\."
+
+# 连续大写词串（可含 J. 这类缩写）：交给 _scan_en_names 校验
+RE_EN_RUN = re.compile(
+    r"(?<![A-Za-z'’\-])"
+    r"(?:%s|%s)(?:\s+(?:%s|%s))+" % (_EN_INIT, _EN_WORD, _EN_INIT, _EN_WORD)
+    + r"(?![A-Za-z\-])"
+)
+# 称谓 + 姓名（如 Mr. + 姓 + 后缀 Jr.）
+RE_EN_TITLE = re.compile(
+    r"(?<![A-Za-z'’\-])(?:(?:Mr|Mrs|Ms|Dr|Prof|Hon|Sen|Gov|Lt|Col|Rev|Sgt|Capt|Gen|Maj|Fr)\.\s+)+"
+    r"((?:(?:%s)\s+){0,2}%s(?:\s+%s){0,3})" % (_EN_PARTICLE, _EN_WORD, _EN_WORD)
+)
+# 介词/连词 + 单个复合姓氏
+RE_EN_TRIG_COMPOUND = re.compile(
+    r"(?<![A-Za-z'’])(?:by|to|for|from|with|at|of|and)\s*:?\s+"
+    r"((?:O['’]|Mc|Mac|Al-|El-)[A-Z][a-z]+)"
+)
+# 小写前缀 + 姓（多段小写前缀式复合姓）
+RE_EN_PARTICLE_NAME = re.compile(
+    r"(?<![A-Za-z'’\-])(%s(?:\s+%s){0,2}\s+[A-Z][a-z]+(?:-[A-Z][a-z]+)*)(?![A-Za-z'\-])"
+    % (_EN_PARTICLE, _EN_PARTICLE)
+)
+# 多个首字母缩写 + 姓（如 J. R. R. + 姓）
+RE_EN_INITIALS = re.compile(r"(?<![A-Za-z'’\.])(?:[A-Z]\.\s+){2,}[A-Z][a-z]+(?:-[A-Z][a-z]+)*(?!\.)")
+
+# 号码类
+RE_EN_PHONE = re.compile(
+    r"(?<![0-9A-Za-z])(?:\+?1[\s\-\.]?)?"
+    r"(?!(?:800|400)[\s\-\.])"
+    r"(?:\(\d{3}\)\s*|\d{3}[\s\-\.])\d{3}[\s\-\.]\d{4}(?![0-9A-Za-z])"
+)
+RE_EN_SSN = re.compile(r"(?<![0-9A-Za-z\-])\d{3}-\d{2}-\d{4}(?![0-9A-Za-z\-])")
+# 驾照号：两字母州码 + 短横 + 首字母 + 7 位数字
+RE_EN_DL = re.compile(r"(?<![A-Za-z0-9])[A-Z]{2}-[A-Z]\d{7}(?![A-Za-z0-9])")
+# 美国街道地址：门牌号 + 街名 + 街后缀，可选公寓号、城市、州缩写 + 5 位邮编
+RE_EN_ADDR = re.compile(
+    r"(?<![0-9A-Za-z])[0-9]{1,5}\s+"
+    r"(?:[A-Z0-9][A-Za-z0-9'\.\-]*\s+){1,3}"
+    r"(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Lane|Ln\.?|Drive|Dr\.?"
+    r"|Court|Ct\.?|Way|Place|Pl\.?|Terrace|Circle|Cir\.?|Parkway|Pkwy\.?|Highway|Hwy\.?)"
+    r"(?![A-Za-z])"
+    r"(?:,\s*(?:Apt|Apartment|Unit|Suite|Ste|Fl|Floor|#)\.?\s*[A-Za-z0-9\-]+)?"
+    r"(?:,\s*[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)*)?"
+    r"(?:,\s*[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?)?"
+)
+
+
+def _en_parts_ok(parts):
+    if not parts:
+        return False
+    for w in parts:
+        lw = w.lower().rstrip(".,")
+        if lw in EN_STOP or lw in EN_DOC_WORDS or lw in EN_ORG_SUFFIX:
+            return False
+        if len(w.rstrip(".")) < 2:
+            return False
+    return True
+
+
+def _en_follow_org(text, end):
+    m = re.match(r"\s+([A-Za-z][A-Za-z\.]*)", text[end:end + 30])
+    if not m:
+        return False
+    nxt = m.group(1).lower()
+    return nxt in EN_ORG_SUFFIX
+
+
+def _en_is_init(tok):
+    return bool(re.fullmatch(r"[A-Z]\.", tok))
+
+
+def _en_chunks(toks):
+    """把一串大写词切成若干合法姓名段；切不干净返回 None。"""
+    n = len(toks)
+    if n == 0:
+        return []
+    for k in range(min(n, 4), 0, -1):
+        chunk = toks[:k]
+        inits = [t for t in chunk if _en_is_init(t[2])]
+        words = [t for t in chunk if not _en_is_init(t[2])]
+        if not words:
+            continue
+        if len(words) < 2 and len(inits) < 2:
+            continue
+        if not _en_parts_ok([w[2] for w in words]):
+            continue
+        rest = _en_chunks(toks[k:])
+        if rest is None:
+            continue
+        return [chunk] + rest
+    return None
+
+
+def _scan_en_names(text):
+    """返回 [(start, end, note)]：英文人名（不依赖「首字母大写即姓名」）。"""
+    out = []
+    pos = 0
+    while True:
+        m = RE_EN_RUN.search(text, pos)
+        if not m:
+            break
+        s, e = m.start(), m.end()
+        toks = [(mm.start() + s, mm.end() + s, mm.group(0))
+                for mm in re.finditer(r"\S+", m.group(0))]
+        end_s = toks[-1][1]
+        # 机构后缀（某公司名 + Inc./LLP 等）整段拒绝：
+        # 不能剥掉 Inc. 把前面的公司名当成人名
+        if toks[-1][2].lower().rstrip(".") in EN_ORG_SUFFIX:
+            pos = s + 1
+            continue
+        core = list(toks)
+        had_suffix = False
+        while core and core[-1][2].lower().rstrip(".") in ("jr", "sr", "ii", "iii", "iv"):
+            core.pop()
+            had_suffix = True
+        # 尾部职务/文档词先削掉再判；
+        # 开头停用词（The / Any / Each…）同样削掉
+        while core and core[0][2].lower().rstrip(".") in (EN_STOP | EN_DOC_WORDS):
+            core.pop(0)
+        while core and core[-1][2].lower().rstrip(".") in (EN_STOP | EN_DOC_WORDS):
+            core.pop()
+            had_suffix = False
+        if not core:
+            pos = s + 1
+            continue
+        chunks = _en_chunks(core)
+        if not chunks:
+            pos = s + 1
+            continue
+        for ch in chunks:
+            ws = [t for t in ch if not _en_is_init(t[2])]
+            if not ws:
+                continue
+            last_end = ch[-1][1]
+            # 末段带上 Jr./Sr. 后缀一起盖
+            if ch is chunks[-1] and had_suffix:
+                last_end = end_s
+            if _en_follow_org(text, last_end):
+                continue
+            out.append((ch[0][0], last_end, "英文姓名"))
+        pos = end_s
+    for m in RE_EN_TITLE.finditer(text):
+        ws = m.group(1).split()
+        if not ws:
+            continue
+        if any(w.lower().rstrip(".") in (EN_STOP | EN_DOC_WORDS | EN_ORG_SUFFIX) for w in ws):
+            continue
+        out.append((m.start(1), m.end(1), "英文姓名·称谓"))
+    for m in RE_EN_TRIG_COMPOUND.finditer(text):
+        out.append((m.start(1), m.end(1), "英文姓名·复合姓"))
+    for m in RE_EN_PARTICLE_NAME.finditer(text):
+        ws = m.group(1).split()
+        if not _en_parts_ok([ws[-1]]):
+            continue
+        out.append((m.start(1), m.end(1), "英文姓名·前缀姓"))
+    for m in RE_EN_INITIALS.finditer(text):
+        w = m.group(0).split()[-1]
+        if not _en_parts_ok([w]):
+            continue
+        out.append((m.start(), m.end(), "英文姓名·缩写"))
+    return out
+
+
+def _scan_en_entities(text):
+    """返回 [(kind, start, end, note)]：英文格式的电话 / SSN / 驾照号 / 地址。"""
+    out = []
+    for m in RE_EN_PHONE.finditer(text):
+        out.append(("tel", m.start(), m.end(), "英文电话"))
+    for m in RE_EN_SSN.finditer(text):
+        out.append(("idcard", m.start(), m.end(), "英文社保号SSN"))
+    for m in RE_EN_DL.finditer(text):
+        out.append(("idcard", m.start(), m.end(), "英文驾照号"))
+    for m in RE_EN_ADDR.finditer(text):
+        out.append(("address", m.start(), m.end(), "英文地址"))
+    return out
+
+
+# ---------------------------------------------------------------------------
 # 版面还原：把字符拼成「视觉行」
 # ---------------------------------------------------------------------------
 
@@ -1208,6 +1459,12 @@ def _visual_lines(page):
                 chars = []
                 for ch in span.get("chars", []):
                     c = ch.get("c", "")
+                    if c == " " or c == "\u00a0":
+                        # 真实空格字符必须保留（英文词间空格宽约 0.2 个字高，
+                        # 低于下面的几何补空格阈值，丢掉会把整句英文粘成一个词）
+                        if not chars or chars[-1][0] != " ":
+                            chars.append((" ", None))
+                        continue
                     if not c or c in "\r\n\t\u3000" or c.strip() == "":
                         continue
                     x0, y0, x1, y1 = ch["bbox"]
@@ -1216,12 +1473,13 @@ def _visual_lines(page):
                     if (x1 - x0) > (y1 - y0) * 1.8:  # 竖排 / 旋转字符
                         continue
                     chars.append((_fold_width(c), Rect(x0, y0, x1, y1)))
-                if not chars:
+                if not any(c[1] is not None for c in chars):
                     continue
-                xs0 = min(c[1].x0 for c in chars)
-                ys0 = min(c[1].y0 for c in chars)
-                xs1 = max(c[1].x1 for c in chars)
-                ys1 = max(c[1].y1 for c in chars)
+                rs = [c[1] for c in chars if c[1] is not None]
+                xs0 = min(r.x0 for r in rs)
+                ys0 = min(r.y0 for r in rs)
+                xs1 = max(r.x1 for r in rs)
+                ys1 = max(r.y1 for r in rs)
                 spans.append({"rect": Rect(xs0, ys0, xs1, ys1), "chars": chars})
     if not spans:
         return []
@@ -1250,13 +1508,20 @@ def _visual_lines(page):
         prev_h = g["h"]
         for sp in seq:
             if prev_x1 is not None and sp["rect"].x0 - prev_x1 > max(0.9, min(prev_h, sp["rect"].height) * 0.42):
-                text_parts.append(" ")
-                entries.append((" ", None))
-            prev_x1 = None
-            for c, r in sp["chars"]:
-                if prev_x1 is not None and r.x0 - prev_x1 > max(1.2, r.height * 0.62):
+                if text_parts and text_parts[-1] != " ":
                     text_parts.append(" ")
                     entries.append((" ", None))
+            prev_x1 = None
+            for c, r in sp["chars"]:
+                if r is None:               # 字内真实空格
+                    if text_parts and text_parts[-1] != " ":
+                        text_parts.append(" ")
+                        entries.append((" ", None))
+                    continue
+                if prev_x1 is not None and r.x0 - prev_x1 > max(1.2, r.height * 0.62):
+                    if text_parts and text_parts[-1] != " ":
+                        text_parts.append(" ")
+                        entries.append((" ", None))
                 text_parts.append(c)
                 entries.append((c, r))
                 prev_x1 = r.x1 if prev_x1 is None else max(prev_x1, r.x1)
@@ -1713,8 +1978,16 @@ def _scan_line(text, entries, pno, ocr=False):
     # 2b. 卡面那种「4 位一组」的写法：去掉分隔符后再做长度与 Luhn 校验
     for m in RE_BANK_GROUPED.finditer(text):
         digits = re.sub(r"[^0-9]", "", m.group(0))
-        if 16 <= len(digits) <= 19 and _luhn_ok(digits) and len(set(digits)) >= 5:
-            add("bankcard", m.start(), m.end(), m.group(0))
+        if 16 <= len(digits) <= 19 and len(set(digits)) >= 5:
+            ok = _luhn_ok(digits)
+            # 英文文档里的示例卡号常常过不了 Luhn（4-4-4-4 分组、BIN 3~6 开头），
+            # 严格按 Luhn 会整条漏掉（复核包 P3 `4111 2233 4455 6677`）。
+            # 只对「严格 4-4-4-4 空格分组 + 银行 BIN 开头」放宽，年份列表
+            # （2024 2025 2026 2027，2 开头）挡在外面。
+            if (not ok and re.fullmatch(r"[3-6][0-9]{3}(?:[ \-][0-9]{4}){3}", m.group(0))):
+                ok = True
+            if ok:
+                add("bankcard", m.start(), m.end(), m.group(0))
     for m in RE_BANK_LABEL_FB.finditer(text):
         add("bankcard", m.start(1), m.end(1), m.group(1), "标签兜底")
     # 车牌：执行裁定书、事故认定上常与「名下车辆」一起出现，属于可定位到个人的信息。
@@ -2384,6 +2657,13 @@ def _scan_line(text, entries, pno, ocr=False):
     # 16. 个体工商户字号里的姓名：王强石材、李静建材
     for m in RE_NAME_BIZ.finditer(text):
         add_name(m.start(1), m.end(1), m.group(1), "weak")
+
+    # 17. 英文实体：电话 / SSN / 驾照号 / 街道地址
+    for (kind, s, e, note) in _scan_en_entities(text):
+        add(kind, s, e, text[s:e].strip(), note)
+    # 18. 英文姓名（称谓/介词+复合姓/大写词配对/名+中间缩写+姓）
+    for (s, e, note) in _scan_en_names(text):
+        add("name", s, e, text[s:e].strip(), note)
 
     return found
 
@@ -3228,6 +3508,63 @@ def _pixelate(img, block, seed=0, flatten=0.30, darken=0.85):
     return small.resize((w, h), Image.NEAREST)
 
 
+def _mask_style(img, style, block, seed=0):
+    """四种不可逆打码效果（默认 pixel，与旧版完全一致）。
+
+    pixel：块均值降采样 + 压平 + 压暗 + 噪声（原 _pixelate，默认不动）。
+    blur ：先降采样再高斯模糊，邻域平均成失焦柔光，细节不可恢复。
+    smear：把相邻格颜色沿水平/垂直方向拉扯混合，形成涂抹条纹。
+    dots ：按网格取色，在浅底上画圆点阵列（半色调），只保留格平均色。
+    四种都在导出前直接改写该区域的像素，不是可删除的叠加层。
+    """
+    if style not in MASK_STYLES or style == "pixel":
+        return _pixelate(img, block, seed=seed, flatten=0.42)
+    from PIL import ImageFilter, ImageDraw
+    w, h = img.size
+    if w < 2 or h < 2:
+        return img
+    base = img.convert("RGB")
+    rnd = np.random.default_rng((int(seed) & 0xFFFFFFFF) or 1)
+    if style == "blur":
+        sw, sh = max(1, w // 3), max(1, h // 3)
+        small = base.resize((sw, sh), Image.BOX)
+        small = small.filter(ImageFilter.GaussianBlur(max(1.2, block * 0.16)))
+        out = small.resize((w, h), Image.BICUBIC)
+        arr = np.asarray(out, dtype=np.float32) * 0.92 + 6.0
+        arr += rnd.integers(-4, 5, arr.shape[:2], dtype=np.int16)[..., None]
+        return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+    if style == "smear":
+        cell = max(4, int(block * 0.34))
+        sw = max(3, int(round(w / cell)))
+        sh = max(2, int(round(h / max(3.0, cell * 0.6))))
+        a = np.asarray(base.resize((sw, sh), Image.BOX), dtype=np.float32)
+        for x in range(1, sw):
+            a[:, x, :] = a[:, x, :] * 0.38 + a[:, x - 1, :] * 0.62
+        for y in range(1, sh):
+            a[y, :, :] = a[y, :, :] * 0.62 + a[y - 1, :, :] * 0.38
+        a = a * 0.80
+        a += rnd.integers(-6, 7, (sh, sw, 1), dtype=np.int16)
+        return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((w, h), Image.BILINEAR)
+    # dots：半色调圆点
+    cell = max(5, int(round(block * 0.52)))
+    cols = max(2, int(round(w / cell)))
+    rows = max(2, int(round(h / cell)))
+    small = base.resize((cols, rows), Image.BOX)
+    m = np.asarray(small, dtype=np.float32).reshape(-1, 3).mean(axis=0)
+    bg = tuple(int(max(0, min(255, round(255 * 0.70 + c * 0.30)))) for c in m)
+    out = Image.new("RGB", (w, h), bg)
+    dr = ImageDraw.Draw(out)
+    cw, ch = w / float(cols), h / float(rows)
+    for ry in range(rows):
+        for cx in range(cols):
+            c = small.getpixel((cx, ry))
+            col = tuple(max(0, int(v * 0.72)) for v in c)
+            px, py = (cx + 0.5) * cw, (ry + 0.5) * ch
+            rad = max(1.4, min(cw, ch) * 0.43)
+            dr.ellipse([px - rad, py - rad, px + rad, py + rad], fill=col)
+    return out
+
+
 def _rect_subtract(outer, holes, eps=0.01):
     """从 outer 里挖掉 holes，返回剩下的矩形列表（互不重叠）。
 
@@ -3606,7 +3943,7 @@ def _text_safe_redact_rect(page, r):
     return Rect(x0, y0, x1, y1)
 
 
-def redact(doc, findings, review_rects=None, erasers=None, job=None):
+def redact(doc, findings, review_rects=None, erasers=None, job=None, mask_style="pixel"):
     """执行打码：先按原文渲染像素 → 马赛克 → 抹除文本层 → 贴回马赛克块
 
     最后再洗一遍注释与书签（正文打码碰不到它们）。
@@ -3773,7 +4110,7 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None):
             # 提到 0.75 后每个汉字只剩 1~2 块，笔画结构不复存在；
             # 块内再向均色压平，剩下的只是明暗差，与原文没有对应关系。
             block = max(8, int(round(clip.height * MOSAIC_ZOOM * MASK_BLOCK_RATIO)))
-            img = _pixelate(img, block, seed=hash((pno, round(r.y0, 1))), flatten=0.42)
+            img = _mask_style(img, mask_style, block, seed=hash((pno, round(r.y0, 1))))
             buf = io.BytesIO()
             img.save(buf, format="PNG", optimize=True)
             patches.append((clip, Pixmap.from_bytes(buf.getvalue())))
@@ -3886,12 +4223,12 @@ def load_normalized(src):
     return out, True
 
 
-def cli(inp, outp, verbose=True):
+def cli(inp, outp, verbose=True, mask_style="pixel"):
     doc, fs = detect_document(inp)
     auto = [f for f in fs if not f.get("suspect")]
     sus = [f for f in fs if f.get("suspect")]
     n_pages = doc.page_count
-    redact(doc, auto)
+    redact(doc, auto, mask_style=mask_style)
     doc.save(outp, garbage=4, deflate=True, clean=True)
     doc.close()
     if verbose:
@@ -4452,6 +4789,8 @@ def _load_settings():
                 out["askChoices"] = {k: v for k, v in ac.items()
                                      if k in TYPE_NAME and v in ("all", "skip")}
             out["maskSurname"] = bool(raw.get("maskSurname", False))
+            ms = raw.get("maskStyle")
+            out["maskStyle"] = ms if ms in MASK_STYLES else "pixel"
             out["shortcutAsked"] = bool(raw.get("shortcutAsked", False))
             out["desktopShortcut"] = bool(raw.get("desktopShortcut", True))
     except Exception:
@@ -4859,6 +5198,7 @@ def _settings_payload(src_path=None):
         "catsOff": list(cfg.get("catsOff") or []),
         "catsRemember": bool(cfg.get("catsRemember")),
         "maskSurname": bool(cfg.get("maskSurname")),
+        "maskStyle": cfg.get("maskStyle") if cfg.get("maskStyle") in MASK_STYLES else "pixel",
         "shortcutAsked": bool(cfg.get("shortcutAsked")),
         "desktopShortcut": bool(cfg.get("desktopShortcut")),
         "autoCheck": cfg.get("autoCheck", True),
@@ -5098,7 +5438,7 @@ def _output_dir(src_path):
     return _default_out_dir(src_path)
 
 
-def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes=True):
+def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes=True, mask_style="pixel"):
     sel = state.filter_ids(sel)
     """渲染预览页，编码成 JPEG 返回。
 
@@ -5153,8 +5493,8 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes
             if x1 - x0 > 1 and y1 - y0 > 1:
                 crop = img.crop((x0, y0, x1, y1))
                 block = max(3, int(round(r.height * zoom * MASK_BLOCK_RATIO)))
-                img.paste(_pixelate(crop, block, seed=abs(hash(f["id"])),
-                                    flatten=0.42), (x0, y0))
+                img.paste(_mask_style(crop, mask_style, block,
+                                    seed=abs(hash(f["id"]))), (x0, y0))
         # 替换项：白底 + 文字（落款字号按框高缩放，与导出同一套算法）
         for f, r, txt in reps:
             box = (int(round(r.x0 * zoom)), int(round(r.y0 * zoom)),
@@ -5307,7 +5647,7 @@ def _merged_file_name(base, pages, mode, fmt):
     return "%s_已选%d页.%s" % (base, len(pages), ext)
 
 
-def _build_page_export(state, ids, pages, mode, fmt, out_dir="", erasers=None, job=None):
+def _build_page_export(state, ids, pages, mode, fmt, out_dir="", erasers=None, job=None, mask_style="pixel"):
     ids = state.filter_ids(ids)
     """按页导出：合并 PDF / 逐页 PDF / 逐页图片。
 
@@ -5349,7 +5689,7 @@ def _build_page_export(state, ids, pages, mode, fmt, out_dir="", erasers=None, j
         if sel:
             # 打码范围 = 当前勾选的全部命中，与「生成打码 PDF」完全同一口径；
             # 选页只决定输出哪些页，不改变打哪几处。
-            redact(work, sel, erasers=erasers, job=job)
+            redact(work, sel, erasers=erasers, job=job, mask_style=mask_style)
         if job is not None:
             job.title = "正在导出…"
             job.title_en = "Exporting…"
@@ -5444,7 +5784,7 @@ def _build_page_export(state, ids, pages, mode, fmt, out_dir="", erasers=None, j
     }
 
 
-def _build_output(state, ids, out_dir="", erasers=None, job=None):
+def _build_output(state, ids, out_dir="", erasers=None, job=None, mask_style="pixel"):
     ids = state.filter_ids(ids)
     sel = [f for f in state.findings if f["id"] in set(ids)]
     if not sel:
@@ -5459,7 +5799,7 @@ def _build_output(state, ids, out_dir="", erasers=None, job=None):
         work = src
     else:
         src.close()
-    redact(work, sel, erasers=erasers, job=job)
+    redact(work, sel, erasers=erasers, job=job, mask_style=mask_style)
     if job is not None:
         job.title = "正在保存…"
         job.title_en = "Saving…"
@@ -5677,7 +6017,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         continue
                 img_bytes = _preview_jpeg(
                     st, pno, zoom, sel, mask, hi, er,
-                    show_boxes=q.get("boxes", ["1"])[0] != "0")
+                    show_boxes=q.get("boxes", ["1"])[0] != "0",
+                    mask_style=q.get("style", ["pixel"])[0])
                 self._send(200, img_bytes, "image/jpeg")
             except Exception as e:
                 self._err(e, 500)
@@ -5812,9 +6153,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             st, data.get("ids", []), data.get("pages") or [],
                             data.get("mode", PAGE_MERGED),
                             data.get("format", PAGE_FMT_PNG),
-                            out_dir, erasers, job=job)
+                            out_dir, erasers, job=job, mask_style=data.get("style", "pixel"))
                     else:
-                        res = _build_output(st, data.get("ids", []), out_dir, erasers, job=job)
+                        res = _build_output(st, data.get("ids", []), out_dir, erasers, job=job, mask_style=data.get("style", "pixel"))
                 except JobCancelled:
                     job.finish()
                     _log.warn("用户中止了打码")
@@ -5862,6 +6203,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                      if isinstance(c, str) and c in TYPE_NAME]
                 if "maskSurname" in data:
                     kw["maskSurname"] = bool(data["maskSurname"])
+                if data.get("maskStyle") in MASK_STYLES:
+                    kw["maskStyle"] = data["maskStyle"]
                 if "catsRemember" in data:
                     kw["catsRemember"] = bool(data["catsRemember"])
                 if "shortcutAsked" in data:
@@ -6337,6 +6680,12 @@ if __name__ == "__main__":
     elif sys.argv[1:2] in (["--about"], ["-about"], ["--version"], ["-v"]):
         show_about()
     elif len(sys.argv) >= 4 and sys.argv[1] == "--cli":
-        cli(sys.argv[2], sys.argv[3])
+        _st = "pixel"
+        if "--style" in sys.argv:
+            try:
+                _st = sys.argv[sys.argv.index("--style") + 1]
+            except Exception:
+                _st = "pixel"
+        cli(sys.argv[2], sys.argv[3], mask_style=_st if _st in MASK_STYLES else "pixel")
     else:
         main()

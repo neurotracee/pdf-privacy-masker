@@ -63,6 +63,10 @@ header{height:66px;flex:0 0 66px;display:flex;align-items:center;justify-content
 .about-box details.about-model b{color:var(--ink2)}
 .about-note{margin:16px 0 0;padding:12px 14px;background:#f7f9fc;border-left:2px solid var(--accent);
   font-size:12px;line-height:1.75;color:var(--ink2);border-radius:0 8px 8px 0}
+.about-feedback{margin:12px 0 0;padding:12px 14px;background:#f7f9fc;border-left:2px solid var(--accent);
+  font-size:11.5px;line-height:1.7;color:var(--ink3);border-radius:0 8px 8px 0}
+.about-feedback b{color:var(--ink);font-size:12.5px;display:block;margin-bottom:4px}
+.about-feedback p{margin:0}
 .about-note b{color:var(--ink)}
 .about-box dd.url{cursor:pointer;color:var(--accent);border-bottom:1px dashed rgba(47,107,255,.4);
   display:inline-block;max-width:100%}
@@ -457,6 +461,18 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .upd-help b{color:var(--ink2)}
 .upd-help ol{margin:6px 0 0;padding-left:18px}
 
+/* ---------- 打码效果（像素 / 模糊 / 擦色 / 圆点） ---------- */
+.style-panel{width:min(430px,100%)}
+.style-row{display:flex;justify-content:center;gap:16px;margin:18px 0 6px;flex-wrap:wrap}
+.style-opt{display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px 2px;
+  border:0;background:none;cursor:pointer;color:var(--ink2);font-size:12px;border-radius:12px}
+.style-opt .ico{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
+  background:#f4f6fa;border:2px solid transparent;transition:.15s}
+.style-opt .ico svg{width:30px;height:30px;display:block}
+.style-opt:hover .ico{background:#eef3ff}
+.style-opt.on{color:var(--ink);font-weight:600}
+.style-opt.on .ico{border-color:var(--accent);background:#eef3ff;
+  box-shadow:0 0 0 4px rgba(47,107,255,.13)}
 /* ---------- 运行日志（v1.4.9.2） ---------- */
 .log-modal{width:min(680px,100%)}
 .log-tabs{margin:2px 0 10px}
@@ -508,6 +524,16 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .note-tag.android{background:#eaf7ee;color:#1a7f45}
 .note-tag.both{background:#f3eefe;color:#6b3fc4}
 .note-b{margin-top:2px;font-size:11.5px;line-height:1.7;color:var(--ink3);white-space:pre-line}
+/* 更新说明里的图片 / 动图（v1.4.12.5）：居中显示、带说明；加载失败给占位，不吐源码 */
+.note-imgs{margin-top:7px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.note-imgs figure{margin:0;max-width:100%;display:flex;flex-direction:column;align-items:center}
+.note-imgs img{display:block;max-width:100%;max-height:200px;height:auto;border-radius:8px;
+  border:1px solid var(--line2);background:#fff}
+.note-imgs figcaption{margin-top:4px;font-size:10.5px;color:var(--ink3);text-align:center;line-height:1.5}
+.note-imgs .nimg-ph{display:none;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;
+  font-size:11px;color:var(--ink3);text-align:center;background:#fff}
+.note-imgs figure.bad img{display:none}
+.note-imgs figure.bad .nimg-ph{display:block}
 .more{margin-top:7px;font-size:11.5px;color:var(--ink3)}
 .more a{color:var(--accent);text-decoration:none;cursor:pointer}
 .more a:hover{text-decoration:underline}
@@ -680,6 +706,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
           <div class="tb-group" style="gap:6px">
             <button class="tb-btn" id="drawBtn" title="按住鼠标拖出一个要打码的区域">手动框选</button>
             <button class="tb-btn" id="eraseBtn" title="按住鼠标擦掉误框的一小块，旁边该打码的内容不受影响">橡皮擦</button>
+            <button class="tb-btn" id="styleBtn" title="选择打码效果：像素 / 模糊 / 擦色 / 圆点">打码效果</button>
             <label class="chk xs" title="默认只遮名字、保留姓氏。勾上后姓氏也一起遮，下次打开新文件仍然按这个来。">
               <input type="checkbox" id="surnameChk"><span>姓氏也打码</span>
             </label>
@@ -762,6 +789,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
           <div data-en-html='<b>Before 14 December 2026:</b> confirmed as DeepSeek-V4.1-Flash build 1017.<br><b>From 15 December 2026:</b> switched to DeepSeek-V4.1-Flash build 1214 following the official update.'><b>2026 年 12 月 14 日以前：</b>可较明确确认使用 DeepSeek-V4.1-Flash 1017 版。<br><b>2026 年 12 月 15 日起：</b>随官方更新，已切换为 DeepSeek-V4.1-Flash 1214 版。</div>
         </details></dd>
       <dt>开源协议</dt><dd>__LICENSE__</dd>
+      <dt data-en-html='Copyright &amp; contributions'>版权与贡献</dt><dd data-en-html='Copyright is held solely by the project owner. Default license AGPL-3.0-or-later. External contributions are accepted only as small patches that do not involve copyright assignment (submitting grants a license, not co-authorship). See COPYRIGHT.md / CONTRIBUTING.md in the repository.'>版权归项目所有者单独所有；默认 AGPL-3.0-or-later；外部贡献只接受不涉及版权转让的小补丁（提交即授权、不成为共同版权人），详见仓库 COPYRIGHT.md / CONTRIBUTING.md。</dd>
       <dt>原项目地址</dt><dd class="url" id="aboutUrl" data-url="__URL__" title="点击复制">__URL__</dd>
       <dt>Gitee 镜像</dt><dd class="url" id="aboutUrlGitee" data-url="__URLGITEE__" title="点击复制">__URLGITEE__</dd>
       <dt>官方网站</dt><dd class="url site" id="aboutSite" data-url="__SITE__" title="点击打开官网">__SITE_SHORT__</dd>
@@ -783,6 +811,10 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
         另外协议本身要求：修改后的源码也要一并开放，网络服务须向使用者提供源码。
         程序名称与图标不在授权范围内，二次发布请改名。
       </p>
+    </div>
+    <div class="about-feedback" data-en-html='<b>Detection off? Feedback is welcome</b><p>Real samples are worth far more than test sets or AI-made examples — a plain description (document type + what went wrong) already helps. Before/after screenshots are fine; if you can, add a redacted single page or crop (mosaic or black boxes over names, ID numbers, addresses). Never upload an unredacted original or a whole file; use “Mr./Ms. X” or placeholders instead of real names. GitHub and Gitee Issues are both open — pick the “recognition feedback” template and fill the three lines. Scope note: personal names, phone numbers, ID / bank card numbers, emails, dates of birth and addresses are detected automatically; organisation names are not — draw a box manually if you need them masked. There is no form or upload button in the app; it never sends any file.</p>'>
+      <b>识别不准？欢迎反馈</b>
+      <p>真实样本比测试集 / AI 生成样例更有价值，只描述问题也有用（文档类型 + 出错现象）。可附处理前后对比截图；愿意时再附脱敏后的单页 / 局部页面（马赛克或纯黑块遮住姓名、证件号、地址）。不要传未脱敏原件或整份文件；所有反馈不出现真实姓名，统一用「某先生 / 某女士」或占位符。GitHub / Gitee 的 Issues 都开着，选「识别不准反馈」模板按三行填写即可。识别范围：个人姓名、电话、证件号 / 银行卡号、邮箱、出生日期、地址会自动识别；机构名不自动识别，需要时请手动框选。程序内没有反馈表单、没有上传按钮，不会发送任何文件。</p>
     </div>
     <div class="about-thanks">
       <b>如果这个工具帮到了你</b>
@@ -922,6 +954,19 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     <div class="au-spin" id="autoUpdSpin" hidden><i></i><span id="autoUpdSpinText"></span></div>
     <div class="au-url" id="autoUpdUrl" hidden></div>
     <div class="au-acts" id="autoUpdActs" hidden></div>
+  </div>
+</div>
+
+<div class="modal-mask" id="styleMask" hidden>
+  <div class="modal style-panel">
+    <h3>打码效果</h3>
+    <p class="sub">导出和预览都会用这种效果。四种都是把原像素直接改写，保存后不可还原。</p>
+    <div class="style-row" id="styleRow"></div>
+    <div class="modal-note">默认是像素（传统马赛克）。换效果只影响打码区域的样子，不会移动位置、也不会改动其他内容。</div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="styleCancel">取消</button>
+      <button class="btn primary" id="styleOk">确定</button>
+    </div>
   </div>
 </div>
 
@@ -1077,7 +1122,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 const TOKEN = "__TOKEN__";
 const BOOT = __BOOT__;
 const S = {docId:null, name:'', pages:[], findings:[], sel:new Set(), page:0, zoom:1.2,
-           mask:true, drawing:false, mode:'pan', erasers:{}, hi:null,
+           mask:true, maskStyle:'pixel', drawing:false, mode:'pan', erasers:{}, hi:null,
            scanned:[], ocrPages:[], ocrReady:false, outDir:'', stats:null, size:0,
            /* 编辑历史：撤销 / 恢复 / 重置
               快照只存「这次任务里用户改了什么」——勾选集合、擦除区、手动框。
@@ -1103,6 +1148,13 @@ let LANG = 'zh';
 const DICT = {
   '设置':'Settings', '关于':'About', '退出':'Quit',
   '手动框选':'Manual box', '橡皮擦':'Eraser',
+  '打码效果':'Mask style', '像素':'Pixel', '模糊':'Blur', '擦色':'Smear', '圆点':'Dots',
+  '选择打码效果：像素 / 模糊 / 擦色 / 圆点':'Choose a mask style: pixel / blur / smear / dots',
+  '导出和预览都会用这种效果。四种都是把原像素直接改写，保存后不可还原。':
+    'Both preview and export use this style. All four rewrite the original pixels; once saved it cannot be undone.',
+  '默认是像素（传统马赛克）。换效果只影响打码区域的样子，不会移动位置、也不会改动其他内容。':
+    'Pixel (classic mosaic) is the default. Switching only changes how masked areas look — positions and everything else stay the same.',
+  '打码效果已切换：':'Mask style set to ',
   '姓氏也打码':'Mask surname too',
   '姓氏也一起打码了':'Surnames are masked too',
   '已恢复：只遮名字、保留姓氏':'Reverted: given name only, surname kept',
@@ -1454,7 +1506,8 @@ async function uploadBatch(files){
         jobShow(T('批量导出：', 'Exporting: ') + file.name);
         const res = await api('/api/render', {method:'POST',
           headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({doc:d.docId, ids:ids, dir:dir})});
+          body:JSON.stringify({doc:d.docId, ids:ids, dir:dir,
+                               style:(CFG && CFG.maskStyle) || S.maskStyle || 'pixel'})});
         item.path = res.path || res.dir || '';
       }
       item.ok = true;
@@ -2077,7 +2130,8 @@ function syncBar(){
 function refreshPreview(){
   const img = $('pageImg');
   const q = new URLSearchParams({doc:S.docId, page:S.page, zoom:S.zoom,
-    sel:[...S.sel].join(','), mask:S.mask?'1':'0', hi:S.hi||'', t:Date.now()});
+    sel:[...S.sel].join(','), mask:S.mask?'1':'0', hi:S.hi||'',
+    style:S.maskStyle||'pixel', t:Date.now()});
   const er = (S.erasers[S.page] || []).map(r=>r.join(',')).join(';');
   if(er) q.set('er', er);
   img.src = '/api/preview?' + q.toString();
@@ -2399,6 +2453,7 @@ async function loadCfg(){
   try{
     const q = S.docId ? ('?doc=' + encodeURIComponent(S.docId)) : '';
     CFG = await api('/api/settings' + q);
+    if(CFG && CFG.maskStyle) S.maskStyle = CFG.maskStyle;
   }catch(e){}
   applyStoreUI();
   return CFG;
@@ -2491,7 +2546,8 @@ async function doRender(opt){
   jobShow(PENDING ? T('正在按页导出…', 'Exporting selected pages…')
                   : T('正在生成打码 PDF…', 'Generating masked PDF…'));
   try{
-    const body = {doc:S.docId, ids:[...S.sel], erasers:S.erasers};
+    const body = {doc:S.docId, ids:[...S.sel], erasers:S.erasers,
+                  style:S.maskStyle || 'pixel'};
     if(PENDING){
       // 按页导出：pages 是点选顺序（0 基），后端去重、保序、剔越界
       body.pages = PENDING.pages;
@@ -2563,7 +2619,8 @@ function pxBuildGrid(){
     img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
     // boxes=0：缩略图里不画彩色标记框，只显示打码后的页面本身
     img.src = '/api/preview?' + new URLSearchParams({doc:S.docId, page:i, zoom:0.5,
-      sel:selIds, mask:'1', boxes:'0', t:Date.now()}).toString();
+      sel:selIds, mask:'1', boxes:'0', style:S.maskStyle||'pixel',
+      t:Date.now()}).toString();
     img.onerror = ()=>{ img.replaceWith(pxPlaceholder(i)); };
     card.appendChild(img);
     const tag = document.createElement('span');
@@ -2687,6 +2744,59 @@ $('saveOk').addEventListener('click', async ()=>{
   doRender({dir:dir, remember:remember, noAsk:noAsk});
 });
 
+/* ---------- 打码效果：四个自绘圆形图标横排（像素 / 模糊 / 擦色 / 圆点） ----------
+   第 1 个固定像素（默认、老习惯不变），其余三个顺序与参考截图不同；
+   图标全部用几何图形自绘，不复刻任何第三方图标的形状与线条。 */
+const STYLE_OPTS = [
+  {id:'pixel', zh:'像素', en:'Pixel',
+   svg:'<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="10" height="10" rx="2"/><rect x="17" y="6" width="10" height="8" rx="2" opacity=".55"/><rect x="5" y="17" width="9" height="10" rx="2" opacity=".55"/><rect x="17" y="18" width="10" height="10" rx="2"/></svg>'},
+  {id:'blur', zh:'模糊', en:'Blur',
+   svg:'<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="15" cy="16" r="11" opacity=".2"/><circle cx="15" cy="16" r="8" opacity=".3"/><circle cx="15" cy="16" r="5" opacity=".55"/><circle cx="24" cy="9" r="2.4" opacity=".35"/></svg>'},
+  {id:'smear', zh:'擦色', en:'Smear',
+   svg:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 23 L13 9"/><path d="M12 24 L23 12" opacity=".72"/><path d="M18 25 L27 17" opacity=".48"/></svg>'},
+  {id:'dots', zh:'圆点', en:'Dots',
+   svg:'<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="8" cy="9" r="3.4"/><circle cx="17" cy="7" r="2.2" opacity=".7"/><circle cx="25" cy="10" r="1.5" opacity=".5"/><circle cx="12" cy="17" r="2.2" opacity=".7"/><circle cx="21" cy="16" r="3.4"/><circle cx="7" cy="25" r="1.5" opacity=".5"/><circle cx="16" cy="24" r="3.4"/><circle cx="25" cy="23" r="2.2" opacity=".7"/></svg>'}
+];
+let STYLE_PENDING = null;
+function styleName(o){ return o ? (LANG === 'en' ? o.en : o.zh) : ''; }
+function renderStyleRow(){
+  const row = $('styleRow'); if(!row) return;
+  const cur = STYLE_PENDING || S.maskStyle || 'pixel';
+  row.innerHTML = '';
+  STYLE_OPTS.forEach(o=>{
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'style-opt' + (cur === o.id ? ' on' : '');
+    b.dataset.style = o.id;
+    b.innerHTML = '<span class="ico">' + o.svg + '</span><span class="style-nm">'
+                + esc(styleName(o)) + '</span>';
+    b.addEventListener('click', ()=>{ STYLE_PENDING = o.id; renderStyleRow(); });
+    row.appendChild(b);
+  });
+}
+$('styleBtn').addEventListener('click', ()=>{
+  STYLE_PENDING = S.maskStyle || 'pixel';
+  renderStyleRow();
+  $('styleMask').hidden = false;
+});
+$('styleCancel').addEventListener('click', ()=>{ $('styleMask').hidden = true; STYLE_PENDING = null; });
+$('styleMask').addEventListener('click', e=>{
+  if(e.target === $('styleMask')){ $('styleMask').hidden = true; STYLE_PENDING = null; }
+});
+$('styleOk').addEventListener('click', async ()=>{
+  const m = STYLE_PENDING || S.maskStyle || 'pixel';
+  $('styleMask').hidden = true; STYLE_PENDING = null;
+  if(m === S.maskStyle) return;
+  S.maskStyle = m;
+  refreshPreview();
+  const o = STYLE_OPTS.find(x=>x.id === m) || STYLE_OPTS[0];
+  try{
+    await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({maskStyle:m})});
+    await loadCfg();
+    toast(T('打码效果已切换：', 'Mask style set to ') + styleName(o));
+  }catch(e){ toast(e.message, true); }
+});
+
 /* 设置面板 */
 $('setBtn').addEventListener('click', async ()=>{
   await loadCfg();
@@ -2786,7 +2896,25 @@ function digestPick(obj){
     if(o.en && (!Array.isArray(o.en) ? o.en : o.en.length)) return o.en;
     return null;
   };
-  return {brief:(pick(d.brief) || '').trim(), items: pick(d.notes) || []};
+  return {brief:(pick(d.brief) || '').trim(), items: pick(d.notes) || [],
+          images: pick(d.images) || []};
+}
+
+/* 更新说明图片：只放行 http/https；'单引号' 用 \' 转义成内联加载失败占位。
+   GIF 由 <img> 原生播放动画，不需要额外脚本。 */
+function digestImgsHtml(imgs){
+  let html = '';
+  for(const im of (imgs || [])){
+    const raw = (im && (im.u || im.url)) || '';
+    if(!/^https?:\/\//i.test(raw)) continue;
+    const alt = (im && (im.a || im.alt)) || '';
+    html += '<figure class="nimg"><img loading="lazy" decoding="async" src="' + esc(raw) +
+            '" alt="' + esc(alt) + '" onerror="this.parentNode.classList.add(\'bad\')">' +
+            (alt ? '<figcaption>' + esc(alt) + '</figcaption>' : '') +
+            '<div class="nimg-ph">' + esc(T('图片加载失败，可到 Release 页面查看',
+              'Image failed to load — see the release page')) + '</div></figure>';
+  }
+  return html ? '<div class="note-imgs">' + html + '</div>' : '';
 }
 
 function digestNotesHtml(items){
@@ -2800,6 +2928,7 @@ function digestNotesHtml(items){
     if(it.b && it.b.length){
       html += '<div class="note-b">' + esc(it.b.join('\n')) + '</div>';
     }
+    html += digestImgsHtml(it.im);
     html += '</div>';
   }
   return html;
@@ -2808,7 +2937,7 @@ function digestNotesHtml(items){
 function digestOf(obj){
   const p = digestPick(obj);
   if(!p) return null;
-  return {brief:p.brief, notes:digestNotesHtml(p.items)};
+  return {brief:p.brief, notes:digestImgsHtml(p.images) + digestNotesHtml(p.items)};
 }
 
 /* prefix = 'upd' 或 'autoUpd'，对应 HTML 里的 Brief / Notes / More / MoreLink 四个 id */

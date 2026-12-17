@@ -996,6 +996,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ctx, src, findings.filter { it.id in selected }, os,
             erasers = erasers,
             replaces = replaceMapFor(findings.filter { it.id in selected }),
+            maskStyle = AppPrefs.maskStyle,
             job = job,
             onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
             onProgress = { p -> progress = p }
@@ -1200,6 +1201,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 ctx, src, listOf(page), selectedFindings(),
                 erasers = erasers,
                 replaces = replaceMapFor(selectedFindings()),
+                maskStyle = AppPrefs.maskStyle,
                 job = job,
                 onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
                 onProgress = { p -> progress = p }
@@ -1212,6 +1214,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 ctx, src, selectedFindings(), os,
                 erasers = erasers,
                 replaces = replaceMapFor(selectedFindings()),
+                maskStyle = AppPrefs.maskStyle,
                 job = job,
                 pageOrder = plan.pages,
                 onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
@@ -1320,6 +1323,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     ctx, src, plan.pages, selectedFindings(),
                     erasers = erasers,
                     replaces = replaceMapFor(selectedFindings()),
+                    maskStyle = AppPrefs.maskStyle,
                     job = job,
                     onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
                     onProgress = { p -> progress = p }
@@ -1345,6 +1349,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 PdfMasker.exportPagePdfs(
                     ctx, src, plan.pages, selectedFindings(),
                     erasers = erasers,
+                    maskStyle = AppPrefs.maskStyle,
                     job = job,
                     onPage = { i, fr -> reportProgress(0f, 1f, i, fr, total) },
                     onProgress = { p -> progress = p }

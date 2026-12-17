@@ -20,11 +20,23 @@ package com.neurotracee.pdfmask
  */
 object ReleaseDigest {
 
-    /** 一条更新说明。platform = "both" / "win" / "android" */
-    data class Note(val title: String, val platform: String, val lines: List<String>)
+    /** 更新说明里的一张外链图片（动图 GIF 也走同一个字段） */
+    data class Img(val url: String, val alt: String = "")
 
-    /** 一种语言下的弹窗文案 */
-    data class Notes(val brief: String, val items: List<Note>)
+    /** 一条更新说明。platform = "both" / "win" / "android" */
+    data class Note(
+        val title: String,
+        val platform: String,
+        val lines: List<String>,
+        val images: List<Img> = emptyList()
+    )
+
+    /** 一种语言下的弹窗文案（images 是摘要区配图，条目配图在 Note.images 里） */
+    data class Notes(
+        val brief: String,
+        val items: List<Note>,
+        val images: List<Img> = emptyList()
+    )
 
     /** 中英各一份，界面按当时选的语言取 */
     data class Digest(val zh: Notes?, val en: Notes?) {
@@ -74,10 +86,59 @@ object ReleaseDigest {
     private val LIST_MARK = Regex("""^\s*[-*+]\s+""")
     private val QUOTE_MARK = Regex("""^\s*(?:>\s*)+""")
 
+    // ------------------------------------------------------------ 图片解析
+    // 支持 Markdown ![](url) 与 HTML <img src=...>；只收 http/https 外链，
+    // 去重保序、每条最多 6 张。加载失败由界面给占位提示，绝不把源码当文字显示。
+
+    private val MD_IMG = Regex("""!\[([^\]]*)]\(\s*([^\s)]+)(?:\s+["'][^"']*["'])?\s*\)""")
+    private val HTML_IMG = Regex("""<img\b[^>]*>""", RegexOption.IGNORE_CASE)
+    private val ATTR_SRC = Regex("""src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))""", RegexOption.IGNORE_CASE)
+    private val ATTR_ALT = Regex("""alt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", RegexOption.IGNORE_CASE)
+    private const val MAX_IMAGES = 6
+
+    private fun safeImgUrl(raw: String?): String {
+        val u = (raw ?: "").trim()
+        if (u.isEmpty() || u.length > 600) return ""
+        return if (Regex("""^https?://""", RegexOption.IGNORE_CASE).containsMatchIn(u)) u else ""
+    }
+
+    private fun imagesIn(text: String): List<Img> {
+        val out = ArrayList<Img>()
+        val seen = HashSet<String>()
+        fun add(url: String?, alt: String?) {
+            val u = safeImgUrl(url)
+            if (u.isEmpty() || !seen.add(u)) return
+            if (out.size < MAX_IMAGES) out.add(Img(u, (alt ?: "").trim().take(80)))
+        }
+        MD_IMG.findAll(text).forEach { m -> add(m.groupValues[2], m.groupValues[1]) }
+        HTML_IMG.findAll(text).forEach { m ->
+            val tag = m.value
+            val sm = ATTR_SRC.find(tag) ?: return@forEach
+            val url = sm.groupValues[1].ifEmpty { sm.groupValues[2] }.ifEmpty { sm.groupValues[3] }
+            val am = ATTR_ALT.find(tag)
+            val alt = if (am != null)
+                am.groupValues[1].ifEmpty { am.groupValues[2] }.ifEmpty { am.groupValues[3] }
+            else ""
+            add(url, alt)
+        }
+        return out
+    }
+
+    /** 第一个 ## 条目标题之前的图片（摘要区配图） */
+    private fun preambleImages(section: String): List<Img> {
+        val chunk = ArrayList<String>()
+        for (ln in section.split("\n")) {
+            if (ln.trim().startsWith("## ")) break
+            chunk.add(ln)
+        }
+        return imagesIn(chunk.joinToString("\n"))
+    }
+
     fun of(body: String?): Digest {
         val (zhText, enText) = splitLang(body ?: "")
-        val zh = Notes(brief(zhText, MAX_BRIEF_ZH), items(zhText))
-        val en = if (enText.isBlank()) null else Notes(brief(enText, MAX_BRIEF_EN), items(enText))
+        val zh = Notes(brief(zhText, MAX_BRIEF_ZH), items(zhText), preambleImages(zhText))
+        val en = if (enText.isBlank()) null
+                 else Notes(brief(enText, MAX_BRIEF_EN), items(enText), preambleImages(enText))
         return Digest(zh, en)
     }
 
@@ -109,6 +170,9 @@ object ReleaseDigest {
             "\u0000${codes.size - 1}\u0000"
         }
         s = Regex("""!\[[^\]]*]\([^)]*\)""").replace(s, "")
+        s = HTML_IMG.replace(s, "")
+        s = Regex("""</?(?:p|div|span|center|figure|figcaption|a|br|picture|source)\b[^>]*>""",
+            RegexOption.IGNORE_CASE).replace(s, " ")
         s = Regex("""\[([^\]]+)]\([^)]*\)""").replace(s) { it.groupValues[1] }
         s = QUOTE_MARK.replace(s, "")
         s = Regex("""\*\*(.+?)\*\*""").replace(s) { it.groupValues[1] }
@@ -192,6 +256,7 @@ object ReleaseDigest {
         var title: String? = null
         var plat = "both"
         var buf = ArrayList<String>()
+        var imgs = ArrayList<Img>()
         var inCode = false
 
         fun flush() {
@@ -205,7 +270,9 @@ object ReleaseDigest {
                 body.add(if (ln.length <= left) ln else clip(ln, left))
                 used += minOf(ln.length, left)
             }
-            if (body.isNotEmpty() && out.size < MAX_ITEMS) out.add(Note(t, plat, body))
+            if ((body.isNotEmpty() || imgs.isNotEmpty()) && out.size < MAX_ITEMS) {
+                out.add(Note(t, plat, body, imgs.toList()))
+            }
         }
 
         for (raw in section.split("\n")) {
@@ -220,16 +287,19 @@ object ReleaseDigest {
                 if (p.isNotEmpty()) t = PLAT_TAIL.replace(t, "").trim()
                 t = Regex("""^\d+\s*[.、)]\s*""").replace(t, "").trim()
                 if (t.isEmpty() || SKIP_TITLE.containsMatchIn(t) || isHintTitle(t)) {
-                    title = null; plat = "both"; buf = ArrayList()
+                    title = null; plat = "both"; buf = ArrayList(); imgs = ArrayList()
                 } else {
                     title = t
                     plat = p.ifEmpty { "both" }
-                    buf = ArrayList()
+                    buf = ArrayList(); imgs = ArrayList()
                 }
                 continue
             }
             if (title == null) continue
             if (s.isBlank() || s.startsWith("---") || s.startsWith("|")) continue
+            for (im in imagesIn(s)) {
+                if (imgs.size < MAX_IMAGES && imgs.none { it.url == im.url }) imgs.add(im)
+            }
             val line = plain(s)
             if (line.isNotEmpty()) buf.add(line)
         }

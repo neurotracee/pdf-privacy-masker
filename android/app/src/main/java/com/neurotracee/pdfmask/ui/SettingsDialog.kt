@@ -483,6 +483,39 @@ private fun UpdateSection() {
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
+    Spacer(Modifier.height(14.dp))
+
+    // ---- 更新弹窗里的侧载说明：关掉后可在这里重新打开 ----
+    SectionLabel(T("更新弹窗的安装提示", "Sideload hint in update dialog"))
+    Spacer(Modifier.height(6.dp))
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(
+            checked = !AppPrefs.hideInstallHint,
+            onCheckedChange = { AppPrefs.updateHideInstallHint(!it) },
+            modifier = Modifier.size(34.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                T("提示「开发者身份未验证」的处理方法", "Show the \"unverified developer\" note"),
+                fontSize = 12.5.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                T(
+                    "取消勾选后更新弹窗不再显示这段说明；想再看时回到这里重新勾上。",
+                    "Untick to hide that note in update dialogs; tick again anytime to bring it back."
+                ),
+                fontSize = 10.5.sp,
+                lineHeight = 15.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
     Spacer(Modifier.height(18.dp))
 
     // ---- 哪些类型要先问我 ----

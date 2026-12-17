@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
 
 PackageIdentifier: Neurotracee.PDFPrivacyMasker
-PackageVersion: 1.4.12.4
+PackageVersion: 1.4.12.5
 PackageLocale: zh-CN
 Publisher: Neurotracee
 PublisherUrl: https://github.com/neurotracee
@@ -20,6 +20,7 @@ Description: |-
   全程在本机运行，不联网、不上传，开源可查。
   Windows / Android / Linux 三端使用同一套识别规则。
   适用于投递简历、发送身份证复印件、提交合同与医疗单据前的脱敏处理。
+  版权归项目所有者单独持有；外部贡献规则见仓库 COPYRIGHT.md 与 CONTRIBUTING.md。
 Tags:
   - pdf
   - privacy
@@ -31,6 +32,6 @@ Tags:
   - 隐私
   - 打码
   - 脱敏
-ReleaseNotesUrl: https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v1.4.12.4
+ReleaseNotesUrl: https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v1.4.12.5
 ManifestType: defaultLocale
 ManifestVersion: 1.10.0

@@ -94,6 +94,7 @@ object PdfMasker {
         erasers: Map<Int, List<EraserMark>>,
         dpi: Int,
         replaces: Map<Int, String> = emptyMap(),
+        maskStyle: String = Mosaic.STYLE_PIXEL,
         onFrac: (Float) -> Unit
     ): Bitmap {
         val page = source.renderer.openPage(index)
@@ -122,7 +123,7 @@ object PdfMasker {
         // 反复叠划也不会出现错位副本（以前从备份回贴会有重影）。
         val eraserRects = erasers[index].orEmpty()
         if (maskItems.isNotEmpty()) {
-            Mosaic.apply(bmp, maskItems, w / pw, h / ph, eraserRects)
+            Mosaic.apply(bmp, maskItems, w / pw, h / ph, eraserRects, maskStyle)
         }
         if (repItems.isNotEmpty()) {
             MaskText.draw(
@@ -134,7 +135,7 @@ object PdfMasker {
         if (annots.isNotEmpty()) {
             Mosaic.apply(
                 bmp, annots.map { Finding(index, Kind.ANNOT, "", it) },
-                w / pw, h / ph, eraserRects
+                w / pw, h / ph, eraserRects, maskStyle
             )
         }
         return bmp
@@ -169,6 +170,7 @@ object PdfMasker {
         options: Options = Options(),
         erasers: Map<Int, List<EraserMark>> = emptyMap(),
         replaces: Map<Int, String> = emptyMap(),
+        maskStyle: String = Mosaic.STYLE_PIXEL,
         job: JobControl? = null,
         onPage: (Int, Float) -> Unit = { _, _ -> },
         onProgress: (Float) -> Unit = {},
@@ -212,7 +214,7 @@ object PdfMasker {
 
                 // 页尺寸按渲染器报的值来定（与渲染位图同一套坐标，不会出现半页白边）
                 val (pw, ph) = pageSize(source, i)
-                val bmp = renderMasked(source, i, items, annotRects, erasers, options.dpi, replaces) { fr ->
+                val bmp = renderMasked(source, i, items, annotRects, erasers, options.dpi, replaces, maskStyle) { fr ->
                     onPage(k, fr)
                 }
                 try {
@@ -247,6 +249,7 @@ object PdfMasker {
         options: Options = Options(),
         erasers: Map<Int, List<EraserMark>> = emptyMap(),
         replaces: Map<Int, String> = emptyMap(),
+        maskStyle: String = Mosaic.STYLE_PIXEL,
         job: JobControl? = null,
         onPage: (Int, Float) -> Unit = { _, _ -> },
         onProgress: (Float) -> Unit = {},
@@ -261,7 +264,7 @@ object PdfMasker {
                 onPage(k, 0f)
                 val items = findings.filter { it.page == i && !it.suspect }
                 val annots = annotationRects(source.doc, i)
-                val bmp = renderMasked(source, i, items, annots, erasers, options.dpi, replaces) { fr ->
+                val bmp = renderMasked(source, i, items, annots, erasers, options.dpi, replaces, maskStyle) { fr ->
                     onPage(k, fr)
                 }
                 try {
@@ -289,6 +292,7 @@ object PdfMasker {
         options: Options = Options(),
         erasers: Map<Int, List<EraserMark>> = emptyMap(),
         replaces: Map<Int, String> = emptyMap(),
+        maskStyle: String = Mosaic.STYLE_PIXEL,
         job: JobControl? = null,
         onPage: (Int, Float) -> Unit = { _, _ -> },
         onProgress: (Float) -> Unit = {},
@@ -304,7 +308,7 @@ object PdfMasker {
                 val items = findings.filter { it.page == i && !it.suspect }
                 val annots = annotationRects(source.doc, i)
                 val (pw, ph) = pageSize(source, i)
-                val bmp = renderMasked(source, i, items, annots, erasers, options.dpi, replaces) { fr ->
+                val bmp = renderMasked(source, i, items, annots, erasers, options.dpi, replaces, maskStyle) { fr ->
                     onPage(k, fr)
                 }
                 val doc = PDDocument()
@@ -406,12 +410,22 @@ object Mosaic {
     private const val DARKEN = 0.62f
     private const val BLOCK_RATIO = 0.75f
 
+    // 四种打码效果，取值与桌面端 pdfmask.MASK_STYLES 一致：pixel 是旧行为（默认不变）。
+    const val STYLE_PIXEL = "pixel"
+    const val STYLE_BLUR = "blur"
+    const val STYLE_SMEAR = "smear"
+    const val STYLE_DOTS = "dots"
+    val STYLES = listOf(STYLE_PIXEL, STYLE_BLUR, STYLE_SMEAR, STYLE_DOTS)
+
+    fun normalizeStyle(s: String?): String = if (s != null && s in STYLES) s else STYLE_PIXEL
+
     fun apply(
         bmp: Bitmap,
         items: List<Finding>,
         sx: Float,
         sy: Float,
-        erasers: List<EraserMark> = emptyList()
+        erasers: List<EraserMark> = emptyList(),
+        style: String = STYLE_PIXEL
     ) {
         val W = bmp.width
         val H = bmp.height
@@ -440,8 +454,238 @@ object Mosaic {
                 if (w < 3 || h < 3) continue
                 val px = IntArray(w * h)
                 bmp.getPixels(px, 0, w, x0, y0, w, h)
-                pixelate(px, w, h, x0, y0)
+                applyStyle(px, w, h, x0, y0, style)
                 bmp.setPixels(px, 0, w, x0, y0, w, h)
+            }
+        }
+    }
+
+    /** 按所选效果改写这一块像素；未知取值一律退回像素马赛克（老行为）。 */
+    fun applyStyle(
+        px: IntArray,
+        w: Int,
+        h: Int,
+        originX: Int = 0,
+        originY: Int = 0,
+        style: String = STYLE_PIXEL
+    ) {
+        when (normalizeStyle(style)) {
+            STYLE_BLUR -> blur(px, w, h, originX, originY)
+            STYLE_SMEAR -> smear(px, w, h, originX, originY)
+            STYLE_DOTS -> dots(px, w, h)
+            else -> pixelate(px, w, h, originX, originY)
+        }
+    }
+
+    private fun clampF(v: Float): Int = if (v < 0f) 0 else if (v > 255f) 255 else v.toInt()
+    private fun clampI(v: Int): Int = if (v < 0) 0 else if (v > 255) 255 else v
+
+    private fun noiseAt(x: Int, y: Int, range: Int): Int {
+        var seed = (x + 17) * 73856093 xor (y + 29) * 19349663
+        seed = seed xor (seed ushr 13)
+        seed *= 1274126177
+        seed = seed xor (seed ushr 16)
+        val span = range * 2 + 1
+        return (seed and 0x7FFFFFFF) % span - range
+    }
+
+    /** 把整块像素按区域平均降采样到 gw×gh 的 RGB 浮点网格（几何映射与缩放无关） */
+    private fun downSample(px: IntArray, w: Int, h: Int, gw: Int, gh: Int): FloatArray {
+        val out = FloatArray(gw * gh * 3)
+        for (gy in 0 until gh) {
+            val y0 = (gy * h / gh).coerceIn(0, h - 1)
+            val y1 = (((gy + 1) * h + gh - 1) / gh).coerceIn(y0 + 1, h)
+            for (gx in 0 until gw) {
+                val x0 = (gx * w / gw).coerceIn(0, w - 1)
+                val x1 = (((gx + 1) * w + gw - 1) / gw).coerceIn(x0 + 1, w)
+                var sr = 0L
+                var sg = 0L
+                var sb = 0L
+                var n = 0
+                for (y in y0 until y1) {
+                    var idx = y * w + x0
+                    for (x in x0 until x1) {
+                        val c = px[idx]
+                        idx++
+                        sr += (c shr 16) and 0xFF
+                        sg += (c shr 8) and 0xFF
+                        sb += c and 0xFF
+                        n++
+                    }
+                }
+                if (n == 0) n = 1
+                val o = (gy * gw + gx) * 3
+                out[o] = sr.toFloat() / n
+                out[o + 1] = sg.toFloat() / n
+                out[o + 2] = sb.toFloat() / n
+            }
+        }
+        return out
+    }
+
+    /** 把浮点网格双线性放大回整块像素，顺带乘系数、加偏移和确定性噪声 */
+    private fun upSample(
+        g: FloatArray, gw: Int, gh: Int, px: IntArray, w: Int, h: Int,
+        scale: Float, add: Float, noiseRange: Int, originX: Int, originY: Int
+    ) {
+        for (y in 0 until h) {
+            val fy = ((y + 0.5f) / h * gh - 0.5f).coerceIn(0f, (gh - 1).toFloat())
+            val y0 = fy.toInt()
+            val y1 = min(gh - 1, y0 + 1)
+            val ty = fy - y0
+            for (x in 0 until w) {
+                val fx = ((x + 0.5f) / w * gw - 0.5f).coerceIn(0f, (gw - 1).toFloat())
+                val x0 = fx.toInt()
+                val x1 = min(gw - 1, x0 + 1)
+                val tx = fx - x0
+                val i00 = (y0 * gw + x0) * 3
+                val i10 = (y0 * gw + x1) * 3
+                val i01 = (y1 * gw + x0) * 3
+                val i11 = (y1 * gw + x1) * 3
+                val w00 = (1 - tx) * (1 - ty)
+                val w10 = tx * (1 - ty)
+                val w01 = (1 - tx) * ty
+                val w11 = tx * ty
+                val r = g[i00] * w00 + g[i10] * w10 + g[i01] * w01 + g[i11] * w11
+                val gg = g[i00 + 1] * w00 + g[i10 + 1] * w10 + g[i01 + 1] * w01 + g[i11 + 1] * w11
+                val b = g[i00 + 2] * w00 + g[i10 + 2] * w10 + g[i01 + 2] * w01 + g[i11 + 2] * w11
+                val j = if (noiseRange > 0) noiseAt(originX + x, originY + y, noiseRange) else 0
+                val rr = clampI(Math.round(r * scale + add).toInt() + j)
+                val rg = clampI(Math.round(gg * scale + add).toInt() + j)
+                val rb = clampI(Math.round(b * scale + add).toInt() + j)
+                px[y * w + x] = (0xFF shl 24) or (rr shl 16) or (rg shl 8) or rb
+            }
+        }
+    }
+
+    /** 模糊（柔光）：降采样后做盒式模糊近似高斯，再放大回填，细节不可恢复 */
+    fun blur(px: IntArray, w: Int, h: Int, originX: Int = 0, originY: Int = 0) {
+        if (w < 3 || h < 3 || px.size < w * h) return
+        val block = max(8, (h * BLOCK_RATIO).toInt())
+        val sw = max(2, w / 3)
+        val sh = max(2, h / 3)
+        val base = downSample(px, w, h, sw, sh)
+        val rad = max(1, (block * 0.06f).toInt())
+        var src = base
+        repeat(3) {
+            val tmp = FloatArray(sw * sh * 3)
+            for (y in 0 until sh) for (x in 0 until sw) {
+                var sr = 0f
+                var sg = 0f
+                var sb = 0f
+                var n = 0
+                for (dx in -rad..rad) {
+                    val xx = (x + dx).coerceIn(0, sw - 1)
+                    val i = (y * sw + xx) * 3
+                    sr += src[i]
+                    sg += src[i + 1]
+                    sb += src[i + 2]
+                    n++
+                }
+                val o = (y * sw + x) * 3
+                tmp[o] = sr / n
+                tmp[o + 1] = sg / n
+                tmp[o + 2] = sb / n
+            }
+            val tmp2 = FloatArray(sw * sh * 3)
+            for (y in 0 until sh) for (x in 0 until sw) {
+                var sr = 0f
+                var sg = 0f
+                var sb = 0f
+                var n = 0
+                for (dy in -rad..rad) {
+                    val yy = (y + dy).coerceIn(0, sh - 1)
+                    val i = (yy * sw + x) * 3
+                    sr += tmp[i]
+                    sg += tmp[i + 1]
+                    sb += tmp[i + 2]
+                    n++
+                }
+                val o = (y * sw + x) * 3
+                tmp2[o] = sr / n
+                tmp2[o + 1] = sg / n
+                tmp2[o + 2] = sb / n
+            }
+            src = tmp2
+        }
+        upSample(src, sw, sh, px, w, h, 0.92f, 6f, 4, originX, originY)
+    }
+
+    /** 擦色（涂抹）：相邻格颜色沿水平/垂直方向拉扯混合成条纹 */
+    fun smear(px: IntArray, w: Int, h: Int, originX: Int = 0, originY: Int = 0) {
+        if (w < 3 || h < 3 || px.size < w * h) return
+        val block = max(8, (h * BLOCK_RATIO).toInt())
+        val cell = max(4, (block * 0.34f).toInt())
+        val sw = max(3, Math.round(w / cell.toFloat()))
+        val sh = max(2, Math.round(h / max(3f, cell * 0.6f)))
+        val a = downSample(px, w, h, sw, sh)
+        for (x in 1 until sw) for (y in 0 until sh) {
+            val o = (y * sw + x) * 3
+            val p = (y * sw + x - 1) * 3
+            for (c in 0..2) a[o + c] = a[o + c] * 0.38f + a[p + c] * 0.62f
+        }
+        for (y in 1 until sh) for (x in 0 until sw) {
+            val o = (y * sw + x) * 3
+            val p = ((y - 1) * sw + x) * 3
+            for (c in 0..2) a[o + c] = a[o + c] * 0.62f + a[p + c] * 0.38f
+        }
+        upSample(a, sw, sh, px, w, h, 0.80f, 0f, 6, originX, originY)
+    }
+
+    /** 圆点（半色调）：浅色底 + 按格平均色画的圆点阵列 */
+    fun dots(px: IntArray, w: Int, h: Int) {
+        if (w < 3 || h < 3 || px.size < w * h) return
+        val block = max(8, (h * BLOCK_RATIO).toInt())
+        val cell = max(5, Math.round(block * 0.52f))
+        val cols = max(2, Math.round(w.toFloat() / cell))
+        val rows = max(2, Math.round(h.toFloat() / cell))
+        val g = downSample(px, w, h, cols, rows)
+        var mr = 0f
+        var mg = 0f
+        var mb = 0f
+        val n = cols * rows
+        for (i in 0 until n) {
+            mr += g[i * 3]
+            mg += g[i * 3 + 1]
+            mb += g[i * 3 + 2]
+        }
+        mr /= n
+        mg /= n
+        mb /= n
+        val br = clampI(Math.round(255 * 0.70f + mr * 0.30f))
+        val bg = clampI(Math.round(255 * 0.70f + mg * 0.30f))
+        val bb = clampI(Math.round(255 * 0.70f + mb * 0.30f))
+        val bgColor = (0xFF shl 24) or (br shl 16) or (bg shl 8) or bb
+        java.util.Arrays.fill(px, 0, w * h, bgColor)
+        val cw = w / cols.toFloat()
+        val ch = h / rows.toFloat()
+        val rad = max(1.4f, min(cw, ch) * 0.43f)
+        for (ry in 0 until rows) for (cx in 0 until cols) {
+            val o = (ry * cols + cx) * 3
+            val cr = clampI(Math.round(g[o] * 0.72f))
+            val cg = clampI(Math.round(g[o + 1] * 0.72f))
+            val cb = clampI(Math.round(g[o + 2] * 0.72f))
+            val ccx = (cx + 0.5f) * cw
+            val ccy = (ry + 0.5f) * ch
+            val x0 = max(0, (ccx - rad - 1).toInt())
+            val x1 = min(w - 1, (ccx + rad + 1).toInt())
+            val y0 = max(0, (ccy - rad - 1).toInt())
+            val y1 = min(h - 1, (ccy + rad + 1).toInt())
+            for (y in y0..y1) for (x in x0..x1) {
+                val dx = x + 0.5f - ccx
+                val dy = y + 0.5f - ccy
+                val d = kotlin.math.sqrt(dx * dx + dy * dy)
+                val cov = (rad - d + 0.5f).coerceIn(0f, 1f)
+                if (cov <= 0f) continue
+                val idx = y * w + x
+                val old = px[idx]
+                val or = (old shr 16) and 0xFF
+                val og = (old shr 8) and 0xFF
+                val ob = old and 0xFF
+                val rr = clampI(Math.round(or + (cr - or) * cov))
+                val rg = clampI(Math.round(og + (cg - og) * cov))
+                val rb = clampI(Math.round(ob + (cb - ob) * cov))
+                px[idx] = (0xFF shl 24) or (rr shl 16) or (rg shl 8) or rb
             }
         }
     }

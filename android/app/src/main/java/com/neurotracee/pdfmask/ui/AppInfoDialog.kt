@@ -177,6 +177,16 @@ fun AboutPanel(
         // 国内访问 GitHub 常被拦，声明里再给一个 Gitee 镜像，方便追溯来源
         InfoRow(T("镜像地址", "Mirror"), "gitee.com/bio234/pdf-privacy-masker")
         InfoRow(
+            T("版权与贡献", "Copyright & contributions"),
+            T(
+                "版权归项目所有者单独所有；默认 AGPL-3.0-or-later；外部贡献只接受不涉及版权转让的小补丁" +
+                    "（提交即授权、不成为共同版权人），详见仓库 COPYRIGHT.md / CONTRIBUTING.md。",
+                "Copyright is held solely by the project owner; default license AGPL-3.0-or-later; " +
+                    "external contributions are accepted only as small patches without copyright assignment " +
+                    "(submitting grants a license, not co-authorship). See COPYRIGHT.md / CONTRIBUTING.md."
+            )
+        )
+        InfoRow(
             T("官方网站", "Official site"),
             "neurotracee.github.io/pdf-privacy-masker",
             onClick = { openOfficialSite() }
@@ -281,6 +291,27 @@ fun AboutPanel(
                     "once every month or two — replies may be slow. " +
                     "The code is fully open, so please feel free to fix or extend it yourself. Commercial use is " +
                     "allowed: no payment, no permission needed, just follow the three points above."
+            ),
+            fontSize = 11.sp,
+            lineHeight = 17.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.height(10.dp))
+        Text(
+            T(
+                "识别不准？欢迎反馈：真实样本比测试集 / AI 样例更有价值，只描述问题也有用（文档类型 + 出错现象）。" +
+                    "可附处理前后对比截图；愿意时再附脱敏后的单页 / 局部页面（马赛克或纯黑块遮住姓名、证件号、地址）。" +
+                    "不要传未脱敏原件或整份文件；所有反馈不出现真实姓名，统一用「某先生 / 某女士」或占位符。" +
+                    "GitHub / Gitee 的 Issues 都开着，选「识别不准反馈」模板按三行填写即可。" +
+                    "程序内没有反馈表单、没有上传按钮，不会发送任何文件。",
+                "Detection off? Feedback is welcome: real samples are worth far more than test sets or AI-made " +
+                    "examples — a plain description (document type + what went wrong) already helps. Before/after " +
+                    "screenshots are fine; if you can, add a redacted single page or crop (mosaic or black boxes " +
+                    "over names, ID numbers, addresses). Never upload an unredacted original or a whole file; " +
+                    "use “Mr./Ms. X” or placeholders instead of real names. GitHub and Gitee Issues are both open — " +
+                    "pick the “recognition feedback” template and fill the three lines. There is no form or upload " +
+                    "button in the app; it never sends any file."
             ),
             fontSize = 11.sp,
             lineHeight = 17.sp,

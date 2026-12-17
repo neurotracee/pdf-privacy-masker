@@ -55,7 +55,7 @@ FAQ_LD = [
     ("Can I turn off automatic update checks? Will it connect secretly?",
      "Yes. Settings has a \"Check mode\" you can switch to manual; after that it only connects when you click \"Check for updates\". The connection only reads a public version number — nothing is uploaded. To be completely offline, deny the program network access in your system; it will treat that as unreachable and skip silently."),
     ("Can I use it commercially or fork it?",
-     "Yes, free and without asking. But you must keep the author's credit, show the original project URL in the program, mark modified versions as \"not released by the original author\", and publish your source under AGPL-3.0. Closed-source commercial use additionally requires a commercial licence from Artifex, the PyMuPDF copyright holder."),
+     "Yes, free and without asking. But you must keep the author's credit, show the original project URL in the program, mark modified versions as \"not released by the original author\", and publish your source under AGPL-3.0. Closed-source commercial use additionally requires a commercial licence from Artifex, the PyMuPDF copyright holder; for the project's original parts a separate licence from the Project Owner is also needed (see COPYRIGHT.md and NOTICE.md)."),
 ]
 
 # 正文译文：键 = 中文页里的文本节点（去掉首尾空白），值 = 英文文本节点/片段。
@@ -264,7 +264,7 @@ TEXTS = {
     "想要闭源商用？": "What about closed-source commercial use?",
     "需要": "You need ",
     "同时": "both",
-    "取得本项目作者的豁免与 PyMuPDF 版权方 Artifex 的商业许可，两条缺一不可。": " the author's exemption and a commercial licence from Artifex, the PyMuPDF copyright holder; neither alone is enough.",
+    "取得版权所有人就本项目原创部分的另行授权与 PyMuPDF 版权方 Artifex 的商业许可，两条缺一不可。见仓库 COPYRIGHT.md 与 NOTICE.md。": " a separate licence from the Project Owner for the project's original parts and a commercial licence from Artifex, the PyMuPDF copyright holder; neither alone is enough. See COPYRIGHT.md and NOTICE.md in the repository.",
     "这一页没有写的细节，去": "Anything not covered here is explained on the ",
     "看：12 类信息怎么认、姓名判断的五条规则、扫描件为什么会漏、马赛克为什么不可还原。": " page: how the 12 categories are recognised, the five name rules, why scans are missed and why the mosaic cannot be reversed.",
     "本页与程序实际行为保持一致；遇到本页没覆盖的问题，可以在代码仓库提 issue。": "This page matches the program's actual behaviour; for anything not covered, open an issue in the repository.",

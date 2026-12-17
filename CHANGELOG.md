@@ -1,3 +1,120 @@
+# 1.4.12.5（2026-12-17）
+
+**中文** | [English](#14125)
+
+更新级别：建议（新增四种打码效果与英文识别；修掉「按月」误遮，更新说明支持图片）
+
+> **一句话**：新增像素/模糊/擦色/圆点四种打码效果与英文姓名、电话、SSN、地址识别，更新说明可显示图片、安卓安装提示可不再提醒，并修掉「按月」误遮。
+
+## 1. 新增：四种打码效果（Windows + Linux + 安卓）
+
+- 工具栏「打码效果」可选 **像素（默认）/ 模糊 / 擦色 / 圆点**，四种都是不可逆直改像素。
+- 预览、单页导出、合并 PDF、安卓导出与批量导出全部沿用所选效果，设置会记住。
+- 图标按「像素错位方块 / 模糊同心圆 / 擦色斜向笔画 / 圆点大小错落」自绘，选中项有高亮边框。
+
+## 2. 新增：英文姓名与英文格式识别（Windows + Linux + 安卓）
+
+- 修复英文文本被抽成无空格长串的问题（相邻词被粘成一个 token），英文规则可按词边界工作。
+- 英文姓名：先剥称谓（Mr./Mrs./Dr./Prof./Hon./Sen./Gov./Lt./Col./Rev./Sgt. 等）再认；常用词（May/Will/Mark/Bill/Grace/Hope 等）不误伤；至少两个大写词（可夹 `J.` 缩写）才配对；支持带撇号、前缀、连字符的复合姓与双名写法；机构后缀（Inc./LLP/Ltd./Co. 等）不遮。
+- 英文号码：电话（括号区号、`+1` 前缀或 `XXX-XXX-XXXX`）、SSN `XXX-XX-XXXX`、驾照号（州缩写-字母数字）、美国街道地址（门牌 + 街名 + 可选公寓 + 州缩写 + 5 位邮编）。
+- 英文分组银行卡（4-4-4-4 且 3~6 开头）即使过不了 Luhn 也整串遮盖。
+- 复核样本实测：英文陷阱文档 80 行里真名 31 条全中、常用词与纯合同对照组 0 误伤；英文协议页英文姓名、电话、SSN、驾照号、地址、银行卡与中文虚词姓名同页全中。
+
+## 3. 修复：「甲方按月向乙方支付」的「按月」被当成姓名
+
+- 虚词 + 常见名词组合表扩到 50 词（按月/次月/当月/每月/每年/法庭/文书/案卷/款项等），Windows 与安卓词表逐词同步；复跑劳务合同样本，该条消失、其余条目不变。
+
+## 4. 新增：更新说明里的图片 / 动图
+
+- Windows / Linux 更新弹窗与安卓更新说明会显示正文里的图片与 GIF（仅 http/https 链接，单条最多 6 张）；加载失败显示占位提示与 Release 页面入口，不吐源码。
+- 更新说明的纯文字摘要、分页与「问我要不要更新」逻辑保持不变。
+
+## 5. 新增：安卓安装提示可设「不再提醒」
+
+- 更新弹窗底部的侧载校验说明重写为国内手机系统实际会遇到的路径，并加「不再提醒」按钮；随时可在设置页重新打开。
+- 设置页新增「更新弹窗的安装提示」勾选项。
+
+## 6. 说明：关于窗口与识别范围
+
+- Windows/Linux 与安卓「关于」新增「版权与贡献」「识别不准反馈」说明：反馈三行模板、脱敏要求、GitHub/Gitee 渠道、程序内没有表单也不会发送文件。
+- 明确写出：个人姓名、电话、证件/银行卡号、邮箱、出生日期、地址自动识别；**机构名不自动识别**，需要时请手动框选。
+
+## 7. 说明：跨端同步与五个渠道一起更新
+
+- 安卓端补齐邮箱边界与 TLD、岗位词与字号姓名、拉丁字符空格恢复；重新生成跨端基准 37 条，安卓单测全过、规则一致性脚本通过。
+- 桌面端：姓名规则 52/52、误伤回归 0 命中、端到端自检全过。
+- Windows 便携 exe、微软商店 MSIX（1.4.1205.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.5。
+
+## 安装前请先看
+
+首次使用，或不确定正文是否可能被遮盖，请先读安装与使用须知：
+https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md
+
+## 下载文件
+
+- Windows 便携版：PDFPrivacyMasker-1.4.12.5.exe
+- Windows 商店包：PDFPrivacyMasker_1.4.1205.0_x64.msix
+- Linux：PDFPrivacyMasker-1.4.12.5-x86_64.AppImage
+- Android：PDFPrivacyMasker-1.4.12.5-arm64.apk
+
+---
+
+<a id="14125"></a>
+## English
+
+**English** | [中文](#14125)
+
+
+> **In one line**: Adds four mask styles, English name/phone/SSN/address detection, images in update notes, and fixes a false mask.
+
+## 1. New: four mask styles (Windows + Linux + Android)
+
+- Toolbar "Mask style" offers **pixel (default) / blur / smear / dots**; all four irreversibly change pixels.
+- Preview, single-page export, merged PDF, Android export and batch export all follow the chosen style, remembered in settings.
+
+## 2. New: English names and formats (Windows + Linux + Android)
+
+- Fixed English text being extracted without spaces (adjacent words glued into one token), so word-boundary rules work.
+- Titles (Mr./Mrs./Dr./Prof./Hon./Sen./Gov./Lt./Col./Rev./Sgt. etc.) are stripped first; common words (May/Will/Mark/Bill/Grace/Hope etc.) are excluded; at least two capitalised words (optional `J.` initial) are paired; compound surnames with apostrophes, prefixes or hyphens and hyphenated double given names are supported; organisation suffixes (Inc./LLP/Ltd./Co. etc.) are rejected.
+- English numbers: phone (parenthesised area code, `+1` prefix or `XXX-XXX-XXXX`), SSN `XXX-XX-XXXX`, driver licence (state code - letters/digits), US street addresses (number + street + optional unit + state code + 5-digit ZIP).
+- Grouped bank cards (4-4-4-4, starting 3-6) are masked even when a sample fails Luhn.
+- On the review sample: all 31 real names in the 80-line English trap document were caught with 0 false positives on the common-word and pure-contract control groups.
+
+## 3. Fixed: common Chinese term wrongly masked as a name
+
+- The function-word + common-noun table now has 50 entries (按月/次月/当月/每月/法庭/文书 etc.), mirrored in Android; rerun of the labour-contract sample drops the false entry and keeps all others.
+
+## 4. New: images and GIFs in update notes
+
+- Windows/Linux update dialogs and Android update notes render images and GIFs (http/https only, up to 6 per entry); failures show a placeholder and a Release-page hint.
+
+## 5. New: hide-forever option for the Android sideload hint
+
+- The sideload hint in the update dialog is rewritten for real-world Chinese ROM paths and gains a "Don't show again" button; can be re-enabled in Settings.
+
+## 6. Notes: about window and detection scope
+
+- Windows/Linux and Android About now include copyright & contribution lines and recognition-feedback guidance (three-line template, redaction rules, GitHub/Gitee, no in-app form, never uploads).
+- Scope is stated explicitly: personal names, phones, ID/bank cards, emails, dates of birth and addresses are detected automatically; **organisation names are not** — draw a box manually when needed.
+
+## 7. Notes: cross-platform parity and all five channels
+
+- Android now mirrors email boundaries and TLD, role-word names and Latin space recovery; the cross-platform golden baseline was regenerated (37 entries) and Android unit tests pass.
+- Desktop: name rules 52/52, false-positive regression 0 hits, end-to-end self-check passes.
+- Windows portable exe, Microsoft Store MSIX (1.4.1205.0), Linux AppImage, Android APK and WinGet manifests are all at 1.4.12.5.
+
+## Before you install
+
+If this is your first run, or you are unsure whether body text might be covered, please read the install and usage notes first:
+https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md
+
+## Downloads
+
+- Windows portable: PDFPrivacyMasker-1.4.12.5.exe
+- Windows Store package: PDFPrivacyMasker_1.4.1205.0_x64.msix
+- Linux: PDFPrivacyMasker-1.4.12.5-x86_64.AppImage
+- Android: PDFPrivacyMasker-1.4.12.5-arm64.apk
+
 # 1.4.12.4（2026-12-16）
 
 **中文** | [English](#english)

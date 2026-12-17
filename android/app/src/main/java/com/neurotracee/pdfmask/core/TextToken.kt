@@ -16,23 +16,40 @@ data class TextToken(
 object LineAssembler {
 
     private const val GAP_RATIO = 0.35f
+    // 英文单词间的空格宽约 0.18~0.22 个字高，低于上面 0.35 的阈值；
+    // 提取器没吐出空格字形时（部分 PDF/OCR）靠这个阈值补回词间空格。
+    private const val LATIN_GAP_RATIO = 0.15f
+
+    private fun isLatin(c: Char) = c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9'
 
     fun fromTokens(tokens: List<TextToken>): Line? {
         if (tokens.isEmpty()) return null
         val sb = StringBuilder()
         val chars = ArrayList<CharBox?>(tokens.size)
         var prevX1 = Float.NaN
+        var prevCh = ' '
         for (t in tokens) {
-            if (!prevX1.isNaN()) {
-                val h = t.y1 - t.y0
-                if (h > 0f && (t.x0 - prevX1) > h * GAP_RATIO) {
+            if (t.ch == ' ') {
+                if (sb.isNotEmpty() && sb[sb.length - 1] != ' ') {
                     sb.append(' ')
-                    chars.add(null)
+                    chars.add(CharBox(' ', null))
+                }
+                prevX1 = Float.NaN
+                prevCh = ' '
+                continue
+            }
+            if (!prevX1.isNaN() && sb.isNotEmpty() && sb[sb.length - 1] != ' ') {
+                val h = t.y1 - t.y0
+                val ratio = if (isLatin(prevCh) && isLatin(t.ch)) LATIN_GAP_RATIO else GAP_RATIO
+                if (h > 0f && (t.x0 - prevX1) > h * ratio) {
+                    sb.append(' ')
+                    chars.add(CharBox(' ', null))
                 }
             }
             sb.append(t.ch)
             chars.add(CharBox(t.ch, Rect(t.x0, t.y0, t.x1, t.y1)))
             prevX1 = t.x1
+            prevCh = t.ch
         }
         val text = sb.toString()
         if (text.isBlank()) return null

@@ -29,6 +29,7 @@ pdf-privacy-masker/
 ├─ LICENSE                      GNU AGPL-3.0 全文
 ├─ NOTICE.md                    第三方组件与许可（Windows + 安卓合并）
 ├─ ADDITIONAL-TERMS.md          AGPL 第 7 条 (b) 项附加条款：署名与项目地址
+├─ COPYRIGHT.md                 版权归项目所有者单独所有；外部 PR 规则；商业双授权保留
 ├─ CONTRIBUTING.md              参与改进：仓库结构、跑自检、提交要求
 ├─ 使用说明.txt                  随 exe 一起发给用户的纯文本简版（不开浏览器也能看）
 │
@@ -89,6 +90,7 @@ pdf-privacy-masker/
 | 发新版 Release、给安装包起名 | [docs/06-发布Release操作指南.md](docs/06-发布Release操作指南.md)（命名规则在同目录 05 的 4.1 节） | `docs/` |
 | **推送卡住、反复弹登录框、怀疑镜像/账号失效** | **[docs/07-推送与发版排障清单.md](docs/07-推送与发版排障清单.md)**（照着第 2 节顺序查，别自由发挥） | `docs/` |
 | 二次开发、fork、商用要遵守什么 | [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md) + [NOTICE.md](NOTICE.md) | 根目录 |
+| 版权归谁、外部 PR 怎么算、将来双授权怎么留 | [COPYRIGHT.md](COPYRIGHT.md) | 根目录 |
 | 看代码从哪进 | [CONTRIBUTING.md](CONTRIBUTING.md) 第 1 节（仓库结构）；`docs/05` 第 1.5 节（Windows 关键文件）、第 2.5 节（安卓代码结构） | 根目录 / `docs/` |
 | 改界面文字 / 加语言 | `android/.../ui/Lang.kt`、`pdfmask.py` 里的 `DICT` | 源码 |
 | 改放大镜大小、倍数 | `android/.../ui/WorkScreen.kt` 里的 `d`、`zoom` | 源码 |
@@ -119,6 +121,7 @@ pdf-privacy-masker/
 | 线上还是 v1.3.0、检查更新读不到新版本 | `docs/06-发布Release操作指南.md` → 第一节、第三节「自检」 |
 | 附件命名、`PDFPrivacyMasker-<版本>` | `docs/05` 第 4.1 节；`docs/06` 第 5 步 |
 | 许可、AGPL、商用、署名、fork | `ADDITIONAL-TERMS.md`；摘要见 `README.md` →「关于署名」 |
+| 版权归属、外部 PR 版权规则、商业双授权 | `COPYRIGHT.md`；摘要见 `README.md` →「许可」 |
 | 第三方库、PyMuPDF、PDFBox | `NOTICE.md` |
 | 赞赏、奶茶、二维码 | `README.md` →「赞赏」 |
 
@@ -140,6 +143,7 @@ pdf-privacy-masker/
 | `docs/07` | 推送卡住的人 / 接手操作的 AI | 推送失败的 5 步排查、三类报错对照、推完复核 3 项、发版一致性自查、跨平台哈希坑、哪些本地文件不该进仓库 | 推送链路或出口环境变化时 |
 | `NOTICE.md` | 合规检查 | 双端第三方组件、许可、必须保留的署名 | 增删依赖时 |
 | `ADDITIONAL-TERMS.md` | 二次开发者、商用者 | AGPL 第 7 条 (b) 项的附加要求（署名、原项目地址、改动声明） | 条款变化时 |
+| `COPYRIGHT.md` | 贡献者、合规检查、未来的被授权方 | 版权归项目所有者单独所有；外部 PR 只收小补丁；提交即授权；双授权权利保留 | 版权或贡献规则变化时 |
 | `使用说明.txt` | 拿到 exe 的普通用户 | 纯文本简版：上手五步、保存位置、检查更新、几条限制 | 与 `docs/01` 口径保持一致 |
 
 ---

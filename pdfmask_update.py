@@ -204,6 +204,62 @@ MAX_ITEMS = 8             # 弹窗只列最关键的前几条，其余去发布�
 MAX_ITEM_CHARS = 360      # 单条正文上限，避免弹窗里一大坨字
 
 
+_MD_IMG = re.compile(r"!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\s*\)")
+_HTML_IMG = re.compile(r"<img\b[^>]*>", re.I)
+_ATTR_SRC = re.compile(r"""src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))""", re.I)
+_ATTR_ALT = re.compile(r"""alt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
+MAX_IMAGES = 6
+
+
+def _safe_img_url(u):
+    u = (u or "").strip()
+    if not u or len(u) > 600:
+        return ""
+    if not re.match(r"^https?://", u, re.I):
+        return ""
+    return u
+
+
+def _images(text):
+    """从一段 Markdown / HTML 里挑出可显示的图片（只收 http/https 外链）。
+
+    支持 ``![alt](url)`` 与 ``<img src=... alt=...>``；去重保序、最多 6 张。
+    加载失败由客户端给占位提示，这里只负责给出安全 URL，绝不把源码当文字显示。
+    """
+    out, seen = [], set()
+
+    def add(url, alt):
+        u = _safe_img_url(url)
+        if not u or u in seen:
+            return
+        seen.add(u)
+        out.append({"u": u, "a": (alt or "").strip()[:80]})
+
+    for m in _MD_IMG.finditer(text or ""):
+        add(m.group(2), m.group(1))
+    for m in _HTML_IMG.finditer(text or ""):
+        tag = m.group(0)
+        sm = _ATTR_SRC.search(tag)
+        if not sm:
+            continue
+        url = next((g for g in sm.groups() if g), "")
+        am = _ATTR_ALT.search(tag)
+        alt = next((g for g in am.groups() if g), "") if am else ""
+        add(url, alt)
+    return out[:MAX_IMAGES]
+
+
+def _preamble_images(section):
+    """第一个 ``## `` 条目标题之前的图片（摘要区的配图）。"""
+    lines = (section or "").split("\n")
+    chunk = []
+    for ln in lines:
+        if _MD_HEAD.match(ln.strip()) and ln.strip().startswith("## "):
+            break
+        chunk.append(ln)
+    return _images("\n".join(chunk))
+
+
 def _plain(text):
     """去掉 Markdown 记号，只留能直接显示的文字。
 
@@ -219,6 +275,9 @@ def _plain(text):
 
     s = re.sub(r"`([^`]*)`", keep, s)
     s = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", s)          # 图片
+    s = re.sub(r"<img\b[^>]*>", "", s, flags=re.I)        # HTML 图片（不把源码吐给用户）
+    s = re.sub(r"</?(?:p|div|span|center|figure|figcaption|a|br|picture|source)\b[^>]*>",
+               " ", s, flags=re.I)                       # 常见排版标签
     s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)      # 链接留文字
     s = re.sub(r"^\s*(?:>\s*)+", "", s)                 # 引用
     s = re.sub(r"\*\*(.+?)\*\*", r"\1", s)              # 成对加粗
@@ -376,6 +435,10 @@ def _items(section, limit_items=MAX_ITEMS):
             continue
         if _NAV_RE.match(s.strip()) or _BRIEF_MARK.search(_plain(s)[:24]) and "：" in s[:28]:
             continue
+        for im in _images(s):
+            if len(cur.setdefault("im", [])) < MAX_IMAGES and all(
+                    x["u"] != im["u"] for x in cur["im"]):
+                cur["im"].append(im)
         line = _plain(s)
         if line:
             buf.append(line)
@@ -394,6 +457,11 @@ def parse_digest(body, items=True):
     if items:
         out["notes"]["zh"] = _items(zh)
         out["notes"]["en"] = _items(en) if en else []
+    # 摘要区配图（仅在有图时出现，老正文结构不变）
+    imgs_zh = _preamble_images(zh)
+    imgs_en = _preamble_images(en) if en else []
+    if imgs_zh or imgs_en:
+        out["images"] = {"zh": imgs_zh, "en": imgs_en}
     return out
 
 
