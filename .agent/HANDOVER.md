@@ -19,11 +19,17 @@
 
 ---
 
-## 2026-12-17 · 版权归属与贡献规则（仓库层，未提交）
+## 2026-12-17 · 1.4.12.5：Rev7 复核包维修 + 四种打码效果 + 英文识别 + 版权/反馈说明发版
+- 做了什么：按 Rev7《000 必读》先 A 后 B：A 四种打码效果（像素/模糊/擦色/圆点，桌面+安卓全路径）；任务 19 更新说明图片/GIF（两端）+ 安卓安装提示可「不再提醒」。B 修 R-12.4-01「按月」误遮（虚词+名词 50 词两端同步）、R-12.4-02 安卓规则对齐（RE_EMAIL/RE_NAME_BIZ/RE_NAME_ROLE_AS/拉丁空格恢复/37 条 golden）、英文四表 + 姓名/电话/SSN/驾照/地址/分组卡；上两条（版权治理 + 识别不准反馈说明）随本版落地应用内与 WinGet 文案。
+- 改了哪些文件：`pdfmask.py`、`pdfmask_update.py`、`pdfmask_webui.py`、安卓 `Detector/Tables/PdfTextExtractor/TextToken/PdfMasker/AppPrefs/AppViewModel/ReleaseDigest/AppInfoDialog/SettingsDialog/UpdateNotes/WorkScreen` + 新增 `MaskStyleDialog.kt`/`RemoteImage.kt`；`CHANGELOG.md`、`release/v1.4.12.5/RELEASE-NOTES.md`、`version_info.txt`、`build.gradle.kts`、`COPYRIGHT.md`、`CONTRIBUTING.md`、PR/Issue 模板、`docs/13`、新增 `docs/14-复核包v1.4.12.4处理记录.md`、站点与 WinGet/scoop 清单、`使用说明.txt`。
+- 怎么验证的：姓名规则 52/52、误伤回归 0、端到端自检全过、两端规则文本一致、golden 37 条；安卓 release 单测 0 失败；exe 冒烟 HTTP 200（260 项命中、回读无残留）；AppImage WSL 构建 + 冒烟通过；`check_five_channels.py --tag v1.4.12.5` 五项全绿；`release_gate.py`、`test_release_digest.py`、`verify_site_links.py` 全过；GitHub/Gitee 四附件上传成功、Gitee latest=v1.4.12.5；副本仓库快进到 43aa6eb 并同步 exe/APK/MSIX。
+- 本次未做，留待下次：英文跨行姓名与纯 OCR 英文扫描件精度、安卓竖排行矩形并集、机构名不自动识别（设计边界，已写明）；商店 MSIX 1.4.1205.0 待账号本人上传 Partner Center；R-12.1-02 OCR 并行仍挂账；Rev7 ZIP 副本在 `D:/_zip_archive/`、解压于 `D:/_zip_work/Rev7_20261216/`，等用户确认后再压缩归档删散文件。
+
+## 2026-12-17 · 版权归属与贡献规则（已随 1.4.12.5 提交发版）
 - 新增 `COPYRIGHT.md`：版权归项目所有者单独持有；默认 AGPL-3.0-or-later；保留未来商业双授权；外部 PR 只接受不转让版权的小补丁；提交即授予全球/永久/不可撤销/可再许可（含商用）授权；明确不构成共同版权人。
 - 同步更新：`CONTRIBUTING.md` 第 5 节、`.github/PULL_REQUEST_TEMPLATE.md`（版权确认勾选，镜像 `.gitee/` 同款）、`.github/ISSUE_TEMPLATE/config.yml`、`ADDITIONAL-TERMS.md` 第六节+英文摘要、`NOTICE.md`、`README.md` 中英许可/文档表/反馈段、`DOCS.md` 索引、`docs/13` 待办。
 - 本次未做，留待下次：五端应用内版权声明、源码版权头、`version_info.txt` 的 LegalCopyright —— 全部登记在 `docs/13`，不改 .py/.kt，不重打包，不发版。上一轮展示层反馈说明改动仍留在工作区未提交。
-## 2026-12-17 · 识别不准反馈说明（展示层，未发版）
+## 2026-12-17 · 识别不准反馈说明（已随 1.4.12.5 提交发版）
 - 做了什么：官网首页新增「识别不准反馈」区块（中英双语 i18n + 重生成英文页），README 中英补同款说明与官网「主要功能一览」三卡文案，新增 Issue 模板 `recognition-feedback.yml`（三行必填：文档类型/出错现象/能否附脱敏样例），新增待办 `docs/13-识别不准反馈-五端补齐待办.md`。
 - 说明口径：真实样本优于测试集/AI 样例；只描述问题也有用；可附对比截图或脱敏单页；禁未脱敏原件与整份文件；不出现真实姓名（某先生/某女士）；渠道 GitHub/Gitee Issues 选「识别不准反馈」；程序内无表单无上传，保持全程本地。
 - 本次未做，留待下次：五端应用内补齐该说明与 Issue 链接（见 docs/13），本次未改程序、未重打包、未发版，等用户明确发版或修大 bug 时一并处理。
@@ -63,9 +69,3 @@
 - 本次未做，留待下次：WinGet 的 PR 仍需按 1.4.12.1 重提或到旧 PR 催审（微软志愿者审核，无法代做）。
 - 长期规则：**五个渠道 = Windows exe + 商店 MSIX + Linux AppImage + 安卓 APK + WinGet 清单**，已写进 `AGENTS.md` 第 3 节顶部与 `docs/05` 5.2；判据是 `python dev/check_five_channels.py`。
 
-## 2026-12-13 下午段 · 1.4.12.0 前两批完成 + 两个原型定死技术路线（未发版）
-- 做了什么：完成需求 5（白名单三范围，桌面+安卓）、需求 1（全类型询问项，年龄性别置顶，桌面+安卓）、需求 8（更新只提示、询问再跳转、已下载自动替换 + `_old` 备份）。下午 13:00 起把需求 2、3 的**算法/技术路线用原型跑通**，避免 18:00 开工时试错。
-- 改了哪些文件：`pdfmask.py`（`_white_norm`、`/api/white`、`selfupdate_scan/apply`、`askTypes/askChoices/updDismissed`）、`pdfmask_webui.py`（白名单条、询问条、更新卡片）、安卓 `Model.kt`/`AppPrefs.kt`/`AppViewModel.kt`/`WhiteDialog.kt`（新）/`SettingsDialog.kt`/`WorkScreen.kt`、`docs/09-1.4.12.0-升级计划.md`、新增 `dev/proto_stamp_text.py`、`dev/proto_replace_map.py`。
-- 怎么验证的：`test_name_rules` 44/44、`check_rule_parity_text` 两端一致、`test_hard4` 通过；真实 HTTP 端到端（设置写入读回、白名单 16→15）；Windows exe 重打包 78,218,897 B + `--cli` 冒烟；Android `assembleRegularRelease` 成功；桌面 exe 已替换为新包（旧版留 `_old`），M 盘 dist 同步 exe + APK。三方 SHA 均 `eb0c3a2`。
-- 原型结论：①占位符可直接用内置 `china-s` 写中文，导出后 `get_text()` 可抽取，**不必退回 PNG 贴图**（5/5）；②统一替换账本必须跨文档共享单实例，改 custom 不重建，`None` 表示继续打码（7/7）。两条都写进施工图 5.6 / 2.1。
-- 本次未做，留待下次：需求 2 接进 `DocState` 与 `/api/replace`（账本算法已定稿，剩接线 + UI，预估降到 2–3h）；需求 3 按 exp5 接进 `_build_output`（预估 2–3h）；需求 4 批量导入四端（5–7h）；需求 6 Word 调研（1–2h）；最后统一发版 1.4.12.0。
