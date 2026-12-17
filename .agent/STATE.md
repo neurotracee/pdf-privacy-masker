@@ -1,32 +1,32 @@
 # STATE.md — 当前事实快照
 
-> **自动生成，勿手改**：`python dev/agent_state.py`（2026-12-17 13:28）。
+> **自动生成，勿手改**：`python dev/agent_state.py`（2026-12-17 15:23）。
 > 想要长期有效的信息写 `.agent/CONTEXT.md`，一次性的经过写 `.agent/HANDOVER.md`。
 
 ## 版本
 
 | 位置 | 值 |
 | --- | --- |
-| `pdfmask.py` VERSION | `1.4.12.5` |
-| 安卓 `appVersionName` | `1.4.12.5` |
-| `version_info.txt` FileVersion | `1.4.12.5` |
-| `version_info.txt` filevers | `(1,4,12,5)` |
+| `pdfmask.py` VERSION | `1.4.12.6` |
+| 安卓 `appVersionName` | `1.4.12.6` |
+| `version_info.txt` FileVersion | `1.4.12.6` |
+| `version_info.txt` filevers | `(1,4,12,6)` |
 
 **三处是否对齐**：✅ 一致
 
 ## 仓库
 
-- 分支：`main`　工作区：1 个未提交改动
-- 最新 tag：`v1.4.12.5`
+- 分支：`main`　工作区：2 个未提交改动
+- 最新 tag：`v1.4.12.6`
 
 ## 最近 5 次提交
 
 ```
+e62a29d  2026-12-17  release: 1.4.12.6 修复替换按钮无反馈、替换文字被压缩与普通词误判，补齐姓氏开关与五渠道
+2e9441e  2026-12-17  chore: ZIP 归档改自动（发版当次归档，不再等确认）并记全量归档完成
+819629b  2026-12-17  chore: 补记 1.4.12.5 本地常用端漏更与发版必做提醒
+2b39d44  2026-12-17  chore: 记录 1.4.12.5 交接与事实快照
 43aa6eb  2026-12-17  release: 1.4.12.5 新增四种打码效果、英文识别与更新说明图片，修复按月误遮并补版权与反馈说明
-e8b2711  2026-12-16  chore: 记录 1.4.12.4 交接与事实快照
-a8b7c1f  2026-12-16  release: 1.4.12.4 版本号、CHANGELOG、站点与 WinGet 清单同步
-a43213b  2026-12-16  fix: 修正图片/扫描件遮罩错位、生僻繁体与黏连姓名等多处识别问题
-744e9bc  2026-12-16  site: 优化首页标题断行与字号，避免把「敏感信息」拆开
 ```
 
 ## CI

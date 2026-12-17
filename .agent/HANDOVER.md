@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-17 · 1.4.12.6：替换按钮无反馈 / 替换文字压缩 / 普通词误判姓名修复
+- 做了什么：修复打码状态下点替换/占位符按钮无反馈与状态不一致、切换模式重置页码、替换只盖半截/压成单字宽且字号变小、路线/时间/平台词误判姓名、姓氏打码开关与设置入口同步；安卓端同步整词框/原字号绘制、冷启动账本与护栏。
+- 改了哪些文件：`pdfmask.py`、`pdfmask_webui.py`、安卓 `Detector.kt` / `Tables.kt` / `Model.kt` / `MaskText.kt` / `AppPrefs.kt` / `AppViewModel.kt`、`NameScanTest.kt`、`ReplaceBookTest.kt`、`CHANGELOG.md`、`release/v1.4.12.6/RELEASE-NOTES.md`、`version_info.txt`、`build.gradle.kts`、`使用说明.txt`、站点与 WinGet/scoop 清单。
+- 怎么验证的：桌面自检全过、姓名规则 52/52、误伤长文 0、两端规则文本一致；原始路线报告 0 误判；替换导出实测整词框 11.48pt 原字号、预览与导出一致；安卓单测与 `assembleRegularRelease` 通过；五渠道 `check_five_channels.py` 全绿、`release_gate.py` / `verify_site_links.py` 通过；GitHub/Gitee 四附件 + AppImage 全部上传，本地副本已同步 1.4.12.6。
+- 本次未做，留待下次：占位符较长时仍按框宽等比缩小（不覆盖邻文）；商店 MSIX 1.4.1206.0 待账号本人上传 Partner Center；WinGet PR 待提。
+- 归档：本次无外部 ZIP 包。
+
 ## 2026-12-17 · 1.4.12.5：Rev7 复核包维修 + 四种打码效果 + 英文识别 + 版权/反馈说明发版
 - 做了什么：按 Rev7《000 必读》先 A 后 B：A 四种打码效果（像素/模糊/擦色/圆点，桌面+安卓全路径）；任务 19 更新说明图片/GIF（两端）+ 安卓安装提示可「不再提醒」。B 修 R-12.4-01「按月」误遮（虚词+名词 50 词两端同步）、R-12.4-02 安卓规则对齐（RE_EMAIL/RE_NAME_BIZ/RE_NAME_ROLE_AS/拉丁空格恢复/37 条 golden）、英文四表 + 姓名/电话/SSN/驾照/地址/分组卡；上两条（版权治理 + 识别不准反馈说明）随本版落地应用内与 WinGet 文案。
 - 改了哪些文件：`pdfmask.py`、`pdfmask_update.py`、`pdfmask_webui.py`、安卓 `Detector/Tables/PdfTextExtractor/TextToken/PdfMasker/AppPrefs/AppViewModel/ReleaseDigest/AppInfoDialog/SettingsDialog/UpdateNotes/WorkScreen` + 新增 `MaskStyleDialog.kt`/`RemoteImage.kt`；`CHANGELOG.md`、`release/v1.4.12.5/RELEASE-NOTES.md`、`version_info.txt`、`build.gradle.kts`、`COPYRIGHT.md`、`CONTRIBUTING.md`、PR/Issue 模板、`docs/13`、新增 `docs/14-复核包v1.4.12.4处理记录.md`、站点与 WinGet/scoop 清单、`使用说明.txt`。
