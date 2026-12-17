@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.5"
+VERSION = "1.4.12.6"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -711,7 +711,8 @@ COMMON_WORD_STOP = set("""
 关心 关于 关注 关系 关键 关闭 关联 关照
 纪律 纪念 纪录 纪要
 梅雨 梅花 梅子
-凌晨
+凌晨 同程 携程 飞猪 去哪儿 铁路 高铁 动车 普速 航班 机票 车票
+旅行 旅游 路线 换乘 中转 直达 经停 安康
 成功 成本 成分 成员 成品
 蓝天 蓝色 蓝图
 管道 管理 管辖
@@ -1035,6 +1036,48 @@ def _name_ok(word, ctx="weak"):
         return True
     return False
 
+
+# 叙述/扩散路径的上下文护栏：一条候选即使字形像姓名，落在下面这些语境里
+# 也不是人。与安卓 Detector.nameContextOk 同构（改一端必须同步另一端）。
+#  - 两侧都是破折号/箭头/斜杠：这是路线、并列项（「大同—安康—重庆」）
+#  - 紧跟省市区县/机构尾词：这是地名或机构名（「安康市」「同程旅行」）
+#  - 候选前缀/左邻拼出高频普通词：这是跨词边界的巧合（「凌晨才」「同程显」）
+_NAME_LIST_SEP = set("—–-－→←↔~～/／|｜")
+_NAME_ADMIN_TAIL = set("省市区县镇乡村州旗盟")
+_NAME_ORG_TAIL = ("公司", "集团", "旅行", "旅游", "航空", "机场", "车站", "酒店",
+                  "宾馆", "大学", "学院", "医院", "银行", "科技", "商贸", "超市", "商行", "经营部")
+
+
+def _name_context_ok(text, p, q, cand):
+    """候选是否处在「不可能成为叙述人名」的明显语境里。"""
+    if not cand:
+        return False
+    n = len(text or "")
+    prev = text[p - 1] if p > 0 else ""
+    nxt = text[q] if q < n else ""
+    if prev in _NAME_LIST_SEP and nxt in _NAME_LIST_SEP:
+        return False
+    if nxt and nxt in _NAME_ADMIN_TAIL:
+        return False
+    for suf in _NAME_ORG_TAIL:
+        if (text or "").startswith(suf, q):
+            return False
+    # 候选以高频非姓名词开头（「凌晨才」以「凌晨」开头）
+    for k in range(2, len(cand) + 1):
+        w = cand[:k]
+        if w in COMMON_WORD_STOP or w in NAME_STOP:
+            return False
+    # 左邻与候选首字/前两字拼成高频词（「同程显」左邻「同」+「程」=「同程」）
+    for k in (1, 2):
+        if p - k >= 0:
+            left = text[p - k:p] + cand[:1]
+            if left in COMMON_WORD_STOP or left in NAME_STOP:
+                return False
+            if k == 2 and len(cand) >= 2:
+                if text[p - 2:p] + cand[:2] in COMMON_WORD_STOP:
+                    return False
+    return True
+
 # 左侧硬边界：句读、引号括号、空白、数字之后都算「新的一截」
 LEFT_HARD = set("，,。、；;：:！？!?（）()【】《》〈〉「」『』“”‘’\"'·—…%& 　\t")
 
@@ -1171,6 +1214,8 @@ def _scan_names_prose(text):
                 cand = text[p:q]
                 # 叙述文本走严格口径：首字姓氏 + 名用字 + 末字/黑名单三层全过
                 if not _name_ok(cand, "weak"):
+                    continue
+                if not _name_context_ok(text, p, q, cand):
                     continue
                 hit = (p, q, cand)
                 break
@@ -2882,10 +2927,14 @@ def _scan_name_columns(page_lines, pno):
                 continue
             masked = cand[keep:]
             rect = masked[0][1]
+            full_rect = cand[0][1]
+            for c in cand[1:]:
+                full_rect = full_rect | c[1]
             for c in masked[1:]:
                 rect = rect | c[1]
-            out.append({"type": "name", "text": s, "rect": rect, "page": pno,
-                        "note": "表头列·保留姓氏:%s" % s[:keep]})
+            out.append({"type": "name", "text": s, "rect": rect,
+                        "rectFull": full_rect, "nameKeep": keep, "nameAll": s,
+                        "page": pno, "note": "表头列·保留姓氏:%s" % s[:keep]})
     return out
 
 
@@ -2920,6 +2969,11 @@ def _spread_confirmed_names(doc, findings, ocr_lines=None):
                     # 已确认是人名，只要任一侧不是「实词汉字」就认。
                     # 两侧都是汉字时，只有它们属于「的/是/和/与/在…」这类虚词才认，
                     # 否则可能是更长词语的一部分（如「江苏」嵌在「江苏省」里）。
+                    # 先过上下文护栏：路线并列（—安康—）、地名/机构后缀（安康市、
+                    # 同程旅行）、跨词边界（凌晨才到、同程显示）都不算姓名，
+                    # 否则一个误判会被扩散成满篇误打。
+                    if not _name_context_ok(text, i, i + len(nm), nm):
+                        continue
                     soft = "的是了和与跟由对把被让给从在、，。；："
                     left_ok = ((not befor) or not ("\u4e00" <= befor <= "\u9fa5")
                                or befor in soft or befor in LEFT_SOFT_CHARS)
@@ -2933,7 +2987,9 @@ def _spread_confirmed_names(doc, findings, ocr_lines=None):
                     r = _span_rect(entries, i + keep, i + len(nm))
                     if r is None:
                         continue
+                    full_r = _span_rect(entries, i, i + len(nm))
                     extra.append({"type": "name", "text": nm, "rect": r,
+                                  "rectFull": full_r, "nameKeep": keep, "nameAll": nm,
                                   "page": pno, "note": "同名扩散:%s" % nm[:keep],
                                   "src": "ocr" if _is_ocr else "text"})
     if not extra:
@@ -2941,6 +2997,8 @@ def _spread_confirmed_names(doc, findings, ocr_lines=None):
     for f in extra:
         if f.get("src") != "ocr":
             f["rect"] = _to_page_rect(f["rect"], doc[f["page"]])
+            if f.get("rectFull") is not None:
+                f["rectFull"] = _to_page_rect(f["rectFull"], doc[f["page"]])
     return findings + extra
 
 
@@ -3035,6 +3093,8 @@ def _scan_names_suspect(doc, findings):
                     cand_full = text[p:q]
                     if not _name_ok(cand_full, "weak"):
                         continue
+                    if not _name_context_ok(text, p, q, cand_full):
+                        continue
                     # 已经自动打码过的，不用再列
                     if cand_full in taken:
                         hit = (p, q, cand_full)
@@ -3049,8 +3109,9 @@ def _scan_names_suspect(doc, findings):
                 if hit:
                     # 只遮名字，姓氏留给用户看
                     r = _span_rect(entries, hit[0] + sur, hit[1])
+                    full_r = _span_rect(entries, hit[0], hit[1])
                     if r is not None and r.width * r.height > 0.5:
-                        cand.setdefault(hit[2], []).append((pno, r))
+                        cand.setdefault(hit[2], []).append((pno, r, full_r))
                     p = hit[1]
                 else:
                     p += 1
@@ -3062,8 +3123,10 @@ def _scan_names_suspect(doc, findings):
         keep = _name_keep(nm)
         if len(nm) - keep < 1:
             continue
-        for (pno, r) in lst:
-            out.append({"type": "name", "text": nm, "rect": r, "page": pno,
+        for (pno, r, full_r) in lst:
+            out.append({"type": "name", "text": nm, "rect": r,
+                        "rectFull": full_r, "nameKeep": keep, "nameAll": nm,
+                        "page": pno,
                         "note": "疑似·保留姓氏:%s" % nm[:keep], "suspect": True})
     return out
 
@@ -4019,12 +4082,13 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None, mask_style=
         v = f.get("_rep")
         if not v:
             continue
+        full = _replace_rect(f)
         try:
-            r = _mask_pad(_mask_env(Rect(f["rect"]), doc[f["page"]]))
+            r = _mask_pad(_mask_env(full, doc[f["page"]]))
         except Exception:
-            r = Rect(f["rect"])
+            r = full
         if r.width > 0.5 and r.height > 0.5:
-            rep_by_page.setdefault(f["page"], []).append((r, str(v)))
+            rep_by_page.setdefault(f["page"], []).append((f, r, str(v)))
     order = list(by_page.items())
     # 只有替换项、没有打码项的页也必须走一遍：否则那些页的原文不会被抹除，
     # 导出后既没马赛克也没替换值，看着像「漏打码」，实际更危险——原文完整留着。
@@ -4065,6 +4129,9 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None, mask_style=
         _progress(idx, 0.02)
         page = doc[pno]
         prect = page.rect
+        rep_items = rep_by_page.get(pno, [])
+        # 字号/基线必须在 apply_redactions 抹掉文字层之前量好
+        rep_styles = _page_styles(page) if rep_items else []
         clusters = []
         # 只合并「同一类隐私、且几乎首尾相接」的字符块：
         # 以前把姓名 / 出生日期 / 地址 / 电话全扔进一个 _merge_rects，
@@ -4143,7 +4210,7 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None, mask_style=
         # 替换项也要抹原文（否则原文还在，只是旁边多了一行假名，
         # 一抽文字就露馅），所以一并加进抹除范围。
         rep_items = rep_by_page.get(pno, [])
-        for r, _t in rep_items:
+        for _f, r, _t in rep_items:
             page.add_redact_annot(_text_safe_redact_rect(page, r), fill=False)
         for r in final_clips:
             page.add_redact_annot(_text_safe_redact_rect(page, r), fill=False)
@@ -4170,8 +4237,11 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None, mask_style=
             _progress(idx, 0.78 + 0.18 * (len(patches) + ej + 1) / n_pt)
         # 统一替换 / 占位符：原文已被抹掉，现在在同一个框里写中性文字。
         # 放在最后写，是为了不被上面的贴图盖住。
-        for r, txt in rep_items:
-            _stamp_text(page, r, txt)
+        for _f, r, txt in rep_items:
+            st = _style_for(rep_styles, r)
+            _stamp_text(page, r, txt,
+                        fontsize=(st[0] if st else None),
+                        baseline=(st[1] if st else None))
         _progress(idx, 1.0)
     # 清理可能残留隐私的元数据
     try:
@@ -4373,63 +4443,79 @@ class ReplaceBook:
     def __init__(self, custom=None, mode="neutral"):
         self.custom = dict(custom or {})
         self.mode = mode if mode in REPLACE_MODES else "neutral"
-        self._book = {}       # {原文: 替换值}
-        self._per_type = {}   # {类型: 已用编号数}
+        # 每个替换模式各自缓存一份已分配值：切模式只换呈现规则，
+        # 同模式切回来编号不变；原先共用一个 _book，结果「先中性后占位符」
+        # 会继续吐出旧的「甲某」，UI 与导出看起来像按钮没生效。
+        self._books = {"neutral": {}, "placeholder": {}}
+        self._per_type = {}   # {类型/编号组: 已用编号数}
 
     def set_mode(self, mode):
-        """切模式不重建账本；只换规则。已分配的编号保留，避免前后不一致。"""
+        """切模式不重置编号计数；只是下一次 get 按新模式取/记自己的缓存。"""
         if mode in REPLACE_MODES:
             self.mode = mode
 
     def set_custom(self, custom):
-        """就地更新自定义映射（不重建，保住已分配编号）。"""
+        """就地更新自定义映射（不重建，保住已分配编号）。
+
+        不改各模式的预设缓存：自定义在 get 里永远优先，删掉自定义后
+        同一原文还能回到之前已分配好的预设值（甲某不会变成丙某）。
+        """
+        new = {str(k): str(v) for k, v in (custom or {}).items() if k and v}
         self.custom.clear()
-        self.custom.update({str(k): str(v) for k, v in (custom or {}).items() if k and v})
+        self.custom.update(new)
 
     def reset(self):
-        self._book.clear()
+        for b in self._books.values():
+            b.clear()
         self._per_type.clear()
 
-    def get(self, raw, typ):
-        """取替换值；None 表示「这个类型/模式不替换，继续打码」。"""
+    def get(self, raw, typ, mode=None):
+        """取替换值；None 表示「这个类型/模式不替换，继续打码」。
+
+        mode 可显式传入（桌面端每个文档有自己的 replace_mode）；
+        不传时沿用实例级 self.mode（安卓端/命令行旧调用兼容）。
+        """
         raw = raw or ""
-        if not raw or self.mode == "off":
+        m = mode if mode in REPLACE_MODES else self.mode
+        if not raw or m == "off":
             return None
-        if raw in self._book:
-            return self._book[raw]
+        # 自定义映射永远优先于预设，而且要在缓存之前判断：
+        # 同一个词先按预设分配过，后来用户加了自定义映射，必须立刻生效。
         if raw in self.custom:
-            val = self.custom[raw]
-            self._book[raw] = val
-            return val
-        if self.mode == "placeholder":
-            if typ in NAME_TYPES:
-                return self._assign(raw, "pname", "〔人%02d〕")
-            if typ in ORG_TYPES:
-                return self._assign(raw, "porg", "〔企%02d〕")
+            return self.custom[raw]
+        if m not in self._books:
             return None
-        # neutral：姓名→甲某/乙某…，机构→某公司
-        if typ in NAME_TYPES:
-            return self._assign(raw, typ, "某")
-        if typ in ORG_TYPES:
-            return self._assign(raw, typ, "某公司")
-        return None
+        cache = self._books[m]
+        if raw in cache:
+            return cache[raw]
+        val = None
+        if m == "placeholder":
+            if typ in NAME_TYPES:
+                val = self._assign(raw, "pname", "〔人%02d〕")
+            elif typ in ORG_TYPES:
+                val = self._assign(raw, "porg", "〔企%02d〕")
+        else:
+            if typ in NAME_TYPES:
+                val = self._assign(raw, typ, "某")
+            elif typ in ORG_TYPES:
+                val = self._assign(raw, typ, "某公司")
+        if val is not None:
+            cache[raw] = val
+        return val
 
     def _assign(self, raw, key, pat):
         n = self._per_type.get(key, 0)
         self._per_type[key] = n + 1
         if pat.endswith("%02d〕"):
-            val = pat % (n + 1)
-        elif pat == "某公司":
-            val = pat if n == 0 else "%s%d" % (pat, n + 1)
-        else:
-            stem = _STEMS[n % len(_STEMS)]
-            rnd = n // len(_STEMS)
-            val = "%s%s" % (stem, pat) if rnd == 0 else "%s%s%d" % (stem, pat, rnd + 1)
-        self._book[raw] = val
-        return val
+            return pat % (n + 1)
+        if pat == "某公司":
+            return pat if n == 0 else "%s%d" % (pat, n + 1)
+        stem = _STEMS[n % len(_STEMS)]
+        rnd = n // len(_STEMS)
+        return "%s%s" % (stem, pat) if rnd == 0 else "%s%s%d" % (stem, pat, rnd + 1)
 
     def snapshot(self):
-        return dict(self._book)
+        return dict(self._books.get(self.mode, {}))
 
 
 # 进程级单例：所有文档、所有批量任务共用（跨文件上下文一致的唯一保证）
@@ -4462,14 +4548,76 @@ def _cjk_font(size):
     return None
 
 
-def _draw_cjk(draw, box, text):
-    """在 box 里居中画一段中文/占位符（画不下就缩字号）。"""
+def _replace_rect(f):
+    """替换值应当覆盖的完整原文区域。
+
+    姓名命中默认只遮「名字」（rect 只覆盖名字那一段，姓氏保留可见），
+    但替换是把整条原文（如「安康」「张伟」）换掉，必须覆盖整个关键词：
+    rectFull 正是识别期算好的完整姓名框；装了「姓氏也打码」时
+    rect/rectFull 对调，两者取并集仍然得到完整姓名框。
+    """
+    r = Rect(f["rect"])
+    if f.get("rectFull") is not None:
+        try:
+            r = r | Rect(f["rectFull"])
+        except Exception:
+            pass
+    return r
+
+
+def _page_styles(page):
+    """收集页面文字层的 span 几何与字号，用于替换值保持原字号/基线。"""
+    out = []
+    try:
+        d = page.get_text("dict")
+    except Exception:
+        return out
+    for b in d.get("blocks", []) or []:
+        for ln in b.get("lines", []) or []:
+            for s in ln.get("spans", []) or []:
+                try:
+                    bb = s.get("bbox")
+                    if not bb or len(bb) < 4:
+                        continue
+                    origin = s.get("origin") or (bb[0], bb[3])
+                    out.append((Rect(bb[0], bb[1], bb[2], bb[3]),
+                                float(s.get("size") or 0),
+                                float(origin[1])))
+                except Exception:
+                    continue
+    return out
+
+
+def _style_for(styles, rect):
+    """取与 rect 交叠面积最大的 span，返回 (字号, 基线 y)。"""
+    best = None
+    best_area = 0.0
+    try:
+        r = Rect(rect)
+    except Exception:
+        return None
+    for sr, size, base in styles or []:
+        try:
+            inter = sr & r
+            if inter.is_empty:
+                continue
+            a = inter.get_area()
+        except Exception:
+            continue
+        if a > best_area:
+            best_area = a
+            best = (size, base)
+    return best if (best and best[0] > 0) else None
+
+
+def _draw_cjk(draw, box, text, size=None):
+    """在 box 里居中画一段中文/占位符；size 给定时按原字号画，超宽才缩。"""
     text = (text or "").strip()
     if not text:
         return
     x0, y0, x1, y1 = box
     w, h = max(4, x1 - x0), max(4, y1 - y0)
-    size = max(6, int(h * 0.62))
+    size = max(6, int(round(size))) if size else max(6, int(h * 0.62))
     font = _cjk_font(size)
     if font is None:
         # 没字体就退化成「画个浅色块标出这里被替换了」，至少不会漏看
@@ -4478,27 +4626,29 @@ def _draw_cjk(draw, box, text):
         except Exception:
             pass
         return
-    for _ in range(6):
+    for _ in range(4):
         try:
             bb = draw.textbbox((0, 0), text, font=font)
             tw = bb[2] - bb[0]
         except Exception:
             tw = size * len(text) * 0.6
-        if tw <= w * 0.96 or size <= 6:
+        if tw <= w * 1.02 or size <= 6:
             break
-        size = max(6, int(size * 0.88))
+        # 与导出端一致：只有真的放不下才按比例缩，不再无脑 0.88 连缩
+        size = max(6, int(round(size * (w * 1.0) / max(1, tw))))
         font = _cjk_font(size) or font
     try:
         bb = draw.textbbox((0, 0), text, font=font)
         tw, th = bb[2] - bb[0], bb[3] - bb[1]
     except Exception:
+        bb = (0, 0, 0, 0)
         tw, th = size * len(text), size
     draw.text((x0 + max(0, (w - tw) // 2), y0 + max(0, (h - th) // 2 - bb[1])),
               text, fill=(0, 0, 0), font=font)
 
 
-def _stamp_text(page, clip, text):
-    """在 clip 内居中写替换值/占位符，字号自适应框宽。
+def _stamp_text(page, clip, text, fontsize=None, baseline=None):
+    """在 clip 内居中写替换值/占位符，字号沿用原文。
 
     走内置 CJK 字体（china-s），不依赖用户机器装没装中文 Unicode 字体；
     导出后 get_text() 能抽到这段文字（dev/proto_stamp_text.py 已实测）。
@@ -4508,15 +4658,16 @@ def _stamp_text(page, clip, text):
         return False
     w = max(4.0, float(clip.width))
     h = max(4.0, float(clip.height))
-    fs = max(5.0, min(11.0, h * 0.62))
-    tw = w
-    for _ in range(8):
+    fs = float(fontsize) if (fontsize and fontsize > 0) else max(5.0, h * 0.75)
+    fs = max(4.0, min(72.0, fs))
+    tw = text_length(text, fontname="china-s", fontsize=fs)
+    # 与原文等长的替换（如「安康」→「大同」）保持原字号，不再缩成小字；
+    # 只有占位符这类确实更长的替换，才按比例缩到框宽以内。
+    if tw > w * 1.02:
+        fs = max(4.0, fs * (w * 1.0 / max(1.0, tw)))
         tw = text_length(text, fontname="china-s", fontsize=fs)
-        if tw <= w * 0.96 or fs <= 5.0:
-            break
-        fs = max(5.0, fs * 0.88)
     x = clip.x0 + max(0.0, (w - tw) / 2.0)
-    y = clip.y0 + (h + fs * 0.72) / 2.0
+    y = float(baseline) if baseline is not None else clip.y0 + (h + fs * 0.72) / 2.0
     try:
         page.insert_text((x, y), text, fontname="china-s", fontsize=fs,
                          color=(0, 0, 0))
@@ -4659,7 +4810,7 @@ class DocState:
         raw = f.get("text") or ""
         if raw and raw in self.replace_custom:
             return self.replace_custom[raw]
-        return REPLACE_BOOK.get(raw, f.get("type") or "")
+        return REPLACE_BOOK.get(raw, f.get("type") or "", self.replace_mode)
 
     def replace_map_snapshot(self):
         """本文档视角的替换结果 {原文: 替换值}，给前端画清单与汇总用。"""
@@ -4720,6 +4871,7 @@ class DocState:
                 # 一起带出去，切换时无需再问后端要数据。
                 _it["rectFull"] = [round(v, 2) for v in f["rectFull"]]
                 _it["fullName"] = f.get("nameAll") or f.get("text") or ""
+                _it["nameKeep"] = int(f.get("nameKeep") or _name_keep(_it["fullName"]))
                 if self.name_full:
                     # 连姓氏一起遮时，清单里的预览也不再保留姓氏首字
                     _it["mask"] = "*" * max(2, len(_it["fullName"]))
@@ -4793,6 +4945,26 @@ def _load_settings():
             out["maskStyle"] = ms if ms in MASK_STYLES else "pixel"
             out["shortcutAsked"] = bool(raw.get("shortcutAsked", False))
             out["desktopShortcut"] = bool(raw.get("desktopShortcut", True))
+            # 以下三块以前漏读：重启后「统一替换」的模式与全局自定义映射
+            # 会退回默认（off / 空），看起来像「刚设好的规则自己没了」。
+            wg = raw.get("whiteGlobal")
+            if isinstance(wg, list):
+                out["whiteGlobal"] = [str(k).strip()[:64] for k in wg
+                                      if isinstance(k, str) and str(k).strip()][:200]
+            rp = raw.get("replacePreset")
+            if rp in REPLACE_MODES:
+                out["replacePreset"] = rp
+            rm = raw.get("replaceMap")
+            if isinstance(rm, dict):
+                out["replaceMap"] = {
+                    str(k).strip()[:64]: str(v).strip()[:64]
+                    for k, v in rm.items()
+                    if isinstance(k, str) and str(k).strip()
+                    and isinstance(v, str) and str(v).strip()
+                }
+            rs = raw.get("replaceScope")
+            if rs in ("doc", "global"):
+                out["replaceScope"] = rs
     except Exception:
         pass
     return out
@@ -4823,6 +4995,13 @@ def _update_settings(**kw):
                 SETTINGS[k] = v
         cfg = dict(SETTINGS)
     _save_settings(cfg)
+    # 全局替换映射/预设与单例账本保持同步：以前只在「全局」接口分支里更新，
+    # 通过设置页保存 replaceMap 时账本还拿着旧表。
+    try:
+        REPLACE_BOOK.set_custom(cfg.get("replaceMap") or {})
+        REPLACE_BOOK.set_mode(cfg.get("replacePreset") or "off")
+    except Exception:
+        pass
     return cfg
 
 
@@ -5466,6 +5645,11 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes
             rr, eseq = Rect(item), 1 << 30
         eraser_items.append((rr, eseq))
     if show_mask:
+        # 预览每次刷新都按当前模式/规则重新挂一次替换值，不能沿用上一次导出留下的
+        # `_rep`——否则切完按钮预览还是旧状态，看起来像按钮没反应。
+        state.attach_replace([f for f in state.findings
+                              if f["page"] == pno and f["id"] in sel])
+        rep_styles = _page_styles(page)
         paint = []
         reps = []
         for f in state.findings:
@@ -5475,7 +5659,8 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes
             # 与导出的观感一致（导出那边同样是抹掉原文再写字）。
             v = f.get("_rep")
             if v:
-                reps.append((f, _mask_pad(_mask_env(Rect(f["rect"]), page)), v))
+                full = _replace_rect(f)
+                reps.append((f, _mask_pad(_mask_env(full, page)), v))
                 continue
             # 与导出同一套几何：命中框再向外放一圈，否则预览上还能看到笔画边缘，
             # 用户会以为没打全（预览与导出的观感必须一致）
@@ -5495,7 +5680,7 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes
                 block = max(3, int(round(r.height * zoom * MASK_BLOCK_RATIO)))
                 img.paste(_mask_style(crop, mask_style, block,
                                     seed=abs(hash(f["id"]))), (x0, y0))
-        # 替换项：白底 + 文字（落款字号按框高缩放，与导出同一套算法）
+        # 替换项：白底 + 文字；字号与导出同样按原文 span 字号（没量到时按框高兜底）
         for f, r, txt in reps:
             box = (int(round(r.x0 * zoom)), int(round(r.y0 * zoom)),
                    int(round(r.x1 * zoom)), int(round(r.y1 * zoom)))
@@ -5505,7 +5690,9 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes
                 continue
             dr = ImageDraw.Draw(img)
             dr.rectangle([x0 - 1, y0 - 1, x1 + 1, y1 + 1], fill=(255, 255, 255))
-            _draw_cjk(dr, (x0, y0, x1, y1), txt)
+            st = _style_for(rep_styles, r)
+            px_size = (st[0] * zoom) if st else (r.height * 0.75 * zoom)
+            _draw_cjk(dr, (x0, y0, x1, y1), txt, size=px_size)
     # 橡皮擦：只把划过的小块恢复成打码前的样子，标记框与相邻号码都还在。
     # 与 redact 同一套规则——擦除不越过「画它之后才出现的框」，否则预览与
     # 导出会给出两个不同的结果（预览看着打了码、导出其实没打）。
@@ -6232,6 +6419,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if data.get("replaceScope") in ("doc", "global"):
                     kw["replaceScope"] = data["replaceScope"]
                 cfg = _update_settings(**kw)
+                # 设置页里改「姓氏也打码」时，已经打开的文档也立刻跟着换框，
+                # 不是只写偏好等下次打开才生效。
+                if "maskSurname" in kw:
+                    for _st in list(DOCS.values()):
+                        try:
+                            _st.set_name_full(bool(kw["maskSurname"]))
+                        except Exception:
+                            pass
                 return self._json({"ok": True, "settings": cfg,
                                    "path": SETTINGS_PATH})
             if u.path == "/api/white":
@@ -6294,11 +6489,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     m = data.get("mode") or "off"
                     if m not in REPLACE_MODES:
                         return self._err("未知的替换模式")
-                    REPLACE_BOOK.set_mode(m)
                     if scope == "global":
                         _update_settings(replacePreset=m)
                     elif st:
                         st.replace_mode = m
+                        # 每次重新切到某个替换模式都是一次新的替换动作：
+                        # 上一次选的「仅本页 / 只这一个」不能残留下来，
+                        # 否则下次替换会被旧范围悄悄截成只替换一处。
+                        st.rep_scope = "all"
+                        st.rep_page = -1
+                        st.rep_one = ""
                 elif act in ("set", "del", "clear"):
                     k = str(data.get("k") or "").strip()[:64]
                     v = str(data.get("v") or "").strip()[:64]
@@ -6549,6 +6749,8 @@ def main():
     try:
         with SETTINGS_LOCK:
             SETTINGS.update(_load_settings())
+        REPLACE_BOOK.set_custom(SETTINGS.get("replaceMap") or {})
+        REPLACE_BOOK.set_mode(SETTINGS.get("replacePreset") or "off")
     except Exception:
         _log.exception("读取设置")
         raise

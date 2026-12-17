@@ -192,7 +192,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun replaceValue(f: Finding): String? {
         if (replaceMode() == ReplaceBook.MODE_OFF) return null
         docReplaceMap[f.text]?.let { return it }
-        return ReplaceBook.shared.get(f.text, f.type)
+        // 全局自定义映射同样优先于预设，且不能等 ReplaceBook 缓存命中——
+        // 同一原文先按预设分过号，后来加的自定义映射也要立刻生效。
+        AppPrefs.replaceMap[f.text]?.let { return it }
+        return ReplaceBook.shared.get(f.text, f.type, replaceMode())
     }
 
     /** 导出时传给 PdfMasker 的 {findingId: 替换值}，范围外的返回空 */
@@ -210,6 +213,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setReplaceMode(mode: String) {
         AppPrefs.updateReplacePreset(mode)
         ReplaceBook.shared.setMode(mode)
+        // 每次切换模式都是一次新的替换动作：上一次选的「仅本页 / 只这一个」
+        // 不能残留，否则下一次替换会被旧范围悄悄截成只替换一处。
+        repScope = "all"
+        repPage = -1
+        repOneId = -1
     }
 
     fun addReplace(k: String, v: String, global: Boolean) {
@@ -763,6 +771,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 findings = r.findings
                 // 换了文件：本文档白名单从零开始（全局词仍从 AppPrefs 生效）
                 docWhite = emptyList()
+                // 替换状态也是按文档隔离的：上一份的映射、范围、询问记录不能串过来
+                docReplaceMap = emptyMap()
+                repScope = "all"
+                repPage = -1
+                repOneId = -1
+                replaceAsked = false
                 selected = r.findings.filter { !it.suspect && !whiteHit(it) }.map { it.id }.toSet()
                 computePendingAsk()
                 summary = null

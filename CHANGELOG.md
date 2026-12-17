@@ -1,3 +1,106 @@
+# 1.4.12.6（2026-12-17）
+
+**中文** | [English](#14126)
+
+更新级别：建议（修复替换按钮无反馈、替换文字被压缩变小、普通词误判为姓名）
+
+> **一句话**：修掉统一替换/占位符在“打码”状态下点了没反应、状态与结果不一致、替换文字被压进单字宽度且字号变小，以及路线/时间/平台词被误当成姓名替换的问题；五渠道统一为 1.4.12.6。
+
+## 1. 修复：点「替换 / 占位符」按钮没反应、状态不一致（Windows + Linux + 安卓）
+
+- 打码状态下切到「替换」「占位符」会立刻刷新按钮高亮、清单里的替换值与「已切换到…」提示；首次切换先问范围，确认后一起生效，点取消保持原样。
+- 切换模式或增删自定义规则时保留当前页码与勾选，不再跳回第 1 页；上次的「仅本页 / 只这一个」范围不会残留到下一次替换。
+- 中性词与占位符分别缓存编号，切模式不再返回上一模式的旧值；重启后仍按已保存的模式与自定义映射工作。
+- 安卓端按钮状态、冷启动账本与设置页的「姓氏也打码」同步生效。
+
+## 2. 修复：关键词替换只盖住半截、文字被压缩且字号变小（Windows + Linux + 安卓）
+
+- 姓名遮罩框默认只盖名字；替换改为按整段原文取框，完整替换整个关键词，不再只换末字或把新词塞进一个字宽。
+- 替换文字沿用原文文字层字号与基线，只有占位符这类更长的文本才按比例缩到框内；导出与预览同一口径。
+- 安卓端改为整词框按原字号绘制，不再从上限一路缩到最小字号。
+
+## 3. 修复：路线地名、时间词、平台/公司名被误判为姓名（Windows + Linux + 安卓）
+
+- 姓名候选增加上下文护栏：两侧为破折号/箭头/斜杠、后接行政区划或机构后缀、前缀落在常用词/停用词表的，不当成姓名。
+- 常用词表补充旅行、交通、时间类词条，两端逐词一致；扩散与疑似路径同样过护栏，不再跨页扩散。
+- 复核样本复跑：路线报告误判由十余处降为 0，真姓名样本结果不变；安卓新增回归用例。
+
+## 4. 修复：把「姓氏是否打码」交给用户控制并保留两个入口（Windows + 安卓）
+
+- 工具栏保留「姓氏也打码」开关，设置弹窗新增同名选项，两处与偏好同步；切换立即换框，不重新识别。
+- 恢复默认设置同步恢复「只遮名字、保留姓氏」并刷新预览与清单。
+- 新增回归用例覆盖分模式账本、自定义优先于预设、删除自定义回到原编号。
+
+## 5. 说明：跨端同步与五个渠道一起更新
+
+- 桌面端：姓名规则 52/52、误伤长文 0 命中、端到端自检全过、两端规则文本一致。
+- 安卓端：单元测试全部通过，正式包编译通过。
+- Windows 便携 exe、微软商店 MSIX（1.4.1206.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.6。
+
+## 安装前请先看
+
+首次使用，或不确定正文是否可能被遮盖，请先读安装与使用须知：
+https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md
+
+## 下载文件
+
+- Windows 便携版：PDFPrivacyMasker-1.4.12.6.exe
+- Windows 商店包：PDFPrivacyMasker_1.4.1206.0_x64.msix
+- Linux：PDFPrivacyMasker-1.4.12.6-x86_64.AppImage
+- Android：PDFPrivacyMasker-1.4.12.6-arm64.apk
+
+---
+
+<a id="14126"></a>
+## English
+
+**English** | [中文](#14126)
+
+> **In one line**: Fixes replace/placeholder buttons doing nothing in mask mode, replacement text squeezed into one character with a smaller font, and route/time/platform words being mistaken for names; all five channels are now 1.4.12.6.
+
+## 1. Fixed: replace/placeholder buttons had no response or feedback (Windows/Linux/Android)
+
+- Switching from mask mode to Replace or Placeholder now updates the active chip, list values and a confirmation toast immediately; the first switch still asks for scope and cancelling leaves everything unchanged.
+- Switching modes or editing custom rules keeps the current page and selection, and an old "this page / just this one" scope no longer leaks into the next replacement.
+- Neutral aliases and placeholders keep separate numbering per mode, so switching modes never returns cached values from the other; saved mode and custom mappings apply at startup.
+- Android keeps chip state, cold-start ledger and the Settings surname option in sync.
+
+## 2. Fixed: keyword replacement covered half the word and shrank the font (Windows/Linux/Android)
+
+- Name boxes cover only the given name by default; replacement now uses the full original span, so the entire keyword is replaced without squeezing new text into one character width.
+- Replacement text follows the original span font size and baseline, shrinking only for longer placeholders; preview and export use the same rules.
+- Android draws on the full-word box at the original size instead of shrinking to the minimum.
+
+## 3. Fixed: route place names, time words and platform/company words replaced as names (Windows/Linux/Android)
+
+- Name candidates pass a context guard: dashes/arrows/slashes on both sides, administrative or organisation suffixes, and common-word/stop-word prefixes are rejected.
+- Common-word tables gain travel, transport and time entries, kept identical across platforms; spread and suspect paths use the same guard.
+- The reviewed route document drops to 0 false hits while genuine names stay unchanged; Android regression cases were added.
+
+## 4. Fixed: user-controlled surname masking with two entry points (Windows + Android)
+
+- The toolbar keeps a "Mask surname too" toggle and Settings gains the same option, both synced with the preference and swapping boxes immediately.
+- Restoring defaults restores "given name only" and refreshes preview and list.
+- New regression tests cover per-mode books, custom-overrides-preset and returning to the original number after removing a custom rule.
+
+## 5. Notes: cross-platform parity and all five channels
+
+- Desktop: name rules 52/52, false-positive long-text 0 hits, end-to-end self-check passes, rule parity text check passes.
+- Android: all unit tests pass, release build succeeds.
+- Windows portable exe, Microsoft Store MSIX (1.4.1206.0), Linux AppImage, Android APK and WinGet manifests are all at 1.4.12.6.
+
+## Before you install
+
+If this is your first run, or you are unsure whether body text might be covered, please read the install and usage notes first:
+https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md
+
+## Downloads
+
+- Windows portable: PDFPrivacyMasker-1.4.12.6.exe
+- Windows Store package: PDFPrivacyMasker_1.4.1206.0_x64.msix
+- Linux: PDFPrivacyMasker-1.4.12.6-x86_64.AppImage
+- Android: PDFPrivacyMasker-1.4.12.6-arm64.apk
+
 # 1.4.12.5（2026-12-17）
 
 **中文** | [English](#14125)
@@ -67,12 +170,12 @@ https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.
 
 > **In one line**: Adds four mask styles, English name/phone/SSN/address detection, images in update notes, and fixes a false mask.
 
-## 1. New: four mask styles (Windows + Linux + Android)
+## 1. New: four mask styles (Windows/Linux/Android)
 
 - Toolbar "Mask style" offers **pixel (default) / blur / smear / dots**; all four irreversibly change pixels.
 - Preview, single-page export, merged PDF, Android export and batch export all follow the chosen style, remembered in settings.
 
-## 2. New: English names and formats (Windows + Linux + Android)
+## 2. New: English names and formats (Windows/Linux/Android)
 
 - Fixed English text being extracted without spaces (adjacent words glued into one token), so word-boundary rules work.
 - Titles (Mr./Mrs./Dr./Prof./Hon./Sen./Gov./Lt./Col./Rev./Sgt. etc.) are stripped first; common words (May/Will/Mark/Bill/Grace/Hope etc.) are excluded; at least two capitalised words (optional `J.` initial) are paired; compound surnames with apostrophes, prefixes or hyphens and hyphenated double given names are supported; organisation suffixes (Inc./LLP/Ltd./Co. etc.) are rejected.

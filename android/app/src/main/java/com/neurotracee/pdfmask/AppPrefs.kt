@@ -168,6 +168,10 @@ object AppPrefs {
                 if (i <= 0) null else pair.substring(0, i).trim() to pair.substring(i + 1).trim()
             }.filter { it.first.isNotEmpty() && (it.second == "all" || it.second == "skip") }
             .toMap()
+        // 冷启动就把账本对齐到已保存的模式与自定义映射：
+        // 以前只在本进程点过按钮才同步，重启后全局替换映射/模式在账本里是空的。
+        ReplaceBook.shared.setCustom(replaceMap)
+        ReplaceBook.shared.setMode(replacePreset)
     }
 
     fun updateLang(v: String) {

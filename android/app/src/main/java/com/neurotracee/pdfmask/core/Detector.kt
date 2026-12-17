@@ -152,6 +152,42 @@ object Detector {
 
     fun looksName(word0: String): Boolean = nameOk(word0, "weak")
 
+    // ---- 叙述/扩散路径的上下文护栏（与 Windows 端 _name_context_ok 同构） ----
+    // 两侧都是破折号/箭头/斜杠 = 路线、并列项；紧跟省市区县或机构尾词 = 地名/机构；
+    // 候选前缀或左邻拼出高频普通词 = 跨词边界的巧合（凌晨才/同程显）。
+    private val nameListSep: Set<Char> = "—–-－→←↔~～/／|｜".toSet()
+    private val nameAdminTail: Set<Char> = "省市区县镇乡村州旗盟".toSet()
+    private val nameOrgTail: List<String> = listOf(
+        "公司", "集团", "旅行", "旅游", "航空", "机场", "车站", "酒店", "宾馆",
+        "大学", "学院", "医院", "银行", "科技", "商贸", "超市", "商行", "经营部"
+    )
+
+    private fun nameContextOk(text: String, p: Int, q: Int, cand: String): Boolean {
+        if (cand.isEmpty()) return false
+        val n = text.length
+        val prev = if (p > 0) text[p - 1] else null
+        val next = if (q < n) text[q] else null
+        if (prev != null && next != null && prev in nameListSep && next in nameListSep) return false
+        if (next != null && next in nameAdminTail) return false
+        for (suf in nameOrgTail) {
+            if (text.startsWith(suf, q)) return false
+        }
+        for (k in 2..cand.length) {
+            val w = cand.substring(0, k)
+            if (w in T.COMMON_WORD_STOP || w in T.NAME_STOP) return false
+        }
+        for (k in 1..2) {
+            if (p - k >= 0) {
+                val left = text.substring(p - k, p) + cand.substring(0, 1)
+                if (left in T.COMMON_WORD_STOP || left in T.NAME_STOP) return false
+                if (k == 2 && cand.length >= 2 &&
+                    text.substring(p - 2, p) + cand.substring(0, 2) in T.COMMON_WORD_STOP
+                ) return false
+            }
+        }
+        return true
+    }
+
     // ---------------------------------------------------------------- 主入口
 
     fun detect(
@@ -1089,6 +1125,7 @@ object Detector {
                     if (!rightOk(q)) continue
                     val cand = text.substring(p, q)
                     if (!nameOk(cand, "weak")) continue
+                    if (!nameContextOk(text, p, q, cand)) continue
                     hit = Triple(p, q, cand)
                     break@outer
                 }
@@ -1348,14 +1385,16 @@ object Detector {
                         start = i + 1
                         val before = if (i > 0) text[i - 1] else null
                         val after = if (i + nm.length < text.length) text[i + nm.length] else null
+                        if (!nameContextOk(text, i, i + nm.length, nm)) continue
                         val leftOk = before == null || !isHan(before) || before in soft
                         val rightOk = after == null || !isHan(after) || after in soft
                         if (!(leftOk || rightOk)) continue
                         val keep = nameKeep(nm)
                         val r = spanRect(line.chars, i + keep, i + nm.length) ?: continue
-                        extra.add(
-                            Finding(p.index, Kind.NAME, nm, r, "同名扩散:" + nm.substring(0, keep))
-                        )
+                        val fullR = spanRect(line.chars, i, i + nm.length)
+                        val nf = Finding(p.index, Kind.NAME, nm, r, "同名扩散:" + nm.substring(0, keep))
+                        nf.rectFull = fullR
+                        extra.add(nf)
                     }
                 }
             }
@@ -1369,7 +1408,7 @@ object Detector {
         val taken = HashSet<String>()
         for (f in findings) if (f.type == Kind.NAME) taken.add(f.text)
 
-        val cand = LinkedHashMap<String, MutableList<Pair<Int, Rect>>>()
+        val cand = LinkedHashMap<String, MutableList<Triple<Int, Rect, Rect?>>>()
         for (p in pages) {
             for (line in p.lines) {
                 val text = line.text
@@ -1403,6 +1442,7 @@ object Detector {
                         if (given.isEmpty() || given.any { it !in T.GIVEN_CHARS }) continue
                         val full = text.substring(i, q)
                         if (!nameOk(full, "weak")) continue
+                        if (!nameContextOk(text, i, q, full)) continue
                         if (full in taken) {
                             hit = Triple(i, q, full)
                             break
@@ -1416,8 +1456,9 @@ object Detector {
                     }
                     if (hit != null) {
                         val r = spanRect(line.chars, hit.first + sur, hit.second)
+                        val fullR = spanRect(line.chars, hit.first, hit.second)
                         if (r != null && r.width * r.height > 0.5f) {
-                            cand.getOrPut(hit.third) { mutableListOf() }.add(p.index to r)
+                            cand.getOrPut(hit.third) { mutableListOf() }.add(Triple(p.index, r, fullR))
                         }
                         i = hit.second
                     } else {
@@ -1432,13 +1473,13 @@ object Detector {
             if (list.size < 2 || nm in taken) continue
             val keep = nameKeep(nm)
             if (nm.length - keep < 1) continue
-            for ((pno, r) in list) {
-                out.add(
-                    Finding(
-                        pno, Kind.NAME, nm, r,
-                        "疑似·保留姓氏:" + nm.substring(0, keep), suspect = true
-                    )
+            for ((pno, r, fullR) in list) {
+                val nf = Finding(
+                    pno, Kind.NAME, nm, r,
+                    "疑似·保留姓氏:" + nm.substring(0, keep), suspect = true
                 )
+                nf.rectFull = fullR
+                out.add(nf)
             }
         }
         return out

@@ -204,39 +204,57 @@ class ReplaceBook(
 
     private val customMap = LinkedHashMap<String, String>().apply { putAll(custom) }
 
-    /** {原文: 替换值}，已分配的映射不再变化（幂等） */
-    private val book = LinkedHashMap<String, String>()
+    /**
+     * 每个替换模式各自缓存一份已分配值。
+     *
+     * 以前共用一个 book：先按中性分到「甲某」，再切占位符还继续返回旧值，
+     * 切回中性时又可能被重算成别的编号。分模式缓存后同模式编号稳定、
+     * 切模式立即按新模式呈现，与桌面端 ReplaceBook._books 同构。
+     */
+    private val books = mapOf(
+        MODE_NEUTRAL to LinkedHashMap<String, String>(),
+        MODE_PLACEHOLDER to LinkedHashMap<String, String>()
+    )
 
     /** {类型: 已用编号数} */
     private val perType = HashMap<String, Int>()
 
     fun setMode(m: String) { if (m in MODES) mode = m }
 
-    /** 就地更新自定义映射：不重建账本，保住已分配的编号 */
+    /** 就地更新自定义映射：不改各模式预设缓存，删掉自定义后仍回到原编号 */
     fun setCustom(map: Map<String, String>) {
         customMap.clear()
         map.forEach { (k, v) -> if (k.isNotBlank() && v.isNotBlank()) customMap[k] = v }
     }
 
-    fun reset() { book.clear(); perType.clear() }
-
-    /** 取替换值；null 表示「继续打码」 */
-    fun get(raw: String, type: String): String? {
-        if (raw.isBlank() || mode == MODE_OFF) return null
-        book[raw]?.let { return it }
-        customMap[raw]?.let { book[raw] = it; return it }
-        return when {
-            mode == MODE_PLACEHOLDER && type == Kind.NAME -> assign(raw, "pname", "人")
-            mode == MODE_PLACEHOLDER -> null
-            type == Kind.NAME -> assign(raw, type, "某")
-            else -> null
-        }
+    fun reset() {
+        books.values.forEach { it.clear() }
+        perType.clear()
     }
 
-    private fun assign(raw: String, key: String, tail: String): String {
+    /** 取替换值；null 表示「继续打码」。modeOverride 用于显式指定模式（默认用 self.mode） */
+    fun get(raw: String, type: String, modeOverride: String? = null): String? {
+        val m = if (modeOverride != null && modeOverride in MODES) modeOverride else mode
+        if (raw.isBlank() || m == MODE_OFF) return null
+        // 自定义映射永远优先于预设，并且要在缓存之前判断：
+        // 同一个词先按预设分过号，后来加自定义映射也必须立刻生效。
+        customMap[raw]?.let { return it }
+        val cache = books[m] ?: return null
+        cache[raw]?.let { return it }
+        val v = when {
+            m == MODE_PLACEHOLDER && type == Kind.NAME -> assign("pname", "人")
+            m == MODE_PLACEHOLDER -> null
+            type == Kind.NAME -> assign(type, "某")
+            else -> null
+        }
+        if (v != null) cache[raw] = v
+        return v
+    }
+
+    private fun assign(key: String, tail: String): String {
         val n = perType[key] ?: 0
         perType[key] = n + 1
-        val v = if (tail == "人") {
+        return if (tail == "人") {
             // 〔人01〕〔人02〕…两位补零，超过 99 自然溢出为三位
             "〔人" + (n + 1).toString().padStart(2, '0') + "〕"
         } else {
@@ -244,9 +262,7 @@ class ReplaceBook(
             val rnd = n / STEMS.length
             if (rnd == 0) "$stem$tail" else "$stem$tail${rnd + 1}"
         }
-        book[raw] = v
-        return v
     }
 
-    fun snapshot(): Map<String, String> = LinkedHashMap(book)
+    fun snapshot(): Map<String, String> = LinkedHashMap(books[mode] ?: emptyMap())
 }

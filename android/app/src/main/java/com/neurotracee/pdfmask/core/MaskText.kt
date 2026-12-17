@@ -36,7 +36,10 @@ object MaskText {
         val white = Paint().apply { color = Color.WHITE }
 
         for (it in items) {
-            val r = it.finding.rect
+            val f = it.finding
+            // 替换要盖住整段原文：姓名的「只遮名字」框只有名字那半截，
+            // 直接拿它当替换框会把「张伟」挤进一个字的宽度；两框取并集才是整词。
+            val r = f.rectFull?.let { f.rect.union(it) } ?: f.rect
             val x0 = max(0f, r.x0 * sx)
             val y0 = max(0f, r.y0 * sy)
             val x1 = min(bmp.width.toFloat(), r.x1 * sx)
@@ -46,17 +49,16 @@ object MaskText {
             // 先盖白底：原文像素还在，不盖住就成了「原文 + 旁边多一行假名」
             canvas.drawRect(x0 - 1f, y0 - 1f, x1 + 1f, y1 + 1f, white)
 
-            // 字号按框高取，超宽就缩，保证一行放得下
-            var size = max(6f, min(11f * sy, (y1 - y0) * 0.78f))
+            // 字号跟原文字号走（框高≈1.12×字号），不再从 11pt 封顶一路 ×0.88 缩到 6pt；
+            // 只有真的超宽才按比例缩一次，缩完字号仍与相邻正文一致。
+            var size = max(4f * sy, (y1 - y0) * 0.88f)
             paint.textSize = size
             var w = paint.measureText(it.text)
-            val boxW = (x1 - x0) * 0.96f
-            var guard = 0
-            while (w > boxW && size > 6f && guard < 8) {
-                size *= 0.88f
+            val boxW = (x1 - x0) * 0.98f
+            if (w > boxW && w > 0f) {
+                size *= boxW / w
                 paint.textSize = size
                 w = paint.measureText(it.text)
-                guard++
             }
             // 垂直居中：基线 = 中心 + 字高的一半（近似 ascent 修正）
             val fm = paint.fontMetrics

@@ -56,6 +56,22 @@ class NameScanTest {
     }
 
     @Test
+    fun plain_words_are_not_taken_as_names() {
+        // 实测误判：路线里的地名「安康」、公司名「同程旅行」、时间词「凌晨才到」
+        // 被当成姓名去替换成假名。上下文护栏落地后这些都必须是 0 命中。
+        val lines = listOf(
+            "大同去重庆省钱路线：安康—重庆 直达",
+            "安康→重庆 中转方案",
+            "同程旅行 机票查询",
+            "凌晨才到重庆，换乘高铁",
+            "携程/飞猪 比价"
+        )
+        val names = Detector.detect(listOf(page(*lines.map { line(it) }.toTypedArray())))
+            .filter { it.type == Kind.NAME }
+        assertTrue("普通词被当成姓名：${names.map { it.text }}", names.isEmpty())
+    }
+
+    @Test
     fun name_after_long_label_gone_is_still_found() {
         // 「证人：」被认成「:」这种残片，靠右侧证件号锚点反推
         val fs = Detector.detect(listOf(

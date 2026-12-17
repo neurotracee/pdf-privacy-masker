@@ -79,6 +79,37 @@ class ReplaceBookTest {
     }
 
     @Test
+    fun modesKeepSeparateBooks() {
+        // 先在中性模式分过号，再切占位符：不能被中性缓存截住继续吐「甲某」
+        val b = ReplaceBook(mode = ReplaceBook.MODE_NEUTRAL)
+        assertEquals("甲某", b.get("张某某", Kind.NAME))
+        b.setMode(ReplaceBook.MODE_PLACEHOLDER)
+        assertEquals("〔人01〕", b.get("张某某", Kind.NAME))
+        // 切回去仍回到原来的编号
+        b.setMode(ReplaceBook.MODE_NEUTRAL)
+        assertEquals("甲某", b.get("张某某", Kind.NAME))
+    }
+
+    @Test
+    fun customAddedAfterPresetWinsImmediately() {
+        val b = ReplaceBook(mode = ReplaceBook.MODE_NEUTRAL)
+        assertEquals("甲某", b.get("张某某", Kind.NAME))
+        b.setCustom(mapOf("张某某" to "赵某某"))
+        // 自定义必须在缓存之前判断，否则先分过号的词永远换不掉
+        assertEquals("赵某某", b.get("张某某", Kind.NAME))
+        b.setCustom(emptyMap())
+        // 删掉自定义后回到原预设编号，不重新发号
+        assertEquals("甲某", b.get("张某某", Kind.NAME))
+    }
+
+    @Test
+    fun explicitModeOverridesStoredMode() {
+        val b = ReplaceBook(mode = ReplaceBook.MODE_PLACEHOLDER)
+        assertEquals("甲某", b.get("张某某", Kind.NAME, ReplaceBook.MODE_NEUTRAL))
+        assertEquals("〔人01〕", b.get("张某某", Kind.NAME, ReplaceBook.MODE_PLACEHOLDER))
+    }
+
+    @Test
     fun stemOverflowCycles() {
         val b = ReplaceBook(mode = ReplaceBook.MODE_NEUTRAL)
         val vals = (0 until 12).map { b.get("人%02d".format(it), Kind.NAME) ?: "" }

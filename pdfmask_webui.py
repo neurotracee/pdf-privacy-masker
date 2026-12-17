@@ -1038,6 +1038,12 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     </div>
 
     <div class="set-sec">
+      <label class="field-label">姓名打码范围 / Name masking</label>
+      <label class="chk"><input type="checkbox" id="setSurname"><span><b>姓氏也一起打码</b>　默认只遮名字、保留姓氏；勾上后连姓氏一起遮，下次打开新文件仍按这个来</span></label>
+      <div class="modal-note" style="margin-top:6px">工作区工具栏上也有同一个开关，改哪边都会同步到当前文档和以后打开的文件。</div>
+    </div>
+
+    <div class="set-sec">
       <label class="field-label">界面语言 / Language</label>
       <div class="seg" id="langSeg">
         <button class="seg-btn" data-lang="zh">中文</button>
@@ -1121,7 +1127,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 <script>
 const TOKEN = "__TOKEN__";
 const BOOT = __BOOT__;
-const S = {docId:null, name:'', pages:[], findings:[], sel:new Set(), page:0, zoom:1.2,
+const S = {docId:null, doc:null, name:'', pages:[], findings:[], sel:new Set(), page:0, zoom:1.2,
            mask:true, maskStyle:'pixel', drawing:false, mode:'pan', erasers:{}, hi:null,
            scanned:[], ocrPages:[], ocrReady:false, outDir:'', stats:null, size:0,
            /* 编辑历史：撤销 / 恢复 / 重置
@@ -1540,31 +1546,46 @@ async function openPath(path){
   finally{ jobHide(); }
 }
 
-function applyDoc(d){
+function applyDoc(d, opts){
+  opts = opts || {};
+  const keepSel = !!opts.keepSel;
+  if(!d) return;
+  S.doc = d;                       // 统一替换/占位符状态（模式、映射、是否问过）都在这里
   S.docId = d.docId; S.name = d.name; S.pages = d.pages; S.findings = d.findings;
   S.scanned = d.scanned || []; S.outDir = d.outDir || '';
   S.ocrPages = d.ocrPages || []; S.ocrReady = !!d.ocrReady;
   S.stats = d.stats || {}; S.size = d.size || 0;
   // 不打码关键词：本文档条目 + 全局条目；命中项默认不勾选
   S.docWhite = d.white || []; S.whiteGlobal = d.whiteGlobal || [];
-  S.sel = new Set(d.findings.filter(f=>!f.suspect && !f.white).map(f=>f.id)); S.page = 0; S.hi = null;
-  computeAskPending();
-  // 换了一份文件：历史、手动框隐藏表、擦除区都从零开始
-  S.hist.length = 0; S.fut.length = 0; S.manualOff = new Set();
-  S.erasers = {}; S.catsOff = new Set();
-  // 上次勾了「记住」就把关掉的类别一并带过来（只影响这次任务，随时能点开）
-  if(CFG && CFG.catsRemember && Array.isArray(CFG.catsOff)){
-    CFG.catsOff.forEach(t=>{
-      const hit = S.findings.filter(f=>f.type===t);
-      if(!hit.length) return;
-      hit.forEach(f=>S.sel.delete(f.id));
-      S.catsOff.add(t);
-    });
+  if(keepSel){
+    // 只是切换替换模式 / 增删映射：保留当前勾选、页码、手动框和撤销历史，
+    // 只把已不存在的 id 清掉。以前一律走「换新文件」分支，点一下按钮就跳回第 1 页。
+    const ids = new Set((d.findings || []).map(f=>f.id));
+    S.sel = new Set([...S.sel].filter(id=>ids.has(id)));
+    if(S.page >= (S.pages || []).length) S.page = Math.max(0, (S.pages || []).length - 1);
+    if(S.hi && !ids.has(S.hi)) S.hi = null;
+  }else{
+    S.sel = new Set(d.findings.filter(f=>!f.suspect && !f.white).map(f=>f.id)); S.page = 0; S.hi = null;
+    computeAskPending();
+    // 换了一份文件：历史、手动框隐藏表、擦除区都从零开始
+    S.hist.length = 0; S.fut.length = 0; S.manualOff = new Set();
+    S.erasers = {}; S.catsOff = new Set();
+    // 上次勾了「记住」就把关掉的类别一并带过来（只影响这次任务，随时能点开）
+    if(CFG && CFG.catsRemember && Array.isArray(CFG.catsOff)){
+      CFG.catsOff.forEach(t=>{
+        const hit = S.findings.filter(f=>f.type===t);
+        if(!hit.length) return;
+        hit.forEach(f=>S.sel.delete(f.id));
+        S.catsOff.add(t);
+      });
+    }
   }
   $('dropView').hidden = true; $('workView').hidden = false; $('actionBar').hidden = false;
   $('fName').textContent = d.name;
   const sc = $('surnameChk');
   if(sc) sc.checked = !!d.nameFull;
+  const ss = $('setSurname');
+  if(ss) ss.checked = !!d.nameFull;
   renderMeta();
   renderStats(S.stats);
   renderList(); renderCatBar(); renderWhite(); renderAskBar(); renderRep(); syncHistBtns(); refreshPreview(); syncBar();
@@ -1785,9 +1806,14 @@ async function repApi(payload){
     const r = await api('/api/replace', {method:'POST',
       headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
     if(r && r.doc) applyDoc(r.doc, {keepSel:true});
-    else if(r && r.mode !== undefined && S.doc) S.doc.replaceMode = r.mode;
-  }catch(e){ toast(e.message, true); }
-  renderRep(); renderList(); refreshPreview();
+    else if(r){
+      if(!S.doc) S.doc = {};
+      if(r.mode !== undefined) S.doc.replaceMode = r.mode;
+      if(r.custom !== undefined) S.doc.replaceCustom = r.custom;
+    }
+    renderRep(); renderList(); refreshPreview();
+    return r;
+  }catch(e){ toast(e.message, true); renderRep(); return null; }
 }
 /* 首次切换到「替换/占位符」时问一次：全部 / 仅本页 / 只当前这一个
    并让用户自己决定「是否记住本次选择」。没点确认之前不切模式，取消就保持原样。 */
@@ -1819,8 +1845,9 @@ async function repResolve(scope, fromId){
   REP_PENDING = '';
   if(bar){ bar.hidden = true; bar.innerHTML = ''; }
   if(mode) await repApi({action:'mode', mode, scope:'doc'});
-  await repApi({action:'scope', repScope: scope, page: S.page, id: fromId || '',
+  const r = await repApi({action:'scope', repScope: scope, page: S.page, id: fromId || '',
                 remember: remember});
+  if(r) toast(T('统一替换已应用', 'Replacement applied'));
 }
 document.addEventListener('DOMContentLoaded', ()=>{});
 (function bindRep(){
@@ -1834,7 +1861,8 @@ document.addEventListener('DOMContentLoaded', ()=>{});
         // 取消就什么都不改，避免「点了取消但模式已经被切走」。
         return;
       }
-      await repApi({action:'mode', mode: m, scope:'doc'});
+      const r = await repApi({action:'mode', mode: m, scope:'doc'});
+      if(r) toast(T('已切换到：' + el.textContent, 'Mode: ' + el.textContent));
     };
   });
   const add = $('repAddBtn');
@@ -1844,8 +1872,12 @@ document.addEventListener('DOMContentLoaded', ()=>{});
     if(!from){ toast(T('请填写要替换的原文', 'Enter the text to replace'), true); return; }
     if(!to){ toast(T('请填写替换成什么', 'Enter the replacement'), true); return; }
     const scope = $('repScopeSel') ? $('repScopeSel').value : 'doc';
-    await repApi({action:'set', k:from, v:to, scope});
-    $('repFrom').value = ''; $('repTo').value = '';
+    const r = await repApi({action:'set', k:from, v:to, scope});
+    if(r){
+      $('repFrom').value = ''; $('repTo').value = '';
+      toast(T('已添加替换规则：' + from + ' → ' + to,
+              'Added: ' + from + ' → ' + to));
+    }
   };
 })();
 /* 不打码关键词：本文档 / 仅当页 / 全局 三个范围 */function whiteChipHtml(k, scope, page){
@@ -2300,8 +2332,14 @@ $('surnameChk').addEventListener('change', async e=>{
     S.findings.forEach(f=>{
       if(f.type!=='name' || !f.rectFull) return;
       const cur = f.rect; f.rect = f.rectFull; f.rectFull = cur;
-      if(on) f.mask = '＊'.repeat(Math.max(2, (f.fullName||'').length));
+      const nm = f.fullName || f.text || '';
+      const kk = f.nameKeep || 1;
+      f.mask = on ? '*'.repeat(Math.max(2, nm.length))
+                  : (nm.slice(0, kk) + '*'.repeat(Math.max(1, nm.length - kk)));
     });
+    if(CFG) CFG.maskSurname = on;
+    const ss = $('setSurname'); if(ss) ss.checked = on;
+    $('surnameChk').checked = on;
     finishEdit(before, 'all');
     renderList(); refreshPreview();
     toast(on ? T('姓氏也一起打码了', 'Surnames are masked too')
@@ -2802,6 +2840,8 @@ $('setBtn').addEventListener('click', async ()=>{
   await loadCfg();
   $('setPath').value = CFG.saveDir || '';
   $('setAsk').checked = !CFG.noAsk;
+  const ss = $('setSurname');
+  if(ss) ss.checked = !!CFG.maskSurname;
   $('setMask').hidden = false;
   applyLang();                 // 顺带把语言按钮的选中态同步一下
   syncUpdSeg();
@@ -2812,9 +2852,33 @@ $('setMask').addEventListener('click', e=>{ if(e.target === $('setMask')) $('set
 $('setOk').addEventListener('click', async ()=>{
   const v = ($('setPath').value || '').trim();
   const ask = $('setAsk').checked;
+  const sur = $('setSurname') ? $('setSurname').checked : !!(CFG && CFG.maskSurname);
   try{
-    await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({saveDir:v, noAsk:!ask})});
+    if(S.docId){
+      await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({saveDir:v, noAsk:!ask})});
+      // 当前打开的文档也要立刻跟着换框，不只是把偏好留到下次打开
+      const res = await api('/api/namescope', {method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({doc:S.docId, includeSurname:!!sur})});
+      if(res && res.ok !== false){
+        if(res.changed){
+          S.findings.forEach(f=>{
+            if(f.type!=='name' || !f.rectFull) return;
+            const cur = f.rect; f.rect = f.rectFull; f.rectFull = cur;
+            const nm = f.fullName || f.text || '';
+            const kk = f.nameKeep || 1;
+            f.mask = sur ? '*'.repeat(Math.max(2, nm.length))
+                         : (nm.slice(0, kk) + '*'.repeat(Math.max(1, nm.length - kk)));
+          });
+        }
+        const sc = $('surnameChk'); if(sc) sc.checked = !!sur;
+        renderList(); refreshPreview();
+      }
+    }else{
+      await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({saveDir:v, noAsk:!ask, maskSurname:!!sur})});
+    }
     await loadCfg();
     syncUpdSeg();
     $('setMask').hidden = true;
@@ -2823,9 +2887,30 @@ $('setOk').addEventListener('click', async ()=>{
 });
 $('setReset').addEventListener('click', async ()=>{
   $('setPath').value = ''; $('setAsk').checked = true;
+  const ss = $('setSurname'); if(ss) ss.checked = false;
   try{
+    const rsBody = {saveDir:'', noAsk:false, autoCheck:true, updateSource:'auto'};
+    if(!S.docId) rsBody.maskSurname = false;
     await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({saveDir:'', noAsk:false, autoCheck:true, updateSource:'auto'})});
+      body:JSON.stringify(rsBody)});
+    if(S.docId){
+      try{
+        const res = await api('/api/namescope', {method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({doc:S.docId, includeSurname:false})});
+        if(res && res.changed){
+          S.findings.forEach(f=>{
+            if(f.type!=='name' || !f.rectFull) return;
+            const cur = f.rect; f.rect = f.rectFull; f.rectFull = cur;
+            const nm = f.fullName || f.text || '';
+            const kk = f.nameKeep || 1;
+            f.mask = nm.slice(0, kk) + '*'.repeat(Math.max(1, nm.length - kk));
+          });
+        }
+        const sc = $('surnameChk'); if(sc) sc.checked = false;
+        renderList(); refreshPreview();
+      }catch(_e){}
+    }
     await loadCfg(); syncUpdSeg();
     toast(T('已恢复默认设置', 'Defaults restored'));
   }catch(e){ toast(e.message, true); }
