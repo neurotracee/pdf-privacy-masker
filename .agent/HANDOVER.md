@@ -23,8 +23,9 @@
 - 做了什么：按 Rev7《000 必读》先 A 后 B：A 四种打码效果（像素/模糊/擦色/圆点，桌面+安卓全路径）；任务 19 更新说明图片/GIF（两端）+ 安卓安装提示可「不再提醒」。B 修 R-12.4-01「按月」误遮（虚词+名词 50 词两端同步）、R-12.4-02 安卓规则对齐（RE_EMAIL/RE_NAME_BIZ/RE_NAME_ROLE_AS/拉丁空格恢复/37 条 golden）、英文四表 + 姓名/电话/SSN/驾照/地址/分组卡；上两条（版权治理 + 识别不准反馈说明）随本版落地应用内与 WinGet 文案。
 - 改了哪些文件：`pdfmask.py`、`pdfmask_update.py`、`pdfmask_webui.py`、安卓 `Detector/Tables/PdfTextExtractor/TextToken/PdfMasker/AppPrefs/AppViewModel/ReleaseDigest/AppInfoDialog/SettingsDialog/UpdateNotes/WorkScreen` + 新增 `MaskStyleDialog.kt`/`RemoteImage.kt`；`CHANGELOG.md`、`release/v1.4.12.5/RELEASE-NOTES.md`、`version_info.txt`、`build.gradle.kts`、`COPYRIGHT.md`、`CONTRIBUTING.md`、PR/Issue 模板、`docs/13`、新增 `docs/14-复核包v1.4.12.4处理记录.md`、站点与 WinGet/scoop 清单、`使用说明.txt`。
 - 怎么验证的：姓名规则 52/52、误伤回归 0、端到端自检全过、两端规则文本一致、golden 37 条；安卓 release 单测 0 失败；exe 冒烟 HTTP 200（260 项命中、回读无残留）；AppImage WSL 构建 + 冒烟通过；`check_five_channels.py --tag v1.4.12.5` 五项全绿；`release_gate.py`、`test_release_digest.py`、`verify_site_links.py` 全过；GitHub/Gitee 四附件上传成功、Gitee latest=v1.4.12.5；副本仓库快进到 43aa6eb 并同步 exe/APK/MSIX。
-- 本次未做，留待下次：英文跨行姓名与纯 OCR 英文扫描件精度、安卓竖排行矩形并集、机构名不自动识别（设计边界，已写明）；商店 MSIX 1.4.1205.0 待账号本人上传 Partner Center；R-12.1-02 OCR 并行仍挂账；Rev7 ZIP 副本在 `D:/_zip_archive/`、解压于 `D:/_zip_work/Rev7_20261216/`，等用户确认后再压缩归档删散文件。
+- 本次未做，留待下次：英文跨行姓名与纯 OCR 英文扫描件精度、安卓竖排行矩形并集、机构名不自动识别（设计边界，已写明）；商店 MSIX 1.4.1205.0 待账号本人上传 Partner Center；R-12.1-02 OCR 并行仍挂账；Rev7 ZIP 已归档。
 - 补记（同日 13:34）：发版后漏跑 `dev/sync_local_copy.py`，本机日常在用的 `C:/Users/YB/PDF隐私打码工具/PDF隐私打码工具.exe` 仍停在 1.4.12.3，经用户提醒已补到 1.4.12.5（旧版备份 `_old/PDF隐私打码工具-1.4.12.3.exe`、旧说明备份 `_old/使用说明-1.4.6.txt`，使用说明.txt 也同步到 v1.4.12.5）。**以后每次发版务必跑 `dev/sync_local_copy.py`（会读 dev/.local_copy_target），这一步和五渠道上传同等重要。**
+- 归档完成（同日 13:40，用户「压缩包全部确认归档，以后不需要我再说了」）：`D:/_zip_work` 全部解压目录 + `_ocrfix`/`_ocrfix3` 残留已用 7z `-mx=9` 压成 6 个 ZIP 存 `D:/_zip_archive/`（原始 Rev2/Rev3/Rev7 ZIP 副本仍在），逐个 `7z t` 校验 OK 后删散文件；`_zip_work` 现为空。**归档规矩改为自动**：以后发版完当次就归档，不再等用户确认（已写 AGENTS.md 第15条 + MEMORY.md 第11条）。
 
 ## 2026-12-17 · 版权归属与贡献规则（已随 1.4.12.5 提交发版）
 - 新增 `COPYRIGHT.md`：版权归项目所有者单独持有；默认 AGPL-3.0-or-later；保留未来商业双授权；外部 PR 只接受不转让版权的小补丁；提交即授予全球/永久/不可撤销/可再许可（含商用）授权；明确不构成共同版权人。
