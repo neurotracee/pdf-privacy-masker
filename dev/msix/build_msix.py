@@ -38,6 +38,9 @@ EXE_SRC = os.path.join(DIST, "PDF隐私打码工具.exe")
 # 程序不依赖自身文件名（商店版没有下载/自替换路径），改名安全。
 EXE_IN_PKG = "PDFPrivacyMasker.exe"
 ICO = os.path.join(ROOT, "app.ico")
+# 高分辨率图标母版（dev/make_icon.py 产出）：所有磁贴 / scale / targetsize 变体都从它缩放，
+# 避免从 256px 的 ICO 放大到 600/1240px 导致商店大图标发虚。缺失时才回退到 ICO。
+ICON_MASTER = os.path.join(ROOT, "app_icon_master.png")
 
 # 商店特供版标记：pdfmask.py 启动时认这个文件，才走「只提示、不下载」的更新口径。
 # 文件第一行走商店产品页地址：拿到真实 ProductId 后改 store-identity.json 的
@@ -98,7 +101,14 @@ def _base_image(name, size, src):
 def make_assets(dst):
     """生成完整图标族：基名 + scale 变体 + targetsize/unplated 变体。"""
     os.makedirs(dst, exist_ok=True)
-    src = Image.open(ICO).convert("RGBA")
+    if os.path.exists(ICON_MASTER):
+        src = Image.open(ICON_MASTER).convert("RGBA")
+        print("icon source:", os.path.basename(ICON_MASTER), src.size)
+    else:
+        src = Image.open(ICO).convert("RGBA")
+        print("!! 未找到 %s，回退用 app.ico（%sx%s，大尺寸磁贴会发虚）；"
+              "先运行 dev/make_icon.py 生成母版" % (
+                  os.path.basename(ICON_MASTER), src.width, src.height))
 
     # 1) 基名（清单引用的是不带 scale 的文件名）
     for name, size in TILE_ASSETS.items():
