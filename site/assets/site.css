@@ -315,9 +315,13 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .dl-btns .btn span{font-weight:600;font-size:14px}
 .dl-btns .btn span + span{font-weight:500;opacity:.7;font-size:12px;margin-left:auto}
 /* 官方 Microsoft Store 徽章：深色下载卡里用浅色版（白底徽章），按页面语言只显示对应一张 */
-.ms-badge{display:inline-flex;align-self:flex-start;margin:2px 0 2px;line-height:0;border-radius:6px;
-  transition:opacity .18s var(--ease),transform .18s var(--ease)}
-.ms-badge:hover{opacity:.92;transform:translateY(-1px)}
+.ms-badge{display:inline-flex;align-self:flex-start;margin:2px 0 2px;line-height:0;border-radius:8px;
+  transition:transform .34s var(--ease),box-shadow .3s var(--ease),opacity .18s var(--ease)}
+.ms-badge:hover{transform:translateY(-3px) scale(1.015);box-shadow:0 14px 28px -18px rgba(20,28,45,.55)}
+.ms-badge:active{transform:translateY(0) scale(.965);box-shadow:none}
+.ms-badge:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.win-dl-badge{margin-top:2px}
+.dl .ms-badge:hover{box-shadow:0 12px 24px -16px rgba(0,0,0,.7)}
 .ms-badge img{display:block;width:200px;height:auto}
 html[lang="en"] .ms-badge-zh{display:none}
 html:not([lang="en"]) .ms-badge-en{display:none}
