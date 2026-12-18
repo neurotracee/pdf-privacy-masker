@@ -314,6 +314,13 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .dl .dl-btns .btn.primary:hover{background:#fff}
 .dl-btns .btn span{font-weight:600;font-size:14px}
 .dl-btns .btn span + span{font-weight:500;opacity:.7;font-size:12px;margin-left:auto}
+/* 官方 Microsoft Store 徽章：深色下载卡里用浅色版（白底徽章），按页面语言只显示对应一张 */
+.ms-badge{display:inline-flex;align-self:flex-start;margin-top:3px;line-height:0;border-radius:6px;
+  transition:opacity .18s var(--ease),transform .18s var(--ease)}
+.ms-badge:hover{opacity:.92;transform:translateY(-1px)}
+.ms-badge img{display:block;width:200px;height:auto}
+html[lang="en"] .ms-badge-zh{display:none}
+html:not([lang="en"]) .ms-badge-en{display:none}
 .dl-note{margin-top:18px;font-size:12px;color:rgba(255,255,255,.55)}
 .dl-ver{margin-top:14px;font-size:13px;color:rgba(255,255,255,.78);letter-spacing:.01em}
 .dl-ver b{color:#fff;font-weight:600}
