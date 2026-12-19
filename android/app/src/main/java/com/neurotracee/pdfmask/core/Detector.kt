@@ -104,12 +104,14 @@ object Detector {
      * ctx = "weak"  ：叙述、枚举、无分隔符的标签。仍要求名用字证据。
      */
     fun nameKeep(cand: String): Int {
+        // 占位姓名「某某」「某某某」：没有真实姓氏可留，整段打码
+        if (cand.length >= 2 && cand.all { it == '某' }) return 0
         if (cand.length >= 3 && cand.substring(0, 2) in T.COMPOUND_SURNAME) return 2
         if ('·' in cand) return 0
         return 1
     }
 
-    fun nameOk(word0: String, ctx: String = "weak"): Boolean {
+    fun nameOk(word0: String, ctx: String = "weak", allowOcr: Boolean = true): Boolean {
         val w = word0.trim(' ', '·', '\t')
         if (w.isEmpty()) return false
         if ('·' in w) {
@@ -128,15 +130,22 @@ object Detector {
         if (w in T.NAME_STOP || w in T.COMMON_WORD_STOP) return false
         if (w.last() in T.NAME_TAIL_HARD || w.last() in T.NAME_TAIL_BAD) return false
         if (w.length >= 3 && w.last() in T.NAME_TAIL_ROLE) return false
+        // 占位姓名：「某」不是名用字，但整串「某」本身就是姓名占位写法
+        if (w.all { it == '某' }) return w.length >= 3 || ctx == "strong"
         val keep = nameKeep(w)
         if (keep == 1) {
-            if (w[0] !in T.SURNAME_1) {
+            if (w[0] in T.SURNAME_1) {
+                // 「张某某」「李某某」「王某某」：姓氏 + 1~2 个「某」占位名
+                if (w.length >= 3 && w.substring(1).all { it == '某' }) return true
+            } else {
                 if (ctx == "strong" && w[0] in T.SURNAME_OCR_FIX) {
                     // 只救 2~3 字短名，且后面必须是名用字；四字串一律不救
                     return w.length <= 3 && w.substring(1).any { it in T.GIVEN_CHARS }
                 }
-                // OCR 把姓氏认成普通字/吞掉：强上下文里后面全是名用字仍按姓名处理
-                if (!(ctx == "strong" && w.length in 2..3 &&
+                // OCR 把姓氏认成普通字/吞掉：强上下文里后面全是名用字仍按姓名处理；
+                // 仅扫描件行放行，且首字不能是高频虚词/动词（「代理人到庭」的「到」）
+                if (!(ctx == "strong" && allowOcr && w.length in 2..3 &&
+                        w[0] !in T.NAME_WEAK_TAIL &&
                         w.substring(1).all { it in T.GIVEN_CHARS })) {
                     return false
                 }
@@ -147,6 +156,7 @@ object Detector {
         val given = w.substring(keep)
         return given.isNotEmpty() &&
             (given.any { it in T.GIVEN_CHARS } ||
+                given.all { it == '某' } ||
                 (w.length == 2 && given[0] in T.NAME_SINGLE_OK))
     }
 
@@ -498,10 +508,28 @@ object Detector {
     }
 
     // ---- 跨行姓名（与 Windows 端 _name_across_lines 同构） ------------------------
+    // 护栏（复核包 2026-12-19 ISSUE-01）：
+    // ① 下一行以字段/角色标签 + 冒号开头（「申请人：张伟」），行首是标签不是名字；
+    // ② 上一行行尾已经是一条完整「标签 + 姓名」（「患者姓名：李方」），末字已是姓名尾字。
+    private val crossLabelHead = Regex(
+        """^[\s\u3000]*(?:姓\s*名|患者姓名|学生姓名|员工姓名|申请人|被申请人|联系人|承办人|""" +
+            """出租方|承租方|出租人|承租人|借款人|出借人|原告|被告|第三人|证人|委托代理人|""" +
+            """法定代理人|法定代表人|负责人|被保险人|投保人|持卡人|户\s*名|开户名|""" +
+            """收件人|签收人|客户姓名|经办人|代理人|委托人)\s*[:：]"""
+    )
+    private val nameTailDone = Regex(
+        """(?:姓\s*名|患者姓名|学生姓名|员工姓名|申请人|被申请人|联系人|承办人|""" +
+            """出租方|承租方|出租人|承租人|借款人|出借人|原告|被告|第三人|证人|""" +
+            """被保险人|投保人|持卡人|户\s*名|开户名|收件人|签收人|客户姓名|经办人|代理人|委托人)""" +
+            """\s*[:：]?\s*[\u4e00-\u9fa5]{2,4}$"""
+    )
+
     private fun nameAcrossLines(cur: Line, nxt: Line, page: Int): Pair<Finding, Int>? {
         val stripped = cur.text.trimEnd()
         val nt = nxt.text
         if (stripped.isEmpty() || nt.isEmpty()) return null
+        if (crossLabelHead.containsMatchIn(nt)) return null
+        if (nameTailDone.containsMatchIn(stripped)) return null
         val li = stripped.length - 1
         val tail = stripped[li]
         if (!isHan(tail)) return null
@@ -527,12 +555,83 @@ object Detector {
         return null
     }
 
+    /**
+     * 姓名遮罩矩形（与 Windows 端 pdfmask._name_boundary_rect 同构）。
+     *
+     * 硬约束（复核包 2026-12-19「姓名框右扩」）：
+     *  · 右边界只来自姓名自身字符的包围盒（spanRect），文字层绝不外扩；
+     *  · 已删除 e+4 连续汉字吞并循环与 3.2 字宽封顶；
+     *  · OCR 末字框偏窄（< 行内中位字宽 × 0.8）才把末字右沿补到「末字 x0 + 中位字宽」，
+     *    硬上限 = 下一个字框 x0（数学上不可能盖到后一个字）；
+     *  · 识别期与同名扩散共用本函数（同一套边界）。
+     */
+    private fun nameRect(chars: List<CharBox?>, s: Int, e: Int, keep: Int, ocr: Boolean): Rect? {
+        val full0 = spanRect(chars, s, e) ?: return null
+        // 竖排 / 旋转 90°：字符沿 y 排列，只能按字符框并集取
+        val vrs = (s until minOf(e, chars.size)).mapNotNull { chars.getOrNull(it)?.rect }
+        if (vrs.size >= 2) {
+            val xc = vrs.map { (it.x0 + it.x1) / 2f }
+            val yc = vrs.map { (it.y0 + it.y1) / 2f }
+            if ((yc.max() - yc.min()) > (xc.max() - xc.min()) * 1.2f) {
+                if (keep <= 0) return full0
+                val r = spanRect(chars, s + keep, e)
+                if (r != null) return r
+            }
+        }
+        var full = full0
+        val surname = if (keep <= 0) null else spanRect(chars, s + keep - 1, s + keep)
+        if (surname != null && surname.x1 >= full.x1) {
+            full = Rect(
+                full.x0, full.y0,
+                maxOf(full.x1, surname.x1 + (surname.x1 - surname.x0)), full.y1
+            )
+        }
+        val cw0 = maxOf(1f, (full.x1 - full.x0) / maxOf(1, e - s).toFloat())
+        // OCR 字框明显宽于字距时按字距纠偏姓氏右边界；文字层字框精确，不纠偏
+        val x0 = if (ocr && surname != null && (surname.x1 - surname.x0) > cw0 * 1.15f) {
+            minOf(full.x1, full.x0 + cw0 * keep)
+        } else {
+            (surname?.x1 ?: full.x0).coerceAtMost(full.x1)
+        }
+        var x1 = full.x1
+        var nextX0: Float? = null
+        if (ocr) {
+            val ws = chars.filter { it != null && it.rect != null && !it.ch.isWhitespace() }
+                .map { it!!.rect!!.x1 - it!!.rect!!.x0 }
+            val lr = if (e - 1 in chars.indices) chars[e - 1]?.rect else null
+            if (ws.isNotEmpty() && lr != null) {
+                val med = ws.sorted()[ws.size / 2]
+                if ((lr.x1 - lr.x0) < med * 0.8f) {
+                    var want = lr.x0 + med
+                    for (k in e until chars.size) {
+                        val it = chars[k] ?: continue
+                        val r = it.rect ?: continue
+                        if (!it.ch.isWhitespace()) { nextX0 = r.x0; break }
+                    }
+                    if (nextX0 != null) want = minOf(want, nextX0!!)
+                    x1 = maxOf(x1, want)
+                }
+            }
+            if (nextX0 == null) {
+                for (k in e until chars.size) {
+                    val it = chars[k] ?: continue
+                    val r = it.rect ?: continue
+                    if (!it.ch.isWhitespace()) { nextX0 = r.x0; break }
+                }
+            }
+        }
+        x1 = maxOf(x1, x0 + if (ocr) cw0 else 1f)
+        if (ocr && nextX0 != null && nextX0!! > x0) x1 = minOf(x1, nextX0!!)
+        return Rect(x0, full.y0, x1, full.y1)
+    }
+
     private fun scanLine(
         line: Line, page: Int, skipPrefix: Int = 0,
         prevTail: String = "", nextHead: String = ""
     ): List<Finding> {
         val text = line.text
         val chars = line.chars
+        val isOcr = line.ocr
         val found = mutableListOf<Finding>()
         val taken = mutableListOf<IntRange>()
 
@@ -617,8 +716,9 @@ object Detector {
                 cand = cand.substring(0, 3)
             }
             e = s0 + cand.length
-            // 形状判定统一走 nameOk：strong 只放宽首字，黑名单与末字一条不放
-            if (cand.isEmpty() || !nameOk(cand, ctx)) {
+            // 形状判定统一走 nameOk：strong 只放宽首字，黑名单与末字一条不放；
+            // 非姓氏首字兜底只在 OCR 行放行（文字层姓名首字必为姓氏）
+            if (cand.isEmpty() || !nameOk(cand, ctx, allowOcr = isOcr)) {
                 surnameStub(s0, e, cand)
                 return
             }
@@ -631,50 +731,9 @@ object Detector {
                 keep = 0
             }
             if (cand.length - keep < 1) return
-            // 遮罩范围用「姓氏末字的右边界 → 候选末字的右边界」，而不是「姓氏之后第一个
-            // 字的左边界」。OCR 漏字时（「某姓名」被认成「某姓名片段」）中间那个字在字符框
-            // 数组里根本没有位置，按字符下标取框就只能盖住后半截，「利」整个露在外面。
-            // 用两端的边界值取区间，漏掉的字形落在区间内，自然一起被盖住。
-            var full = spanRect(chars, s0, e)
             val surname = if (keep <= 0) null else spanRect(chars, s0 + keep - 1, s0 + keep)
-            if (full != null && surname != null && surname.x1 >= full.x1) {
-                // 姓氏已经是最后一个字（单名，或 OCR 只认出姓氏）：右边界退到
-                // 「姓氏右边再给一个字宽」，别把框缩成零宽——零宽框画不出灰块。
-                full = Rect(full.x0, full.y0,
-                    maxOf(full.x1, surname.x1 + (surname.x1 - surname.x0)), full.y1)
-            }
-            val rect = if (full == null) null else run {
-                val f = full
-                val cw0 = maxOf(1f, (f.x1 - f.x0) / maxOf(1, e - s0).toFloat())
-                // 表格里字号小、又压着表格线时，OCR 的每字框会比真实字宽宽将近一倍、
-                // 相邻框互相压着（字距 7、框宽 12）。拿姓氏框右沿当起点，等于从
-                // 「思」的中段开始遮，名字前两个字露在灰块外面。框明显宽于字距时，
-                // 改用按字距推算的姓氏右边界。
-                val x0 = if (surname != null && (surname.x1 - surname.x0) > cw0 * 1.15f) {
-                    minOf(f.x1, f.x0 + cw0 * keep)
-                } else {
-                    (surname?.x1 ?: f.x0).coerceAtMost(f.x1)
-                }
-                var x1 = f.x1
-                var k = s0 + keep
-                val stop = minOf(e + 4, chars.size)
-                while (k < stop) {
-                    val ch = chars[k]
-                    if (ch == null) { k++; continue }
-                    val cr = ch.rect
-                    if (cr == null || ch.ch.isWhitespace()) { k++; continue }
-                    if (!isHan(ch.ch)) break
-                    x1 = maxOf(x1, cr.x1)
-                    k++
-                }
-                // 文字层字框精确：不再额外 +0.18 字宽（实测会把姓名框右边界
-                // 多推 2.16pt，咬到后一个字）；右侧补字只在确实紧跟的汉字框上取。
-                x1 = minOf(x1, x0 + cw0 * maxOf(3.2f, (cand.length - keep + 1).toFloat()))
-                Rect(x0, f.y0, maxOf(x1, x0 + cw0), f.y1)
-            }
-            // 「连姓氏一起遮」的备用矩形：并集，只多盖不少盖。
-            // 不能拿整串包围盒重算——右侧补字有封顶，左边界一移封顶也跟着移，
-            // 末字右沿会被裁掉（姓氏糊上了、名字尾巴露着）。
+            val rect = nameRect(chars, s0, e, keep, isOcr)
+            // 「连姓氏一起遮」的备用矩形：与姓氏框取并集，只多盖不少盖。
             val rectFull = if (rect == null) null else {
                 val sr = surname
                 if (sr == null) rect else Rect(
@@ -683,7 +742,9 @@ object Detector {
                 )
             }
             val n0 = found.size
-            add(Kind.NAME, s0 + keep, e, cand, "保留姓氏:" + cand.substring(0, keep), rect)
+            val note = if (keep == 0 && cand.all { it == '某' }) "占位姓名"
+            else "保留姓氏:" + cand.substring(0, keep)
+            add(Kind.NAME, s0 + keep, e, cand, note, rect)
             if (found.size > n0) found[found.size - 1].rectFull = rectFull
         }
 
@@ -1099,6 +1160,11 @@ object Detector {
             if (lastP.length == 3 && lastP[2] in "个人名位两三四五六七八九十多余") {
                 parts[parts.size - 1] = lastP.substring(0, 2)
             }
+            // 枚举末位后面紧跟动词/虚词（「王欣、龚宇、姚玲共同出席」）：先剥到
+            // 最后一个合法汉字姓名长度，否则末位不合法会导致整条枚举被丢弃
+            while (parts.last().length > 2 && parts.last().last() in T.NAME_TAIL_STOP) {
+                parts[parts.size - 1] = parts.last().dropLast(1)
+            }
             val ok = parts.filter { looksName(it) }
             if (ok.size < 2 || ok.size < parts.size) continue
             var pos = g.range.first
@@ -1509,9 +1575,19 @@ object Detector {
                         val rightOk = after == null || !isHan(after) || after in soft
                         if (!(leftOk || rightOk)) continue
                         val keep = nameKeep(nm)
-                        val r = spanRect(line.chars, i + keep, i + nm.length) ?: continue
-                        val fullR = spanRect(line.chars, i, i + nm.length)
-                        val nf = Finding(p.index, Kind.NAME, nm, r, "同名扩散:" + nm.substring(0, keep))
+                        // 与识别期共用同一套边界函数（OCR 末字窄框补偿 + 下一字 x0 硬上限）
+                        val r = nameRect(line.chars, i, i + nm.length, keep, line.ocr) ?: continue
+                        var fullR = spanRect(line.chars, i, i + nm.length)
+                        if (fullR != null && keep > 0) {
+                            val sr = spanRect(line.chars, i, i + keep)
+                            if (sr != null) fullR = Rect(
+                                minOf(fullR.x0, sr.x0), minOf(fullR.y0, sr.y0),
+                                maxOf(fullR.x1, sr.x1), maxOf(fullR.y1, sr.y1)
+                            )
+                        }
+                        val note = if (keep == 0 && nm.all { it == '某' }) "同名扩散:" + nm
+                        else "同名扩散:" + nm.substring(0, keep)
+                        val nf = Finding(p.index, Kind.NAME, nm, r, note)
                         nf.rectFull = fullR
                         extra.add(nf)
                     }

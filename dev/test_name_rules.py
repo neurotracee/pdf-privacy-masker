@@ -102,6 +102,16 @@ CASES = [
     ("律师", "本所李思远律师", ["李思远"], []),
     ("律师", "本所全体律师均未出席", [], ["全体律师"]),
     ("律师", "招商银行律师函", [], ["招商银行"]),
+
+    # ---- 1.4.12.8：占位姓名与「到庭」误判（复核包 2026-12-19 第 4 节）----
+    ("占位名", "原告张某某于 2026 年 1 月申请仲裁。", ["张某某"], ["到庭"]),
+    ("占位名", "被告李某某系该公司员工。", ["李某某"], []),
+    ("占位名", "第三人王某某的委托诉讼代理人到庭。", ["王某某"], ["到庭", "代理人"]),
+    ("占位名", "证人赵某到庭作证。", ["赵某"], ["到庭"]),
+    ("占位名", "被告某某某未到庭答辩。", ["某某某"], ["到庭", "答辩"]),
+
+    # ---- 1.4.12.8：ISSUE-03 并列末位后接动词（同/共）----
+    ("并列", "王欣、龚宇、姚玲共同出席。", ["王欣", "龚宇", "姚玲"], ["共同", "姚玲共"]),
 ]
 
 # 单字姓补遮（角色词 + 一个姓 + 不是汉字）必须在「带版面坐标」时测：
@@ -132,6 +142,104 @@ def names_with_layout(text):
         if f["type"] == "name":
             out.append(f["text"])
     return out
+
+
+def box_checks():
+    """姓名框右边界硬约束（复核包 2026-12-19 第 3/5 节）：文字层 + OCR 两条路径。"""
+    bad = 0
+    total = 0
+    sents = [
+        "双方存在劳动关系，杨利栋于 2026 年 1 月申请仲裁。",
+        "故对杨利栋的该项主张不予支持。",
+        "此后杨利栋此后再向单位主张权利。",
+        "公司已因杨利栋自愿辞职解除劳动合同。",
+        "故杨利栋系因个人原因主动离职。",
+        "杨利栋未就该部分诉求申请仲裁。",
+        "单位已为杨利栋办理了社会保险手续。",
+        "杨利栋要求补缴社保。",
+        "杨利栋主张的 2016 年 6 月至 2017 年 2 月工资。",
+        "杨利栋主张单位支付经济补偿金。",
+        "杨利栋提交的仲裁申请书载明入职时间。",
+    ]
+    for text in sents:
+        i = text.find("杨利栋")
+        e = i + 3
+        keep = 1
+        entries = [(c, m.Rect(k * 12, 0, k * 12 + 11, 12)) for k, c in enumerate(text)]
+        last_x1 = entries[e - 1][1].x1
+        nxt_x0 = entries[e][1].x0 if e < len(entries) else None
+        # ① 文字层：x1 ≤ 末字 bbox.x1 + 0.5pt，且不碰下一字
+        total += 1
+        r = m._name_boundary_rect(entries, i, e, keep, False)
+        if r is None or r.x1 > last_x1 + 0.5 or (nxt_x0 is not None and r.x1 >= nxt_x0):
+            print("FAIL [文字层姓名框] %r -> %s 末字x1=%.1f 下一字x0=%s" % (text, r, last_x1, nxt_x0))
+            bad += 1
+        # ② OCR 正常框宽：同样不越下一字 x0
+        total += 1
+        ro = m._name_boundary_rect(entries, i, e, keep, True)
+        if ro is None or (nxt_x0 is not None and ro.x1 > nxt_x0):
+            print("FAIL [OCR正常姓名框] %r -> %s 下一字x0=%s" % (text, ro, nxt_x0))
+            bad += 1
+        # ③ OCR 末字框偏窄（宽 5 < 行内中位字宽 11×0.8）：补到 x0+中位字宽，硬上限=下一字 x0
+        total += 1
+        oe = list(entries)
+        lr = oe[e - 1][1]
+        oe[e - 1] = (oe[e - 1][0], m.Rect(lr.x0, lr.y0, lr.x0 + 5, lr.y1))
+        rn = m._name_boundary_rect(oe, i, e, keep, True)
+        want_x1 = min(lr.x0 + 11, nxt_x0) if nxt_x0 is not None else lr.x0 + 11
+        if rn is None or rn.x1 < lr.x0 + 5 - 0.01 or rn.x1 > want_x1 + 0.01:
+            print("FAIL [OCR窄末字框] %r -> %s 期望 %.1f" % (text, rn, want_x1))
+            bad += 1
+    # 占位名整段打码（keep=0：某某某 3 字宽约 33pt，不越下一字）
+    text = "被告某某某未到庭答辩。"
+    i = text.find("某某某")
+    e = i + 3
+    entries = [(c, m.Rect(k * 12, 0, k * 12 + 11, 12)) for k, c in enumerate(text)]
+    r = m._name_boundary_rect(entries, i, e, 0, False)
+    total += 1
+    if r is None or r.x0 != entries[i][1].x0 or r.x1 > entries[e - 1][1].x1 + 0.5:
+        print("FAIL [占位名整段框] %s" % (r,))
+        bad += 1
+    return bad, total
+
+
+def extra_checks():
+    """编号放宽 / 车牌上下文 / 跨行合并护栏（2026-12-19 二轮 issue）。"""
+    bad = 0
+    total = 0
+    for scene, text, typ, want in [
+        ("门诊号", "门诊号：MZ20261128001", "outpatient", "MZ20261128001"),
+        ("住院号", "住院号：ZY20261201007", "inpatient", "ZY20261201007"),
+        ("病案号", "病案号：BA-102938", "inpatient", "BA-102938"),
+        ("门诊号", "就诊号 887123", "outpatient", "887123"),
+        ("车牌", "公务用车车牌号：晋B12345", "plate", "晋B12345"),
+        ("车牌", "公司车辆：京A12345", "plate", "京A12345"),
+    ]:
+        total += 1
+        got = [f["text"].strip() for f in m._scan_line(text, None, 0) if f["type"] == typ]
+        if want not in got:
+            print("FAIL [%s] 漏了 %s「%s」 -> %s" % (scene, typ, want, got))
+            bad += 1
+
+    def mk(s, y=0):
+        return [(c, m.Rect(k * 12, y, k * 12 + 11, y + 12)) for k, c in enumerate(s)]
+
+    # ISSUE-01：上一行完整姓名「李方」的末字不得与下行标签首字「申」拼成「方申」
+    total += 1
+    joined = m._name_across_lines("患者姓名：李方", mk("患者姓名：李方", 0),
+                                  "申请人：张伟", mk("申请人：张伟", 20))
+    if joined is not None:
+        print("FAIL [跨行合并] 标签行首被拼成假名：%s" % (joined.get("text"),))
+        bad += 1
+    # 真跨行姓名仍要合并
+    total += 1
+    a = "仅有与其有利害关系的郭"
+    b = "艾平的证人证言佐证"
+    joined = m._name_across_lines(a, mk(a), b, mk(b, 20))
+    if not joined or joined.get("text") != "郭艾平":
+        print("FAIL [跨行合并] 真折行姓名没合并：%s" % (joined,))
+        bad += 1
+    return bad, total
 
 
 def main():
@@ -167,7 +275,10 @@ def main():
         print("FAIL [地址] 普通正文被当成地址续行：%r" % seg2)
         bad += 1
 
-    total = len(CASES) + len(STUB_CASES) + 2
+    bx_bad, bx_total = box_checks()
+    ex_bad, ex_total = extra_checks()
+    bad += bx_bad + ex_bad
+    total = len(CASES) + len(STUB_CASES) + 2 + bx_total + ex_total
     if bad:
         print("\n结论：%d/%d 项未通过" % (bad, total))
         return 1

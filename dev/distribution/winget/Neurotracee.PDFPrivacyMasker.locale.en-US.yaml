@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.10.0.schema.json
 
 PackageIdentifier: Neurotracee.PDFPrivacyMasker
-PackageVersion: 1.4.12.7
+PackageVersion: 1.4.12.8
 PackageLocale: en-US
 Publisher: Neurotracee
 PublisherUrl: https://github.com/neurotracee
@@ -29,6 +29,6 @@ Tags:
   - anonymize
   - offline
   - security
-ReleaseNotesUrl: https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v1.4.12.7
+ReleaseNotesUrl: https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v1.4.12.8
 ManifestType: locale
 ManifestVersion: 1.10.0

@@ -1,3 +1,76 @@
+# 1.4.12.8（2026-12-19）
+
+**中文** | [English](#14128)
+
+更新级别：建议（修姓名框右扩吞字、占位姓名与误判、编号/车牌/并列姓名漏检）
+
+> **一句话**：姓名框右边界只取姓名自身字符框，补齐占位姓名识别并拦截「到庭」误判，修掉跨行标签误拼、字母前缀就医编号、车牌语境与并列末位姓名漏检。
+
+## 1. 修复：姓名框向右多吃 1~2 个字（Windows + Linux + 安卓）
+
+- 删除 `e+4` 连续汉字吞并循环与 `3.2 字宽` 魔数封顶（两端同时删），并去掉律师跨行框的 `+0.35/+0.18` 字宽外推。
+- 右边界只来自姓名自身字符包围盒（`spanRect` / `_span_rect`）；OCR 仅在末字框宽 < 行内中位字宽 × 0.8 时补到「末字 x0 + 中位字宽」，硬上限 = 下一字框 x0。
+- 文字层 / OCR 共用同一套边界函数（Python `_name_boundary_rect` / 安卓 `nameRect`），识别与同名扩散同源；文字层与 OCR 两条路径均补回归。
+- 预览高亮与导出矩形同源：同一 rect，不会预览一套、导出另一套。
+
+## 2. 修复：占位姓名漏检与「到庭」误判（Windows + Linux + 安卓）
+
+- 「X某某」「赵某」「某某某」按占位姓名识别；整串「某」无真实姓氏可留，整段打码（`nameKeep=0`）。
+- 「到庭」不再被角色词/标签路径当成人名：非姓氏首字的 OCR 兜底仅限扫描件行，首字为高频虚词/动词时拒收。
+
+## 3. 修复：极端场景二轮 4 条漏检/误判（Windows + Linux + 安卓）
+
+- 跨行合并：上一行行尾已是「标签 + 姓名」或下一行以「申请人/承办人/出租方/患者姓名…：」开头时不再合并，消除标签首字被误拼。
+- 门诊号 / 住院号 / 病案号：编号值放宽为 1~3 位字母前缀 + 数字或字母数字混合（如 `MZ…`、`BA-…`），纯数字照旧。
+- 车牌语境补「车牌号 / 号牌」。
+- 并列姓名末位先剥「同/共/正」等尾随动词，顿号枚举最后一人不再漏检。
+
+## 4. 说明：已知限制（下一轮处理）
+
+- 双栏扫描件 OCR 对长邮箱/手机号的个别字符误读，以及双栏折行地址右栏的纵向承接，属 OCR 版面与输出复核项，本轮未改，已记入待办。
+
+## 5. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1208.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.8。
+
+---
+
+<a id="14128"></a>
+## English
+
+**English** | [中文](#14128)
+
+> **In one line**: Name boxes end at the name glyphs; placeholder names are masked, 「到庭」 is not flagged, and cross-line/medical-ID/plate/list misses are fixed.
+
+## 1. Fixed: name box eating 1-2 extra characters to the right (Windows + Linux + Android)
+
+- Removed the `e+4` consecutive-Han swallow loop and the `3.2` character-width cap on both platforms, plus the `+0.35/+0.18` width extrapolation on lawyer cross-line boxes.
+- The right edge comes only from the name's own glyph boxes (`spanRect`); OCR widens the last glyph only when its box is narrower than 0.8x the line's median glyph width, capped hard at the next glyph's left edge.
+- Text and OCR share one boundary function (Python `_name_boundary_rect` / Android `nameRect`), used by both detection and name spreading; regressions cover both paths.
+- Preview highlight and export use the same rect.
+
+## 2. Fixed: placeholder names missed and 「到庭」 misflagged (Windows + Linux + Android)
+
+- Placeholder names such as "surname + 某某", "surname + 某" and "某某某" are now detected; all-某 placeholders are masked as a whole.
+- 「到庭」 is no longer treated as a name: the non-surname OCR fallback is limited to scanned lines and rejects leading function/verb characters.
+
+## 3. Fixed: four misses/false positives from the extreme-scenario round (Windows + Linux + Android)
+
+- Cross-line merging is skipped when the previous line ends with a label + name or the next line starts with a field label (applicant, carrier, lessor, patient name, etc.).
+- Outpatient / inpatient / medical-record numbers accept a 1-3 letter prefix plus digits or mixed letters/digits (e.g. `MZ…`, `BA-…`); plain digits still work.
+- Plate context adds "车牌号 / 号牌".
+- The last name in a comma-separated list strips trailing verbs like 同/共/正 before validation.
+
+## 4. Notes: known limitations (next round)
+
+- OCR misreading a few characters in long emails/phones on two-column scans, and vertical address continuation in the right column of two-column layouts, are deferred and tracked as follow-ups.
+
+## 5. Notes: five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1208.0), Linux AppImage, Android APK and WinGet manifests are aligned to 1.4.12.8.
+
+---
+
 # 1.4.12.7（2026-12-19）
 
 **中文** | [English](#14127)

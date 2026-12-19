@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.7"
+VERSION = "1.4.12.8"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -366,16 +366,20 @@ RE_EMAIL = re.compile(
 # 各医院编码规则完全不同（示例形态 2612100011 只是其中一种），
 # 因此不写死位数：关键词之后取 3~20 位数字，允许短横/空格分隔，
 # 冒号可有可无——扫描件最常丢的就是那个冒号。
+# 编号值形态：纯数字，或 1~3 位字母前缀 + 数字（可带短横/空格），如 MZ20261128001、
+# ZY20261201007、BA-102938；只允许 [0-9] 会把带字母前缀的院内编号整条漏掉。
+_MED_NO_VAL = (
+    r"(?<![0-9A-Za-z])([A-Za-z]{0,3}-?[0-9][0-9A-Za-z\-\s]{1,18}[0-9A-Za-z]"
+    r"|[0-9]{3,20})(?![0-9A-Za-z])"
+)
 RE_OUTPATIENT_LABEL = re.compile(
     r"(?:门诊号|门诊号码|门诊编号|门诊序号|就诊号|就诊号码|就诊编号|"
-    r"挂号号|挂号号码|挂号编号)\s*(?:是|为)?\s*[:：]?\s*"
-    r"(?<![0-9])([0-9][0-9\-\s]{1,18}[0-9]|[0-9]{3,20})(?![0-9])"
+    r"挂号号|挂号号码|挂号编号)\s*(?:是|为)?\s*[:：]?\s*" + _MED_NO_VAL
 )
 # 住院号 / 病案号 / 病历号：与门诊号一样是「一个人在医院里的唯一编号」，
 # 但归到单独一类，结果清单里不会把住院号说成门诊号。
 RE_INPATIENT_LABEL = re.compile(
-    r"(?:住院号|住院号码|住院编号|病案号|病历号|病历编号)\s*(?:是|为)?\s*[:：]?\s*"
-    r"(?<![0-9])([0-9][0-9\-\s]{1,18}[0-9]|[0-9]{3,20})(?![0-9])"
+    r"(?:住院号|住院号码|住院编号|病案号|病历号|病历编号)\s*(?:是|为)?\s*[:：]?\s*" + _MED_NO_VAL
 )
 # 床号：住院单、护理记录、检验申请单上都带着。位数很短（常见 1~4 位，
 # 也有「12-3」「A12」这类带区/带字母的写法），只认紧跟在「床号/床位号」
@@ -448,7 +452,7 @@ RE_PLATE = re.compile(
 # 每段都不到 16 位，单行永远匹配不上。用「本行顶到行尾 + 下行以数字开头」
 # 把两段接起来再校验。
 _NUM_RUN = re.compile(r"[0-9][0-9 ]{4,}[0-9]")
-RE_PLATE_CTX = re.compile(r"(?:车辆|机动车|行驶证|行车本|车主|名下)")
+RE_PLATE_CTX = re.compile(r"(?:车辆|机动车|行驶证|行车本|车主|名下|车牌号|号牌)")
 _BANK_CONTEXT = re.compile(r"(?:账户|账号|帐号|卡号|银行卡|储蓄|信用|尾号|余额|转账|汇款|转入|冻结|银行)")
 _PHONE_CONTEXT = re.compile(r"(?:手机|电话|联系方式|绑定|号码|来电)")
 
@@ -503,7 +507,7 @@ def _scan_company_mentions(text):
 
 # 以这些字收尾的一定不是姓名：都是虚词、动词、方位词。
 # 例：「陈志远与」「马春梅上」「陈述」——名字本身没错，是尾巴多咬了一个字。
-_NAME_TAIL_STOP = set("与和及向到在系为是已未将应称说表示签的上买卖按依等以均也就还不述了着过把被让给从对")
+_NAME_TAIL_STOP = set("与和及向到在系为是已未将应称说表示签的上买卖按依等以均也就还不述了着过把被让给从对同共正")
 
 RE_NAME_LABEL = re.compile(
     r"(?:姓\s*名|名\s*字|申请人|联系人|客户姓名|被保险人|投保人|持卡人|户\s*名|开户名|收件人|签收人|"
@@ -1037,7 +1041,10 @@ NAME_SINGLE_OK = set("方圆")
 
 
 def _name_keep(cand):
-    """默认保留的姓氏字数：复姓 2；带间隔号的非复姓（少数民族/音译名）不保留、整名打码。"""
+    """默认保留的姓氏字数：复姓 2；带间隔号的非复姓（少数民族/音译名）不保留、整名打码；
+    整串「某」（某某/某某某）是占位姓名，没有真实姓氏可留，整段打码。"""
+    if len(cand) >= 2 and all(c == "某" for c in cand):
+        return 0
     if len(cand) >= 3 and cand[:2] in COMPOUND_SURNAME:
         return 2
     if "·" in cand:
@@ -1045,8 +1052,12 @@ def _name_keep(cand):
     return 1
 
 
-def _name_ok(word, ctx="weak"):
-    """统一姓名判定。ctx: "strong"=字段名/角色词+分隔符；"weak"=叙述、枚举等。"""
+def _name_ok(word, ctx="weak", allow_ocr=True):
+    """统一姓名判定。ctx: "strong"=字段名/角色词+分隔符；"weak"=叙述、枚举等。
+
+    allow_ocr=False：禁止非姓氏首字走「OCR 认错/吞掉姓氏」兜底——文字层姓名
+    首字必为姓氏；扫描件行才允许，且首字仍不能是高频虚词/动词（「到庭」）。
+    """
     w = (word or "").strip(" ·\t")
     if not w:
         return False
@@ -1071,24 +1082,34 @@ def _name_ok(word, ctx="weak"):
         return False
     if len(w) >= 3 and w[-1] in NAME_TAIL_ROLE:
         return False
+    # 占位姓名：「某」不是名用字，但整串「某」本身就是姓名占位写法
+    # （「某某某」；两字「某某」只在强上下文里认，免得吃掉叙述里的泛指）。
+    if all(c == "某" for c in w):
+        return len(w) >= 3 or ctx == "strong"
     keep = _name_keep(w)
     if keep == 1:
         if w[0] in SURNAME_1:
-            pass
+            # 「张某某」「李某某」「王某某」：姓氏 + 1~2 个「某」占位名
+            if len(w) >= 3 and all(c == "某" for c in w[1:]):
+                return True
         elif ctx == "strong" and w[0] in SURNAME_OCR_FIX:
             # 只救 2~3 字短名，且后面必须是名用字；四字串一律不救
             return len(w) <= 3 and any(c in GIVEN_CHARS for c in w[1:])
-        elif (ctx == "strong" and 2 <= len(w) <= 3
+        elif (ctx == "strong" and allow_ocr and 2 <= len(w) <= 3
+              and w[0] not in _NAME_WEAK_TAIL
               and all(c in GIVEN_CHARS or c in GIVEN_TRAD for c in w[1:])):
             # OCR 把姓氏认成普通字/吞掉（仉→价、隗→限、郗→丢字只剩「建军」）：
             # 强角色/标签上下文里，后面全是名用字就仍按姓名处理。
+            # 首字是高频虚词/动词（「代理人到庭」的「到」）不是被吞掉的姓，拒掉。
             pass
         else:
             return False
     if len(w) == 2 and ctx == "strong":
         return True
     given = w[keep:]
-    if given and (any(c in GIVEN_CHARS for c in given) or (len(w) == 2 and given in NAME_SINGLE_OK)):
+    if given and (any(c in GIVEN_CHARS for c in given)
+                  or all(c == "某" for c in given)
+                  or (len(w) == 2 and given in NAME_SINGLE_OK)):
         return True
     return False
 
@@ -1286,7 +1307,7 @@ def _scan_names_prose(text, skip_prefix=0, prev_tail="", next_head=""):
                     continue
                 given = text[p + k:q]
                 if not given or any(not (ch2 in GIVEN_CHARS or ch2 in GIVEN_TRAD
-                                        or (ch2 == "某" and len(given) == 2))
+                                        or ch2 == "某")
                                     for ch2 in given):
                     continue
                 if not right_ok(q):
@@ -1895,6 +1916,24 @@ def _addr_wrap_findings(text, entries, nxt_text, nxt_entries, pno):
     return out
 
 
+# 跨行合并护栏（复核包 2026-12-19 ISSUE-01）：
+# ① 下一行以字段/角色标签 + 冒号开头（「申请人：张伟」），行首字是标签不是名字；
+# ② 上一行行尾已经是一条完整「标签 + 姓名」（「患者姓名：李方」），末字已是姓名尾字，
+#    再拿它跟下一行首字拼「方申」就会误打正文。
+_CROSS_LABEL_HEAD = re.compile(
+    r"^[\s\u3000]*(?:姓\s*名|患者姓名|学生姓名|员工姓名|申请人|被申请人|联系人|承办人|"
+    r"出租方|承租方|出租人|承租人|借款人|出借人|原告|被告|第三人|证人|委托代理人|"
+    r"法定代理人|法定代表人|负责人|被保险人|投保人|持卡人|户\s*名|开户名|"
+    r"收件人|签收人|客户姓名|经办人|代理人|委托人)\s*[:：]"
+)
+_NAME_TAIL_DONE = re.compile(
+    r"(?:姓\s*名|患者姓名|学生姓名|员工姓名|申请人|被申请人|联系人|承办人|"
+    r"出租方|承租方|出租人|承租人|借款人|出借人|原告|被告|第三人|证人|"
+    r"被保险人|投保人|持卡人|户\s*名|开户名|收件人|签收人|客户姓名|经办人|代理人|委托人)"
+    r"\s*[:：]?\s*[\u4e00-\u9fa5]{2,4}$"
+)
+
+
 def _name_across_lines(text, entries, nxt_text, nxt_entries):
     """折行姓名：① 律所「指派本/所某姓名律师」；② 普通姓名在行尾/行首被折断。
 
@@ -1903,6 +1942,10 @@ def _name_across_lines(text, entries, nxt_text, nxt_entries):
     合并成完整「郭艾平」后既避免误判碎片，也让替换/连姓打码都拿到完整框。
     """
     if not nxt_text or not nxt_entries:
+        return None
+    if _CROSS_LABEL_HEAD.match(nxt_text or ""):
+        return None
+    if _NAME_TAIL_DONE.search((text or "").rstrip()):
         return None
     head = re.sub(r"\s+", "", (text or "")[-12:])
     if re.search(r"(?:指派本|委派本|指定本|本所|本|我所)$", head):
@@ -1926,9 +1969,10 @@ def _name_across_lines(text, entries, nxt_text, nxt_entries):
                         else:
                             x0 = r_all.x0
                         cw = max(4.0, (r_all.x1 - r_all.x0) / max(1, e - s))
-                        x1 = min(r_all.x1, x0 + cw * (max(1.0, (e - s - keep)) + 0.35)) + cw * 0.18
+                        # 右边界只取姓名自身末字的包围盒右沿，不再按字宽外推 0.35/0.18
+                        x1 = max(r_all.x1, x0 + 1.0)
                         return {"type": "name", "text": cand, "page": None, "note": "跨行律师",
-                                "rect": Rect(x0, r_all.y0, max(x1, x0 + cw), r_all.y1),
+                                "rect": Rect(x0, r_all.y0, x1, r_all.y1),
                                 "rectFull": Rect(r_all.x0, r_all.y0, r_all.x1, r_all.y1),
                                 "nameKeep": keep, "nameAll": cand}
     # ② 普通跨行姓名：本行最后一个汉字是姓氏（或复姓末字），下一行开头是 1~2 个名用字
@@ -2073,6 +2117,89 @@ def _email_across_lines(text, entries, nxt_text, nxt_entries):
     if ra is None or rb is None:
         return None
     return (Rect(ra), Rect(rb), m.group(1) + host, m.group(1), host)
+
+
+def _name_boundary_rect(entries, s, e, keep, ocr=False):
+    """姓名遮罩矩形：从姓氏末字的右边界到姓名末字的右边界。
+
+    硬约束（复核包 2026-12-19「姓名框右扩」）：
+      · 右边界只来自姓名本身字符的包围盒（_span_rect），文字层绝不外扩；
+      · 删除 e+4 连续汉字吞并循环与 3.2 字宽封顶——OCR 也不靠吞后续汉字补框；
+      · OCR 末字框偏窄（末字框宽 < 行内中位字宽 × 0.8）时，才把末字右沿补到
+        「末字 x0 + 中位字宽」，且硬上限 = 下一个字框的 x0（不碰后一个字）。
+    与安卓 Detector.addName 同构（改一端必须同步另一端）。
+    """
+    if entries is None:
+        return None
+    full = _span_rect(entries, s, e)
+    if full is None:
+        return None
+    # 竖排 / 旋转 90° 的行：字符沿 y 方向排列，姓名遮罩只能按字符框并集取，
+    # 不能套用横排「从姓氏右边界向右铺」的规则（那会把框画到空白处）。
+    _vrs = [entries[i][1] for i in range(s, min(e, len(entries)))
+            if i < len(entries) and entries[i][1] is not None]
+    if len(_vrs) >= 2:
+        _xc = [(r.x0 + r.x1) / 2.0 for r in _vrs]
+        _yc = [(r.y0 + r.y1) / 2.0 for r in _vrs]
+        if (max(_yc) - min(_yc)) > (max(_xc) - min(_xc)) * 1.2:
+            if keep <= 0:
+                return full
+            r = _span_rect(entries, s + keep, e)
+            if r is not None:
+                return r
+    sur = None if keep <= 0 else _span_rect(entries, s + keep - 1, s + keep)
+    if sur is not None and sur.x1 >= full.x1:
+        # 姓氏已经是最后一个字（单名、或 OCR 只认出姓氏）：右边界退到
+        # 「姓氏右边再给一个字宽」，别把框缩成零宽——零宽框画不出马赛克。
+        full = full.__class__(full.x0, full.y0,
+                             max(full.x1, sur.x1 + (sur.x1 - sur.x0)),
+                             full.y1)
+    cw0 = max(1.0, (full.x1 - full.x0) / max(1, e - s))
+    # 表格里字号小、又压着表格线时，OCR 给出的每字框会比真实字形宽将近
+    # 一倍、相邻两框还互相压着（某姓名：李 224~236、思 229~241、远 234~246，
+    # 字距其实只有 7）。拿姓氏框的右沿 236 当起点，等于从「思」的中段开始
+    # 遮，名字前两个字整个露在马赛克外面。框明显比字距宽时，改用按字距
+    # 推算的姓氏右边界，起点就落在姓氏与名字之间。
+    # 仅 OCR 路径需要按字距纠偏；文字层的字框是精确字形边界，
+    # 混字号行（28pt 的「杨」+ 6pt 的「帆」）平均字宽会被大字号拉偏，
+    # 再纠偏就会把框推进姓氏里面（复核包 R-12.16-12）。
+    if ocr and sur is not None and (sur.x1 - sur.x0) > cw0 * 1.15:
+        x0 = min(full.x1, full.x0 + cw0 * keep)
+    else:
+        x0 = full.x0 if sur is None else min(sur.x1, full.x1)
+    x1 = full.x1
+    nxt_x0 = None
+    if ocr:
+        # 行内中位字宽：只看真实字符框（跳过虚拟空格）
+        ws = [r.x1 - r.x0 for it in entries if it and it[1] is not None
+              for r in [it[1]] if it[0].strip()]
+        last = entries[e - 1] if 0 <= e - 1 < len(entries) else None
+        if ws and last is not None and last[1] is not None:
+            med = sorted(ws)[len(ws) // 2]
+            lr = last[1]
+            if (lr.x1 - lr.x0) < med * 0.8:
+                want = lr.x0 + med
+                for k in range(e, len(entries)):
+                    it = entries[k]
+                    if it and it[1] is not None and it[0].strip():
+                        nxt_x0 = it[1].x0
+                        break
+                if nxt_x0 is not None:
+                    want = min(want, nxt_x0)
+                x1 = max(x1, want)
+        if nxt_x0 is None:
+            for k in range(e, len(entries)):
+                it = entries[k]
+                if it and it[1] is not None and it[0].strip():
+                    nxt_x0 = it[1].x0
+                    break
+    # 最小宽度：文字层只留 1pt（混字号时不能被平均字宽撑宽去吃逗号）；
+    # OCR 框可能过窄，按一个字宽兜底，但同样不得越过下一个字框的 x0。
+    x1 = max(x1, x0 + (cw0 if ocr else 1.0))
+    if ocr and nxt_x0 is not None and nxt_x0 > x0:
+        x1 = min(x1, nxt_x0)
+    return full.__class__(x0, full.y0, x1, full.y1)
+
 
 
 def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_head=""):
@@ -2445,82 +2572,8 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
 
     # 10. 姓名：保留姓氏，只打码名字
     def _name_rect(s, e, keep):
-        """姓名遮罩矩形：从姓氏末字的右边界到候选末字的右边界。
-
-        OCR 漏字时（「某姓名」被认成「某姓名片段」）中间那个字在条目表里根本没有
-        位置，按字符下标取框只能盖住后半截。用两端边界取区间，漏掉的字形落在
-        区间内，一起被盖住。与安卓 Detector.addName 同构。
-        """
-        if entries is None:
-            return None
-        full = _span_rect(entries, s, e)
-        if full is None:
-            return None
-        # 竖排 / 旋转 90° 的行：字符沿 y 方向排列，姓名遮罩只能按字符框并集取，
-        # 不能套用横排「从姓氏右边界向右铺」的规则（那会把框画到空白处）。
-        _vrs = [entries[i][1] for i in range(s, min(e, len(entries)))
-                if i < len(entries) and entries[i][1] is not None]
-        if len(_vrs) >= 2:
-            _xc = [(r.x0 + r.x1) / 2.0 for r in _vrs]
-            _yc = [(r.y0 + r.y1) / 2.0 for r in _vrs]
-            if (max(_yc) - min(_yc)) > (max(_xc) - min(_xc)) * 1.2:
-                if keep <= 0:
-                    return full
-                r = _span_rect(entries, s + keep, e)
-                if r is not None:
-                    return r
-        sur = None if keep <= 0 else _span_rect(entries, s + keep - 1, s + keep)
-        if sur is not None and sur.x1 >= full.x1:
-            # 姓氏已经是最后一个字（单名、或 OCR 只认出姓氏）：右边界退到
-            # 「姓氏右边再给一个字宽」，别把框缩成零宽——零宽框画不出马赛克。
-            full = full.__class__(full.x0, full.y0,
-                                 max(full.x1, sur.x1 + (sur.x1 - sur.x0)),
-                                 full.y1)
-        cw0 = max(1.0, (full.x1 - full.x0) / max(1, e - s))
-        # 表格里字号小、又压着表格线时，OCR 给出的每字框会比真实字形宽将近
-        # 一倍、相邻两框还互相压着（某姓名：李 224~236、思 229~241、远 234~246，
-        # 字距其实只有 7）。拿姓氏框的右沿 236 当起点，等于从「思」的中段开始
-        # 遮，名字前两个字整个露在马赛克外面。框明显比字距宽时，改用按字距
-        # 推算的姓氏右边界，起点就落在姓氏与名字之间。
-        # 仅 OCR 路径需要按字距纠偏；文字层的字框是精确字形边界，
-        # 混字号行（28pt 的「杨」+ 6pt 的「帆」）平均字宽会被大字号拉偏，
-        # 再纠偏就会把框推进姓氏里面（复核包 R-12.16-12）。
-        if ocr and sur is not None and (sur.x1 - sur.x0) > cw0 * 1.15:
-            x0 = min(full.x1, full.x0 + cw0 * keep)
-        else:
-            x0 = full.x0 if sur is None else min(sur.x1, full.x1)
-        x1 = full.x1
-        # OCR 漏字/认错字时（「某姓名」读成「错读姓名」），候选末字的右边界只到
-        # 「花」为止，真正的「栋」还在框外——用户看到的就是「只打码了中间
-        # 那个字，最后一个字整个露着」。往右补到「姓氏之后这一串汉字」的末尾：
-        # 姓名后面紧跟着的一定不是汉字（逗号、男、女、职务），所以把其后连续
-        # 汉字全部算进姓名区间是安全的；再封顶三个字宽，防止整行没标点时吃太多。
-        try:
-            # 文字层每个字符都是完整的，不存在「末字被 OCR 截掉」的问题。
-            # 只有 OCR 行才需要向右多吞几个连续汉字兜住漏字；文字层照做会把
-            # 「某某等三人」里的「等三」一起糊掉（复核包 R-12.15-01）。
-            for k in (range(s + keep, min(e + 4, len(entries))) if ocr else ()):
-                it = entries[k]
-                if not it or it[1] is None:
-                    break
-                ch = it[0]
-                if not ch.strip():
-                    continue          # CTC 在窄字之间会插空格，别在这里断
-                if not _is_han(ch):
-                    break
-                x1 = max(x1, it[1].x1)
-        except Exception:
-            pass
-        cw = max(4.0, (full.x1 - full.x0) / max(1, e - s))
-        # 末字的右边界是 CTC 反推的，系统性偏里 1~3 pt，末字右沿的笔画常常
-        # 整条露在马赛克外面。往右再放 0.18 个字宽——不到半个字，不会咬到
-        # 后面的逗号，但足够盖住抗锯齿化的右沿。
-        if ocr:
-            x1 = min(x1, x0 + cw * max(3.2, float(e - s - keep + 1)))
-            x1 += cw * 0.18
-        # 文字层字框精确，最小宽度只留 1pt（混字号时不能被平均字宽撑宽去吃逗号）；
-        # OCR 框可能过窄，仍按一个字宽兜底。
-        return full.__class__(x0, full.y0, max(x1, x0 + (cw if ocr else 1.0)), full.y1)
+        # 统一走模块级边界函数：文字层 / OCR、识别与同名扩散共用同一套几何
+        return _name_boundary_rect(entries, s, e, keep, ocr)
 
     def _name_rect_wide(s, e, keep, rov):
         """「连姓氏一起遮」用的矩形：把姓氏那一段并进来。
@@ -2627,7 +2680,7 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
         # 「主建国」，「主」不在姓氏表里）。只放开首字这一条，L1 黑名单与
         # L2 末字约束一条都不放——否则「申请人：示例市示例大酒店」会把整段
         # 单位名当人名糊掉。
-        if not _name_ok(cand, ctx):
+        if not _name_ok(cand, ctx, allow_ocr=ocr):
             _surname_stub(s, e, cand)
             return
         if ctx == "weak" and not _name_context_ok(
@@ -2651,7 +2704,9 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
         # 不需要重新识别、也不需要重新 OCR——换框是纯几何动作。
         rov_full = _name_rect_wide(s, e, keep, rov)
         _n0 = len(found)
-        add("name", s + keep, e, cand, "保留姓氏:%s" % cand[:keep], rov)
+        _note = ("占位姓名" if keep == 0 and all(c == "某" for c in cand)
+                 else "保留姓氏:%s" % cand[:keep])
+        add("name", s + keep, e, cand, _note, rov)
         if len(found) > _n0 and found[-1].get("type") == "name":
             taken.append((s, e))          # 整段占位，挡住后续规则再切出半截姓名
             found[-1]["rectFull"] = rov_full
@@ -2796,9 +2851,14 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
     # 12. 人名枚举：「王欣、龚宇、姚玲三个人一起到了现场」
     for m in RE_NAME_LIST.finditer(text):
         parts = m.group(1).split("、")
-        # 枚举末尾容易把量词吃进来（「姚玲三」），先削掉
-        if parts and len(parts[-1]) == 3 and parts[-1][2] in "个人名位两三四五六七八九十几十多余":
-            parts[-1] = parts[-1][:2]
+        # 枚举末尾容易把量词/尾随动词吃进来（「姚玲三」「姚玲共同出席」）：
+        # 先按 _NAME_TAIL_STOP 削掉虚词/动词，再判是不是姓名——不削的话末位
+        # 不合法会让整条枚举被整段丢弃，前两个人也一起漏掉。
+        if parts and len(parts[-1]) > 2:
+            if parts[-1][2] in "个人名位两三四五六七八九十几十多余" and len(parts[-1]) == 3:
+                parts[-1] = parts[-1][:2]
+            while len(parts[-1]) > 2 and parts[-1][-1] in _NAME_TAIL_STOP:
+                parts[-1] = parts[-1][:-1]
         ok = [p for p in parts if _looks_name(p)]
         if len(ok) < 2 or len(ok) < len(parts):
             continue
@@ -3112,10 +3172,17 @@ def _spread_confirmed_names(doc, findings, ocr_lines=None):
                     if not (left_ok or right_ok):
                         continue
                     keep = _name_keep(nm)
-                    r = _span_rect(entries, i + keep, i + len(nm))
+                    # 与识别期共用同一套边界函数（OCR 末字窄框补偿 + 下一字 x0 硬上限）
+                    r = _name_boundary_rect(entries, i, i + len(nm), keep, _is_ocr)
                     if r is None:
                         continue
                     full_r = _span_rect(entries, i, i + len(nm))
+                    if full_r is not None and keep > 0:
+                        sr = _span_rect(entries, i, i + keep)
+                        if sr is not None:
+                            full_r = full_r.__class__(
+                                min(full_r.x0, sr.x0), min(full_r.y0, sr.y0),
+                                max(full_r.x1, sr.x1), max(full_r.y1, sr.y1))
                     extra.append({"type": "name", "text": nm, "rect": r,
                                   "rectFull": full_r, "nameKeep": keep, "nameAll": nm,
                                   "page": pno, "note": "同名扩散:%s" % nm[:keep],

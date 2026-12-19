@@ -135,4 +135,107 @@ class NameScanTest {
         assertTrue("锚点后姓名漏了", name != null)
         assertTrue("名没覆盖：「${name!!.text}」", name.text.contains("小明"))
     }
+
+    // ---- 2026-12-19 复核包：占位姓名 / 到庭误判 -------------------------------------------------
+
+    @Test
+    fun placeholder_names_are_masked_and_daoting_is_not() {
+        val texts = listOf(
+            "原告张某某于 2026 年 1 月申请仲裁。",
+            "被告李某某系该公司员工。",
+            "第三人王某某的委托诉讼代理人到庭。",
+            "证人赵某到庭作证。",
+            "被告某某某未到庭答辩。"
+        )
+        val fs = Detector.detect(listOf(page(
+            *texts.mapIndexed { i, s -> line(s, y = 100f + i * 34f) }.toTypedArray()
+        )))
+        val names = fs.filter { it.type == Kind.NAME }.map { it.text }
+        for (want in listOf("张某某", "李某某", "王某某", "赵某", "某某某")) {
+            assertTrue("占位姓名漏检：$want / $names", want in names)
+        }
+        assertTrue("「到庭」被误判成姓名：$names", names.none { it.contains("到庭") })
+    }
+
+    // ---- 2026-12-19 二轮 issue：编号 / 车牌 / 并列末位 / 跨行护栏 --------------------------------
+
+    @Test
+    fun letter_prefixed_medical_numbers_are_detected() {
+        val fs = Detector.detect(listOf(page(
+            line("门诊号：MZ20261128001", y = 100f),
+            line("住院号：ZY20261201007", y = 134f),
+            line("病案号：BA-102938", y = 168f),
+            line("就诊号 887123", y = 202f)
+        )))
+        val out = fs.filter { it.type == Kind.OUTPATIENT }.map { it.text }
+        val inp = fs.filter { it.type == Kind.INPATIENT }.map { it.text }
+        assertTrue("门诊号漏检：$out", "MZ20261128001" in out && "887123" in out)
+        assertTrue("住院/病案号漏检：$inp", "ZY20261201007" in inp && "BA-102938" in inp)
+    }
+
+    @Test
+    fun plate_context_accepts_plate_number_labels() {
+        val fs = Detector.detect(listOf(page(
+            line("公务用车车牌号：晋B12345", y = 100f),
+            line("公司车辆：京A12345", y = 134f)
+        )))
+        val plates = fs.filter { it.type == Kind.PLATE }.map { it.text }
+        assertTrue("车牌漏检：$plates", "晋B12345" in plates && "京A12345" in plates)
+    }
+
+    @Test
+    fun list_last_name_before_verb_is_detected() {
+        val fs = Detector.detect(listOf(page(line("王欣、龚宇、姚玲共同出席。"))))
+        val names = fs.filter { it.type == Kind.NAME }.map { it.text }
+        assertTrue("并列末位姓名漏检：$names", "姚玲" in names && "王欣" in names && "龚宇" in names)
+    }
+
+    @Test
+    fun cross_line_merge_ignores_label_lines() {
+        val fs = Detector.detect(listOf(page(
+            line("患者姓名：李方", y = 100f),
+            line("申请人：张伟", y = 134f)
+        )))
+        val names = fs.filter { it.type == Kind.NAME }.map { it.text }
+        assertTrue("标签行首被拼成假名：$names", names.none { it.contains("方申") })
+        assertTrue("原姓名漏检：$names", "李方" in names && "张伟" in names)
+    }
+
+    // ---- 2026-12-19 复核包：姓名框右边界只能来自姓名自身字符框 ---------------------------------
+
+    @Test
+    fun name_box_right_edge_is_name_bbox_only_text_and_ocr() {
+        val text = "双方存在劳动关系，杨利栋于 2026 年 1 月申请仲裁。"
+        val i = text.indexOf("杨利栋")
+        val e = i + 3
+        // 文字层
+        val fs = Detector.detect(listOf(page(line(text))))
+        val nm = fs.firstOrNull { it.type == Kind.NAME && it.text == "杨利栋" }
+        assertTrue("杨利栋没识别", nm != null)
+        val tl = line(text)
+        val lastX1 = tl.chars[e - 1]!!.rect!!.x1
+        val nextX0 = tl.chars[e]!!.rect!!.x0
+        assertTrue("文字层姓名框右扩：${nm!!.rect} 末字x1=$lastX1 下一字x0=$nextX0",
+            nm.rect.x1 <= lastX1 + 0.5f && nm.rect.x1 <= nextX0 + 0.01f)
+
+        // OCR 行：字框互相压着（字距 8、框宽 10），且末字框故意偏窄（宽 5）
+        fun ocrBoxes(t: String): ArrayList<CharBox?> {
+            val out = ArrayList<CharBox?>()
+            for ((k, ch) in t.withIndex()) {
+                val x = 40f + k * 8f
+                val w = if (ch.code < 0x2E80) 4f else 10f
+                out.add(CharBox(ch, Rect(x, 100f, x + w, 122f)))
+            }
+            return out
+        }
+        val boxes = ocrBoxes(text)
+        val lr = boxes[e - 1]!!.rect!!
+        boxes[e - 1] = CharBox('栋', Rect(lr.x0, lr.y0, lr.x0 + 5f, lr.y1))
+        val fo = Detector.detect(listOf(PageText(0, 595f, 842f, listOf(Line(text, boxes, ocr = true)))))
+        val no = fo.firstOrNull { it.type == Kind.NAME && it.text == "杨利栋" }
+        assertTrue("OCR 杨利栋没识别", no != null)
+        assertTrue("OCR 姓名框右扩：${no!!.rect} 下一字x0=${boxes[e]!!.rect!!.x0}",
+            no.rect.x1 <= boxes[e]!!.rect!!.x0 + 0.01f)
+        assertTrue("OCR 末字窄框没有补宽：${no.rect}", no.rect.x1 >= lr.x0 + 5f - 0.01f)
+    }
 }

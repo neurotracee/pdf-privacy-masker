@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-19 · 1.4.12.8：复核包 v1.4.12.7（姓名框右扩 + 极端场景二轮）修复
+- 做了什么：按 ZIP `PDF打码_测试与Issue_20261219` 修复姓名框右扩（两端删除 `e+4` 吞字循环与 `3.2` 封顶、OCR 末字窄框补偿+下一字 x0 硬上限、共用边界函数）、占位姓名识别与「到庭」误判拦截、极端场景二轮 ISSUE-01~04（跨行标签护栏/字母前缀就医编号/车牌语境「车牌号·号牌」/并列末位剥动词）；ISSUE-05/06 记待办。
+- 改了哪些文件：`pdfmask.py`、安卓 `Detector.kt`/`Model.kt`/`Tables.kt`/`OcrEngine.kt`、`NameScanTest.kt`、`dev/test_name_rules.py`、`docs/16-复核包v1.4.12.7处理记录.md`、`CHANGELOG.md`、`release/v1.4.12.8/RELEASE-NOTES.md`、`version_info.txt`、`build.gradle.kts`、站点与 WinGet/scoop 清单。
+- 怎么验证的：桌面自检全过、姓名规则 103/103（文字层+OCR 姓名框硬约束）、误伤 0、hard2/3/4 全过、两端规则文本一致；安卓 `NameScanTest`(15)+`RuleParityTest` 全过；`release_gate.py`/`check_five_channels.py` 五渠道全绿；本地副本已同步 1.4.12.8。
+- 本次未做，留待下次：ISSUE-05 双栏扫描件 OCR 长邮箱/手机号个别字符误读；ISSUE-06 双栏折行地址右栏纵向承接；商店 MSIX 1.4.1208.0 待账号本人上传 Partner Center；WinGet PR 待提。
+- 归档：本次 ZIP 已解压处理，发版完成后压缩归档到 `D:\_zip_archive\`。
+
 ## 2026-12-19 · 1.4.12.7：复核包 v1.4.12.6 Rev7 修复 + 企业名称识别与替换
 - 做了什么：按 ZIP `v1.4.12.6_复核_20261218_Rev7` 落实 20 条：修普通法律词/跨行姓名碎片误判、补「姓某名」识别与安卓姓名框宽度、补安卓导出返回/草稿询问/进度含文件名/全屏撤销/查看效果预览、姓氏三级范围（本页>本文档>全局）、替换模式说明、关于文案；新增企业名称识别与 `A公司/B集团/C分公司`、`〔企01〕` 替换，默认先问并建议打码。
 - 改了哪些文件：`pdfmask.py`、`pdfmask_webui.py`、安卓 `Detector.kt`/`Model.kt`/`Tables.kt`/`AppPrefs.kt`/`AppViewModel.kt`/`WorkScreen.kt`/`JobPanel.kt`/`AppInfoDialog.kt`/`ReplaceDialog.kt`/`Fmt.kt`、安卓单测、`dev/test_name_rules.py`、`docs/15-复核包v1.4.12.6处理记录.md`、`CHANGELOG.md`、`release/v1.4.12.7/RELEASE-NOTES.md`、`version_info.txt`、`build.gradle.kts`、`使用说明.txt`、站点与 WinGet/scoop 清单。

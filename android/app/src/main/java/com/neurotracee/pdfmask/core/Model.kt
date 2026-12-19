@@ -26,8 +26,8 @@ data class Rect(val x0: Float, val y0: Float, val x1: Float, val y1: Float) {
 /** 一个字符及其外框；rect 为 null 表示"虚拟空格"（版面空隙，不占实际字形） */
 data class CharBox(val ch: Char, val rect: Rect?)
 
-/** 一个视觉行 */
-data class Line(val text: String, val chars: List<CharBox?>)
+/** 一个视觉行；ocr=true 表示来自扫描件 OCR（字框可能偏窄/重叠，走 OCR 边界补偿） */
+data class Line(val text: String, val chars: List<CharBox?>, val ocr: Boolean = false)
 
 /** 一页的文字内容 */
 data class PageText(val index: Int, val width: Float, val height: Float, val lines: List<Line>)

@@ -906,7 +906,7 @@ object OcrEngine {
                 prevX1 = band.x1
                 prevH = hgt
             }
-            if (sb.isNotBlank()) out.add(Line(sb.toString(), boxesOut))
+            if (sb.isNotBlank()) out.add(Line(sb.toString(), boxesOut, ocr = true))
         }
         statLines += out.size
         if (statSample.isBlank() && out.isNotEmpty()) statSample = out.first().text
