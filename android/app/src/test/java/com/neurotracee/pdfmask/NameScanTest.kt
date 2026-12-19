@@ -271,4 +271,33 @@ class NameScanTest {
         val digits = ph.joinToString("") { f -> f.text.filter { c -> c.isDigit() } }
         assertTrue("拼起来不是原号码：$digits", digits == "13700137000")
     }
+
+    // ---- 2026-12-19 第三轮：安卓端补齐医疗落款/聊天称呼/票据降噪三项 ---------------------------
+
+    @Test
+    fun medic_signature_is_detected_with_or_without_colon() {
+        val fs = Detector.detect(listOf(page(line("科主任:周志强 主治医师:王建国 住院医师李静"))))
+        val names = fs.filter { it.type == Kind.NAME }.map { it.text }
+        assertTrue("医疗落款姓名漏检：$names",
+            "周志强" in names && "王建国" in names && "李静" in names)
+    }
+
+    @Test
+    fun dialog_call_name_before_you_is_detected() {
+        val fs = Detector.detect(listOf(page(line("李周志强,你新手机号是"))))
+        val names = fs.filter { it.type == Kind.NAME }.map { it.text }
+        assertTrue("对话称呼姓名漏检：$names", "周志强" in names)
+        assertTrue("头像单字粘进姓名：$names", "李周志强" !in names)
+    }
+
+    @Test
+    fun boiler_line_does_not_take_two_char_prose_names() {
+        val lines = listOf(
+            line("用亡(关月)言向专用草中方(盖单):甲方(盖章)合同专用章", y = 100f),
+            line("中国工商银行国工K工中国工商银行行日电子转账向单电发恒丰电子转账回单", y = 134f)
+        )
+        val names = Detector.detect(listOf(page(*lines.toTypedArray())))
+            .filter { it.type == Kind.NAME }.map { it.text }
+        assertTrue("票据/印章行误判姓名：$names", names.isEmpty())
+    }
 }

@@ -1175,6 +1175,26 @@ object Detector {
             if (g.value.isNotEmpty()) addName(g.range.first, g.range.last + 1, g.value, "strong")
         }
 
+        // 10.2b 医疗落款（含冒号被吃掉连写的情况）：「主治医师：张伟」「住院医师李静」。
+        //  与 Windows 端 pdfmask.py 10.2b 同构。
+        for (m in T.RE_NAME_MEDIC.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            if (g.value.isNotEmpty()) addName(g.range.first, g.range.last + 1, g.value, "weak")
+        }
+
+        // 10.3 对话称呼：「王建国，你新手机号是」——聊天截图里句首姓名没有角色词，
+        //     后面紧跟「，你/您/请/麻烦/帮」是最典型的当面称呼。姓名从逗号往左按姓氏表取。
+        //     与 Windows 端 pdfmask.py 10.3 同构。
+        for (m in T.RE_DIALOG_CALL.findAll(text)) {
+            var got = nameLeftOf(text, m.range.first, 4)
+            if (got != null && got.third.length == 4 && got.third.substring(0, 2) !in T.COMPOUND_SURNAME) {
+                // 单字粘在姓名前面（「李」+「王建国，你…」）会把 4 字串当单姓姓名；
+                // 退回 3 字取右对齐的真名。
+                got = nameLeftOf(text, m.range.first, 3)
+            }
+            if (got != null) addName(got.first, got.second, got.third, "strong")
+        }
+
         // 11a. 纯叙述文本里的姓名（走 addName 统一算 rectFull，否则勾「姓氏也打码」
         // 时这些条目 rectFull 为空，永远只遮名——同一文档一半全遮一半只遮名）
         for ((s, e, cand) in scanNamesProse(text, skipPrefix, prevTail, nextHead)) {
@@ -1329,6 +1349,14 @@ object Detector {
         val out = mutableListOf<Triple<Int, Int, String>>()
         val n = text.length
         if (n < 2) return out
+        // 票据/公文标题、印章、表头这类行里常把底纹上的字拼成「两字姓名」
+        // （第三轮 R01 印章「合同专用章」读出「关月」、R05 银行回单表头读出「单电」）。
+        // 这类行正常不会用无标签叙述句写人名（真实姓名都跟「户名/甲方/法定代表人」等
+        // 字段走强规则），两字叙述候选一律不要。与 Windows 端 _boiler 同构。
+        val boiler = listOf(
+            "专用章", "盖章", "银行", "回单", "发票", "收据", "医院",
+            "有限", "公司", "委员会", "转账", "存根"
+        ).any { it in text }
 
         fun leftOk(p: Int): Boolean {
             if (p <= 0) return true
@@ -1378,6 +1406,7 @@ object Detector {
                         }) continue
                     if (!rightOk(q)) continue
                     val cand = text.substring(p, q)
+                    if (cand.length == 2 && boiler) continue
                     if (!nameOk(cand, "weak")) continue
                     if (!nameContextOk(text, p, q, cand, prevTail, nextHead)) continue
                     hit = Triple(p, q, cand)

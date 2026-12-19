@@ -1,3 +1,58 @@
+# 1.4.12.13（2026-12-19）
+
+**中文** | [English](#141213)
+
+更新级别：建议（安卓端补齐桌面端三项文字层规则）
+
+> **一句话**：安卓端补齐医疗落款、对话称呼与票据印章行降噪三项文字层规则，与 Windows/Linux 端一致。
+
+## 1. 修复：安卓端文字层三项规则同步
+
+- **医疗落款**：`主治医师`/`主任医师`/`住院医师`/`医师`/`医生`/`护士`/`科主任`/`主任` 后的姓名，冒号被吃掉连写时也能识别。
+- **对话称呼**：`某姓名，你/您/请/麻烦/帮…` 这类当面称呼，按姓氏表从逗号向左取姓名；单字粘在姓名前时取右对齐真名。
+- **票据/印章行降噪**：专用章、盖章、银行、回单、发票、收据、医院、公司等票据公文/印章/表头行，不再接受无标签两字叙述姓名，消除印章与表头文字被误判成人名。
+
+## 2. 说明：版本号
+
+- 普通日常小修（仅补齐安卓端三项规则），按规则进一位：1.4.12.12 → 1.4.12.13。
+
+## 3. 说明：尚未覆盖（已记待办）
+
+- 强透视/大角度斜拍、双栏扫描列切分、手写批注区；低置信度提示/疑似名单界面尚未做。
+
+## 4. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1213.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.13。
+
+---
+
+<a id="141213"></a>
+## English
+
+**English** | [中文](#141213)
+
+> **In one line**: Sync three Android text-layer rules with desktop: medical signatures, chat vocatives and receipt/seal noise guards.
+
+## 1. Fixed: Android text-layer rules synced with Windows/Linux
+
+- Medical signatures: names after 主治医师/主任医师/住院医师/医师/医生/护士/科主任/主任 are detected even when the colon is missing.
+- Chat vocatives: a name directly before "，你/您/请/麻烦/帮" is extracted leftward by surname table, skipping a glued single avatar character.
+- Receipt/seal/header lines (专用章/盖章/银行/回单/发票/收据/医院/公司 etc.) reject unlabeled two-character prose names.
+
+## 2. Version numbering
+
+- Routine patch (Android rule sync only); per the rule advance one digit: 1.4.12.12 → 1.4.12.13.
+
+## 3. Deferred
+
+- Strong perspective/large-angle photos, two-column scan layout, handwritten notes, low-confidence hints UI.
+
+## 4. Five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1213.0), Linux AppImage, Android APK and WinGet manifests are aligned to 1.4.12.13.
+
+---
+
 # 1.4.12.12（2026-12-19）
 
 **中文** | [English](#141212)

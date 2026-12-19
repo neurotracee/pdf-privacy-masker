@@ -296,9 +296,9 @@ def extra_checks():
 
     # 第三轮 R02 医疗落款：OCR 吃掉冒号（住院医师李静），且不得把尾部当成地址兜底
     total += 1
-    fs = m._scan_line("科主任:欧阳志强 主治医师:张伟 住院医师李静", None, 0)
+    fs = m._scan_line("科主任:周志强 主治医师:王建国 住院医师李静", None, 0)
     nms = [f["text"] for f in fs if f["type"] == "name"]
-    if not all(n in nms for n in ("欧阳志强", "张伟", "李静")):
+    if not all(n in nms for n in ("周志强", "王建国", "李静")):
         print("FAIL [医疗落款] 姓名漏检：%s" % (nms,))
         bad += 1
 
