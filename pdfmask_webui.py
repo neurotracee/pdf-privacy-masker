@@ -217,6 +217,9 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .batch-row .bad{color:#c0392b;font-weight:700}
 .batch-row .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3d4655}
 .batch-row .ct{color:#6b7482;white-space:nowrap}
+.batch-row.clickable{cursor:pointer}
+.batch-row.clickable:hover{background:#f3f7fc}
+.batch-row.active{background:#e8f0fd;box-shadow:inset 3px 0 0 #2f6fd0}
 .cat-chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 9px;
   border-radius:99px;border:1px solid var(--line);background:#f4f6f9;color:#3d4655;
   cursor:pointer;user-select:none;transition:border-color .15s,opacity .15s}
@@ -1468,7 +1471,7 @@ async function uploadFile(file){
  *  3) 勾选规则统一：非疑似、非白名单的全部打码，与单个文件的默认一致
  *  4) 最后给一份汇总：成功几份、失败几份、共处理多少处
  */
-let BATCH = null;   // {total, done, items:[{name, ok, count, path, err}]}
+let BATCH = null;   // {total, done, active, items:[{name, ok, count, path, err, docId}]}
 
 function batchUi(show){
   const box = $('batchBox');
@@ -1487,13 +1490,31 @@ function renderBatch(){
     + T('，共 ' + total + ' 处', ', ' + total + ' items') + '</span>'
     + '<button class="link" id="batchClose">' + T('收起', 'Hide') + '</button>'
     + '</div>'
-    + '<div class="batch-list">' + BATCH.items.map(x=>
-        '<div class="batch-row"><span class="' + (x.ok?'ok':'bad') + '">'
+    + '<div class="batch-list">' + BATCH.items.map((x, i)=>
+        '<div class="batch-row' + (x.docId ? ' clickable' : '') + (BATCH.active === i ? ' active' : '') + '"'
+        + (x.docId ? ' data-bi="' + i + '" title="' + T('点击切换到这一份', 'Click to switch to this file') + '"' : '') + '>'
+        + '<span class="' + (x.ok?'ok':'bad') + '">'
         + (x.ok ? '✓' : '✕') + '</span><span class="nm">' + esc(x.name) + '</span>'
         + '<span class="ct">' + (x.ok ? (x.count || 0) + T(' 处', '') : esc(x.err || '')) + '</span></div>'
       ).join('') + '</div>';
   const c = $('batchClose');
   if(c) c.onclick = ()=>{ batchUi(false); };
+  box.querySelectorAll('[data-bi]').forEach(el=>{
+    el.onclick = ()=>{ switchBatchDoc(parseInt(el.getAttribute('data-bi'), 10)); };
+  });
+}
+async function switchBatchDoc(idx){
+  if(!BATCH || !BATCH.items[idx]) return;
+  const it = BATCH.items[idx];
+  if(!it.docId) return;
+  jobShow(T('正在切换：', 'Switching: ') + it.name);
+  try{
+    const d = await api('/api/doc', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({doc:it.docId})});
+    applyDoc(d);
+    BATCH.active = idx; renderBatch();
+  }catch(e){ toast(e.message, true); }
+  finally{ jobHide(); }
 }
 async function uploadBatch(files){
   const list = Array.from(files).filter(f=>/\.pdf$/i.test(f.name));
@@ -1504,7 +1525,7 @@ async function uploadBatch(files){
   const dir = (CFG && CFG.effectiveDir) || '';
   for(const file of list){
     jobShow(T('批量识别：', 'Batch: ') + file.name);
-    let item = {name:file.name, ok:false, count:0, path:'', err:''};
+    let item = {name:file.name, ok:false, count:0, path:'', err:'', docId:''};
     try{
       const r = await fetch('/api/upload', {method:'POST',
         headers:{'X-Token':TOKEN,'X-File-Name':encodeURIComponent(file.name)}, body:file});
@@ -1514,6 +1535,8 @@ async function uploadBatch(files){
         throw new Error(m);
       }
       const d = await r.json();
+      item.docId = d.docId || '';
+      BATCH.active = BATCH.items.length;
       // 统一勾选规则：非疑似、非白名单命中，与单份导入的默认一致
       const ids = (d.findings || []).filter(f=>!f.suspect && !f.white).map(f=>f.id);
       item.count = ids.length;
@@ -1536,13 +1559,11 @@ async function uploadBatch(files){
   const okN = BATCH.items.filter(x=>x.ok).length;
   toast(T('批量完成：' + okN + '/' + BATCH.total + ' 份',
           'Batch done: ' + okN + '/' + BATCH.total));
-  // 批量结束后把最后一份载入工作区，用户还能逐份复核
-  const last = BATCH.items.filter(x=>x.ok).pop();
-  if(last && last.path){
-    const d = await api('/api/open', {method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({path:last.path})}).catch(()=>null);
-    if(d) applyDoc(d);
+  // 批量结束后把最后一份载入工作区（用 docId 取回可编辑的识别结果），
+  // 之后的每一份都能点汇总条切回、逐份复核与重新导出
+  const lastIdx = BATCH.items.map((x, i)=>x.docId ? i : -1).filter(i=>i >= 0).pop();
+  if(lastIdx !== undefined && lastIdx >= 0){
+    await switchBatchDoc(lastIdx);
   }
 }
 async function openPath(path){

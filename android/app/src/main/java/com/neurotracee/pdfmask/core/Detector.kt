@@ -105,7 +105,7 @@ object Detector {
      */
     fun nameKeep(cand: String): Int {
         // 占位姓名「某某」「某某某」：没有真实姓氏可留，整段打码
-        if (cand.length >= 2 && cand.all { it == '某' }) return 0
+        if (cand.length >= 2 && (cand.substring(1).contains('某') || cand.all { it == '某' })) return 0
         if (cand.length >= 3 && cand.substring(0, 2) in T.COMPOUND_SURNAME) return 2
         if ('·' in cand) return 0
         return 1
@@ -132,6 +132,8 @@ object Detector {
         if (w.length >= 3 && w.last() in T.NAME_TAIL_ROLE) return false
         // 占位姓名：「某」不是名用字，但整串「某」本身就是姓名占位写法
         if (w.all { it == '某' }) return w.length >= 3 || ctx == "strong"
+        // 占位姓名：姓氏 + 某（赵某 / 张某某）
+        if (w.substring(1).contains('某')) return w[0] in T.SURNAME_1 || ctx == "strong"
         val keep = nameKeep(w)
         if (keep == 1) {
             if (w[0] in T.SURNAME_1) {
@@ -474,7 +476,14 @@ object Detector {
         "(有限责任公司|股份有限公司|集团有限公司|有限公司|集团公司|分公司|公司|集团|" +
             "律师事务所|会计师事务所|合作社|合伙企业)"
     )
-    private val orgStopChars: Set<Char> = "的了着过是在有与和及或并而则即就都也还又很更最太再已曾正将要把被让给使令经据按依凭此因所但若如虽故其之该本各每某由从向对为于告".toSet()
+    private val orgStopChars: Set<Char> = "的了着过是在有与和及或并而则即就都也还又很更最太再已曾正将要把被让给使令经据按依凭此因所但若如虽故其之该本各每某由从向对为于告应须遵".toSet()
+    private val orgBadSub: List<String> = listOf(
+        "遵守", "应当", "应该", "必须", "不得", "规定", "制度", "员工", "人员",
+        "依法", "按照", "负责", "同意", "签订", "履行", "违反", "告知", "通知",
+        "使用", "执行", "监督", "保障", "维护", "保护", "建立", "健全", "落实",
+        "加强", "促进", "推动", "支持", "鼓励", "禁止", "限制", "要求", "申请",
+        "办理", "缴纳", "支付", "收取", "退还", "赔偿", "承担", "享受", "行使"
+    )
     private val orgLeadStrip: Set<Char> = "由系与和及向对为被把将从于在的之其该本原经据按等并而则即就都也还又已曾正".toSet()
     private val orgGeneric: Set<String> = setOf(
         "公司", "集团", "企业", "单位", "有限", "责任", "股份", "分公司", "子公司", "母公司", "总公司",
@@ -495,9 +504,11 @@ object Detector {
             while (j > 0 && isHan(text[j - 1]) && (m.range.first - j) < 24 &&
                 text[j - 1] !in orgStopChars
             ) j--
+            while (j >= 2 && text.substring(j - 2, j) == "某某") j -= 2
             while (j < m.range.first && text[j] in orgLeadStrip) j++
             val base = text.substring(j, m.range.first)
             if (base.length < 2) continue
+            if (orgBadSub.any { base.contains(it) } || base.contains("公司") || base.contains("集团")) continue
             val cand = base + suf
             if (cand.length > 24) continue
             if (cand in T.COMMON_WORD_STOP || cand in T.NAME_STOP || cand in orgGeneric) continue
@@ -711,9 +722,13 @@ object Detector {
             // 「王建国买」「解除合同」这类把动词一起吃进来的假名。
             // 以虚词收尾的（「陈志远与」「马春梅上」「陈述」）一律截尾，
             // 而不是整条丢弃——整条丢掉等于「马春梅上述…」一个名字都不打。
-            while (cand.length > 2 && cand.last() in T.NAME_TAIL_STOP) cand = cand.dropLast(1)
             if (cand.length == 4 && cand.substring(0, 2) !in T.COMPOUND_SURNAME) {
                 cand = cand.substring(0, 3)
+            }
+            while (cand.length > 2 && cand.last() in T.NAME_TAIL_STOP) cand = cand.dropLast(1)
+            if (cand.isNotEmpty() && cand.length > 2 && cand.last() in T.NAME_TAIL_STOP &&
+                !nameOk(cand, ctx, allowOcr = isOcr)) {
+                while (cand.length > 2 && !nameOk(cand, ctx, allowOcr = isOcr)) cand = cand.dropLast(1)
             }
             e = s0 + cand.length
             // 形状判定统一走 nameOk：strong 只放宽首字，黑名单与末字一条不放；
@@ -742,8 +757,8 @@ object Detector {
                 )
             }
             val n0 = found.size
-            val note = if (keep == 0 && cand.all { it == '某' }) "占位姓名"
-            else "保留姓氏:" + cand.substring(0, keep)
+            val note = if ('某' in cand) "占位姓名"
+            else if (keep == 0) "整名打码" else "保留姓氏:" + cand.substring(0, keep)
             add(Kind.NAME, s0 + keep, e, cand, note, rect)
             if (found.size > n0) found[found.size - 1].rectFull = rectFull
         }
@@ -1165,13 +1180,20 @@ object Detector {
             while (parts.last().length > 2 && parts.last().last() in T.NAME_TAIL_STOP) {
                 parts[parts.size - 1] = parts.last().dropLast(1)
             }
-            val ok = parts.filter { looksName(it) }
+            fun partOk(w: String): Boolean {
+                if (looksName(w)) return true
+                return w.length == 2 && w[0] in T.SURNAME_1 && w[1] in "一二三四五六七八九十百千万某"
+            }
+            while (parts.isNotEmpty() && parts[0].length > 2 && !partOk(parts[0])) {
+                parts[0] = parts[0].substring(1)
+            }
+            val ok = parts.filter { partOk(it) }
             if (ok.size < 2 || ok.size < parts.size) continue
             var pos = g.range.first
             for (p in parts) {
                 val idx = text.indexOf(p, pos)
                 if (idx >= 0) {
-                    addName(idx, idx + p.length, p)
+                    addName(idx, idx + p.length, p, if (looksName(p)) "weak" else "strong")
                     pos = idx + p.length
                 }
             }

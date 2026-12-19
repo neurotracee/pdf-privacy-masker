@@ -112,6 +112,16 @@ CASES = [
 
     # ---- 1.4.12.8：ISSUE-03 并列末位后接动词（同/共）----
     ("并列", "王欣、龚宇、姚玲共同出席。", ["王欣", "龚宇", "姚玲"], ["共同", "姚玲共"]),
+
+    # ---- 1.4.12.10：复核包 Rev8 / 第三轮回归 ----
+    ("到庭", "原告张三到庭。", ["张三"], ["到庭"]),
+    ("到庭", "原告王五到庭。", ["王五"], ["到庭"]),
+    ("到庭", "原告张三出庭。", ["张三"], ["出庭"]),
+    ("到庭", "被告李四到庭应诉。", ["李四"], ["到庭"]),
+    ("并列", "甲方张三、李四、王五共同签订本合同。", ["张三", "李四", "王五"], ["合同"]),
+    ("并列", "张三、李四、王五到庭。", ["张三", "李四", "王五"], ["到庭"]),
+    ("职工", "兹证明我单位职工王建国，身份证号：110105199003070017。", ["王建国"], ["职工"]),
+    ("误报", "文件材料应齐全完整，签字盖章手续完备。", [], ["盖章", "盖章手"]),
 ]
 
 # 单字姓补遮（角色词 + 一个姓 + 不是汉字）必须在「带版面坐标」时测：
@@ -238,6 +248,42 @@ def extra_checks():
     joined = m._name_across_lines(a, mk(a), b, mk(b, 20))
     if not joined or joined.get("text") != "郭艾平":
         print("FAIL [跨行合并] 真折行姓名没合并：%s" % (joined,))
+        bad += 1
+
+    # 企业名：正文动作句不得当机构名；「某某科技」占位前缀机构名要识别
+    total += 1
+    bad_co = [x[2] for x in m._scan_company_mentions("公司员工应遵守公司制度。")]
+    if bad_co:
+        print("FAIL [企业名] 正文误判：%s" % (bad_co,))
+        bad += 1
+    total += 1
+    good_co = [x[2] for x in m._scan_company_mentions("甲方：某某科技有限公司。")]
+    if "某某科技有限公司" not in good_co:
+        print("FAIL [企业名] 漏了某某科技有限公司：%s" % (good_co,))
+        bad += 1
+
+    # 占位姓名整名打码：赵某/张某某/某某某 nameKeep=0
+    for w in ("赵某", "张某某", "李某某", "某某某"):
+        total += 1
+        if m._name_keep(w) != 0:
+            print("FAIL [占位名] %s keep=%s，应整名打码" % (w, m._name_keep(w)))
+            bad += 1
+
+    # 体检编号（第三轮 R09）
+    total += 1
+    got = [f["text"] for f in m._scan_line("体检编号：TJ20261219003", None, 0)
+           if f["type"] == "outpatient"]
+    if "TJ20261219003" not in got:
+        print("FAIL [体检编号] 漏检：%s" % (got,))
+        bad += 1
+
+    # 粘连表格：手机号 + 身份证号无空格（第三轮 R13）
+    total += 1
+    got = [(f["type"], f["text"]) for f in m._scan_line(
+        "2 李静 139-1234-5678440301198506151238 租住", None, 0)]
+    if not any(t == "phone" and x == "139-1234-5678" for t, x in got) \
+            or not any(t == "idcard" and x == "440301198506151238" for t, x in got):
+        print("FAIL [粘连表格] 拆分不对：%s" % (got,))
         bad += 1
     return bad, total
 

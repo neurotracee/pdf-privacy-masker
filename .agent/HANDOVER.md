@@ -19,6 +19,12 @@
 
 ---
 
+## 2026-12-19 · 1.4.12.10：Rev8 复核 + 第三轮可落地项 + 桌面批量汇总可点击切换
+- 做了什么：企业名拦截正文词/某某前缀；到庭句式与并列姓名修复；占位姓名整名打码；签字误报收敛；内嵌图片区域 OCR、表格粘连手机号+身份证拆分、联系电话跨行、复姓折行、长号码右边距；补职工/体检编号标签；桌面批量汇总条按 docId 点击切换（新增 /api/doc）；版本号规则写进 docs/07（自 1.4.12.10 起，大问题可进两位）。
+- 改了哪些文件：pdfmask.py、pdfmask_ocr.py、pdfmask_webui.py、android Detector/Tables/NameScanTest、test_name_rules.py、rules_golden.json、CHANGELOG/RELEASE-NOTES/docs18/HANDOVER/STATE。
+- 怎么验证的：test_name_rules 119 项、no_false_positive、fp_extra、addr_wrap、parity、release_digest、release_gate、安卓 NameScanTest + RuleParityTest、五渠道自检。
+- 本次未做，留待下次：强透视/阴影/低清翻拍、彩色聊天截图、双栏列切分、复杂底纹证件 OCR（第三轮 P1/P2 版面项）；R20 合成宽字距证件图 OCR 仍未读出。
+
 ## 2026-12-19 · 1.4.12.9：安卓批量导入「本批 N 份」列表与逐份切换
 - 做了什么：安卓端批量导入多份 PDF 保留完整本批列表（文件名 + 待识别/✓处数/✕，当前高亮）；点任一项切回该份并停在该份（`batchAuto=false`），可单独勾选/修改/按页导出；切换、单文件导入、恢复草稿、回首页清批次，避免旧批次串进新文档；失败项留在列表可点选重试。
 - 改了哪些文件：安卓 `AppViewModel.kt` / `App.kt` / `WorkScreen.kt`（新增 `BatchStrip`）；`docs/17-安卓批量导入本批列表处理记录.md`、`CHANGELOG.md`、`release/v1.4.12.9/RELEASE-NOTES.md`、`version_info.txt`、`build.gradle.kts`、站点与 WinGet/scoop 清单。

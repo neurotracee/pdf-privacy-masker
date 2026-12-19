@@ -990,7 +990,7 @@ class OcrEngine(object):
         return results
 
     # -- 对外接口 -----------------------------------------------------------
-    def page_lines(self, page, zoom: float = None, min_conf: float = 0.0, on_stage=None):
+    def page_lines(self, page, zoom: float = None, min_conf: float = 0.0, on_stage=None, clip=None):
         """把一页渲染出来做 OCR，返回 [(text, entries)]
 
         entries 与 `pdfmask._visual_lines()` 同构：(字, Rect) 或 (" ", None)，
@@ -1007,7 +1007,9 @@ class OcrEngine(object):
 
         stage(0.05)
         z = float(zoom) if zoom else _pick_zoom(page)
-        pix = render_page(page, z, alpha=False, colorspace=CS_RGB)
+        ox = float(clip.x0) if clip is not None else 0.0
+        oy = float(clip.y0) if clip is not None else 0.0
+        pix = render_page(page, z, clip=clip, alpha=False, colorspace=CS_RGB)
         full = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
         stage(0.15)
 
@@ -1178,8 +1180,8 @@ class OcrEngine(object):
             items.append({
                 "text": text,
                 "chars": chars,
-                "x0": bx0 / z, "y0": by0 / z,
-                "x1": bx1 / z, "y1": by1 / z,
+                "x0": bx0 / z + ox, "y0": by0 / z + oy,
+                "x1": bx1 / z + ox, "y1": by1 / z + oy,
                 "tight": True,
                 "tol": max(1.0, (pby1 - pby0) / z),
             })

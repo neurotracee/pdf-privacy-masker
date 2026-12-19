@@ -1,3 +1,90 @@
+# 1.4.12.10（2026-12-19）
+
+**中文** | [English](#141210)
+
+更新级别：建议（修复核包 P0/P1 误判与漏检 + 桌面端批量汇总可点击切换）
+
+> **一句话**：修好企业名误遮正文、`到庭`句式与并列姓名漏检、占位姓名整名打码，补内嵌证件图 OCR 与表格粘连号码，桌面批量汇总可点选切换。
+
+## 1. 修复：复核包 Rev8 的 P0/P1（Windows + Linux + 安卓）
+
+- **企业名规则**：机构名主体禁止包含动词/正文词（遵守、应当、规定、员工等）与嵌套公司字样，「公司员工应遵守公司制度」不再整段被当企业名遮掉；「某某科技有限公司」这类占位前缀机构名重新识别。
+- **「到庭」句式**：`原告某甲到庭。`、`原告某甲出庭。` 等真人名紧贴到/出庭的句式恢复命中；姓名尾字截断后再剥一层尾随虚词/动词，不再把「某甲到」当整名丢弃。
+- **并列姓名**：顿号枚举不再要求前面不是汉字，「甲方某甲、某乙、某丙共同签订」与「某甲、某乙、某丙到庭」全部命中；两字简名（姓氏 + 数字名）在枚举里放行。
+- **占位姓名**：`赵某`、`张某某`、`李某某` 一律整名打码（`nameKeep=0`），不再只遮「某」或「某某」；替换/占位符整段替换。
+- **签名误报**：`签字盖章手续完备` 不再被当成姓名「盖章手」。
+
+## 2. 修复：第三轮真实文档挑战的可落地项（Windows + Linux + 安卓）
+
+- **同页文字层 + 内嵌图片双通道**：有文字层的页面里若内嵌大尺寸扫描图/证件图，按图片区域单独 OCR 并与文字层结果取并集（文字层与图片分别检测）。
+- **表格粘连号码**：无空格粘连的「手机号（带分隔符）+ 身份证号」先拆出手机号，身份证号再走长串拆分，不再只遮后半截。
+- **联系电话跨行**：`联系电话：`/`联系电话：1` 在行尾、号码在下一行开头时，按标签兜底跨行拼接成手机号遮罩（两段都盖）。
+- **长号码右侧余量**：OCR 手机号/座机/证件号/银行卡号的右边界余量加到 0.82 字高，减轻末位数字露在框外。
+- **复姓折行**：上一行以复姓收尾、下一行以名开头时合并为完整姓名，第二行名用字遮罩，首行残缺复姓单条不重复打码。
+- **词表与标签**：角色词补「职工」；编号标签补「体检号/体检编号/检查编号/检验编号/化验单号」（按门诊/体检类编号打码）。
+
+## 3. 修复：桌面端批量导入汇总条可点击切换（Windows + Linux）
+
+- 批量汇总条每一份（已识别成功的）都可点击切换：按 docId 取回该份识别结果并停在那一份，可逐份勾选、修改、导出。
+- 批量结束后载入最后一份的可编辑识别结果（不再只打开最后一份导出的成品 PDF）；当前项高亮，鼠标悬停提示「点击切换到这一份」。
+- 新增服务端 `/api/doc` 按 docId 取回文档；失效时提示重新导入。安卓端「本批 N 份」列表沿用 1.4.12.9 实现。
+
+## 4. 说明：版本号规则（自 1.4.12.10 起）
+
+- 从 1.4.12.10 开始编号；遇到共性大问题或非常严重的 bug，小数点后可一次进两位（如 10→12）；普通日常小修进一位。
+
+## 5. 说明：尚未覆盖（已记待办）
+
+- 强透视/阴影/低清翻拍、彩色聊天截图打码框错位、双栏扫描件 OCR 列切分与复杂证件底纹仍属 OCR 版面项，本轮未改。
+
+## 6. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1210.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.10。
+
+---
+
+<a id="141210"></a>
+## English
+
+**English** | [中文](#141210)
+
+> **In one line**: Fix over-masked company text, court-appearance and list-name misses, mask placeholders wholly, OCR embedded ID images and glued table numbers, and let the desktop batch strip switch files.
+
+## 1. Fixed: Rev8 P0/P1 items (Windows + Linux + Android)
+
+- Organization-name rules reject sentence/verb words (遵守/应当/规定/员工…) and nested company words, so a policy sentence is no longer masked as a company; placeholder-prefixed names like 某某科技有限公司 are detected again.
+- Names directly followed by 到庭/出庭 are detected again; after truncating an over-long candidate, trailing function/verb characters are stripped once more.
+- Enumerated names work after role words and in two-character numeral names (某甲、某乙、某丙).
+- Placeholders such as 赵某/张某某/李某某 are masked wholly (nameKeep=0).
+- 「签字盖章手续完备」 is no longer reported as a name.
+
+## 2. Fixed: Round-3 real-document items (Windows + Linux + Android)
+
+- Pages with a text layer plus a large embedded scan/ID image run OCR on the image region separately and merge results with the text layer.
+- Glued table cells (phone with separators + ID number) are split so the phone is masked as a phone and the ID number separately.
+- Phone labels at line end continue to the next line's digits and mask both segments; OCR long numbers get a wider right margin to cover a cut-off last digit.
+- Compound-surname line breaks merge into one name and mask the given-name part on the second line.
+- Role list adds 职工; medical-label list adds 体检号/体检编号 etc.
+
+## 3. Fixed: desktop batch summary becomes clickable (Windows + Linux)
+
+- Each successful item in the batch strip can be clicked to switch to that document's editable result, re-select/edit/export individually.
+- The batch ends on the last document's editable result; active item highlighted, new `/api/doc` endpoint returns a stored document by docId.
+
+## 4. Version numbering rule (from 1.4.12.10)
+
+- Numbering starts at 1.4.12.10; major common bugs may advance two digits (10→12), ordinary fixes advance one.
+
+## 5. Deferred
+
+- Perspective/shadow/low-DPI photos, colorful chat screenshots and two-column scan layout issues remain OCR-layout follow-ups.
+
+## 6. Five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1210.0), Linux AppImage, Android APK and WinGet manifests are aligned to 1.4.12.10.
+
+---
+
 # 1.4.12.9（2026-12-19）
 
 **中文** | [English](#14129)
