@@ -147,7 +147,10 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     val expanded = config.screenWidthDp >= 600
 
     val picker = rememberLauncherForActivityResult(ActivityResultContractsOpenPdf()) { uri ->
-        if (uri != null) vm.load(uri)
+        if (uri != null) {
+            vm.clearBatch()
+            vm.load(uri)
+        }
     }
 
     // 批量：一次选多份，逐份识别（替换账本跨文件共享，同名必得同一假名）

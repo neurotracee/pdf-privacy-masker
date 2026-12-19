@@ -22,6 +22,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,6 +39,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -92,6 +94,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -143,6 +146,7 @@ fun WorkScreen(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             DocHeader(vm, onPickAnother, onExport)
+            BatchStrip(vm)
             WorkHintBar(editMode)
             // 姓名打码范围：默认只遮名字、保留姓氏；勾上连姓氏一起遮。
             // 这是长期偏好，新文件也按它来，所以放在文件头上方、不用进设置里翻。
@@ -465,6 +469,86 @@ private fun DocHeader(vm: AppViewModel, onPickAnother: () -> Unit, onExport: () 
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(T("按页导出", "Export"), fontSize = 12.5.sp)
+            }
+        }
+    }
+}
+
+/** 批量导入后的「本批 N 份」列表：一份一段，点任一项切到那份处理/导出 */
+@Composable
+private fun BatchStrip(vm: AppViewModel) {
+    val items = vm.batchItems
+    if (items.size < 2) return
+    val busy = vm.stage == Stage.LOADING || vm.stage == Stage.MASKING
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp)
+            .padding(bottom = 5.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Filled.Info, contentDescription = null,
+                modifier = Modifier.size(12.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                T(
+                    "本批 ${items.size} 份（已完成 ${vm.batchDone}）· 点一项切换",
+                    "Batch of ${items.size} (${vm.batchDone} done) · tap to switch"
+                ),
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(3.dp))
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEachIndexed { i, it ->
+                val cur = i == vm.batchActive
+                val state = when {
+                    !it.done -> T("待识别", "pending")
+                    it.ok -> "✓ ${it.count} " + T("处", "")
+                    else -> "✕"
+                }
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(
+                            if (cur) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                            else MaterialTheme.colorScheme.surface
+                        )
+                        .clickable(enabled = !cur && it.done && !busy) { vm.switchBatch(i) }
+                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        it.name,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = if (cur) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.widthIn(max = 120.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        state,
+                        fontSize = 10.5.sp,
+                        color = when {
+                            it.done && !it.ok -> MaterialTheme.colorScheme.error
+                            cur -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
             }
         }
     }

@@ -711,62 +711,115 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // -- 批量导入（多份 PDF 依次识别，共用同一替换账本）-------------------
-    /** 待处理的文件队列 */
-    private var batchQueue: List<Uri> = emptyList()
-    /** 批量汇总：每份一项 {名称, 处数, 是否成功} */
+    /** 本批列表：选完文件就预填，识别完逐项更新，可点任一项切回查看/导出 */
     var batchItems by mutableStateOf<List<BatchItem>>(emptyList())
         private set
     var batchTotal by mutableStateOf(0)
         private set
     var batchDone by mutableStateOf(0)
         private set
+    /** 当前在看的批次项下标（-1 = 不在批量里） */
+    var batchActive by mutableStateOf(-1)
+        private set
 
-    data class BatchItem(val name: String, val count: Int, val ok: Boolean, val err: String = "")
+    /** 本次 load 是否由批量流程自动推进（只有它才在本份识别完后自动 load 下一份） */
+    private var batchAuto = false
+
+    data class BatchItem(
+        val uri: Uri,
+        val name: String,
+        val count: Int = 0,
+        val ok: Boolean = false,
+        val err: String = "",
+        val done: Boolean = false
+    )
 
     /**
-     * 批量导入：把多份 PDF 排进队列，逐份识别。
+     * 批量导入：把多份 PDF 排进本批列表，逐份识别。
      *
      * 不自动导出，是因为安卓的保存要走 SAF 授权（用户得选目录），
      * 静默写盘既拿不到权限也不该替用户决定存哪儿。
-     * 每份识别完都会记进汇总，用户可以照着汇总逐份确认、逐份导出；
-     * 替换账本是进程级单例，所以跨文件同名必得同一假名。
+     * 每份识别完都留在本批列表里（见 [batchItems]），用户点某一项就能切回去
+     * 逐份确认、逐份导出；替换账本是进程级单例，跨文件同名必得同一假名。
      */
     fun startBatch(uris: List<Uri>) {
-        val list = uris.filter { it != null }
+        val list = uris.filter { it != null }.distinct()
         if (list.isEmpty()) return
         if (list.size == 1) {
-            batchItems = emptyList(); batchTotal = 0; batchDone = 0
+            clearBatch()
             load(list[0])
             return
         }
-        batchQueue = list
-        batchItems = emptyList()
-        batchTotal = list.size
+        clearBatch()
+        val ctx = getApplication<Application>()
+        batchItems = list.map { u ->
+            val n = runCatching { queryName(ctx, u) }.getOrNull()
+                ?: (tr("文档", "document") + ".pdf")
+            BatchItem(u, n)
+        }
+        batchTotal = batchItems.size
         batchDone = 0
-        load(list.first())
+        batchActive = 0
+        batchAuto = true
+        load(batchItems[0].uri)
     }
 
+    /** 当前批次项的识别结果写回列表（切回来的那份刷新处数/状态） */
+    private fun syncActiveBatchItem() {
+        val idx = batchActive
+        if (idx !in batchItems.indices) return
+        batchItems = batchItems.toMutableList().also {
+            it[idx] = it[idx].copy(count = findings.size, ok = true, err = "", done = true)
+        }
+        batchDone = batchItems.count { it.done }
+    }
+
+    /** 批量自动推进：把当前项记为已完成，再 load 下一个未完成项 */
     private fun advanceBatch(ok: Boolean, err: String = "") {
         if (batchTotal == 0) return
-        batchItems = batchItems + BatchItem(
-            docName, if (ok) findings.size else 0, ok, err
-        )
-        batchDone = batchItems.size
-        batchQueue = batchQueue.drop(1)
-        if (batchQueue.isNotEmpty()) {
-            load(batchQueue.first())
+        val idx = batchActive
+        if (idx in batchItems.indices) {
+            batchItems = batchItems.toMutableList().also {
+                it[idx] = it[idx].copy(
+                    count = if (ok) findings.size else 0,
+                    ok = ok, err = if (ok) "" else err, done = true
+                )
+            }
+            batchDone = batchItems.count { it.done }
+        }
+        val next = batchItems.indexOfFirst { !it.done }
+        if (next >= 0) {
+            batchActive = next
+            batchAuto = true
+            load(batchItems[next].uri)
         } else {
+            batchAuto = false
             toast(
                 tr(
-                    "批量识别完成：${batchItems.count { it.ok }}/${batchTotal} 份",
-                    "Batch scanned: ${batchItems.count { it.ok }}/$batchTotal"
+                    "批量识别完成：${batchItems.count { it.ok }}/${batchTotal} 份，可在本批列表里点选切换",
+                    "Batch scanned: ${batchItems.count { it.ok }}/$batchTotal · tap a file in the batch list to switch"
                 )
             )
         }
     }
 
+    /**
+     * 本批列表点哪份切哪份：只切已识别完的项，切过去后识别完停在那一份，
+     * 不再自动跳到下一份（batchAuto=false），可以单独勾选/修改/按页导出。
+     */
+    fun switchBatch(i: Int) {
+        if (i !in batchItems.indices) return
+        if (i == batchActive) return
+        if (!batchItems[i].done) return
+        if (stage == Stage.LOADING || stage == Stage.MASKING) return
+        batchActive = i
+        batchAuto = false
+        load(batchItems[i].uri)
+    }
+
     fun clearBatch() {
-        batchQueue = emptyList()
+        batchAuto = false
+        batchActive = -1
         batchItems = emptyList()
         batchTotal = 0
         batchDone = 0
@@ -793,7 +846,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     val name = queryName(ctx, uri) ?: (tr("文档", "document") + ".pdf")
                     jobDocName = name
                     jobDocTotal = if (batchTotal > 0) batchTotal else 0
-                    jobDocIndex = if (batchTotal > 0) (batchDone + 1) else 0
+                    jobDocIndex = if (batchTotal > 0 && batchActive >= 0) batchActive + 1 else 0
                     val tmp = File(ctx.cacheDir, "src_" + System.currentTimeMillis() + ".pdf")
                     // 拷文件也报进度：大文件在低端机上要几秒，不给数字就像卡死
                     val totalBytes = runCatching {
@@ -897,8 +950,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     toast(tr("已恢复上次的编辑与擦除", "Restored your last edits"))
                 }
                 stage = Stage.READY
-                // 批量：本份识别完就记一行，并自动推进下一份
-                if (batchTotal > 0) advanceBatch(true)
+                // 批量：自动推进时记这一份并 load 下一份；点列表切回来的那份只刷新状态
+                if (batchTotal > 0) {
+                    if (batchAuto) advanceBatch(true) else syncActiveBatchItem()
+                }
                 ocrStats = OcrEngine.lastStats.let {
                     if (it == "无需 OCR" || it == "模型未就绪") "" else it
                 }
@@ -935,11 +990,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }.onFailure {
                 endJob()
-                // 批量里某一份失败要往下走，不能整批停在这里
-                if (batchTotal > 0) {
+                // 批量里某一份失败要往下走，不能整批停在这里；
+                // 点列表切回来的那份失败、或用户自己点了停止，不再自动往下跑
+                if (batchTotal > 0 && batchAuto && it !is JobCancelled) {
                     advanceBatch(false, it.message ?: tr("未知错误", "unknown error"))
                     return@launch
                 }
+                batchAuto = false
                 docKey = ""
                 erasers = emptyMap()
                 stage = Stage.HOME
@@ -1005,6 +1062,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 手动删掉的框又冒出来，那就不叫「接着编辑」了。
      */
     fun resumeDraft() {
+        clearBatch()
         val ctx = getApplication<Application>()
         val snap = DraftStore.load(ctx)
         if (snap == null) {
@@ -1073,6 +1131,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun reset() {
         // 先把这次的编辑记下来（勾了「保留上次编辑」的话，下次导入同一份还能接回来）
         snapshot()
+        clearBatch()
         docFile?.let { runCatching { it.delete() } }
         stage = Stage.HOME
         docName = ""

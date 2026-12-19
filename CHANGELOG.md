@@ -1,3 +1,52 @@
+# 1.4.12.9（2026-12-19）
+
+**中文** | [English](#14129)
+
+更新级别：小修（安卓端批量导入新增「本批 N 份」列表，可逐份切换与导出）
+
+> **一句话**：安卓批量导入后显示「本批 N 份」列表，点哪份切哪份并停在该份，可逐份导出。
+
+## 1. 修复：安卓批量导入后无法切回前几份（仅安卓）
+
+- 批量识别完成后保留完整本批列表：文件名 + 状态（✓ 命中处数 / ✕ 失败 / 待识别），当前项高亮，可横向滑动。
+- 点任意已识别项切回该份并停在那一份（不再自动跳走），可单独勾选、修改、按页导出和保存。
+- 自动推进只在批量识别过程中发生；切换、单文件导入、恢复草稿、返回首页会停止或清空本批状态，不会把旧批次带进新文档。
+- 失败的一份留在列表里可点选重试；批量完成提示改为「可在本批列表里点选切换」。
+
+## 2. 说明：本轮范围（仅安卓端）
+
+- Windows / Linux 桌面端（exe、MSIX、AppImage、WinGet 为同一程序）批量导入是自动逐份识别并导出、带汇总条，本轮未改。
+
+## 3. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1209.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.9。
+
+---
+
+<a id="14129"></a>
+## English
+
+**English** | [中文](#14129)
+
+> **In one line**: Android batch import now keeps a "Batch of N" list — tap any file to switch back and export it individually.
+
+## 1. Fixed: Android batch import could not return to earlier files (Android only)
+
+- After the batch scan, the full list stays on screen: file name + status (✓ count / ✕ failed / pending), current item highlighted, horizontally scrollable.
+- Tap any scanned item to switch back and stay on that file (no auto-advance), so it can be edited, exported page by page and saved on its own.
+- Auto-advance only happens during the batch scan itself; switching, single-file import, draft restore and going home stop or clear the batch so an old batch never leaks into a new document.
+- Failed items stay in the list and can be tapped to retry; the batch-done toast now points to the batch list.
+
+## 2. Scope
+
+- Windows / Linux desktop (exe, MSIX, AppImage and WinGet ship the same program) already scans and exports every file in a batch with a summary strip; unchanged in this release.
+
+## 3. Five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1209.0), Linux AppImage, Android APK and WinGet manifests are aligned to 1.4.12.9.
+
+---
+
 # 1.4.12.8（2026-12-19）
 
 **中文** | [English](#14128)

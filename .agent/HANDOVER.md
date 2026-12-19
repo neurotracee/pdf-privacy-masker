@@ -19,6 +19,15 @@
 
 ---
 
+## 2026-12-19 · 1.4.12.9：安卓批量导入「本批 N 份」列表与逐份切换
+- 做了什么：安卓端批量导入多份 PDF 保留完整本批列表（文件名 + 待识别/✓处数/✕，当前高亮）；点任一项切回该份并停在该份（`batchAuto=false`），可单独勾选/修改/按页导出；切换、单文件导入、恢复草稿、回首页清批次，避免旧批次串进新文档；失败项留在列表可点选重试。
+- 改了哪些文件：安卓 `AppViewModel.kt` / `App.kt` / `WorkScreen.kt`（新增 `BatchStrip`）；`docs/17-安卓批量导入本批列表处理记录.md`、`CHANGELOG.md`、`release/v1.4.12.9/RELEASE-NOTES.md`、`version_info.txt`、`build.gradle.kts`、站点与 WinGet/scoop 清单。
+- 怎么验证的：`compileRegularReleaseKotlin` 通过（仅既有警告）；`release_gate.py` 全过；可编辑的安卓真机界面未操作（设备边界：只装 APK 不启动，需用户明确授权）。
+- 本次未做，留待下次：桌面端（Windows/Linux）批量汇总条加点击切换（本轮只要求安卓端）；双栏扫描件 OCR 长邮箱/手机号误读、双栏折行地址右栏承接等既有待办不变。
+- 本次无外部 ZIP 反馈包。
+
+---
+
 ## 2026-12-19 · 1.4.12.8：复核包 v1.4.12.7（姓名框右扩 + 极端场景二轮）修复
 - 做了什么：按 ZIP `PDF打码_测试与Issue_20261219` 修复姓名框右扩（两端删除 `e+4` 吞字循环与 `3.2` 封顶、OCR 末字窄框补偿+下一字 x0 硬上限、共用边界函数）、占位姓名识别与「到庭」误判拦截、极端场景二轮 ISSUE-01~04（跨行标签护栏/字母前缀就医编号/车牌语境「车牌号·号牌」/并列末位剥动词）；ISSUE-05/06 记待办。
 - 改了哪些文件：`pdfmask.py`、安卓 `Detector.kt`/`Model.kt`/`Tables.kt`/`OcrEngine.kt`、`NameScanTest.kt`、`dev/test_name_rules.py`、`docs/16-复核包v1.4.12.7处理记录.md`、`CHANGELOG.md`、`release/v1.4.12.8/RELEASE-NOTES.md`、`version_info.txt`、`build.gradle.kts`、站点与 WinGet/scoop 清单。
