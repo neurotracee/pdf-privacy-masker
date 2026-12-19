@@ -238,4 +238,37 @@ class NameScanTest {
             no.rect.x1 <= boxes[e]!!.rect!!.x0 + 0.01f)
         assertTrue("OCR 末字窄框没有补宽：${no.rect}", no.rect.x1 >= lr.x0 + 5f - 0.01f)
     }
+
+    // ---- 2026-12-19 第三轮真实文档：安卓端补齐文字层折行/粘连三项 -----------------------------
+
+    @Test
+    fun compound_surname_wrap_is_joined_and_fragment_removed() {
+        val fs = Detector.detect(listOf(page(
+            line("原告：欧阳", y = 100f),
+            line("志强，男，1978年9月12日出生。", y = 134f)
+        )))
+        val names = fs.filter { it.type == Kind.NAME }.map { it.text }
+        assertTrue("复姓折行没合并：$names", "欧阳志强" in names)
+        assertTrue("残缺复姓没撤掉：$names", "欧阳" !in names)
+    }
+
+    @Test
+    fun glued_phone_before_idcard_is_split() {
+        val fs = Detector.detect(listOf(page(line("139-1234-5678440301198506151238"))))
+        val phones = fs.filter { it.type == Kind.PHONE }.map { it.text }
+        assertTrue("粘连表格里手机号没拆出来：$phones",
+            phones.any { it.filter { c -> c.isDigit() }.length == 11 })
+    }
+
+    @Test
+    fun phone_label_wrap_joins_both_halves() {
+        val fs = Detector.detect(listOf(page(
+            line("出租方（甲方）：赵志强，联系电话：1", y = 100f),
+            line("3700137000。", y = 134f)
+        )))
+        val ph = fs.filter { it.type == Kind.PHONE && it.note == "跨行拼接" }
+        assertTrue("电话折行两段没盖全：${ph.map { it.text + "@" + it.rect }}", ph.size >= 2)
+        val digits = ph.joinToString("") { f -> f.text.filter { c -> c.isDigit() } }
+        assertTrue("拼起来不是原号码：$digits", digits == "13700137000")
+    }
 }

@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.10"
+VERSION = "1.4.12.12"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -582,6 +582,12 @@ RE_NAME_ROLE = re.compile(
     r"(?=[，,。、；;：:）)】\s]|$|（|\(|与|和|及|向|到|在|系|为|是|已|未|将|应|于|"
     r"称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不|至|负|各|二|三|四|五|六|七|八|九|十|出|[甲乙丙丁申内]方)"
 )
+# 医疗文书落款：「主治医师：张伟」「住院医师李静」——扫描件常把冒号吃掉，
+# 只剩「住院医师李静」连写。这里角色后的候选走弱语境校验（必须是姓氏表开头的
+# 合格姓名），「医生建议」「主任会议」这类不会被当成姓名。
+RE_NAME_MEDIC = re.compile(
+    r"(?:副主任医师|主任医师|主治医师|住院医师|医师|医生|护士长|护士|科主任|主任)\s*[:：]?\s*"
+    r"([\u4e00-\u9fa5·]{2,4})")
 # 「被告某某为某公司法定代表人」：角色词 + 两字姓名 + 为/系/担任，
 # 即便姓名恰好撞了普通词也按姓名处理——「X为/系+机构职务」是强人物槽位，
 # 普通动词/名词进不来（「被告陈述未」后面不是为/系）。
@@ -1248,6 +1254,13 @@ def _scan_names_prose(text, skip_prefix=0, prev_tail="", next_head=""):
     if n < 2:
         return out
     chain_ends = set()
+    # 票据/公文标题、印章、表头这类行里 OCR 常把底纹上的字拼成「两字姓名」
+    # （第三轮 R01 印章「合同专用章」读出「关月」、R05 银行回单表头读出「单电」）。
+    # 这类行正常不会用无标签叙述句写人名（真实姓名都跟「户名/甲方/法定代表人」等
+    # 字段走强规则），两字叙述候选一律不要。
+    _boiler = any(w in text for w in (
+        "专用章", "盖章", "银行", "回单", "发票", "收据", "医院",
+        "有限", "公司", "委员会", "转账", "存根"))
 
     def starts_name(q):
         """q 位置是否开始另一个姓名（连续姓名串：王建国李秀英张伟）。"""
@@ -1331,6 +1344,8 @@ def _scan_names_prose(text, skip_prefix=0, prev_tail="", next_head=""):
                 if not right_ok(q):
                     continue
                 cand = text[p:q]
+                if len(cand) == 2 and _boiler:
+                    continue
                 # 叙述文本走严格口径：首字姓氏 + 名用字 + 末字/黑名单三层全过
                 if not _name_ok(cand, "weak"):
                     continue
@@ -2910,6 +2925,20 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
     # 10.2 行尾「员：姓名」：长标签被 OCR 吃成单个残字
     for m in RE_NAME_TAIL_COLON.finditer(text):
         add_name(m.start(1), m.end(1), m.group(1), "strong")
+    # 10.2b 医疗落款（含冒号被吃掉连写的情况）
+    for m in RE_NAME_MEDIC.finditer(text):
+        add_name(m.start(1), m.end(1), m.group(1), "weak")
+    # 10.3 对话称呼：「王建国，你新手机号是」——聊天截图里句首姓名没有角色词，
+    #     但后面紧跟「，你/您/请/麻烦」是最典型的当面称呼。姓名从逗号往左按姓氏表取。
+    for m in re.finditer(r"[，,]\s*(?:你|您|请|麻烦|帮)", text):
+        got = _name_left_of(text, m.start(), 4)
+        if got and len(got[2]) == 4 and got[2][:2] not in COMPOUND_SURNAME:
+            # 截图上头像里的单字被 OCR 粘在姓名前面（「李」+「王建国，你…」），
+            # 会把 4 字串当单姓姓名；退回 3 字取右对齐的真名。
+            got = _name_left_of(text, m.start(), 3)
+        if got:
+            s, e, cand = got
+            add_name(s, e, cand, "strong")
 
     # 11. 完全无提示的人名
     #    11a 间隔号姓名 / 空格夹姓名（先于叙述规则，避免「欧阳·明轩」只认成「欧阳」）
@@ -2939,7 +2968,10 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
     #    覆盖范围也是整段，真正的「某省某市」跟着被盖住。排除「居住」这种复合词。
     if any(x["type"] == "name" for x in found):
         i = text.find("住")
-        if i >= 0 and (i == 0 or text[i - 1] != "居") and 2 <= len(text) - i - 1 <= 12:
+        # 「住院医师：李静」这类职务落款也含「住」字，不能当残缺的「住址」处理后缀。
+        if i >= 0 and (i == 0 or text[i - 1] != "居") and 2 <= len(text) - i - 1 <= 12 \
+                and not text.startswith(("住院", "住房", "住宿", "住校", "住户", "住店"), i) \
+                and not re.search(r"[：:]", text[i:]):
             # 范围取「同行姓名块的右边界 → 行尾」：OCR 把「某省某市住址」认成
             # 「住小工」时，单个字的框未必压在真正的字形上，用整段区间才不会
             # 留下半截。
@@ -3640,6 +3672,10 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                         for info in page.get_images(full=True):
                             xref = info[0]
                             for ir in page.get_image_rects(xref):
+                                # get_image_rects 给的是底层内核矩形，先包成本项目的
+                                # Rect：两套类型直接做 & 会抛异常（被外层 except 吞掉），
+                                # 结果内嵌大图永远 OCR 不到（第三轮 R20 整张证件原样露出）。
+                                ir = Rect(ir)
                                 if ir.is_empty or ir.width < 40 or ir.height < 40:
                                     continue
                                 if float(ir.width) * float(ir.height) < parea * 0.12:
@@ -3820,11 +3856,18 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
     # 露在外面——「1402」露出来，配合出生日期就能猜出整个号码。
     # 号码两侧通常只可能是冒号、逗号、空白，扩半个字高不会盖掉有意义的正文。
     for f in findings:
-        if f.get("type") in ("idcard", "bankcard", "phone", "tel") \
+        if f.get("type") in ("idcard", "bankcard", "phone", "tel", "email") \
                 and f.get("src") == "ocr":
             r = f["rect"]
             h = max(1.0, float(r.height))
             f["rect"] = Rect(r.x0 - h * 45 / 100, r.y0, r.x1 + h * 82 / 100, r.y1)
+        elif f.get("type") == "address" and f.get("src") == "ocr":
+            # 住址的最后一个字（「号/室/栋」）常被检测框裁掉半个字身、露在框外
+            # （第三轮 R06 聊天截图、R20 身份证复印图里那个「号」）。住址右侧
+            # 通常接着空白或行尾，往右补 0.62 字高最多少盖一截空白或标点。
+            r = f["rect"]
+            h = max(1.0, float(r.height))
+            f["rect"] = Rect(r.x0 - h * 0.08, r.y0, r.x1 + h * 62 / 100, r.y1)
     findings = _dedupe(findings)
     findings = _dedupe(_spread_confirmed_names(doc, findings, ocr_lines))
     # 疑似人名：证据不足、默认不打码，但列出来让用户一眼确认

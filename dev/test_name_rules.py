@@ -285,6 +285,32 @@ def extra_checks():
             or not any(t == "idcard" and x == "440301198506151238" for t, x in got):
         print("FAIL [粘连表格] 拆分不对：%s" % (got,))
         bad += 1
+
+    # 第三轮 R06 聊天称呼：头像字「李」粘在姓名前，也要取右对齐的真名王建国
+    total += 1
+    got = [(f["type"], f["text"]) for f in m._scan_line(
+        "財木園4李王建国,你新手机号是", None, 0) if f["type"] == "name"]
+    if not any(x == "王建国" for _, x in got):
+        print("FAIL [对话称呼] 没认出王建国：%s" % (got,))
+        bad += 1
+
+    # 第三轮 R02 医疗落款：OCR 吃掉冒号（住院医师李静），且不得把尾部当成地址兜底
+    total += 1
+    fs = m._scan_line("科主任:欧阳志强 主治医师:张伟 住院医师李静", None, 0)
+    nms = [f["text"] for f in fs if f["type"] == "name"]
+    if not all(n in nms for n in ("欧阳志强", "张伟", "李静")):
+        print("FAIL [医疗落款] 姓名漏检：%s" % (nms,))
+        bad += 1
+
+    # 第三轮 R01/R05 印章/表头噪声：票据公文行里的两字叙述姓名一律不认
+    total += 1
+    bad_names = []
+    for line in ("用亡(关月)言向专用草中方(盖单):甲方(盖章)合同专用章",
+                 "中国工商银行国工K工中国工商银行行日电子转账向单电发恒丰电子转账回单"):
+        bad_names += [f["text"] for f in m._scan_line(line, None, 0) if f["type"] == "name"]
+    if bad_names:
+        print("FAIL [票据噪声] 误判姓名：%s" % (bad_names,))
+        bad += 1
     return bad, total
 
 

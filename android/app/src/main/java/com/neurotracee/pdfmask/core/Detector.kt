@@ -234,10 +234,20 @@ object Detector {
                 val nextHead = if (li + 1 < p.lines.size) p.lines[li + 1].text.trimStart().take(1) else ""
                 val curSkip = skipNext
                 skipNext = 0
+                val before = findings.size
                 findings.addAll(scanLine(line, p.index, curSkip, prevTail, nextHead))
                 if (li + 1 < p.lines.size) {
                     val joined = nameAcrossLines(line, p.lines[li + 1], p.index)
                     if (joined != null) {
+                        val sup = joined.third
+                        if (sup != null) {
+                            // 复姓折行合并后，本行按标签认出的残缺「欧阳」要撤掉，避免重复/半截
+                            for (k in findings.size - 1 downTo before) {
+                                if (findings[k].type == Kind.NAME && findings[k].text == sup) {
+                                    findings.removeAt(k)
+                                }
+                            }
+                        }
                         findings.add(joined.first)
                         skipNext = joined.second
                     }
@@ -535,12 +545,43 @@ object Detector {
             """\s*[:：]?\s*[\u4e00-\u9fa5]{2,4}$"""
     )
 
-    private fun nameAcrossLines(cur: Line, nxt: Line, page: Int): Pair<Finding, Int>? {
+    private fun nameAcrossLines(cur: Line, nxt: Line, page: Int): Triple<Finding, Int, String?>? {
         val stripped = cur.text.trimEnd()
         val nt = nxt.text
         if (stripped.isEmpty() || nt.isEmpty()) return null
         if (crossLabelHead.containsMatchIn(nt)) return null
-        if (nameTailDone.containsMatchIn(stripped)) return null
+        val endsCompound = T.COMPOUND_SURNAME.any { stripped.endsWith(it) }
+        if (nameTailDone.containsMatchIn(stripped) && !endsCompound) return null
+        // ③ 复姓折行（与桌面端 _name_across_lines 同构）：「原告：欧阳」+「志强，男…」
+        //    上一行以复姓收尾、下一行以 1~2 个名用字开头。合并成「欧阳志强」，
+        //    默认只遮下一行的名（姓氏留在上行），rectFull 为两行并集供「连姓氏一起遮」。
+        //    第三返回值是需要在主循环里抑制掉的残缺复姓姓名（本行已按标签认出的「欧阳」）。
+        if (endsCompound) {
+            val cs = T.COMPOUND_SURNAME.firstOrNull { stripped.endsWith(it) }
+            if (cs != null && stripped.length - cs.length >= 0) {
+                val csStart = stripped.length - cs.length
+                val m2 = Regex("^[\\s\\u3000]*([\\u4e00-\\u9fa5]{1,2})").find(nt)
+                if (m2 != null && csStart + 2 <= cur.chars.size) {
+                    val head2 = m2.groups[1]!!.value
+                    val hs2 = m2.groups[1]!!.range.first
+                    for (gl in listOf(2, 1)) {
+                        if (gl > head2.length) continue
+                        val part = head2.substring(0, gl)
+                        if (part.any { it !in T.GIVEN_CHARS }) continue
+                        val cand = cs + part
+                        if (cand in T.COMMON_WORD_STOP || cand in T.NAME_STOP || cand in T.NAME_FALSE) continue
+                        if (!nameOk(cand, "weak")) continue
+                        val after = if (hs2 + gl < nt.length) nt[hs2 + gl] else null
+                        if (after != null && isHan(after) && after !in T.RIGHT_PRED) continue
+                        val r1 = spanRectContig(cur.chars, csStart, csStart + 2) ?: continue
+                        val r2 = spanRectContig(nxt.chars, hs2, hs2 + gl) ?: continue
+                        val f = Finding(page, Kind.NAME, cand, r2.first, "跨行姓名")
+                        f.rectFull = r1.first.union(r2.first)
+                        return Triple(f, hs2 + gl, cs)
+                    }
+                }
+            }
+        }
         val li = stripped.length - 1
         val tail = stripped[li]
         if (!isHan(tail)) return null
@@ -561,7 +602,7 @@ object Detector {
             if (cand.length - keep < 1) continue
             val f = Finding(page, Kind.NAME, cand, r2.first, "跨行姓名")
             f.rectFull = r2.first
-            return Pair(f, hs + gl)
+            return Triple(f, hs + gl, null)
         }
         return null
     }
@@ -821,6 +862,12 @@ object Detector {
         }
 
         // 3. 手机号
+        // 3.0 表格相邻单元格无空格粘连：带分隔符手机号后面直接贴 15 位以上数字
+        //     （「139-1234-5678」+ 身份证号粘成一串），先按前置手机号单独认领。
+        for (m in RE_GLUED_PHONE.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            add(Kind.PHONE, g.range.first, g.range.last + 1, g.value, "粘连拆分")
+        }
         for (rx in listOf(T.RE_MOBILE, T.RE_MOBILE_SEP)) {
             for (m in rx.findAll(text)) add(Kind.PHONE, m.range.first, m.range.last + 1, m.value)
         }
@@ -1387,6 +1434,8 @@ object Detector {
      * 单行看它们都不成立，正则全都不认，于是整条原样留在页面上。
      * 只在「本行顶到行尾、下行接着写」时拼接，并且拼完整后要过形态校验。
      */
+    private val RE_GLUED_PHONE = Regex("""(?<![0-9])(1[3-9][0-9][\- ][0-9]{4}[\- ][0-9]{4})(?=[0-9]{15,})""")
+
     private fun scanNumberAcrossLines(page: PageText): List<Finding> {
         val out = mutableListOf<Finding>()
         for (i in 0 until page.lines.size - 1) {
@@ -1436,6 +1485,38 @@ object Detector {
                             out.add(Finding(page.index, Kind.ADDRESS,
                                 seg2.substring(0, n2).trim(), r2, "跨行承接"))
                         }
+                    }
+                }
+            }
+
+            // 1c) 联系电话标签折行（与桌面端 _phone_label_wrap 同构）：
+            //     上一行以「联系电话：」或「联系电话：1」收尾，下一行以数字开头。
+            //     长行在页边被截断，11 位号码被拆成「1」+「3700137000」，
+            //     两段单看都不是手机号；强标签在、拼起来 9~13 位就把两段都盖掉。
+            val lp = Regex("""(?:联系电话|联系方式|手机号码|手机号|电\s*话|手\s*机|Tel|TEL)\s*[:：]?\s*([0-9][0-9\-\s]{0,4})?\s*[:：]?\s*$""")
+                .find(t1.trimEnd())
+            if (lp != null) {
+                val nb = Regex("""^([0-9][0-9\-\s]{3,14})""").find(t2)
+                if (nb != null) {
+                    val gb = nb.groups[1]!!
+                    val btxt = gb.value.trimEnd()
+                    val ga = lp.groups[1]
+                    val aDigits = ga?.value?.filter { it.isDigit() } ?: ""
+                    val bDigits = btxt.filter { it.isDigit() }
+                    if (aDigits.length + bDigits.length in 9..13) {
+                        if (ga != null) {
+                            val aRaw = ga.value.trimEnd()
+                            if (aRaw.isNotEmpty()) {
+                                spanRect(cur.chars, ga.range.first, ga.range.first + aRaw.length)?.let {
+                                    out.add(Finding(page.index, Kind.PHONE, aRaw, it, "跨行拼接"))
+                                }
+                            }
+                        }
+                        val lead2 = nxt.text.length - nxt.text.trimStart().length
+                        spanRect(nxt.chars, lead2, lead2 + btxt.length)?.let {
+                            out.add(Finding(page.index, Kind.PHONE, btxt, it, "跨行拼接"))
+                        }
+                        continue
                     }
                 }
             }

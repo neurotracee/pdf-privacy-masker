@@ -95,7 +95,7 @@ _MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 _STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 
-def normalize_contrast(rgb):
+def normalize_contrast(rgb, wide_gate=False):
     """低对比度纸面页的对比度归一化。
 
     现实里被「故意刁难」的扫描件常常长这样：泛黄的纸底本身就是浅灰
@@ -113,6 +113,22 @@ def normalize_contrast(rgb):
 
     只影响检测与识别的输入，打码坐标仍然按原图算，所以不会错位。
     """
+    # ⓪ 带色底纹（淡蓝身份证底、黄底翻拍纸、彩色聊天气泡、防伪网格/水印）：
+    #    把这些底纹里的亮色（≥190）直接漂白成白，暗字原样保留，检测头不再被
+    #    底纹/水印干扰。第三轮 R04 淡蓝身份证、R11 黄底低清翻拍、R06 彩色聊天
+    #    截图、R20 内嵌浅蓝证件图在原始图上都被底纹干扰（R04 三行并成一块、
+    #    R11 18 位号码只认出 10 位、R20 内嵌图整页 0 框），漂白后整行干净。
+    #    只在「带色像素（亮 150~250 且 RGB 差值 ≥10）占全图 ≥6%」时触发，
+    #    纯白/灰白的普通扫描件不触发，仍走下面的对比度拉伸。
+    _sub4 = rgb[::4, ::4].astype(np.float32)
+    _g4 = _sub4.mean(axis=2)
+    _mx4 = _sub4.max(axis=2)
+    _mn4 = _sub4.min(axis=2)
+    _tint = ((_g4 >= 150) & (_g4 <= 250) & ((_mx4 - _mn4) >= 10))
+    if float(_tint.mean()) >= 0.06:
+        gg = rgb.astype(np.float32).mean(axis=2)
+        out = np.where(gg >= 190.0, 255.0, gg).astype(np.uint8)
+        return np.repeat(out[:, :, None], 3, axis=2)
     g = rgb.astype(np.float32).mean(axis=2)
     sub = g[::4, ::4]
     lo, hi = np.percentile(sub, [CONTRAST_LO_P, CONTRAST_HI_P])
@@ -121,7 +137,16 @@ def normalize_contrast(rgb):
     # 仍在 240 以上、与纸底只差几个灰阶，硬拉伸会把整页噪点放大成满屏
     # 假笔画，检测头反而全面失效（倾斜扫描件 S1/S3 即因此错位）。
     # 只有纸底确有较暗墨迹（lo 明显低于白场、且与纸底拉开距离）才拉伸。
-    if med < CONTRAST_PAPER_MIN or (hi - lo) >= CONTRAST_MIN_RANGE or (hi - lo) < 2:
+    # 有光照渐变/阴影的拍照件（先 flatten 再进来）改用宽分位 p1~p99 判动态
+    # 范围：阴影页 flatten 后纸底极亮（p5≈240、p90≈255），仍用 p5~p90 会把
+    # 整页暗字一起拉爆（第三轮 R08 斜拍简历因此读成乱码）；它本来字够黑
+    # （p1≈46），p99-p1 远超阈值，宽分位能正确判为「无需拉伸」。
+    if wide_gate:
+        p1, p99 = np.percentile(sub, [1, 99])
+        span = p99 - p1
+    else:
+        span = hi - lo
+    if med < CONTRAST_PAPER_MIN or span >= CONTRAST_MIN_RANGE or span < 2:
         return rgb
     # 近纯白纸面（>92% 像素在 246 以上）才是「白纸 + 噪点」：此时拉伸只会
     # 放大噪点。带浅灰纸底/浅色纹理的正常扫描件（P5 那种纸底 240~246 占
@@ -1029,13 +1054,13 @@ class OcrEngine(object):
         # 扫描件漏检的头号原因）；有明显光照渐变的，先把光照除掉再拉伸，
         # 否则暗区会被压死、行与行粘成一片。正常页面这两步都不生效。
         if has_gradient(full):
-            work = normalize_contrast(flatten_illumination(full))
+            work = normalize_contrast(flatten_illumination(full), wide_gate=True)
             # 检测另用一张「只拉对比度、不去光照」的图：去光照会把纸面和行间
             # 空隙一起压灰，检测头在行间也能输出概率，相邻两行于是连成一个
             # 连通域（实测同一页：去光照后 49 个框里只有 33 个是单行，不去光照
             # 有 38 个）。识别仍然用去光照那张——灰度字必须先把光照除掉才认得出。
             # 两张图尺寸完全一致，坐标通用。
-            det_img = normalize_contrast(full)
+            det_img = normalize_contrast(full, wide_gate=True)
         else:
             work = normalize_contrast(full)
             det_img = work

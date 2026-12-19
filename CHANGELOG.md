@@ -1,3 +1,86 @@
+# 1.4.12.12（2026-12-19）
+
+**中文** | [English](#141212)
+
+更新级别：建议（修复内嵌证件图/聊天截图/底纹证件 OCR 漏检 + 规则补漏与降噪）
+
+> **一句话**：修好内嵌证件图、彩色聊天截图与底纹低清证件的 OCR 漏检，补聊天称呼与医疗落款、票据降噪，安卓同步三项文字层规则。
+
+## 1. 修复：OCR 预处理与版面（Windows + Linux）
+
+- **带色底纹/彩色页面**：淡蓝证件底纹、黄底低清翻拍、彩色聊天气泡、内嵌浅蓝证件图等「带色像素占全图一定比例」的页面，先把亮色底纹/防伪网格/水印漂白再检测识别；普通白纸扫描件保持原路径不变。此前这类页面检测框粘成一块、号码只认半截或整页 0 框，现在整行恢复正常。
+- **阴影/斜拍照片**：有光照渐变的页面改用宽分位判动态范围，不再把已经够黑的拍照页整页拉爆。
+- **同页内嵌大图**：修正图片区域矩形与页面矩形求交时的类型不匹配（异常被吞），有文字层页面里的大尺寸内嵌证件图/扫描图现在确实会单独 OCR，与文字层取并集。
+- **长号码/邮箱/住址余量**：邮箱并入长号码右侧余量；住址右侧单独补 0.62 字高，补住被裁掉的末字「号」。
+
+## 2. 修复：规则补漏与降噪（Windows + Linux）
+
+- **聊天称呼**：姓名后紧跟「，你/您/请/麻烦/帮」时按对话称呼取名；头像单字粘在姓名前时取右对齐的真名。
+- **医疗落款**：`主治医师`/`主任医师`/`住院医师`/`医师`/`医生`/`护士`/`科主任`/`主任` 后面的姓名即使冒号被 OCR 吃掉也能识别。
+- **住址后缀兜底**：排除「住院/住房/住宿」等词与带冒号的职务行，不再把「住院医师：某甲」当成住址尾段。
+- **票据/印章噪声**：专用章、盖章、银行、回单、发票、收据、医院、公司等票据公文/印章/表头行里，不再接受无标签的两字叙述姓名，消除印章与表头文字被误判成人名。
+
+## 3. 修复：安卓端文字层三项
+
+- 复姓折行：上一行以复姓收尾、下一行以名开头时合并为完整姓名，并撤掉本行残缺复姓。
+- 粘连号码：表格里「手机号（带分隔符）+ 证件号」无空格粘连时先拆出手机号。
+- 联系电话标签折行：行尾标签/前段数字与下一行数字拼接后两段同遮。
+
+## 4. 说明：版本号
+
+- 本次属多枚 P0 隐私泄漏修复（内嵌证件图整张露出、彩色截图、底纹证件等），按自 1.4.12.10 起的规则从小数点后进两位：1.4.12.10 → 1.4.12.12。
+
+## 5. 说明：尚未覆盖（已记待办）
+
+- 强透视/大角度斜拍、双栏扫描列切分、手写批注区；低置信度提示/疑似名单界面尚未做。
+
+## 6. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1212.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.12。
+
+---
+
+<a id="141212"></a>
+## English
+
+**English** | [中文](#141212)
+
+> **In one line**: Fix OCR misses on embedded ID images, colorful chat screenshots and tinted low-DPI scans; add chat/medical name rules and receipt-noise guards, and sync three text-layer rules to Android.
+
+## 1. Fixed: OCR preprocessing and layout (Windows + Linux)
+
+- Tinted or colorful pages (blue-tinted ID backgrounds, yellow low-DPI photos, colored chat bubbles, embedded light-blue ID images) now whiten bright background tints, security grids and watermarks before detection; plain white scans keep the existing path.
+- Shadowed/tilted photos with uneven lighting use a wide percentile range to decide contrast normalization, so already-dark text is no longer blown out.
+- Embedded large images on text-layer pages: image rectangles are wrapped into the project Rect type before intersecting the page rectangle; the exception that was swallowed previously is gone, so the image region is actually OCR'd and merged with text-layer results.
+- Right-side margins: email joins the long-number margin; addresses get a right margin of 0.62 line height so a clipped final character is covered.
+
+## 2. Fixed: rule gaps and false-positive guards (Windows + Linux)
+
+- Chat vocatives: a name followed by "，你/您/请/麻烦/帮" is taken as a name; a single avatar character glued before the name is skipped by taking the right-aligned true name.
+- Medical signatures: names after 主治医师/主任医师/住院医师/医师/医生/护士/科主任/主任 are detected even when OCR drops the colon.
+- Address suffix fallback excludes words like 住院/住房/住宿 and role lines with colons, so a doctor signature line is not treated as an address tail.
+- Receipt/seal/header noise: unlabeled two-character prose names are rejected on lines containing 专用章/盖章/银行/回单/发票/收据/医院/有限/公司/委员会/转账/存根, removing seal and header OCR false positives.
+
+## 3. Fixed: Android text-layer items
+
+- Compound-surname line wrap merges into one name and removes the partial surname fragment from that line.
+- Glued table cells: a phone number with separators followed directly by an ID number is split out first.
+- Wrapped phone labels: a label or leading digit at line end is joined with the next line's digits and both segments are masked.
+
+## 4. Version numbering
+
+- This batch fixes multiple P0 privacy leaks (embedded ID image, colorful screenshot, tinted ID scans); per the rule from 1.4.12.10 the last number advances two digits: 1.4.12.10 → 1.4.12.12.
+
+## 5. Deferred
+
+- Strong perspective/large-angle photos, two-column scan layout and handwritten notes; low-confidence hints list UI.
+
+## 6. Five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1212.0), Linux AppImage, Android APK and WinGet manifests are aligned to 1.4.12.12.
+
+---
+
 # 1.4.12.10（2026-12-19）
 
 **中文** | [English](#141210)
