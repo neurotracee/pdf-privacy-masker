@@ -1,3 +1,66 @@
+# 1.4.12.7（2026-12-19）
+
+**中文** | [English](#14127)
+
+更新级别：建议（修误判、补企业名称识别与替换、补齐交互与姓氏三级范围）
+
+> **一句话**：新增企业名称识别与中性/占位符替换，修掉普通词与跨行姓名碎片误判，补齐安卓导出返回/进度/全屏撤销/效果预览和姓氏三级范围。
+
+## 1. 新增：企业名称识别与替换（Windows + Linux + 安卓）
+
+- 识别有限公司、有限责任/股份/集团/分公司/事务所/合作社等企业名称；排除「本公司/该公司/公司制度」等普通名词；整体命中不拆碎片。
+- 替换中性假名 `A公司/B集团/C分公司`，占位符 `〔企01〕`；同一企业跨文档一致；默认先问并建议打码；替换栏/弹窗补三模式定义说明。
+
+## 2. 修复：普通法律词与跨行姓名碎片误判（Windows + Linux + 安卓）
+
+- 扩充常见法律/事务词表，弱语境末字虚词拒收，正则路径统一过护栏。
+- 跨行姓名合并上一行末姓与下一行名用字，不再拆出半截姓名；支持「姓某名」三字姓名；去掉安卓姓名框 0.18 字宽右扩。
+- 云端 4 份误判样本 0 误判，姓名规则 55/55。
+
+## 3. 修复：安卓导出/进度/全屏/效果预览
+
+- 完成弹窗改为「继续编辑 / 返回主界面」并询问是否保留草稿；进度显示「第 N/M 份 · 文件名 · 第 x/y 页」；全屏补撤销/恢复；新增「查看效果」真实渲染预览。
+
+## 4. 修复：姓氏三级范围与叙述姓名矩形
+
+- 姓氏打码支持本页/本文档/全局三级（本页 > 本文档 > 全局）；安卓叙述姓名补 `rectFull`；关于/README/FAQ 维护节奏文案更新。
+
+## 5. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1207.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.7。
+
+---
+
+<a id="14127"></a>
+## English
+
+**English** | [中文](#14127)
+
+> **In one line**: Adds company-name detection and neutral/placeholder aliases, fixes common-word and cross-line name false positives, and adds Android export/return, richer progress, fullscreen undo/redo, effect preview and three-level surname scopes.
+
+## 1. New: company-name detection and replacement (Windows + Linux + Android)
+
+- Detects common Chinese company names including branches, groups and firms, excluding generic phrases such as "this company" or "company rules"; names are captured whole.
+- Neutral aliases: `A公司 / B集团 / C分公司`; placeholders: `〔企01〕…`, consistent across documents; included in "ask before masking" with a recommended-mask prompt; replacement UI explains all three modes.
+
+## 2. Fixed: common legal words and cross-line name fragments (Windows + Linux + Android)
+
+- Expanded legal/common word tables, weak-context function-word tail rejection, and context guard on regex entry points.
+- Cross-line names merge the surname at line end with given-name characters on the next line; supports three-character "surname + 某 + given" names; removed Android's extra 0.18-character width overshoot.
+- Four cloud false-positive samples now produce 0 hits; name rules 55/55.
+
+## 3. Fixed: Android export, progress, fullscreen and effect preview
+
+- Done dialog offers Keep editing / Back to Home and asks whether to save a draft; progress shows file N/M, filename and page x/y; fullscreen adds undo/redo; new Preview renders the current page through the export pipeline.
+
+## 4. Fixed: three-level surname scope and narrative name boxes
+
+- Surname masking supports page/document/global scopes with page > document > global priority; Android narrative names now carry `rectFull`; maintenance wording updated.
+
+## 5. Notes: five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1207.0), Linux AppImage, Android APK and WinGet manifests are all at 1.4.12.7.
+
 # 1.4.12.6（2026-12-17）
 
 **中文** | [English](#14126)

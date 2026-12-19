@@ -284,12 +284,12 @@ fun AboutPanel(
         Spacer(Modifier.height(10.dp))
         Text(
             T(
-                "维护节奏：我平时没有充足的时间和精力，大概一两个月才上来看一两次，" +
-                    "所以回复不会很快，别指望秒回。代码全部公开，修不动的地方欢迎你自己改、自己接着用；" +
+                "维护节奏：近期更新较频繁，待功能稳定后会放缓；回复可能不及时，别指望秒回。" +
+                    "代码全部公开，修不动的地方欢迎你自己改、自己接着用；" +
                     "协议允许商用，不用付钱也不用问我，照上面三条做就行。",
-                "Maintenance: I don't usually have enough time or energy for this project, so I only drop by " +
-                    "once every month or two — replies may be slow. " +
-                    "The code is fully open, so please feel free to fix or extend it yourself. Commercial use is " +
+                "Maintenance: updates are currently frequent and will slow down once the project stabilises. " +
+                    "Replies may be slow — please don’t expect instant answers. " +
+                    "The code is fully open, so feel free to fix or extend it yourself. Commercial use is " +
                     "allowed: no payment, no permission needed, just follow the three points above."
             ),
             fontSize = 11.sp,

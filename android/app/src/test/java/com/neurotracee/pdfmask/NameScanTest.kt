@@ -64,11 +64,64 @@ class NameScanTest {
             "安康→重庆 中转方案",
             "同程旅行 机票查询",
             "凌晨才到重庆，换乘高铁",
-            "携程/飞猪 比价"
+            "携程/飞猪 比价",
+            "劳动关系成立，用人单位应依法承担责任",
+            "由单位承担举证责任，拒不提供的承担不利后果",
+            "资金紧张为借口与单位协商"
         )
         val names = Detector.detect(listOf(page(*lines.map { line(it) }.toTypedArray())))
             .filter { it.type == Kind.NAME }
         assertTrue("普通词被当成姓名：${names.map { it.text }}", names.isEmpty())
+    }
+
+    @Test
+    fun company_names_are_detected_whole() {
+        val lines = listOf(
+            "甲方：平城市恒远劳务有限公司",
+            "乙方：云州建工集团有限公司",
+            "丙方：平城鑫达分公司",
+            "丁方：宏达集团",
+            "本公司制度规定：公司财产不得挪用"
+        )
+        val fs = Detector.detect(listOf(page(
+            *lines.mapIndexed { i, s -> line(s, y = 100f + i * 34f) }.toTypedArray()
+        )))
+        val orgs = fs.filter { it.type == Kind.COMPANY }.map { it.text }
+        assertTrue("企业名称漏检：$orgs",
+            "平城市恒远劳务有限公司" in orgs && "云州建工集团有限公司" in orgs &&
+                "平城鑫达分公司" in orgs && "宏达集团" in orgs)
+        assertTrue("普通名词「本公司/公司」不应被当企业名：$orgs",
+            orgs.none { it == "本公司" || it == "公司" || it == "公司制度" })
+        // 企业名已整体占用，不应再被姓名规则拆出碎片
+        assertTrue("企业名里拆出了姓名命中：${fs.filter { it.type == Kind.NAME }.map { it.text }}",
+            fs.none { it.type == Kind.NAME })
+    }
+
+    @Test
+    fun anon_style_name_with_mou_is_detected() {
+        val fs = Detector.detect(listOf(page(line("证人：姬某媛，女，1988年生"))))
+        val names = fs.filter { it.type == Kind.NAME }.map { it.text }
+        assertTrue("「姓某名」式姓名漏检：$names", names.any { it.contains("某") })
+    }
+
+    @Test
+    fun name_box_does_not_overshoot_next_char() {
+        val fs = Detector.detect(listOf(page(line("原告：王建国，男，1980年生"))))
+        val nm = fs.firstOrNull { it.type == Kind.NAME && it.text == "王建国" }
+        assertTrue("王建国没识别", nm != null)
+        // 「建国」两个字各 22pt，宽应 ≈44pt；旧版统一定位右沿 +0.18 字宽会多出 ~2.16pt
+        assertTrue("姓名框右边界多打了字：${nm!!.rect}", nm.rect.width <= 45.0f)
+    }
+
+    @Test
+    fun cross_line_name_is_joined_not_fragmented() {
+        val fs = Detector.detect(listOf(page(
+            line("仅有与其有利害关系的郭", y = 100f),
+            line("艾平的证人证言佐证，无其他有效证据", y = 134f)
+        )))
+        val names = fs.filter { it.type == Kind.NAME }.map { it.text }
+        assertTrue("跨行姓名没有合并：$names", "郭艾平" in names)
+        assertTrue("不应再拆出半截姓名：$names", "艾平" !in names)
     }
 
     @Test

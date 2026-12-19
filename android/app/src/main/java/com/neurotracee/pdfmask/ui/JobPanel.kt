@@ -72,6 +72,9 @@ fun JobOverlay(vm: AppViewModel) {
             pageFrac = vm.jobPageFrac,
             overall = vm.jobOverall,
             paused = vm.jobPaused,
+            docName = vm.jobDocName,
+            docIndex = vm.jobDocIndex,
+            docTotal = vm.jobDocTotal,
             onPause = { vm.pauseJob() },
             onResume = { vm.resumeJob() },
             onStop = { vm.stopJob() }
@@ -90,6 +93,9 @@ fun JobPanel(
     overall: Float,
     paused: Boolean,
     animate: Boolean = true,
+    docName: String = "",
+    docIndex: Int = 0,
+    docTotal: Int = 0,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStop: () -> Unit
@@ -115,9 +121,12 @@ fun JobPanel(
                     )
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        pageLine(page, pages, note),
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        if (docName.isNotBlank() || docTotal > 1) docLine(
+                            docIndex, docTotal, docName, page, pages, note
+                        ) else pageLine(page, pages, note),
+                        fontSize = 11.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2
                     )
                 }
                 Spacer(Modifier.size(12.dp))
@@ -130,9 +139,9 @@ fun JobPanel(
             }
 
             Spacer(Modifier.height(14.dp))
-            BarRow(T("当前页", "This page"), pageFrac, paused, 8.dp, strong = false, animate = animate)
+            BarRow(T("本文档进度", "This document"), pageFrac, paused, 8.dp, strong = false, animate = animate)
             Spacer(Modifier.height(10.dp))
-            BarRow(T("整个文件", "Whole file"), overall, paused, 12.dp, strong = true, animate = animate)
+            BarRow(T("总进度", "Overall"), overall, paused, 12.dp, strong = true, animate = animate)
             Spacer(Modifier.height(16.dp))
 
             Row(
@@ -166,6 +175,24 @@ private fun pageLine(page: Int, total: Int, note: String): String {
     if (total <= 0) return T("正在准备…", "Getting ready…")
     val base = T("第 $page / $total 页", "Page $page of $total")
     return if (note.isBlank()) base else "$base · $note"
+}
+
+/** 多份批量时同时标出「第几份/共几份 · 文件名」，再跟页码与阶段说明 */
+@Composable
+private fun docLine(
+    docIndex: Int, docTotal: Int, docName: String,
+    page: Int, pages: Int, note: String
+): String {
+    val parts = ArrayList<String>()
+    if (docTotal > 1 && docIndex > 0) parts.add(
+        T("第 $docIndex / $docTotal 份", "File $docIndex of $docTotal")
+    )
+    if (docName.isNotBlank()) parts.add(docName)
+    if (pages > 0) parts.add(
+        T("第 $page / $pages 页", "Page $page / $pages")
+    )
+    if (note.isNotBlank()) parts.add(note)
+    return if (parts.isEmpty()) T("正在准备…", "Getting ready…") else parts.joinToString(" · ")
 }
 
 @Composable

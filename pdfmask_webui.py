@@ -685,6 +685,10 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
             <button class="tb-btn" id="repAddBtn">添加</button>
           </div>
           <div class="rep-chips" id="repChips"></div>
+          <div class="rep-hint" style="font-size:11px;line-height:1.55;color:var(--ink2);margin-top:6px"
+               data-en="Mask = mosaic/blur the text (default). Replace = neutral aliases: names become 甲某/乙某…, companies become A公司/A集团; other types stay masked. Placeholder = 〔人01〕/〔企01〕 codes for cross-reference without revealing meaning. Only names and company names are replaced.">
+            打码：涂马赛克/模糊，原文不可读（默认）。替换：中性假名——姓名→甲某/乙某…，企业→A公司/A集团（其余类型继续打码）。占位符：〔人01〕/〔企01〕编号，便于对照不露原意。仅姓名与企业名称按所选模式替换。
+          </div>
         </div>
         <div class="repask" id="repAsk" hidden></div>
         <div class="catbar" id="catBar"></div>
@@ -710,6 +714,11 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
             <label class="chk xs" title="默认只遮名字、保留姓氏。勾上后姓氏也一起遮，下次打开新文件仍然按这个来。">
               <input type="checkbox" id="surnameChk"><span>姓氏也打码</span>
             </label>
+            <select id="surnameScope" title="姓氏也打码的生效范围：本页 / 本文档 / 全局设置" style="font-size:11px;padding:2px 4px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)">
+              <option value="page">本页</option>
+              <option value="doc" selected>本文档</option>
+              <option value="global">全局设置</option>
+            </select>
           </div>
           <div class="tb-group" style="gap:4px">
             <button class="tb-btn" id="undoBtn" title="撤销上一步（Ctrl+Z）" disabled>撤销</button>
@@ -726,7 +735,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
             拖动框选 · 双击取消 · Ctrl+滚轮缩放 · 右键平移
           </div>
           <label class="switch">
-            <input type="checkbox" id="maskPreview" checked><span class="track"></span>预览打码效果
+            <input type="checkbox" id="maskPreview" checked><span class="track"></span>查看效果（预览打码/替换后）
           </label>
         </div>
         <div class="canvas-wrap" id="canvasWrap">
@@ -794,9 +803,9 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
       <dt>Gitee 镜像</dt><dd class="url" id="aboutUrlGitee" data-url="__URLGITEE__" title="点击复制">__URLGITEE__</dd>
       <dt>官方网站</dt><dd class="url site" id="aboutSite" data-url="__SITE__" title="点击打开官网">__SITE_SHORT__</dd>
     </dl>
-    <p class="about-note" data-en-html='<b>Maintenance:</b> I don’t usually have enough time or energy, so I only check in once every month or two — replies will be slow, don’t expect instant answers. All the code is public: if something doesn’t work for you, feel free to fix it or keep building on it. Commercial use is fine too — no fee, no need to ask me, just follow the three points below.'>
-      <b>关于维护：</b>我平时没有充足的时间和精力，大概一两个月才上来看一两次，
-      所以回复不会很快，别指望秒回。代码全部公开，修不动的地方欢迎你自己改、自己接着用；
+    <p class="about-note" data-en-html='<b>Maintenance:</b> Updates are currently frequent and will slow down once the project stabilises. Replies may be slow — please don’t expect instant answers. All the code is public: if something doesn’t work for you, feel free to fix it or keep building on it. Commercial use is fine too — no fee, no need to ask me, just follow the three points below.'>
+      <b>关于维护：</b>近期更新较频繁，待功能稳定后会放缓；回复可能不及时，别指望秒回。
+      代码全部公开，修不动的地方欢迎你自己改、自己接着用；
       商用也行，不用付钱也不用问我，照下面三条做就可以。
     </p>
     <div class="about-rule" data-en-html='<b>Forks / commercial use: three requirements</b><ol><li>Keep the credit <em>Advisor: __AUTHOR__</em> and the developer line, unmodified.</li><li>Show the <em>upstream URL</em> where users can see it — the line just above in this window counts.</li><li>Modified builds must state: “Based on that project, not released by the original author.”</li></ol><p class="rule-foot">The above is the additional term under AGPL-3.0 section 7(b); the full text is in <code>ADDITIONAL-TERMS.md</code>. The license itself also requires you to publish the modified source and, for network services, offer that source to users. The program name and icon are not licensed — rename before republishing.</p>'>
@@ -1269,13 +1278,13 @@ const PREFIX = [
   ['原项目地址：', 'Upstream: ']
 ];
 const TYPE_EN = {phone:'Phone', idcard:'ID number', bankcard:'Bank card', email:'Email',
-  name:'Name', tel:'Landline', address:'Address', postcode:'Postcode', birth:'Birth date',
+  name:'Name', company:'Company', tel:'Landline', address:'Address', postcode:'Postcode', birth:'Birth date',
   gender:'Gender', age:'Age', manual:'Manual box', plate:'Plate number',
   outpatient:'Outpatient No.', inpatient:'Admission No.', bed:'Bed No.'};
 const STAT_EN = {'身份证号':'ID number','银行卡号':'Bank card','手机号':'Phone','座机号':'Landline',
   '邮箱':'Email','姓名':'Name','地址':'Address','邮编':'Postcode','出生日期':'Birth date',
   '性别':'Gender','年龄':'Age','手动框选':'Manual','橡皮擦':'Eraser','车牌号':'Plate number',
-  '门诊号':'Outpatient No.','住院号':'Admission No.','床号':'Bed No.'};
+  '企业名称':'Company','门诊号':'Outpatient No.','住院号':'Admission No.','床号':'Bed No.'};
 
 function T(zh, en){ return LANG === 'en' ? en : zh; }
 function labelOf(f){
@@ -1330,12 +1339,12 @@ function applyLang(){
 }
 
 const TYPE_COLOR = {phone:'#f59e0b', idcard:'#e5484d', bankcard:'#7c5cff', email:'#12a150',
-  name:'#2f6bff', tel:'#ea580c', address:'#0aa2c0', postcode:'#0d9488', birth:'#d6409f',
+  name:'#2f6bff', company:'#8b5cf6', tel:'#ea580c', address:'#0aa2c0', postcode:'#0d9488', birth:'#d6409f',
   gender:'#78808c', age:'#78808c', manual:'#111827', plate:'#5b6b8c',
   outpatient:'#0e8f86', inpatient:'#8a5a2b', bed:'#6b7280'};
 /* 类型 id → 中文名。类别开关条要用它，别再从别处反查。 */
 const TYPE_LABEL_ZH = {phone:'手机号', idcard:'身份证号', bankcard:'银行卡号', email:'邮箱',
-  name:'姓名', tel:'座机号', address:'地址', postcode:'邮编', birth:'出生日期',
+  name:'姓名', company:'企业名称', tel:'座机号', address:'地址', postcode:'邮编', birth:'出生日期',
   gender:'性别', age:'年龄', manual:'手动框选', plate:'车牌号',
   outpatient:'门诊号', inpatient:'住院号', bed:'床号'};
 
@@ -1582,10 +1591,15 @@ function applyDoc(d, opts){
   }
   $('dropView').hidden = true; $('workView').hidden = false; $('actionBar').hidden = false;
   $('fName').textContent = d.name;
-  const sc = $('surnameChk');
-  if(sc) sc.checked = !!d.nameFull;
-  const ss = $('setSurname');
-  if(ss) ss.checked = !!d.nameFull;
+  {
+    const p = S.page || 0;
+    const pm = d.namePageFull || {};
+    const eff = (p in pm) ? !!pm[p] : !!d.nameFull;
+    const sc = $('surnameChk');
+    if(sc) sc.checked = eff;
+    const ss = $('setSurname');
+    if(ss) ss.checked = !!d.nameFull;
+  }
   renderMeta();
   renderStats(S.stats);
   renderList(); renderCatBar(); renderWhite(); renderAskBar(); renderRep(); syncHistBtns(); refreshPreview(); syncBar();
@@ -1643,10 +1657,10 @@ function renderMeta(){
    以后新增类别只改这一处 + STAT_ORDER，不会再出现「统计条少一行、
    总数少计、只有新类别命中时误显未识别到敏感信息」的老问题。 */
 const STAT_MAP = {'身份证号':'idcard','银行卡号':'bankcard','手机号':'phone','座机号':'tel',
-  '邮箱':'email','姓名':'name','地址':'address','邮编':'postcode','出生日期':'birth',
+  '邮箱':'email','姓名':'name','企业名称':'company','地址':'address','邮编':'postcode','出生日期':'birth',
   '性别':'gender','年龄':'age','车牌号':'plate','门诊号':'outpatient','住院号':'inpatient',
   '床号':'bed','手动框选':'manual'};
-const STAT_ORDER = ['身份证号','银行卡号','手机号','座机号','邮箱','姓名','地址','邮编',
+const STAT_ORDER = ['身份证号','银行卡号','手机号','座机号','邮箱','企业名称','姓名','地址','邮编',
   '车牌号','门诊号','住院号','床号','出生日期','性别','年龄','手动框选'];
 
 function renderStats(stats){
@@ -1702,7 +1716,7 @@ function renderAskBar(){
   }).filter(Boolean))];
   bar.hidden = false;
   bar.innerHTML = '<span>' + T('待确认 ', 'To confirm ') + ids.length + T(' 处（', ' (')
-    + esc(types.map(typeLabel).join('、')) + T('）：这些默认不打码。', ') — left unmasked by default.')
+    + esc(types.map(typeLabel).join('、')) + T('）：这些默认暂不打码（建议打码）。', ') — left unmasked for now (recommended: mask).')
     + '</span><span class="ask-btns">'
     + '<button class="tb-btn" id="askAll">' + T('全部打码', 'Mask all') + '</button>'
     + '<button class="tb-btn" id="askPage">' + T('仅本页打码', 'Mask this page') + '</button>'
@@ -2262,7 +2276,7 @@ function goPage(delta){
   if(!S.pages || !S.pages.length) return;
   const next = S.page + delta;
   if(next < 0 || next >= S.pages.length) return;
-  S.page = next; S.hi = null; refreshPreview();
+  S.page = next; S.hi = null; syncSurnameChk(); refreshPreview();
 }
 ['prevPage','prevPageSide','prevPageBar'].forEach(id=>{
   const el = $(id); if(el) el.addEventListener('click', ()=>goPage(-1));
@@ -2322,25 +2336,35 @@ $('eraseBtn').addEventListener('click', ()=>setMode('erase'));
 /* 姓氏也打码：只换矩形，不重新识别。
    后端在识别期就把两个矩形都算好了（rect / rectFull），这里本地对调一份，
    再让服务端也换成同一套，预览和清单立刻跟着变。 */
+function syncSurnameChk(){
+  if(!S.doc) return;
+  const el = $('surnameChk'); if(!el) return;
+  const p = S.page || 0;
+  const pm = S.doc.namePageFull || {};
+  el.checked = (p in pm) ? !!pm[p] : !!S.doc.nameFull;
+}
 $('surnameChk').addEventListener('change', async e=>{
   const on = !!e.target.checked;
-  const before = snapshot();
+  const scope = ($('surnameScope') && $('surnameScope').value) || 'doc';
   try{
     const res = await api('/api/namescope', {method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({doc:S.docId, includeSurname:on})});
+      body:JSON.stringify({doc:S.docId, includeSurname:on, scope:scope, page:S.page})});
     if(!res || res.ok === false) throw new Error(T('设置没能保存', 'Setting not saved'));
-    S.findings.forEach(f=>{
-      if(f.type!=='name' || !f.rectFull) return;
-      const cur = f.rect; f.rect = f.rectFull; f.rectFull = cur;
-      const nm = f.fullName || f.text || '';
-      const kk = f.nameKeep || 1;
-      f.mask = on ? '*'.repeat(Math.max(2, nm.length))
-                  : (nm.slice(0, kk) + '*'.repeat(Math.max(1, nm.length - kk)));
-    });
-    if(CFG) CFG.maskSurname = on;
-    const ss = $('setSurname'); if(ss) ss.checked = on;
-    $('surnameChk').checked = on;
-    finishEdit(before, 'all');
+    if(res.doc) applyDoc(res.doc, {keepSel:true});
+    else {
+      S.findings.forEach(f=>{
+        if(f.type!=='name' || !f.rectFull) return;
+        const cur = f.rect; f.rect = f.rectFull; f.rectFull = cur;
+        const nm = f.fullName || f.text || '';
+        const kk = f.nameKeep || 1;
+        f.mask = on ? '*'.repeat(Math.max(2, nm.length))
+                    : (nm.slice(0, kk) + '*'.repeat(Math.max(1, nm.length - kk)));
+      });
+      renderList(); refreshPreview();
+    }
+    if(CFG && scope === 'global') CFG.maskSurname = on;
+    if(scope === 'global'){ const ss = $('setSurname'); if(ss) ss.checked = on; }
+    syncSurnameChk();
     renderList(); refreshPreview();
     toast(on ? T('姓氏也一起打码了', 'Surnames are masked too')
              : T('已恢复：只遮名字、保留姓氏', 'Back to given name only'));
@@ -2860,20 +2884,13 @@ $('setOk').addEventListener('click', async ()=>{
       // 当前打开的文档也要立刻跟着换框，不只是把偏好留到下次打开
       const res = await api('/api/namescope', {method:'POST',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({doc:S.docId, includeSurname:!!sur})});
+        body:JSON.stringify({doc:S.docId, includeSurname:!!sur, scope:'global', page:S.page})});
       if(res && res.ok !== false){
-        if(res.changed){
-          S.findings.forEach(f=>{
-            if(f.type!=='name' || !f.rectFull) return;
-            const cur = f.rect; f.rect = f.rectFull; f.rectFull = cur;
-            const nm = f.fullName || f.text || '';
-            const kk = f.nameKeep || 1;
-            f.mask = sur ? '*'.repeat(Math.max(2, nm.length))
-                         : (nm.slice(0, kk) + '*'.repeat(Math.max(1, nm.length - kk)));
-          });
+        if(res.doc) applyDoc(res.doc, {keepSel:true});
+        else {
+          const sc0 = $('surnameChk'); if(sc0) sc0.checked = !!sur;
+          renderList(); refreshPreview();
         }
-        const sc = $('surnameChk'); if(sc) sc.checked = !!sur;
-        renderList(); refreshPreview();
       }
     }else{
       await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
@@ -2897,18 +2914,12 @@ $('setReset').addEventListener('click', async ()=>{
       try{
         const res = await api('/api/namescope', {method:'POST',
           headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({doc:S.docId, includeSurname:false})});
-        if(res && res.changed){
-          S.findings.forEach(f=>{
-            if(f.type!=='name' || !f.rectFull) return;
-            const cur = f.rect; f.rect = f.rectFull; f.rectFull = cur;
-            const nm = f.fullName || f.text || '';
-            const kk = f.nameKeep || 1;
-            f.mask = nm.slice(0, kk) + '*'.repeat(Math.max(1, nm.length - kk));
-          });
+          body:JSON.stringify({doc:S.docId, includeSurname:false, scope:'global', page:S.page})});
+        if(res && res.doc) applyDoc(res.doc, {keepSel:true});
+        else {
+          const sc = $('surnameChk'); if(sc) sc.checked = false;
+          renderList(); refreshPreview();
         }
-        const sc = $('surnameChk'); if(sc) sc.checked = false;
-        renderList(); refreshPreview();
       }catch(_e){}
     }
     await loadCfg(); syncUpdSeg();

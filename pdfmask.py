@@ -38,7 +38,7 @@ PDF 隐私打码工具  (本地离线 · 单文件运行)
 作者 / Authors
 -------------
 指导作者  : 项目创作时为初中生 —— 需求、识别规则的设计、验收测试全部由本人完成
-            维护频率很低（作者时间精力有限，约一两个月看一次），欢迎任何人 fork 改进
+            维护节奏：近期更新较频繁，待稳定后会放缓；欢迎任何人 fork 改进并反馈
 开发      : 腾讯 WorkBuddy × DeepSeek-V4.1-Flash（在指导作者的指令与验收下实现）
 说明：常用、惯用、主要是 DeepSeek-V4.1-Flash——大多数场景和功能维护升级都由它作核心骨架；偶尔也会用其他模型，如 GLM 5.3 Flash、Hy4 Flash。
 
@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.6"
+VERSION = "1.4.12.7"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -191,7 +191,7 @@ DEFAULT_SETTINGS = {
     # 全局「不打码关键词」：命中文案的条目在任何文档里都不打码（设置里可改）
     "whiteGlobal": [],
     # 设为「要问我」的类别：这些类别默认不勾选，等用户确认
-    "askTypes": [],
+    "askTypes": ["company"],
     # 记忆下来的询问结果：{类型: "all"（总是打码）/ "skip"（总不打码）}
     "askChoices": {},
     # 首次运行的快捷方式询问是否已经问过（问过一次以后更新就不再问）
@@ -454,6 +454,52 @@ _PHONE_CONTEXT = re.compile(r"(?:手机|电话|联系方式|绑定|号码|来电
 
 _NAME_CUT = ("工号", "手机", "电话", "身份", "性别", "年龄", "邮箱", "地址", "联系",
              "关系", "职务", "部门", "签字", "日期", "单位", "公司", "学号", "班级")
+
+# 企业名称（2026-12-19 复核包第 21 条）：只认真实机构名，不把「本公司/该公司/
+# 公司规定/集团公司制度」这类普通名词当机构；支持有限公司/集团/分公司/事务所等。
+_ORG_SUFFIX_RE = re.compile(
+    r"(有限责任公司|股份有限公司|集团有限公司|有限公司|集团公司|分公司|公司|集团|"
+    r"律师事务所|会计师事务所|合作社|合伙企业)")
+_ORG_STOP_CHARS = set("的了着过是在有与和及或并而则即就都也还又很更最太再已曾正将要把被让给使令经据按依凭此因所但若如虽故其之该本各每某由从向对为于告")
+_ORG_LEAD_STRIP = set("由系与和及向对为被把将从于在的之其该本原经据按等并而则即就都也还又已曾正")
+_ORG_GENERIC = set("""
+公司 集团 企业 单位 有限 责任 股份 集团 分公司 子公司 母公司 总公司 本公司 该公司 其公司
+劳务 建筑 贸易 科技 服务 网络 信息 咨询 管理 投资 发展 实业 餐饮 文化 传媒 教育 医疗
+医药 物流 运输 房地产 物业 装饰 工程 建设 环保 能源 电子 电器 机械 制造 食品 农业 商贸
+商业 连锁 控股 合伙 合作 事务所 律师 会计 员工 人员 用人 用工 对方 双方 相关 有关 上述
+以上 以下 这家 那家 一家 多家 某家 某市 某区 某县 某镇 某公司 某集团 这人 他人 本人
+""".split())
+
+
+def _scan_company_mentions(text):
+    """在行内找企业名称：(start, end, 名称, 说明)。"""
+    out = []
+    if not text:
+        return out
+    for m in _ORG_SUFFIX_RE.finditer(text):
+        suf = m.group(1)
+        end = m.start(1) + len(suf)
+        j = m.start(1)
+        # 向左取机构字号主体：遇虚词/介词/标点即停，避免把「由/与/该」等吃掉
+        while j > 0 and _is_han(text[j - 1]) and (m.start(1) - j) < 24 \
+                and text[j - 1] not in _ORG_STOP_CHARS:
+            j -= 1
+        while j < m.start(1) and text[j] in _ORG_LEAD_STRIP:
+            j += 1
+        base = text[j:m.start(1)]
+        if len(base) < 2:
+            continue
+        cand = base + suf
+        if cand in COMMON_WORD_STOP or cand in NAME_STOP or cand in _ORG_GENERIC:
+            continue
+        if base in _ORG_GENERIC or base in COMMON_WORD_STOP or base in NAME_STOP:
+            continue
+        # 普通名词搭配：base 是「本/该/其」等单字代称时上面 len(base)<2 已挡；
+        # 再挡「集团公司」这类 base 本身就是「集团/有限/责任」的情况（已在 _ORG_GENERIC）。
+        if len(cand) > 24:
+            continue
+        out.append((j, end, cand, "企业名称"))
+    return out
 
 # 以这些字收尾的一定不是姓名：都是虚词、动词、方位词。
 # 例：「陈志远与」「马春梅上」「陈述」——名字本身没错，是尾巴多咬了一个字。
@@ -773,6 +819,15 @@ COMMON_WORD_STOP = set("""
 胰岛 尿素 肌酐 尿酸 中性 淋巴 嗜酸 嗜碱 凝血 纤维 平板 培养 药敏 标本
 成语 成长 成绩 成就 成果 成交 成套 成文 成行 成型 成虫 成药 成家 成婚 成亲 成色 成规 成见
 成为 成天 成风 成人 成片 成材
+成立 承担 承受 承认 承包 承办 承接 单位 单方 双方 协议 合同 条款 约定 履行 违约
+责任 义务 权利 主张 请求 事实 理由 意见 情况 问题 时间 期间 工资 社保 保险 赔偿
+损失 支付 解除 终止 签订 订立 招用 用工 争议 诉讼 仲裁 判决 裁定 调解 执行 申请
+答辩 举证 质证 证据 证明 劳动关系 劳务 事务 通知 送达 期限 逾期 利息 本金 借款
+还款 款项 货款 租金 押金 定金 补偿 经济 费用 发票 税务 财务 会计 审计 监督 经营
+生产 销售 服务 质量 安全 环保 消防 规划 建设 施工 验收 交付 使用 占有 所有 收益
+处分 登记 备案 审批 许可 资质 资格 能力 条件 标准 要求 建议 决定 决议 章程 制度
+办法 细则 条例 法律 法规 司法 解释 适用 参照 依据 根据 按照 违反 符合 构成 属于
+存在 具有 享有 紧张 借口 满意 说明 陈述 辩称 认为 表示 提供 提交 出具 签署 盖章
 """.split())
 
 # 表格表头里的「姓名类」列名：出现在表头上时，该列下方所有短中文名都按姓名处理
@@ -857,6 +912,7 @@ TYPE_NAME = {
     "plate": "车牌号",
     "email": "邮箱",
     "name": "姓名",
+    "company": "企业名称",
     "tel": "座机号",
     "address": "地址",
     "postcode": "邮编",
@@ -869,7 +925,7 @@ TYPE_NAME = {
     "bed": "床号",
 }
 TYPE_ORDER = ["idcard", "bankcard", "phone", "tel", "email", "address", "postcode",
-              "plate", "name", "birth", "gender", "age",
+              "plate", "company", "name", "birth", "gender", "age",
               "outpatient", "inpatient", "bed", "manual"]
 
 
@@ -1047,10 +1103,17 @@ _NAME_ADMIN_TAIL = set("省市区县镇乡村州旗盟")
 _NAME_ORG_TAIL = ("公司", "集团", "旅行", "旅游", "航空", "机场", "车站", "酒店",
                   "宾馆", "大学", "学院", "医院", "银行", "科技", "商贸", "超市", "商行", "经营部")
 
+# 弱语境（无标签叙述）里几乎不会出现在姓名末位的虚词/动词/方位词：
+# 以前「张为」被当成姓名，是因为「为」在名用字表里；但「为借口/为原告」里它是虚词。
+# 强上下文（标签、角色词）不受此限，真名「王为」仍可命中。
+_NAME_WEAK_TAIL = set("为是的了着过在有与和及或对向从到将被把让给等中上下内外前后时于以而且则即就都也又还却只要会能可应须该其之所")
 
-def _name_context_ok(text, p, q, cand):
+
+def _name_context_ok(text, p, q, cand, prev_tail="", next_head="", ctx="weak"):
     """候选是否处在「不可能成为叙述人名」的明显语境里。"""
     if not cand:
+        return False
+    if ctx == "weak" and cand[-1] in _NAME_WEAK_TAIL:
         return False
     n = len(text or "")
     prev = text[p - 1] if p > 0 else ""
@@ -1061,6 +1124,18 @@ def _name_context_ok(text, p, q, cand):
         return False
     for suf in _NAME_ORG_TAIL:
         if (text or "").startswith(suf, q):
+            return False
+    # 跨行词边界：上一行行末的字与候选开头拼成高频词（「紧」+「张为」= 紧张），
+    # 说明这截跨行连着读是普通词，不能在新行行首另起一个姓名。
+    if p == 0 and prev_tail:
+        for k in (1, 2):
+            if len(cand) >= k:
+                cross = prev_tail + cand[:k]
+                if cross in COMMON_WORD_STOP or cross in NAME_STOP:
+                    return False
+    if q >= n and next_head:
+        cross = cand[-1:] + next_head
+        if cross in COMMON_WORD_STOP or cross in NAME_STOP or cross in NAME_TAIL_HARD:
             return False
     # 候选以高频非姓名词开头（「凌晨才」以「凌晨」开头）
     for k in range(2, len(cand) + 1):
@@ -1118,7 +1193,7 @@ def _is_han(c):
     return _HAN <= c <= _HAN_END
 
 
-def _scan_names_prose(text):
+def _scan_names_prose(text, skip_prefix=0, prev_tail="", next_head=""):
     """无标签叙述文本里的人名。
 
     判据组合（三个同时满足才算）：
@@ -1187,6 +1262,9 @@ def _scan_names_prose(text):
 
     p = 0
     while p < n - 1:
+        if p < skip_prefix:
+            p = skip_prefix
+            continue
         ch = text[p]
         if not _is_han(ch) or ch in NAME_STOP:
             p += 1
@@ -1207,7 +1285,9 @@ def _scan_names_prose(text):
                 if q > n:
                     continue
                 given = text[p + k:q]
-                if not given or any((ch2 not in GIVEN_CHARS) for ch2 in given):
+                if not given or any(not (ch2 in GIVEN_CHARS or ch2 in GIVEN_TRAD
+                                        or (ch2 == "某" and len(given) == 2))
+                                    for ch2 in given):
                     continue
                 if not right_ok(q):
                     continue
@@ -1215,7 +1295,8 @@ def _scan_names_prose(text):
                 # 叙述文本走严格口径：首字姓氏 + 名用字 + 末字/黑名单三层全过
                 if not _name_ok(cand, "weak"):
                     continue
-                if not _name_context_ok(text, p, q, cand):
+                if not _name_context_ok(text, p, q, cand,
+                                        prev_tail=prev_tail, next_head=next_head):
                     continue
                 hit = (p, q, cand)
                 break
@@ -1815,52 +1896,88 @@ def _addr_wrap_findings(text, entries, nxt_text, nxt_entries, pno):
 
 
 def _name_across_lines(text, entries, nxt_text, nxt_entries):
-    """折行的「指派本所 某姓名 律师」：标签被换行切断，单行两边都不成立。
+    """折行姓名：① 律所「指派本/所某姓名律师」；② 普通姓名在行尾/行首被折断。
 
-    实测样本（律所公文）里的写法是：
-        …的委托，指派本
-        所某姓名律师，就贵司…
-    「本所」被拆成「本」和「所」落在两行，RE_NAME_ROLE / RE_NAME_BEFORE_LAWYER
-    都要求标签连续，于是这条姓名两行都漏，导出后完整可读。这里按「本行以残缺
-    标签收尾 + 下行是『所/无 + 姓名 + 律师』」配对，只认这一种强形状。
+    实测「…仅有与其有利害关系的郭 / 艾平的证人证言…」：上一行以姓氏「郭」收尾，
+    下一行以名字「艾平」开头。单看下一行会把「艾平」误当独立姓名（而且丢了姓），
+    合并成完整「郭艾平」后既避免误判碎片，也让替换/连姓打码都拿到完整框。
     """
     if not nxt_text or not nxt_entries:
         return None
     head = re.sub(r"\s+", "", (text or "")[-12:])
-    if not re.search(r"(?:指派本|委派本|指定本|本所|本|我所)$", head):
+    if re.search(r"(?:指派本|委派本|指定本|本所|本|我所)$", head):
+        m = re.match(r"\s*所?\s*([\u4e00-\u9fa5·]{2,4})\s*律师", nxt_text)
+        if m:
+            cand = m.group(1)
+            if cand not in ("全体", "全部", "所有", "代理", "委托", "其他", "每位", "各位",
+                            "相关", "本所", "我所", "该所", "以上", "下列") \
+                    and _name_ok(cand, "weak"):
+                s, e = m.start(1), m.end(1)
+                full = _span_rect_contig(nxt_entries, s, e)
+                if full is not None:
+                    r_all, n_all = full
+                    keep = _name_keep(cand)
+                    if len(cand) - keep >= 1:
+                        sur = None if keep <= 0 else _span_rect_contig(
+                            nxt_entries, s + keep - 1, s + keep)
+                        if sur is not None:
+                            r_s, _ = sur
+                            x0 = min(r_s.x1, r_all.x1)
+                        else:
+                            x0 = r_all.x0
+                        cw = max(4.0, (r_all.x1 - r_all.x0) / max(1, e - s))
+                        x1 = min(r_all.x1, x0 + cw * (max(1.0, (e - s - keep)) + 0.35)) + cw * 0.18
+                        return {"type": "name", "text": cand, "page": None, "note": "跨行律师",
+                                "rect": Rect(x0, r_all.y0, max(x1, x0 + cw), r_all.y1),
+                                "rectFull": Rect(r_all.x0, r_all.y0, r_all.x1, r_all.y1),
+                                "nameKeep": keep, "nameAll": cand}
+    # ② 普通跨行姓名：本行最后一个汉字是姓氏（或复姓末字），下一行开头是 1~2 个名用字
+    stripped = (text or "").rstrip()
+    if not stripped or entries is None:
         return None
-    m = re.match(r"\s*所?\s*([\u4e00-\u9fa5·]{2,4})\s*律师", nxt_text)
+    li = len(stripped) - 1
+    tail = stripped[li]
+    if not _is_han(tail) or li >= len(entries):
+        return None
+    if entries[li] is None or entries[li][1] is None:
+        return None
+    m = re.match(r"^([\s\u3000]*)([\u4e00-\u9fa5]{1,2})", nxt_text)
     if not m:
         return None
-    cand = m.group(1)
-    if cand in ("全体", "全部", "所有", "代理", "委托", "其他", "每位", "各位",
-                "相关", "本所", "我所", "该所", "以上", "下列"):
-        return None
-    if not _name_ok(cand, "weak"):
-        return None
-    s, e = m.start(1), m.end(1)
-    full = _span_rect_contig(nxt_entries, s, e)
-    if full is None:
-        return None
-    r_all, n_all = full
-    keep = _name_keep(cand)
-    if len(cand) - keep < 1:
-        return None
-    sur = None if keep <= 0 else _span_rect_contig(nxt_entries, s + keep - 1, s + keep)
-    if sur is not None:
-        r_s, _ = sur
-        x0 = min(r_s.x1, r_all.x1)
-    else:
-        x0 = r_all.x0
-    cw = max(4.0, (r_all.x1 - r_all.x0) / max(1, e - s))
-    # 封顶按「名字还剩几个字」算，不用固定的 3.2 个字宽：后者在「王振华律师」
-    # 这种名字后面紧跟汉字的句式里会把「律」一起吃掉，用户看到「所王██ 师」。
-    x1 = min(r_all.x1, x0 + cw * (max(1.0, (e - s - keep)) + 0.35)) + cw * 0.18
-    out = {"type": "name", "text": cand, "page": None, "note": "跨行律师",
-           "rect": Rect(x0, r_all.y0, max(x1, x0 + cw), r_all.y1),
-           "rectFull": Rect(r_all.x0, r_all.y0, r_all.x1, r_all.y1),
-           "nameKeep": keep, "nameAll": cand}
-    return out
+    hs = m.start(2)
+    head_avail = m.group(2)
+    for gl in (2, 1):
+        if gl > len(head_avail):
+            continue
+        part = head_avail[:gl]
+        if not any(c in GIVEN_CHARS or c in GIVEN_TRAD for c in part):
+            continue
+        cand = tail + part
+        if cand in COMMON_WORD_STOP or cand in NAME_STOP or cand in NAME_FALSE:
+            continue
+        if not _name_ok(cand, "weak"):
+            continue
+        after = nxt_text[hs + gl:hs + gl + 1]
+        if after and _is_han(after) and after not in RIGHT_PRED:
+            continue
+        # 左侧不能紧贴另一串普通词（如「紧张」跨行已经在 context 里拦；这里只挡同字重复）
+        if li > 0 and stripped[li - 1] == tail:
+            continue
+        r1 = _span_rect_contig(entries, li, li + 1)
+        r2 = _span_rect_contig(nxt_entries, hs, hs + gl)
+        if r1 is None or r2 is None:
+            continue
+        # 单个命中只能带一个矩形：不要把两行拼接成横跨整行的大框（那会把
+        # 第一行整段正文都糊掉）。用下一行的名用字矩形做遮罩，姓氏留在上一行
+        # 按默认口径本来就不遮；替换时也只替换下一行这段，避免大面积误伤。
+        r2r = Rect(r2[0])
+        keep = _name_keep(cand)
+        if len(cand) - keep < 1:
+            continue
+        return {"type": "name", "text": cand, "page": None, "note": "跨行姓名",
+                "rect": r2r, "rectFull": r2r,
+                "nameKeep": keep, "nameAll": cand, "_next_skip": hs + gl}
+    return None
 
 
 def _bank_across_lines(text, entries, nxt_text, nxt_entries):
@@ -1958,11 +2075,14 @@ def _email_across_lines(text, entries, nxt_text, nxt_entries):
     return (Rect(ra), Rect(rb), m.group(1) + host, m.group(1), host)
 
 
-def _scan_line(text, entries, pno, ocr=False):
+def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_head=""):
     found = []
     taken = []  # 已占用的 (start,end)，避免重复命中
 
     def add(kind, start, end, raw=None, note="", rect_override=None):
+        # 跨行拼接已把这一截算进上一行的整条姓名：本行不再单拆出后半截
+        if kind == "name" and skip_prefix and start < skip_prefix:
+            return
         for (a, b) in taken:
             if start < b and end > a:
                 return
@@ -2263,6 +2383,10 @@ def _scan_line(text, entries, pno, ocr=False):
         if 1 <= v <= 120:
             add("age", m.start(1), m.end(1), m.group(1))
 
+    # 8.5 企业名称（须在姓名/地址之前：避免公司名里的地名、人名片段被拆开误遮）
+    for s, e, cand, note in _scan_company_mentions(text):
+        add("company", s, e, cand, note)
+
     # 9. 地址
     for m in RE_ADDR_LABEL.finditer(text):
         s, e = _clip_value(text, m.start(1))
@@ -2506,6 +2630,9 @@ def _scan_line(text, entries, pno, ocr=False):
         if not _name_ok(cand, ctx):
             _surname_stub(s, e, cand)
             return
+        if ctx == "weak" and not _name_context_ok(
+                text, s, e, cand, prev_tail=prev_tail, next_head=next_head, ctx=ctx):
+            return
         keep = _name_keep(cand)
         if (ctx == "strong" and keep == 1 and len(cand) == 2
                 and cand[0] not in SURNAME_1 and cand[:2] not in COMPOUND_SURNAME
@@ -2638,7 +2765,8 @@ def _scan_line(text, entries, pno, ocr=False):
         if _name_ok(cand, "weak"):
             add_name(m.start(1), m.end(1), cand, "weak")
     #    11b 叙述文本通用规则：姓氏 + 名字常用字（覆盖 2 字、3 字、复姓 4 字）
-    for (s, e, cand) in _scan_names_prose(text):
+    for (s, e, cand) in _scan_names_prose(text, skip_prefix=skip_prefix,
+                                          prev_tail=prev_tail, next_head=next_head):
         keep = _name_keep(cand)
         if len(cand) - keep < 1:
             continue
@@ -3324,9 +3452,21 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                         LAST_OCR["used"] = True
             except Exception:
                 pass
+        skip_prefix = 0
         for i, (text, entries) in enumerate(lines):
             is_ocr = i >= ocr_from
-            line_findings = _scan_line(text, entries, pno, ocr=is_ocr)
+            prev_tail = ""
+            if i > 0:
+                _pv = lines[i - 1][0].rstrip()
+                prev_tail = _pv[-1:] if _pv else ""
+            next_head = ""
+            if i + 1 < len(lines):
+                next_head = lines[i + 1][0].lstrip()[:1]
+            cur_skip = skip_prefix
+            skip_prefix = 0
+            line_findings = _scan_line(text, entries, pno, ocr=is_ocr,
+                                       skip_prefix=cur_skip,
+                                       prev_tail=prev_tail, next_head=next_head)
             for f in line_findings:
                 # OCR 给的矩形本来就在显示坐标系里，不用再转一次
                 f["rect"] = Rect(f["rect"]) if is_ocr else _to_page_rect(f["rect"], page)
@@ -3364,6 +3504,7 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                 # 姓名折行：「指派本 / 所某姓名律师」，两行各看一半都不成立
                 nm = _name_across_lines(text, entries, nxt_text, nxt_entries)
                 if nm is not None:
+                    skip_prefix = int(nm.pop("_next_skip", 0) or 0)
                     if not is_ocr:
                         nm["rect"] = _to_page_rect(nm["rect"], page)
                         if nm.get("rectFull") is not None:
@@ -3524,6 +3665,10 @@ def _mask_text(kind, s):
         return (a[:2] + "***@" + b) if len(a) > 2 else ("***@" + b)
     if kind == "name" and len(s) >= 2:
         return s[0] + "*" * (len(s) - 1)
+    if kind == "company" and len(s) >= 2:
+        return s[0] + "*" * min(6, len(s) - 1) + ("…" if len(s) > 7 else "")
+    if kind == "plate" and len(s) >= 4:
+        return s[:2] + "*" * (len(s) - 2)
     if kind == "address":
         return s[:3] + "……（共 %d 字）" % len(s)
     if kind == "postcode" and len(s) >= 4:
@@ -4397,6 +4542,7 @@ TYPE_COLOR = {
     "tel": (234, 88, 12),
     "address": (10, 162, 192),
     "postcode": (13, 148, 136),
+    "company": (139, 92, 246),
     "birth": (214, 64, 159),
     "gender": (120, 128, 140),
     "age": (120, 128, 140),
@@ -4498,10 +4644,27 @@ class ReplaceBook:
             if typ in NAME_TYPES:
                 val = self._assign(raw, typ, "某")
             elif typ in ORG_TYPES:
-                val = self._assign(raw, typ, "某公司")
+                val = self._assign_org(raw)
         if val is not None:
             cache[raw] = val
         return val
+
+    def _assign_org(self, raw):
+        """企业中性假名：A公司 / B集团 / C分公司（不保留真实省市名）。"""
+        n = self._per_type.get("org", 0)
+        self._per_type["org"] = n + 1
+        letter = chr(ord("A") + n % 26)
+        if n >= 26:
+            letter += str(n // 26 + 1)
+        if "集团" in raw:
+            suf = "集团"
+        elif "分公司" in raw:
+            suf = "分公司"
+        elif "事务所" in raw:
+            suf = "事务所"
+        else:
+            suf = "公司"
+        return letter + suf
 
     def _assign(self, raw, key, pat):
         n = self._per_type.get(key, 0)
@@ -4712,7 +4875,15 @@ class DocState:
         self.erasers = {}
         # 姓名打码范围：False=只遮名字（默认），True=连姓氏一起遮。
         # 打开文档时取设置里的默认值，之后用户随时可以在工作区勾/取消。
-        self.name_full = bool(_load_settings().get("maskSurname"))
+        _cfg = _load_settings()
+        self.name_full = bool(_cfg.get("maskSurname"))
+        # 姓氏遮罩三级：全局（设置）→ 本文档（name_full）→ 本页（name_page_full）。
+        # 每条姓名命中记住自己当前是否已是「全遮」，切页/切范围只换几何不重识别。
+        self.name_page_full = {}
+        for f in self.findings:
+            if f.get("type") == "name":
+                f["_nameShownFull"] = False
+        self._refresh_name_geometry()
         # 统一替换：本文档自己的模式（"off"/"neutral"/"placeholder"）。
         # 与设置里的全局值分开存：范围选「仅本文档」时只改这一份，
         # 不动全局设置，下次打开别的文件仍是原来的模式。
@@ -4727,29 +4898,52 @@ class DocState:
         self.rep_page = -1
         self.rep_one = ""
 
-    def set_name_full(self, on):
-        """把姓名遮罩在「只遮名字」和「连姓氏一起遮」之间切换。
+    def name_full_effective(self, page):
+        try:
+            p = int(page)
+        except Exception:
+            return bool(self.name_full)
+        if p in self.name_page_full:
+            return bool(self.name_page_full[p])
+        return bool(self.name_full)
 
-        每条姓名命中在识别期就同时带了两个矩形（rect / rectFull），
-        这里只是把两边对调，不重新识别、不重新 OCR，所以点一下立刻生效。
-        返回是否有变化。
-        """
-        on = bool(on)
-        if on == self.name_full:
-            return False
+    def _refresh_name_geometry(self):
+        """按「本页 > 本文档 > 全局」effective 值把 rect / rectFull 对调到正确形态。"""
         n = 0
         for f in self.findings:
-            if f.get("type") != "name":
+            if f.get("type") != "name" or f.get("rectFull") is None:
                 continue
-            alt = f.get("rectFull")
-            if alt is None:
-                continue
-            cur = f.get("rect")
-            f["rect"] = alt
-            f["rectFull"] = cur
-            n += 1
+            want = self.name_full_effective(f.get("page", 0))
+            have = bool(f.get("_nameShownFull", False))
+            if want != have:
+                cur = f.get("rect")
+                f["rect"] = f["rectFull"]
+                f["rectFull"] = cur
+                f["_nameShownFull"] = want
+                n += 1
+        return n
+
+    def set_name_full(self, on):
+        """设置「本文档」姓氏遮罩默认值；会清掉本页覆盖，回到文档级统一口径。"""
+        on = bool(on)
+        changed = (on != self.name_full) or bool(self.name_page_full)
         self.name_full = on
-        return n > 0
+        self.name_page_full = {}
+        n = self._refresh_name_geometry()
+        return bool(changed or n)
+
+    def set_name_page_full(self, page, on):
+        """只覆盖某一页的姓氏遮罩（本页级，优先于本文档/全局）。"""
+        try:
+            p = int(page)
+        except Exception:
+            return False
+        on = bool(on)
+        if self.name_page_full.get(p) == on and self.name_full_effective(p) == on:
+            return False
+        self.name_page_full[p] = on
+        n = self._refresh_name_geometry()
+        return bool(n) or True
 
     # ---- 白名单（不打码关键词）：本文档条目 + 全局条目 ----
     def white_entries(self):
@@ -4872,7 +5066,8 @@ class DocState:
                 _it["rectFull"] = [round(v, 2) for v in f["rectFull"]]
                 _it["fullName"] = f.get("nameAll") or f.get("text") or ""
                 _it["nameKeep"] = int(f.get("nameKeep") or _name_keep(_it["fullName"]))
-                if self.name_full:
+                _want = bool(f.get("_nameShownFull", self.name_full_effective(f.get("page", 0))))
+                if _want:
                     # 连姓氏一起遮时，清单里的预览也不再保留姓氏首字
                     _it["mask"] = "*" * max(2, len(_it["fullName"]))
             items.append(_it)
@@ -4889,6 +5084,7 @@ class DocState:
             "findings": items,
             "stats": stats,
             "nameFull": bool(self.name_full),
+            "namePageFull": {str(k): bool(v) for k, v in self.name_page_full.items()},
             "white": list(self.white),
             "whiteGlobal": [str(k) for k in (SETTINGS.get("whiteGlobal") or [])],
             # 统一替换：本文档模式 / 已分配映射 / 是否已经问过「全部·本页·当前一个」
@@ -6271,13 +6467,42 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not st:
                     return self._err("文档已失效")
                 on = bool(data.get("includeSurname"))
-                changed = st.set_name_full(on)
+                scope = str(data.get("scope") or "doc").lower()
                 try:
-                    _update_settings(maskSurname=on)
+                    pg = int(data.get("page") or 0)
                 except Exception:
-                    pass
-                return self._json({"ok": True, "nameFull": st.name_full,
-                                   "changed": changed})
+                    pg = 0
+                if scope == "page":
+                    changed = st.set_name_page_full(pg, on)
+                elif scope == "global":
+                    changed = False
+                    for _st in list(DOCS.values()):
+                        try:
+                            changed = _st.set_name_full(on) or changed
+                        except Exception:
+                            pass
+                    changed = st.set_name_full(on) or changed
+                    try:
+                        _update_settings(maskSurname=on)
+                    except Exception:
+                        pass
+                else:
+                    changed = st.set_name_full(on)
+                if scope != "page":
+                    try:
+                        _update_settings(maskSurname=on)
+                    except Exception:
+                        pass
+                elif not st.name_page_full:
+                    try:
+                        _update_settings(maskSurname=st.name_full)
+                    except Exception:
+                        pass
+                eff = st.name_full_effective(pg)
+                return self._json({"ok": True, "nameFull": eff,
+                                   "docNameFull": st.name_full,
+                                   "changed": bool(changed),
+                                   "doc": st.payload()})
             if u.path == "/api/unmanual":
                 # 撤销手动框选：撤一步只删掉那一块的 id，重置则整批清空。
                 # 手动框是唯一由服务端保存的编辑，撤销/重置必须回来说一声，

@@ -136,6 +136,8 @@ fun WorkScreen(
     var repOpen by remember { mutableStateOf(false) }
     // 打码效果对话框（像素 / 模糊 / 擦色 / 圆点）
     var styleOpen by remember { mutableStateOf(false) }
+    // 导出前「查看效果」：真实渲染当前页（打码/替换/占位符后的成品效果）
+    var effectOpen by remember { mutableStateOf(false) }
     val hinge = if (fold.separating && fold.vertical) fold.hingeWidthDp.dp else 0.dp
 
     Box(Modifier.fillMaxSize()) {
@@ -149,7 +151,7 @@ fun WorkScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
-                    checked = vm.nameFull,
+                    checked = vm.effectiveNameFull(vm.current),
                     onCheckedChange = { vm.updateNameFull(it) },
                     modifier = Modifier.size(34.dp),
                     colors = CheckboxDefaults.colors(
@@ -157,12 +159,23 @@ fun WorkScreen(
                         uncheckedColor = MaterialTheme.colorScheme.outline
                     )
                 )
+                val scopeLabel = when (vm.surnameScope) {
+                    "page" -> T("本页", "This page")
+                    "global" -> T("全局", "Global")
+                    else -> T("本文档", "Document")
+                }
                 Text(
-                    T("姓氏也打码（默认只遮名字）", "Mask surname too (given name only by default)"),
+                    T("姓氏也打码（$scopeLabel）", "Mask surname ($scopeLabel)"),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.clickable { vm.updateNameFull(!vm.nameFull) }
+                    modifier = Modifier.clickable { vm.updateNameFull(!vm.effectiveNameFull(vm.current)) }
                 )
+                TextButton(
+                    onClick = { vm.cycleSurnameScope() },
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                ) {
+                    Text(T("范围", "Scope"), fontSize = 10.5.sp)
+                }
                 Spacer(Modifier.weight(1f))
                 val whiteN = vm.docWhite.size + AppPrefs.whiteGlobal.size
                 TextButton(onClick = { whiteOpen = true }) {
@@ -226,7 +239,7 @@ fun WorkScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            T("这些默认不打码", "Left unmasked by default"),
+                            T("这些默认暂不打码（建议打码）", "Left unmasked for now (recommended: mask)"),
                             fontSize = 10.5.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -316,6 +329,15 @@ fun WorkScreen(
                 ) {
                     Text(T("⤢ 全屏查看", "⤢ Full screen"), fontSize = 12.5.sp, maxLines = 1)
                 }
+                TextButton(
+                    onClick = {
+                        vm.loadEffectPreview()
+                        effectOpen = true
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(T("查看效果", "Preview"), fontSize = 12.5.sp, maxLines = 1)
+                }
             }
             Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 
@@ -382,6 +404,12 @@ fun WorkScreen(
                 editMode = editMode,
                 onEditMode = { editMode = it }
             ) { fullPreview = false }
+        }
+        if (effectOpen) {
+            EffectPreviewDialog(vm) {
+                effectOpen = false
+                vm.clearEffectPreview()
+            }
         }
     }
 }
@@ -651,7 +679,7 @@ private fun FindingList(vm: AppViewModel, modifier: Modifier) {
                 FindingRow(
                     f = f,
                     checked = f.id in vm.selected,
-                    nameFull = vm.nameFull,
+                    nameFull = vm.effectiveNameFull(f.page),
                     onToggle = { vm.toggle(f.id) },
                     onClick = { vm.goPage(f.page) },
                     onDelete = { vm.removeFinding(f.id) }
@@ -1290,6 +1318,62 @@ private fun cropLoupe(
 }
 
 @Composable
+private fun EffectPreviewDialog(vm: AppViewModel, onClose: () -> Unit) {
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(Modifier.fillMaxSize(), color = Color(0xFF0B0F14)) {
+            Column(Modifier.fillMaxSize().padding(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        T("第 ${vm.current + 1} 页 · 导出前效果预览",
+                            "Page ${vm.current + 1} · Preview"),
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = onClose) {
+                        Text(T("返回继续编辑", "Back to edit"), color = Color.White, fontSize = 12.5.sp)
+                    }
+                }
+                Text(
+                    T("这是按当前勾选、替换模式与打码效果真实渲染的成品页面，关闭后可继续修改再导出。",
+                        "Rendered exactly as it will be exported. Close to keep editing before export."),
+                    color = Color(0xFFB8C2CC),
+                    fontSize = 11.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    val b = vm.effectBmp
+                    if (b != null) {
+                        Image(
+                            bitmap = b.asImageBitmap(),
+                            contentDescription = T("成品效果预览", "Rendered preview"),
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (vm.effectLoading) CircularProgressIndicator(
+                                modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp, color = Color.White
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                if (vm.effectLoading) T("正在生成效果预览…", "Rendering preview…")
+                                else T("预览生成失败，关闭后请重试", "Preview failed — close and try again"),
+                                color = Color.White, fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun FullPreviewDialog(
     vm: AppViewModel,
     editMode: Int,
@@ -1324,6 +1408,39 @@ private fun FullPreviewDialog(
                         on = editMode == 2,
                         label = if (editMode == 2) T("✓ 橡皮擦", "✓ Erase") else T("橡皮擦", "Erase")
                     ) { onEditMode(if (editMode == 2) 0 else 2) }
+                    // 全屏里同样提供撤销/恢复与剩余步数，不必退回主界面
+                    TextButton(
+                        onClick = { vm.undo() },
+                        enabled = vm.undoDepth > 0,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0x66000000)),
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = Color.White,
+                            disabledContentColor = Color(0x66FFFFFF)
+                        )
+                    ) {
+                        Text(
+                            T("↶ 撤销", "↶ Undo") + if (vm.undoDepth > 0) " (${vm.undoDepth})" else "",
+                            fontSize = 12.sp
+                        )
+                    }
+                    TextButton(
+                        onClick = { vm.redo() },
+                        enabled = vm.redoDepth > 0,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0x66000000)),
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = Color.White,
+                            disabledContentColor = Color(0x66FFFFFF)
+                        )
+                    ) {
+                        Text(
+                            T("↷ 恢复", "↷ Redo") + if (vm.redoDepth > 0) " (${vm.redoDepth})" else "",
+                            fontSize = 12.sp
+                        )
+                    }
                 }
                 IconButton(
                     onClick = onClose,
@@ -1457,9 +1574,12 @@ private fun BottomBar(vm: AppViewModel, onGenerate: () -> Unit) {
 
 @Composable
 private fun DoneDialog(vm: AppViewModel, onOpen: () -> Unit) {
+    var leaveAsk by remember { mutableStateOf(false) }
+    val msgDraftSaved = T("已保存草稿", "Draft saved")
+    val msgDraftFail = T("草稿保存失败，请重试", "Could not save draft — try again")
     val s = vm.summary
     val exporting = vm.doneIsExport
-    Dialog(onDismissRequest = { vm.reset() }) {
+    Dialog(onDismissRequest = { vm.continueEditing() }) {
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.padding(22.dp)) {
                 Text(
@@ -1537,16 +1657,57 @@ private fun DoneDialog(vm: AppViewModel, onOpen: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(18.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TextButton(onClick = { vm.reset() }, modifier = Modifier.weight(1f)) {
-                        Text(T("再弄一份", "Another"), fontSize = 13.sp)
+                if (!leaveAsk) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
+                            onClick = { vm.continueEditing() },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(T("继续编辑", "Keep editing"), fontSize = 13.sp)
+                        }
+                        TextButton(
+                            onClick = { leaveAsk = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(T("返回主界面", "Home"), fontSize = 13.sp)
+                        }
                     }
-                    Button(
-                        onClick = { vm.reset() },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(T("完成", "Done"), fontSize = 13.sp)
+                } else {
+                    Text(
+                        T("返回主界面？本次处理结果还没关闭，可以先保留为草稿，下次接着编辑。",
+                            "Back to Home? Keep this task as a draft to resume later."),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button(
+                            onClick = {
+                                if (vm.saveDraft()) {
+                                    vm.toast(msgDraftSaved)
+                                    vm.reset()
+                                } else {
+                                    vm.toast(msgDraftFail)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(T("保留草稿并返回主界面", "Save draft and go Home"), fontSize = 13.sp)
+                        }
+                        TextButton(
+                            onClick = { vm.reset() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(T("不保留，直接返回主界面", "Discard and go Home"), fontSize = 13.sp)
+                        }
+                        TextButton(
+                            onClick = { leaveAsk = false },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(T("继续编辑（取消返回）", "Keep editing (cancel)"), fontSize = 13.sp)
+                        }
                     }
                 }
             }

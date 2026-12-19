@@ -251,6 +251,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** 姓名是否连姓氏一起遮（true）/ 只遮名字（false，默认） */
     var nameFull by mutableStateOf(false)
         private set
+    /** 本页级覆盖：{页码: 是否连姓氏一起遮}；未覆盖的页回落到本文档 nameFull */
+    var nameFullPages by mutableStateOf<Map<Int, Boolean>>(emptyMap())
+        private set
+    /** 姓氏开关当前作用域：page / doc / global（界面可切换） */
+    var surnameScope by mutableStateOf("doc")
+        private set
+
+    fun effectiveNameFull(page: Int = current): Boolean =
+        nameFullPages[page] ?: nameFull
+
+    fun cycleSurnameScope() {
+        surnameScope = when (surnameScope) {
+            "page" -> "doc"
+            "doc" -> "global"
+            else -> "page"
+        }
+    }
     var current by mutableStateOf(0)
         private set
     var progress by mutableStateOf(0f)
@@ -261,6 +278,56 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var savedName by mutableStateOf("")
         private set
+    /** 导出前「查看效果」：当前页真实渲染结果（与导出走同一条 MaskText/PdfMasker 路径） */
+    var effectBmp by mutableStateOf<Bitmap?>(null)
+        private set
+    var effectLoading by mutableStateOf(false)
+        private set
+
+    fun clearEffectPreview() {
+        effectBmp = null
+        effectLoading = false
+    }
+
+    fun loadEffectPreview() {
+        val f = docFile ?: return
+        val page = current
+        if (effectLoading) return
+        effectLoading = true
+        effectBmp = null
+        val ctx = getApplication<Application>()
+        val sel = selectedFindings()
+        val reps = replaceMapFor(sel)
+        val eras = erasers
+        viewModelScope.launch {
+            val bmp = withContext(Dispatchers.IO) {
+                runCatching {
+                    var out: Bitmap? = null
+                    PdfMasker.exportImages(
+                        ctx, f, listOf(page), sel,
+                        erasers = eras, replaces = reps,
+                        maskStyle = AppPrefs.maskStyle, job = null,
+                        onPage = { _, _ -> }, onProgress = {}
+                    ) { _, _, b ->
+                        out = b.copy(Bitmap.Config.ARGB_8888, false)
+                    }
+                    out
+                }.getOrNull()
+            }
+            effectBmp = bmp
+            effectLoading = false
+        }
+    }
+
+    /** 导出/打码完成后回到编辑状态：保留当前勾选、橡皮擦与手动框，不丢结果 */
+    fun continueEditing() {
+        summary = null
+        savedName = ""
+        exportedNames = emptyList()
+        exportPlan = null
+        doneIsExport = false
+        stage = Stage.READY
+    }
 
     // ------------------------------------------------------------ 按页导出状态
     //
@@ -305,6 +372,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var jobOverall by mutableStateOf(0f)
         private set
+    /** 当前处理的是第几份（批量）/总共几份 / 文件名；单份时 docTotal=0，只显示文件名 */
+    var jobDocName by mutableStateOf("")
+        private set
+    var jobDocIndex by mutableStateOf(0)
+        private set
+    var jobDocTotal by mutableStateOf(0)
+        private set
 
     private var ctl: JobControl? = null
 
@@ -348,6 +422,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         jobPages = 0
         jobPageFrac = 0f
         jobOverall = 0f
+        jobDocTotal = if (batchTotal > 0) batchTotal else 0
+        jobDocIndex = if (batchTotal > 0) (batchDone + 1) else 0
+        jobDocName = if (batchTotal > 0) "" else docName
         return c
     }
 
@@ -535,22 +612,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 两个矩形在识别期都算好了（rect / rectFull），这里只对调，
      * 不重新识别、不重新 OCR，所以点一下立刻生效。
      */
-    private fun applyNameFull(on: Boolean) {
+    private fun applyNameGeometry() {
         findings = findings.map { f ->
-            if (f.type != Kind.NAME) f
+            val alt = f.rectFull
+            if (f.type != Kind.NAME || alt == null) f
             else {
-                val alt = f.rectFull ?: return@map f
-                val cur = f.rect
-                f.copy(rect = alt, rectFull = cur)
+                val want = effectiveNameFull(f.page)
+                if (f.shownFull == want) f
+                else f.copy(rect = alt, rectFull = f.rect, shownFull = want)
             }
         }
     }
 
-    fun updateNameFull(on: Boolean) {
-        if (on == nameFull) return
-        applyNameFull(on)
-        nameFull = on
-        AppPrefs.updateMaskSurname(on)
+    fun updateNameFull(on: Boolean, scope: String = surnameScope) {
+        surnameScope = if (scope in listOf("page", "doc", "global")) scope else "doc"
+        when (surnameScope) {
+            "page" -> nameFullPages = nameFullPages + (current to on)
+            "global" -> {
+                nameFull = on
+                nameFullPages = emptyMap()
+                AppPrefs.updateMaskSurname(on)
+            }
+            else -> {
+                nameFull = on
+                nameFullPages = emptyMap()
+            }
+        }
+        applyNameGeometry()
     }
 
     fun addEraser(page: Int, rect: Rect) {
@@ -703,6 +791,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) {
                     val ctx = getApplication<Application>()
                     val name = queryName(ctx, uri) ?: (tr("文档", "document") + ".pdf")
+                    jobDocName = name
+                    jobDocTotal = if (batchTotal > 0) batchTotal else 0
+                    jobDocIndex = if (batchTotal > 0) (batchDone + 1) else 0
                     val tmp = File(ctx.cacheDir, "src_" + System.currentTimeMillis() + ".pdf")
                     // 拷文件也报进度：大文件在低端机上要几秒，不给数字就像卡死
                     val totalBytes = runCatching {
@@ -786,10 +877,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 exportPlan = null
                 current = 0
                 docKey = key
-                // 姓名打码范围跟着长期偏好走：勾过「姓氏也打码」的话，
-                // 新文件一进来就是连姓氏一起遮。
+                // 姓名打码范围跟着长期偏好走；三级作用域：本页 > 本文档 > 全局
                 nameFull = AppPrefs.maskSurname
-                if (nameFull) applyNameFull(true)
+                nameFullPages = emptyMap()
+                surnameScope = "doc"
+                applyNameGeometry()
                 // 新文件 = 新的一段编辑历史，上一份的步骤不能串过来
                 clearHistory()
                 // 默认永远是「刚识别完」的干净状态；只有用户显式勾了
@@ -952,6 +1044,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 findings = s.findings.filter { it.page in pageText.indices }
                 selected = s.selected.filter { id -> findings.any { it.id == id } }.toSet()
                 erasers = s.erasers.filterKeys { it in pageText.indices }
+                nameFull = AppPrefs.maskSurname
+                nameFullPages = emptyMap()
+                applyNameGeometry()
                 // 草稿里的序号决定「谁盖谁」：新画的框必须比已恢复的都大
                 editSeq = (findings.map { it.seq } +
                         erasers.values.flatten().map { it.seq }).maxOrNull() ?: 0
@@ -997,6 +1092,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         summary = null
         current = 0
+        nameFullPages = emptyMap()
+        surnameScope = "doc"
+        effectBmp = null
+        effectLoading = false
+        jobDocName = ""
+        jobDocIndex = 0
+        jobDocTotal = 0
+        doneIsExport = false
+        exportPlan = null
+        exportedNames = emptyList()
     }
 
     /**

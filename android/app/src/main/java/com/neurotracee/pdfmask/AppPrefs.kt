@@ -160,7 +160,8 @@ object AppPrefs {
                 if (i <= 0) null
                 else line.substring(0, i).trim() to line.substring(i + 1).trim()
             }.filter { it.first.isNotEmpty() && it.second.isNotEmpty() }.toMap()
-        askTypes = (p.getString("askTypes", "") ?: "")
+        // 企业名称默认「先问一次」（建议打码）；其余类型默认直接打码
+        askTypes = (p.getString("askTypes", "company") ?: "company")
             .split(",").map { it.trim() }.filter { it.isNotEmpty() }.take(64)
         askChoices = (p.getString("askChoices", "") ?: "")
             .split(",").mapNotNull { pair ->

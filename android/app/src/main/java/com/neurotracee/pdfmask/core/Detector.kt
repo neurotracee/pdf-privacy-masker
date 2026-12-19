@@ -162,8 +162,12 @@ object Detector {
         "大学", "学院", "医院", "银行", "科技", "商贸", "超市", "商行", "经营部"
     )
 
-    private fun nameContextOk(text: String, p: Int, q: Int, cand: String): Boolean {
+    private fun nameContextOk(
+        text: String, p: Int, q: Int, cand: String,
+        prevTail: String = "", nextHead: String = "", ctx: String = "weak"
+    ): Boolean {
         if (cand.isEmpty()) return false
+        if (ctx == "weak" && cand.last() in T.NAME_WEAK_TAIL) return false
         val n = text.length
         val prev = if (p > 0) text[p - 1] else null
         val next = if (q < n) text[q] else null
@@ -171,6 +175,19 @@ object Detector {
         if (next != null && next in nameAdminTail) return false
         for (suf in nameOrgTail) {
             if (text.startsWith(suf, q)) return false
+        }
+        if (p == 0 && prevTail.isNotEmpty()) {
+            for (k in 1..2) {
+                if (cand.length >= k) {
+                    val cross = prevTail + cand.substring(0, k)
+                    if (cross in T.COMMON_WORD_STOP || cross in T.NAME_STOP) return false
+                }
+            }
+        }
+        if (q >= n && nextHead.isNotEmpty()) {
+            val cross = cand.last() + nextHead
+            if (cross in T.COMMON_WORD_STOP || cross in T.NAME_STOP ||
+                cross.last() in T.NAME_TAIL_HARD) return false
         }
         for (k in 2..cand.length) {
             val w = cand.substring(0, k)
@@ -199,8 +216,20 @@ object Detector {
         for ((i, p) in pages.withIndex()) {
             job?.checkpoint()
             onProgress(i + 1, pages.size)
-            for (line in p.lines) {
-                findings.addAll(scanLine(line, p.index))
+            var skipNext = 0
+            for ((li, line) in p.lines.withIndex()) {
+                val prevTail = if (li > 0) p.lines[li - 1].text.trimEnd().takeLast(1) else ""
+                val nextHead = if (li + 1 < p.lines.size) p.lines[li + 1].text.trimStart().take(1) else ""
+                val curSkip = skipNext
+                skipNext = 0
+                findings.addAll(scanLine(line, p.index, curSkip, prevTail, nextHead))
+                if (li + 1 < p.lines.size) {
+                    val joined = nameAcrossLines(line, p.lines[li + 1], p.index)
+                    if (joined != null) {
+                        findings.add(joined.first)
+                        skipNext = joined.second
+                    }
+                }
             }
             findings.addAll(scanBirthAcrossLines(p))
             findings.addAll(scanGenderByHeader(p))
@@ -430,7 +459,78 @@ object Detector {
         return out
     }
 
-    private fun scanLine(line: Line, page: Int): List<Finding> {
+    // ---- 企业名称（与 Windows 端 _scan_company_mentions 同构） --------------------
+    private val orgSuffixRe = Regex(
+        "(有限责任公司|股份有限公司|集团有限公司|有限公司|集团公司|分公司|公司|集团|" +
+            "律师事务所|会计师事务所|合作社|合伙企业)"
+    )
+    private val orgStopChars: Set<Char> = "的了着过是在有与和及或并而则即就都也还又很更最太再已曾正将要把被让给使令经据按依凭此因所但若如虽故其之该本各每某由从向对为于告".toSet()
+    private val orgLeadStrip: Set<Char> = "由系与和及向对为被把将从于在的之其该本原经据按等并而则即就都也还又已曾正".toSet()
+    private val orgGeneric: Set<String> = setOf(
+        "公司", "集团", "企业", "单位", "有限", "责任", "股份", "分公司", "子公司", "母公司", "总公司",
+        "本公司", "该公司", "其公司", "劳务", "建筑", "贸易", "科技", "服务", "网络", "信息", "咨询",
+        "管理", "投资", "发展", "实业", "餐饮", "文化", "传媒", "教育", "医疗", "医药", "物流", "运输",
+        "房地产", "物业", "装饰", "工程", "建设", "环保", "能源", "电子", "电器", "机械", "制造", "食品",
+        "农业", "商贸", "商业", "连锁", "控股", "合伙", "合作", "事务所", "律师", "会计", "员工", "人员",
+        "用人", "用工", "对方", "双方", "相关", "有关", "上述", "以上", "以下", "这家", "那家", "一家",
+        "多家", "某家", "某市", "某区", "某县", "某镇", "某公司", "某集团", "这人", "他人", "本人"
+    )
+
+    private fun scanCompanyMentions(text: String): List<Triple<Int, Int, String>> {
+        val out = mutableListOf<Triple<Int, Int, String>>()
+        for (m in orgSuffixRe.findAll(text)) {
+            val suf = m.value
+            val end = m.range.first + suf.length
+            var j = m.range.first
+            while (j > 0 && isHan(text[j - 1]) && (m.range.first - j) < 24 &&
+                text[j - 1] !in orgStopChars
+            ) j--
+            while (j < m.range.first && text[j] in orgLeadStrip) j++
+            val base = text.substring(j, m.range.first)
+            if (base.length < 2) continue
+            val cand = base + suf
+            if (cand.length > 24) continue
+            if (cand in T.COMMON_WORD_STOP || cand in T.NAME_STOP || cand in orgGeneric) continue
+            if (base in orgGeneric || base in T.COMMON_WORD_STOP || base in T.NAME_STOP) continue
+            out.add(Triple(j, end, cand))
+        }
+        return out
+    }
+
+    // ---- 跨行姓名（与 Windows 端 _name_across_lines 同构） ------------------------
+    private fun nameAcrossLines(cur: Line, nxt: Line, page: Int): Pair<Finding, Int>? {
+        val stripped = cur.text.trimEnd()
+        val nt = nxt.text
+        if (stripped.isEmpty() || nt.isEmpty()) return null
+        val li = stripped.length - 1
+        val tail = stripped[li]
+        if (!isHan(tail)) return null
+        val m = Regex("^[\\s\\u3000]*([\\u4e00-\\u9fa5]{1,2})").find(nt) ?: return null
+        val head = m.groupValues[1]
+        val hs = m.range.first + m.value.length - head.length
+        for (gl in listOf(2, 1)) {
+            if (gl > head.length) continue
+            val part = head.substring(0, gl)
+            if (part.none { it in T.GIVEN_CHARS }) continue
+            val cand = tail + part
+            if (cand in T.COMMON_WORD_STOP || cand in T.NAME_STOP || cand in T.NAME_FALSE) continue
+            if (!nameOk(cand, "weak")) continue
+            val after = if (hs + gl < nt.length) nt[hs + gl] else null
+            if (after != null && isHan(after) && after !in T.RIGHT_PRED) continue
+            val r2 = spanRectContig(nxt.chars, hs, hs + gl) ?: continue
+            val keep = nameKeep(cand)
+            if (cand.length - keep < 1) continue
+            val f = Finding(page, Kind.NAME, cand, r2.first, "跨行姓名")
+            f.rectFull = r2.first
+            return Pair(f, hs + gl)
+        }
+        return null
+    }
+
+    private fun scanLine(
+        line: Line, page: Int, skipPrefix: Int = 0,
+        prevTail: String = "", nextHead: String = ""
+    ): List<Finding> {
         val text = line.text
         val chars = line.chars
         val found = mutableListOf<Finding>()
@@ -443,6 +543,7 @@ object Detector {
             val s = start.coerceIn(0, text.length)
             val e = end.coerceIn(0, text.length)
             if (s >= e) return
+            if (kind == Kind.NAME && skipPrefix > 0 && s < skipPrefix) return
             for (r in taken) {
                 if (s < r.last + 1 && e > r.first) return
             }
@@ -521,6 +622,8 @@ object Detector {
                 surnameStub(s0, e, cand)
                 return
             }
+            if (ctx == "weak" && !nameContextOk(
+                    text, s0, e, cand, prevTail, nextHead, ctx)) return
             var keep = nameKeep(cand)
             if (ctx == "strong" && keep == 1 && cand.length == 2 &&
                 cand[0] !in T.SURNAME_1 && cand.all { it in T.GIVEN_CHARS }) {
@@ -564,7 +667,9 @@ object Detector {
                     x1 = maxOf(x1, cr.x1)
                     k++
                 }
-                x1 = minOf(x1, x0 + cw0 * maxOf(3.2f, (cand.length - keep + 1).toFloat())) + cw0 * 0.18f
+                // 文字层字框精确：不再额外 +0.18 字宽（实测会把姓名框右边界
+                // 多推 2.16pt，咬到后一个字）；右侧补字只在确实紧跟的汉字框上取。
+                x1 = minOf(x1, x0 + cw0 * maxOf(3.2f, (cand.length - keep + 1).toFloat()))
                 Rect(x0, f.y0, maxOf(x1, x0 + cw0), f.y1)
             }
             // 「连姓氏一起遮」的备用矩形：并集，只多盖不少盖。
@@ -818,6 +923,11 @@ object Detector {
             if (v in 1..120) add(Kind.AGE, g.range.first, g.range.last + 1, g.value)
         }
 
+        // 8.5 企业名称（先于地址/姓名：避免公司名里的地名、人名片段被拆开误遮）
+        for ((s, e, cand) in scanCompanyMentions(text)) {
+            add(Kind.COMPANY, s, e, cand, "企业名称")
+        }
+
         // 9. 地址
         for (m in T.RE_ADDR_LABEL.findAll(text)) {
             val g = m.groups[1] ?: continue
@@ -942,11 +1052,12 @@ object Detector {
             if (g.value.isNotEmpty()) addName(g.range.first, g.range.last + 1, g.value, "strong")
         }
 
-        // 11a. 纯叙述文本里的姓名
-        for ((s, e, cand) in scanNamesProse(text)) {
+        // 11a. 纯叙述文本里的姓名（走 addName 统一算 rectFull，否则勾「姓氏也打码」
+        // 时这些条目 rectFull 为空，永远只遮名——同一文档一半全遮一半只遮名）
+        for ((s, e, cand) in scanNamesProse(text, skipPrefix, prevTail, nextHead)) {
             val keep = nameKeep(cand)
             if (cand.length - keep < 1) continue
-            add(Kind.NAME, s + keep, e, cand, "叙述·保留姓氏:" + cand.substring(0, keep))
+            addName(s, e, cand)
         }
         // 11b. 老规则的动词白名单兜底（末字/黑名单判断统一在 nameOk 里）
         for (m in T.RE_NAME_BARE.findAll(text)) {
@@ -1077,7 +1188,9 @@ object Detector {
         return null
     }
 
-    private fun scanNamesProse(text: String): List<Triple<Int, Int, String>> {
+    private fun scanNamesProse(
+        text: String, skipPrefix: Int = 0, prevTail: String = "", nextHead: String = ""
+    ): List<Triple<Int, Int, String>> {
         val out = mutableListOf<Triple<Int, Int, String>>()
         val n = text.length
         if (n < 2) return out
@@ -1103,6 +1216,10 @@ object Detector {
 
         var p = 0
         while (p < n - 1) {
+            if (p < skipPrefix) {
+                p = skipPrefix
+                continue
+            }
             val ch = text[p]
             if (!isHan(ch) || ch.toString() in T.NAME_STOP) {
                 p++
@@ -1121,11 +1238,13 @@ object Detector {
                     val q = p + k + g
                     if (q > n) continue
                     val given = text.substring(p + k, q)
-                    if (given.isEmpty() || given.any { it !in T.GIVEN_CHARS }) continue
+                    if (given.isEmpty() || given.any {
+                            it !in T.GIVEN_CHARS && !(it == '某' && given.length == 2)
+                        }) continue
                     if (!rightOk(q)) continue
                     val cand = text.substring(p, q)
                     if (!nameOk(cand, "weak")) continue
-                    if (!nameContextOk(text, p, q, cand)) continue
+                    if (!nameContextOk(text, p, q, cand, prevTail, nextHead)) continue
                     hit = Triple(p, q, cand)
                     break@outer
                 }

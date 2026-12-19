@@ -72,10 +72,22 @@ fun ReplaceDialog(vm: AppViewModel, onClose: () -> Unit) {
         text = {
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
                 Text(
-                    T("把敏感内容换成中性文字，同一份文件里同一个名字永远换成同一个假名。",
-                      "Swap sensitive text for neutral text. The same name always gets the same alias within a document."),
+                    T("把敏感内容换成中性文字，同一份文件里同一个名字/企业永远换成同一个假名。",
+                      "Swap sensitive text for neutral aliases; the same name or company always gets the same alias within a document."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    T("• 打码：涂马赛克/模糊，原文不可读（默认）\n" +
+                      "• 替换：姓名→甲某/乙某…，企业→A公司/A集团（其余类型继续打码）\n" +
+                      "• 占位符：姓名→〔人01〕、企业→〔企01〕，便于对照且不露原意",
+                      "• Mask: mosaic/blur, original unreadable (default)\n" +
+                      "• Replace: names → 甲某/乙某…, companies → A公司/A集团 (other types stay masked)\n" +
+                      "• Placeholder: names → 〔人01〕, companies → 〔企01〕 for cross-reference"),
+                    fontSize = 11.5.sp,
+                    lineHeight = 17.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp)
                 )
                 Row(
                     Modifier.fillMaxWidth().padding(top = 10.dp),

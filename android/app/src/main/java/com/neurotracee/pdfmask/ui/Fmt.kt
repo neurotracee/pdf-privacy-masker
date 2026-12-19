@@ -16,6 +16,9 @@ fun maskPreview(kind: String, value0: String): String {
             if (at > 2) s.substring(0, 2) + "***" + s.substring(at) else s
         }
         Kind.NAME -> if (s.length >= 2) s[0] + "*".repeat(s.length - 1) else s
+        Kind.COMPANY -> if (s.length >= 2) s[0] + "*".repeat(minOf(6, s.length - 1)) +
+            if (s.length > 7) "…" else "" else s
+        Kind.PLATE -> if (s.length >= 4) s.substring(0, 2) + "*".repeat(s.length - 2) else s
         Kind.ADDRESS -> if (s.length > 6) s.substring(0, 6) +
             tr("……（共 ${s.length} 字）", "… (${s.length} chars)") else s
         Kind.POSTCODE -> if (s.length >= 4) s.substring(0, 2) + "****" else s

@@ -46,6 +46,7 @@ object Kind {
 
     /** 车牌号：执行裁定、事故认定、快递单上常见，可定位到个人 */
     const val PLATE = "plate"
+    const val COMPANY = "company"
     const val NAME = "name"
     const val BIRTH = "birth"
     const val GENDER = "gender"
@@ -66,7 +67,7 @@ object Kind {
     /** 注释区域：内容涉敏、整块盖掉（打码阶段生成，不出现在识别列表里） */
     const val ANNOT = "annot"
 
-    val ORDER = listOf(IDCARD, BANKCARD, PHONE, TEL, EMAIL, ADDRESS, POSTCODE, PLATE, NAME, BIRTH, GENDER, AGE,
+    val ORDER = listOf(IDCARD, BANKCARD, PHONE, TEL, EMAIL, ADDRESS, POSTCODE, PLATE, COMPANY, NAME, BIRTH, GENDER, AGE,
         OUTPATIENT, INPATIENT, BED, MANUAL, ANNOT)
 
     fun labelEn(k: String): String = when (k) {
@@ -78,6 +79,7 @@ object Kind {
         ADDRESS -> "Address"
         POSTCODE -> "Postcode"
         PLATE -> "Plate"
+        COMPANY -> "Company"
         NAME -> "Name"
         BIRTH -> "Birth date"
         GENDER -> "Gender"
@@ -99,6 +101,7 @@ object Kind {
         ADDRESS -> "地址"
         POSTCODE -> "邮编"
         PLATE -> "车牌号"
+        COMPANY -> "企业名称"
         NAME -> "姓名"
         BIRTH -> "出生日期"
         GENDER -> "性别"
@@ -133,7 +136,9 @@ data class Finding(
      * 识别期一次算好，界面上勾「姓氏也打码」时只换框，不重新识别、不重新 OCR。
      * 其它类型为 null。
      */
-    var rectFull: Rect? = null
+    var rectFull: Rect? = null,
+    /** 当前 rect 是否已切换到「连姓氏一起遮」的形态（切页/切范围时避免重复对调） */
+    var shownFull: Boolean = false
 )
 
 /**
@@ -193,6 +198,7 @@ class ReplaceBook(
         const val MODE_NEUTRAL = "neutral"
         const val MODE_PLACEHOLDER = "placeholder"
         val MODES = listOf(MODE_OFF, MODE_NEUTRAL, MODE_PLACEHOLDER)
+        val ORG_TYPES = setOf(Kind.COMPANY, "org", "unit")
         private const val STEMS = "甲乙丙丁戊己庚辛壬癸"
 
         /** 进程级单例：所有文档、所有批量任务共用 */
@@ -243,25 +249,42 @@ class ReplaceBook(
         cache[raw]?.let { return it }
         val v = when {
             m == MODE_PLACEHOLDER && type == Kind.NAME -> assign("pname", "人")
+            m == MODE_PLACEHOLDER && type in ORG_TYPES -> assign("porg", "企")
             m == MODE_PLACEHOLDER -> null
             type == Kind.NAME -> assign(type, "某")
+            type in ORG_TYPES -> assignOrg(raw)
             else -> null
         }
         if (v != null) cache[raw] = v
         return v
     }
 
+    private fun assignOrg(raw: String): String {
+        val n = perType["org"] ?: 0
+        perType["org"] = n + 1
+        val letter = ('A' + (n % 26)) + if (n >= 26) (n / 26 + 1).toString() else ""
+        val suf = when {
+            "集团" in raw -> "集团"
+            "分公司" in raw -> "分公司"
+            "事务所" in raw -> "事务所"
+            else -> "公司"
+        }
+        return letter + suf
+    }
+
     private fun assign(key: String, tail: String): String {
         val n = perType[key] ?: 0
         perType[key] = n + 1
-        return if (tail == "人") {
+        if (tail == "人") {
             // 〔人01〕〔人02〕…两位补零，超过 99 自然溢出为三位
-            "〔人" + (n + 1).toString().padStart(2, '0') + "〕"
-        } else {
-            val stem = STEMS[n % STEMS.length]
-            val rnd = n / STEMS.length
-            if (rnd == 0) "$stem$tail" else "$stem$tail${rnd + 1}"
+            return "〔人" + (n + 1).toString().padStart(2, '0') + "〕"
         }
+        if (tail == "企") {
+            return "〔企" + (n + 1).toString().padStart(2, '0') + "〕"
+        }
+        val stem = STEMS[n % STEMS.length].toString()
+        val rnd = n / STEMS.length
+        return if (rnd == 0) "$stem$tail" else "$stem$tail${rnd + 1}"
     }
 
     fun snapshot(): Map<String, String> = LinkedHashMap(books[mode] ?: emptyMap())

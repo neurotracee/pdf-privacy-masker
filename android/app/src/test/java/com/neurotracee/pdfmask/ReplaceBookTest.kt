@@ -110,6 +110,17 @@ class ReplaceBookTest {
     }
 
     @Test
+    fun orgAliasesUseLetterAndSuffix() {
+        val b = ReplaceBook(mode = ReplaceBook.MODE_NEUTRAL)
+        assertEquals("A公司", b.get("平城市恒远劳务有限公司", Kind.COMPANY))
+        assertEquals("B集团", b.get("云州建工集团有限公司", Kind.COMPANY))
+        assertEquals("C分公司", b.get("平城鑫达分公司", Kind.COMPANY))
+        // 同一原文再问仍是同一个假名
+        assertEquals("A公司", b.get("平城市恒远劳务有限公司", Kind.COMPANY))
+        assertEquals("〔企01〕", b.get("平城市恒远劳务有限公司", Kind.COMPANY, ReplaceBook.MODE_PLACEHOLDER))
+    }
+
+    @Test
     fun stemOverflowCycles() {
         val b = ReplaceBook(mode = ReplaceBook.MODE_NEUTRAL)
         val vals = (0 until 12).map { b.get("人%02d".format(it), Kind.NAME) ?: "" }
