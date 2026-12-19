@@ -330,8 +330,21 @@ def upload_asset(release_id, path, tok, tries=3):
 
 
 def gitee_releases():
-    code, ge = http_json(GE_API + "/releases?page=1&per_page=50")
-    return ge if isinstance(ge, list) else []
+    """取全量 Gitee Release。
+
+    Gitee 的列表按创建时间升序、每页默认最多 50 条：仓库累积到第 51 个 Release
+    （2026-12-19 的 1.4.12.12）后，只取 page=1 会把最新版漏掉，顺序校验于是
+    误报「Gitee 上还没有 vX」。逐页取到空页为止。
+    """
+    out = []
+    for page in range(1, 21):
+        code, ge = http_json(GE_API + "/releases?page=%d&per_page=50" % page)
+        if not isinstance(ge, list) or not ge:
+            break
+        out.extend(ge)
+        if len(ge) < 50:
+            break
+    return out
 
 
 def create_release(rel, tok, dry):

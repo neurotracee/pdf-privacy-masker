@@ -23,6 +23,7 @@
 - 做了什么：新增带色底纹/彩色页漂白预处理（淡蓝证件底、黄底低清翻拍、彩色聊天截图、内嵌浅蓝证件图），阴影页改宽分位门控（斜拍简历）；修内嵌图区域矩形类型被吞导致 0 框；邮箱/住址补 OCR 右侧余量；聊天称呼、医疗落款、住址兜底护栏、票据印章行两字叙述姓名抑制；安卓文字层补复姓折行/粘连手机号拆分/电话标签折行。
 - 改了哪些文件：pdfmask.py、pdfmask_ocr.py、android Detector.kt/NameScanTest.kt、dev/test_name_rules.py、CHANGELOG、release/v1.4.12.12/RELEASE-NOTES.md、docs/19、站点与 WinGet/scoop 清单；版本号 1.4.12.12（多枚 P0 按规则进两位）。
 - 怎么验证的：test_name_rules 122/122、无隐私误伤 0、fp_extra 0、addr_wrap 12/12、parity；selfcheck 全过（含刁难4 86/86）；安卓 testRegularReleaseUnitTest 全过（NameScan 17）；release_gate 全过、五渠道全绿。
+- 发版补记：Gitee Release 累计到 51 个后列表接口 page=1 不再含最新版，`sync_gitee_releases.py` 已改分页并把该坑记入 docs/07；GitHub 四附件/Gitee 四附件在线 200、verify-order 通过。
 - 本次未做，留待下次：强透视/大角度斜拍、双栏列切分、手写批注、低置信度提示界面；安卓未同步聊天称呼/医疗落款/票据降噪三项规则。
 
 ---
