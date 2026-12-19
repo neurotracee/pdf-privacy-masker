@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-19 · 1.4.12.7：复核包 v1.4.12.6 Rev7 修复 + 企业名称识别与替换
+- 做了什么：按 ZIP `v1.4.12.6_复核_20261218_Rev7` 落实 20 条：修普通法律词/跨行姓名碎片误判、补「姓某名」识别与安卓姓名框宽度、补安卓导出返回/草稿询问/进度含文件名/全屏撤销/查看效果预览、姓氏三级范围（本页>本文档>全局）、替换模式说明、关于文案；新增企业名称识别与 `A公司/B集团/C分公司`、`〔企01〕` 替换，默认先问并建议打码。
+- 改了哪些文件：`pdfmask.py`、`pdfmask_webui.py`、安卓 `Detector.kt`/`Model.kt`/`Tables.kt`/`AppPrefs.kt`/`AppViewModel.kt`/`WorkScreen.kt`/`JobPanel.kt`/`AppInfoDialog.kt`/`ReplaceDialog.kt`/`Fmt.kt`、安卓单测、`dev/test_name_rules.py`、`docs/15-复核包v1.4.12.6处理记录.md`、`CHANGELOG.md`、`release/v1.4.12.7/RELEASE-NOTES.md`、`version_info.txt`、`build.gradle.kts`、`使用说明.txt`、站点与 WinGet/scoop 清单。
+- 怎么验证的：桌面自检全过、姓名规则 55/55、误伤 0、两端规则文本一致、发布正文解析全过；云端 4 份误判样本 0 命中、跨行姓名合并、企业样本 4 家全中且三模式导出/预览正确；安卓全套单测与 `assembleRegularRelease` 通过；`release_gate.py` / `check_five_channels.py` 全绿；本地副本已同步 1.4.12.7。
+- 未完成/待办：GitHub 推送时出口 502（提交 `e3bb3e1`、tag、产物已在本地/Gitee 待补 GitHub Release）；商店 MSIX 1.4.1207.0 待账号本人上传；WinGet PR 待提；合同专用字段（统一社会信用代码等）未自动识别，见 docs/15 待办。
+- 归档：本次 ZIP 已解压处理，按自动归档规则待发版完成后压缩归档。
+
 ## 2026-12-17 · 1.4.12.6：替换按钮无反馈 / 替换文字压缩 / 普通词误判姓名修复
 - 做了什么：修复打码状态下点替换/占位符按钮无反馈与状态不一致、切换模式重置页码、替换只盖半截/压成单字宽且字号变小、路线/时间/平台词误判姓名、姓氏打码开关与设置入口同步；安卓端同步整词框/原字号绘制、冷启动账本与护栏。
 - 改了哪些文件：`pdfmask.py`、`pdfmask_webui.py`、安卓 `Detector.kt` / `Tables.kt` / `Model.kt` / `MaskText.kt` / `AppPrefs.kt` / `AppViewModel.kt`、`NameScanTest.kt`、`ReplaceBookTest.kt`、`CHANGELOG.md`、`release/v1.4.12.6/RELEASE-NOTES.md`、`version_info.txt`、`build.gradle.kts`、`使用说明.txt`、站点与 WinGet/scoop 清单。
