@@ -6,11 +6,13 @@
 
 <p align="center">
   <b>官方网站：<a href="https://neurotracee.github.io/pdf-privacy-masker/">neurotracee.github.io/pdf-privacy-masker</a></b><br>
-  <sub>托管网站于 2026/11/28 正式启用</sub>
+  <sub>官网创建并正式托管运营：2026年11月28日（北京时间）</sub>
 </p>
 
 <p align="center">
-  <sub>仓库创建：GitHub 2026/11/1 · Gitee 2026/11/6</sub>
+  <sub>GitHub 仓库：<a href="https://github.com/neurotracee/pdf-privacy-masker">github.com/neurotracee/pdf-privacy-masker</a>（首次创建：2026年11月1日）</sub><br>
+  <sub>Gitee 仓库：<a href="https://gitee.com/bio234/pdf-privacy-masker">gitee.com/bio234/pdf-privacy-masker</a>（首次创建：2026年11月6日）</sub><br>
+  <sub>以上时间均为北京时间</sub>
 </p>
 
 <p align="center">
