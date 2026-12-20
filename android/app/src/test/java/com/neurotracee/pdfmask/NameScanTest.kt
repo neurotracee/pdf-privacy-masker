@@ -300,4 +300,70 @@ class NameScanTest {
             .filter { it.type == Kind.NAME }.map { it.text }
         assertTrue("票据/印章行误判姓名：$names", names.isEmpty())
     }
+
+    // ---- 2026-12-20 Rev9 深度复核 + 第四轮 English 专项：安卓文字层英文规则同步 -------------
+
+    @Test
+    fun english_names_title_caps_reverse_and_accents() {
+        val fs = Detector.detect(listOf(page(
+            line("Mr. John Smith signed the agreement.", y = 100f),
+            line("JOHN SMITH signed the attached affidavit.", y = 134f),
+            line("Name: Smith, John", y = 168f),
+            line("José García and François Müller met.", y = 202f),
+            line("Ana María de la Cruz signed.", y = 236f)
+        )))
+        val names = fs.filter { it.type == Kind.NAME }.map { it.text }
+        for (want in listOf("John Smith", "JOHN SMITH", "Smith, John", "José García",
+                "Ana María de la Cruz")) {
+            assertTrue("英文姓名「$want」漏检：$names", names.any { it == want })
+        }
+    }
+
+    @Test
+    fun english_cross_line_name_and_chinese_after_role() {
+        val fs = Detector.detect(listOf(page(
+            line("Mr. John", y = 100f),
+            line("Smith signed the lease.", y = 134f),
+            line("The tenant 王五 signed another lease.", y = 168f)
+        )))
+        val names = fs.filter { it.type == Kind.NAME }.map { it.text }
+        assertTrue("英文跨行姓名漏检：$names", names.count { it == "John Smith" } >= 1)
+        assertTrue("中英混排角色后中文名漏检：$names", "王五" in names)
+    }
+
+    @Test
+    fun english_entities_test_cards_and_international_address() {
+        val fs = Detector.detect(listOf(page(
+            line("Phone: 1-800-555-0199", y = 100f),
+            line("Passport No: X12345678", y = 134f),
+            line("SSN: 123 45 6789", y = 168f),
+            line("Bank Card: 4000 0000 0000 0002", y = 202f),
+            line("3782 822463 10005", y = 236f),
+            line("Address: 10 Downing Street, London SW1A 2AA", y = 270f)
+        )))
+        val texts = fs.map { it.type to it.text }
+        assertTrue("英文免费电话漏检：$texts",
+            texts.any { it.first == Kind.TEL && it.second == "1-800-555-0199" })
+        assertTrue("护照号漏检：$texts",
+            texts.any { it.first == Kind.IDCARD && it.second == "X12345678" })
+        assertTrue("空格 SSN 漏检：$texts",
+            texts.any { it.first == Kind.IDCARD && it.second == "123 45 6789" })
+        assertTrue("测试卡漏检：$texts",
+            texts.any { it.first == Kind.BANKCARD && it.second.contains("4000") })
+        assertTrue("Amex 分组漏检：$texts",
+            texts.any { it.first == Kind.BANKCARD && it.second.contains("3782") })
+        assertTrue("多国地址尾部残留：$texts",
+            texts.any { it.first == Kind.ADDRESS && it.second.contains("SW1A 2AA") })
+    }
+
+    @Test
+    fun english_contract_phrases_are_not_names() {
+        val fs = Detector.detect(listOf(page(
+            line("The Notary Public clause applies here.", y = 100f),
+            line("The Intellectual Property clause applies here.", y = 134f),
+            line("Software Engineer and Quality Assurance", y = 168f)
+        )))
+        val names = fs.filter { it.type == Kind.NAME }.map { it.text }
+        assertTrue("英文合同短语误判姓名：$names", names.isEmpty())
+    }
 }

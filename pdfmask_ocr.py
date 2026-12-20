@@ -45,6 +45,7 @@ onnxruntime 与 numpy 是**软依赖**：装不上或模型缺失时 `available(
 from __future__ import annotations
 
 import os
+import re
 import sys
 import threading
 import numpy as np
@@ -1255,8 +1256,171 @@ class OcrEngine(object):
 
         stage(0.95)
         out = _group_lines(items)
+        out = [_latin_respace(t, e) for (t, e) in out]
         stage(1.0)
         return out
+
+
+# 英文/拉丁词表：中文识别模型对英文不输出空格（JohnSmith / 742EvergreenTerrace），
+# 靠字符形状/驼峰/词表把词边界补回来，英文姓名、地址、分组卡号规则才有机会命中。
+_OCR_LEX = set("""
+the and of to in on at for with from by as is are was were be been this that will shall has have
+not but or if an a than then when where which who whom whose what how its their there here
+signed sign signs agree agrees agreed attend attended call called contact contacted confirm confirmed
+indicate indicated state stated provide provided reside resides live lives work works say said
+dated date execute executed including include entered executed
+landlord tenant applicant employee employer witness guarantor buyer seller borrower lender owner
+signer contact name address residence mailing current home office phone tel fax email birth social
+security passport number driver license licence surname given names first last middle
+lease agreement contract deed rent payment term terms notice report policy procedure
+suite apartment unit floor building street road avenue drive lane court place terrace boulevard
+highway parkway circle box city state zip country bank account statement invoice card
+days day month year page exhibit schedule appendix addendum amendment
+whereas hereby witnesseth between party parties residential commercial property management
+emergency direct line support customer service services department manager director engineer
+designer analyst coordinator consultant specialist assistant administrator resources human quality
+assurance success product software data vendor technical general legal counsel attorney
+representative authorized signature title company corporation limited incorporated
+shipping label delivery ship shipped destination recipient
+today tomorrow yesterday monday tuesday wednesday thursday friday saturday sunday
+january february march april may june july august september october november december
+skilled skilledin experience years java script typescript react cloud infrastructure web
+application development programming computer science curriculum vitae resume references
+given names surname nationality passport dateof issue expiry mrz sex authority
+housing postal code zip country state province city street avenue road drive lane court
+plaza terrace suite apt apartment unit floor building room box fax tel phone email
+""".split())
+
+
+def _latin_respace(text, entries):
+    """OCR 行文本补回英文词间空格（entries 同步插入 (" ", None)，索引与文字对齐）。
+
+    中文识别模型把 English words 连写且不输出空格；这里按
+    · 标点/冒号/称谓句点后；
+    · digit→Upper+lower（742Evergreen）、Upper2→digit（IL62704）、
+      小写地址词→digit（Suite3400）；
+    · 驼峰（JohnSmith，跳过 Mc/Mac）；
+    · 词表切分（Smithsigned→Smith signed、Thelandlord→The landlord）
+    补空格。只在确有拉丁字母/数字边界处动手，纯中文行不变。
+    """
+    if not entries or len(entries) != len(text) or len(text) < 2:
+        return text, entries
+
+    def is_lat(c):
+        return c.isalpha() and not ("\u4e00" <= c <= "\u9fff")
+
+    text = re.sub(r"(?i)(?<=\.)c0m\b", "com", text)
+    text = re.sub(r"(?i)(?<=\.)0rg\b", "org", text)
+    n = len(text)
+    ins = set()
+    prot = [False] * (n + 1)
+    for m in re.finditer(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}|https?://\S+", text):
+        for k in range(m.start() + 1, m.end()):
+            prot[k] = True
+
+    for i in range(1, n):
+        if prot[i]:
+            continue
+        a, b = text[i - 1], text[i]
+        # 逗号/冒号后接拉丁字母
+        if a in ",:：;；" and is_lat(b):
+            ins.add(i)
+        # 粘连的下一字段标签：614-555-0188EMAIL → 0188 EMAIL
+        if a.isdigit() or a.islower():
+            _tail = text[i:i + 12].upper()
+            if any(_tail.startswith(w) for w in (
+                    "EMAIL", "PHONE", "FAX", "ADDRESS", "SSN", "TEL:", "TEL.",
+                    "MOBILE", "CONTACT", "SUPERVISOR", "NAME:", "NAME.", "DOB")):
+                ins.add(i)
+        # 数字 → 大写词（ALL CAPS）：221BBAKER / 0188EMAIL / 742Evergreen
+        if a.isdigit() and b.isupper() and (
+                (i + 1 < n and text[i + 1].islower())
+                or (i + 1 < n and text[i + 1].isupper())):
+            ins.add(i)
+        # 称谓缩写 Mr./Dr. 后：Mr.johnSmith → Mr. john Smith
+        if a == "." and is_lat(b) and re.search(
+                r"(?i)\b(?:mr|mrs|ms|miss|mx|dr|prof|hon|sen|gov|rev|sgt|capt|lt|col)\.$",
+                text[max(0, i - 8):i]):
+            ins.add(i)
+        # 驼峰：JohnSmith 的 n→S（McDonald / MacLeod 不拆）
+        if b.isupper() and a.islower() and i + 1 < n and text[i + 1].islower():
+            if text[max(0, i - 2):i] != "Mc" and text[max(0, i - 3):i] != "Mac":
+                ins.add(i)
+        # 数字 → 大写+小写：742Evergreen / 0188Email / 1234Main
+        if a.isdigit() and b.isupper() and i + 1 < n and text[i + 1].islower():
+            ins.add(i)
+        # 小写 + 两位大写州码 + 数字：YorkNY10118 → York NY 10118
+        if b.isupper() and a.islower() and i + 2 < n and text[i + 1].isupper() and text[i + 2].isdigit():
+            ins.add(i)
+        # 句点后紧接 州码+数字（York.NY10118）
+        if a == "." and b.isupper() and i + 2 < n and text[i + 1].isupper() and text[i + 2].isdigit():
+            ins.add(i)
+        # 两位大写州码 → 数字：IL62704
+        if a.isupper() and b.isdigit():
+            k = i - 1
+            while k >= 0 and text[k].isupper():
+                k -= 1
+            if i - 1 - k == 2 and (k < 0 or not is_lat(text[k])):
+                ins.add(i)
+        # 地址关键词 → 数字：Suite3400 / Apt4B（大小写照常）
+        if a.isalpha() and b.isdigit():
+            k = i
+            while k > 0 and text[k - 1].isalpha():
+                k -= 1
+            if text[k:i].lower() in (
+                    "suite", "ste", "apt", "apartment", "unit", "floor", "fl",
+                    "room", "rm", "building", "bldg", "box", "no"):
+                ins.add(i)
+
+    # 词表切分：对连续拉丁字母段找词表匹配并补边界
+    def add_lex(s, e):
+        seg = text[s:e]
+        if len(seg) <= 4 or not all(is_lat(c) or c in "'’" for c in seg):
+            return
+        if any(prot[k] for k in range(s, e)):
+            return
+        low = seg.lower()
+        matches, pos = [], 0
+        while pos <= len(seg) - 3:
+            found = None
+            for L in range(min(12, len(seg) - pos), 2, -1):
+                if low[pos:pos + L] in _OCR_LEX:
+                    found = (pos, pos + L)
+                    break
+            if found:
+                matches.append(found)
+                pos = found[1]
+            else:
+                pos += 1
+        if not matches:
+            return
+        if matches[0][0] >= 2:
+            ins.add(s + matches[0][0])
+        for (_, e1), (s2, _e2) in zip(matches, matches[1:]):
+            if s2 >= e1:
+                ins.add(s + s2)
+
+    k = 0
+    while k < n:
+        if is_lat(text[k]):
+            j = k + 1
+            while j < n and (is_lat(text[j]) or text[j] in "'’"):
+                j += 1
+            add_lex(k, j)
+            k = j
+        else:
+            k += 1
+
+    if not ins:
+        return text, entries
+    out_t, out_e = [], []
+    for i, ch in enumerate(text):
+        if i in ins:
+            out_t.append(" ")
+            out_e.append((" ", None))
+        out_t.append(ch)
+        out_e.append(entries[i])
+    return "".join(out_t), out_e
 
 
 def _group_lines(items):

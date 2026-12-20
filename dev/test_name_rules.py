@@ -311,6 +311,63 @@ def extra_checks():
     if bad_names:
         print("FAIL [票据噪声] 误判姓名：%s" % (bad_names,))
         bad += 1
+
+    # ---- 英文规则（Rev9 深度复核 + 第四轮 English 专项） ----
+    for scene, text, want in [
+        ("英文称谓", "Mr. John Smith signed the agreement.", "John Smith"),
+        ("英文全大写", "JOHN SMITH signed the attached affidavit.", "JOHN SMITH"),
+        ("英文倒序", "Name: Smith, John", "Smith, John"),
+        ("英文重音", "José García and François Müller met.", "José García"),
+        ("英文前缀姓", "Ana María de la Cruz signed.", "Ana María de la Cruz"),
+        ("中英混排角色", "The tenant 王五 signed the lease.", "王五"),
+        ("英文标签", "Contact: David Chen", "David Chen"),
+    ]:
+        total += 1
+        got = [f["text"] for f in m._scan_line(text, None, 0) if f["type"] == "name"]
+        if not any(want in g or g in want for g in got):
+            print("FAIL [%s] 漏了「%s」：%r -> %s" % (scene, want, text, got))
+            bad += 1
+
+    for text in ("The Notary Public clause applies here.",
+                 "The Intellectual Property clause applies here.",
+                 "Software Engineer and Quality Assurance",
+                 "The Force Majeure event does not apply."):
+        total += 1
+        got = [f["text"] for f in m._scan_line(text, None, 0) if f["type"] == "name"]
+        if got:
+            print("FAIL [英文短语误报] %r -> %s" % (text, got))
+            bad += 1
+
+    total += 1
+    _a, _b = "Mr. John", "Smith signed the lease."
+    _fs = m._en_name_across_lines(_a, mk(_a), _b, mk(_b, 20))
+    if len(_fs) != 2 or any(f.get("text") != "John Smith" for f in _fs):
+        print("FAIL [英文跨行] %s" % (_fs,))
+        bad += 1
+
+    total += 1
+    _ents = [(f["type"], f["text"]) for f in m._scan_line(
+        "Phone: 1-800-555-0199; Passport No: X12345678; SSN: 123 45 6789", None, 0)]
+    if not any(t == "tel" and x == "1-800-555-0199" for t, x in _ents) \
+            or not any(t == "idcard" and x == "X12345678" for t, x in _ents) \
+            or not any(t == "idcard" and x == "123 45 6789" for t, x in _ents):
+        print("FAIL [英文号码] %s" % (_ents,))
+        bad += 1
+
+    for _card in ("Bank Card: 4000 0000 0000 0002", "3782 822463 10005",
+                  "4111 1111 1111 1111", "5500 0000 0000 0004"):
+        total += 1
+        _fs = [f for f in m._scan_line(_card, None, 0) if f["type"] == "bankcard"]
+        if not _fs:
+            print("FAIL [英文测试卡] 漏了 %r" % (_card,))
+            bad += 1
+
+    total += 1
+    _ad = "Address: 1234 Main Street, Springfield, IL"
+    _g = [f["text"] for f in m._scan_line(_ad, None, 0) if f["type"] == "address"]
+    if not any("IL" in x for x in _g):
+        print("FAIL [英文地址州缩写] %r -> %s" % (_ad, _g))
+        bad += 1
     return bad, total
 
 

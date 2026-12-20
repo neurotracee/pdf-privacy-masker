@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.13"
+VERSION = "1.4.12.15"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -427,7 +427,8 @@ RE_BANK = re.compile(r"(?<![0-9])[0-9]{16,19}(?![0-9])")
 # 卡面印法：4 位一组、空格或短横分隔。真实卡片和银行回单几乎都是这种写法，
 # 直接按 16~19 位连续数字找会整串漏掉。
 RE_BANK_GROUPED = re.compile(
-    r"(?<![0-9])[0-9]{4}(?:[ \-][0-9]{4}){2,3}(?:[ \-][0-9]{1,4})?(?![0-9])"
+    r"(?<![0-9])(?:[0-9]{4}(?:[ \-][0-9]{4}){2,3}(?:[ \-][0-9]{1,4})?"
+    r"|[0-9]{4}[ \-][0-9]{6}[ \-][0-9]{5})(?![0-9])"
 )
 
 # 校验位/校验和不过时的兜底：字段名明确就照打（应对 OCR 错一位）
@@ -588,6 +589,12 @@ RE_NAME_ROLE = re.compile(
 RE_NAME_MEDIC = re.compile(
     r"(?:副主任医师|主任医师|主治医师|住院医师|医师|医生|护士长|护士|科主任|主任)\s*[:：]?\s*"
     r"([\u4e00-\u9fa5·]{2,4})")
+# 英文角色/标签后接中文姓名：The tenant 王五 / Landlord: 王五 (Peter Wang) / guarantor 李四
+RE_HAN_AFTER_EN_ROLE = re.compile(
+    r"(?:tenant|landlord|guarantor|buyer|seller|witness|applicant|employee|employer|"
+    r"borrower|lender|owner|signer|contact|name|signed\s+by)\s*[:：]?\s*"
+    r"([\u4e00-\u9fa5]{2,3})", re.IGNORECASE
+)
 # 「被告某某为某公司法定代表人」：角色词 + 两字姓名 + 为/系/担任，
 # 即便姓名恰好撞了普通词也按姓名处理——「X为/系+机构职务」是强人物槽位，
 # 普通动词/名词进不来（「被告陈述未」后面不是为/系）。
@@ -1414,6 +1421,25 @@ associate partner manager director officer agent tenant landlord buyer seller wi
 attorney representative employee employer member guarantor borrower lender owner holder signer
 executor trustee beneficiary president secretary treasurer chairman chief head senior junior primary
 secondary authorized
+notary public property management late charge legal action small claims good morning afternoon
+best regards kind happy birthday merry christmas technical customer support force majeure state
+farm red cross faith due diligence intellectual move out emergency contact person direct line rural
+route vendor registered specialist assistant administrator coordinator engineer designer analyst
+resources human quality assurance success product software data building floor room apartment box
+services service solution solutions management information technology financial operations
+development marketing sales accounting finance legal compliance recruiting staffing miss mx dear
+long short high low full part real non multi cross self well open time
+profile record records identification curriculum vitae resume summary medical hospital clinic
+patient form forms diagnosis attending physician doctor nurse staff registry registration
+shipping label delivery destination reference references skill skills education experience
+professional emergency variations personal information applicant document documents
+whereas whereof wherein thereof therein hereof hereunder witnesseth undersigned hereinafter
+shippinglabel shipto shipaddress professionalsummary
+curriculumvitae skilledin skilled java script typescript type computer science react cloud
+infrastructure programming development application web mobile engineer six years experience
+given names surname nationality passport sex dateof issue expiry mrz issuing authority
+signature stamp leasing property management director executive chief officer managing
+references referees available request availableuponrequest
 """.split())
 
 EN_ORG_SUFFIX = set("""
@@ -1425,32 +1451,92 @@ plc gmbh sa nv bv lp pllc n.a. l.p. s.a.
 """.split())
 
 _EN_PARTICLE = r"(?:van|von|de|den|der|del|della|la|le|du|bin|al|da|di|ter|ten)"
-_EN_WORD = r"(?:(?:O['’]|Mc|Mac|Al-|El-)?[A-Z][a-z]+(?:-[A-Z][a-z]+)*)"
+# 拉丁字母（含重音/扩展字符：José / François / Søren / Müller / Zoë 等）
+_EN_U = "A-ZÀ-ÖØ-ÞĀ-ſƀ-ɏḀ-ỿ"
+_EN_L = "a-zà-öø-ÿā-ſƀ-ɏḁ-ỿ"
+_EN_WORD = (
+    r"(?:(?:O['’]|D['’]|Mc|Mac|Al-|El-)?[%s][%s]+(?:-[%s][%s]+)*)"
+    % (_EN_U, _EN_L, _EN_U, _EN_L)
+)
 _EN_INIT = r"[A-Z]\."
 
 # 连续大写词串（可含 J. 这类缩写）：交给 _scan_en_names 校验
 RE_EN_RUN = re.compile(
-    r"(?<![A-Za-z'’\-])"
-    r"(?:%s|%s)(?:\s+(?:%s|%s))+" % (_EN_INIT, _EN_WORD, _EN_INIT, _EN_WORD)
-    + r"(?![A-Za-z\-])"
+    r"(?<![%s'’\-])(?:%s|%s)(?:\s+(?:%s|%s))+(?![%s\-])"
+    % (_EN_U + _EN_L, _EN_INIT, _EN_WORD, _EN_INIT, _EN_WORD, _EN_U + _EN_L)
+)
+# 全大写姓名（JOHN SMITH / MR. JOHN SMITH）：单独分支校验
+_EN_CAPS = r"[%s]{2,}(?:['’\-][%s]+)*" % (_EN_U, _EN_U)
+RE_EN_CAPS_PROSE = re.compile(
+    r"(?<![%s'’\-])(%s(?:\s+%s){1,3})(?![%s\-])"
+    % (_EN_U + _EN_L, _EN_CAPS, _EN_CAPS, _EN_U + _EN_L)
+)
+RE_EN_TITLE_CAPS = re.compile(
+    r"(?<![%s'’\-])(?:(?:MR|MRS|MS|DR|PROF|HON|SEN|GOV|LT|COL|REV|SGT|CAPT|GEN|MAJ|MISS)\.\s+)+"
+    r"((?:%s\s+){0,2}%s(?:\s+%s){0,3})" % (_EN_U + _EN_L, _EN_CAPS, _EN_CAPS, _EN_CAPS)
+)
+# 标签/称谓后的全大写单串（OCR 把 JOHNSMITH 连写的场景）
+RE_EN_CAPS_SINGLE = re.compile(
+    r"(?i:(?:Mr\.|Mrs\.|Ms\.|Dr\.|tenant|landlord|applicant|employee|witness|name|"
+    r"surname|given\s+names?|signed\s+by|contact|supervisor|superior|manager|director|"
+    r"officer|guardian|spouse|parent|referee|reference|emergency\s+contact))"
+    r"\s*[:：]?\s*([%s]{4,20})(?![%sA-Za-z])" % (_EN_U, _EN_U)
+)
+# 姓在前、名在后 / 歧义常用词当名（Will Smith / May Chen）——两个 TitleCase 词，
+# 第二词直白合格即认；单出现 May/Will/Mark 不会命中。
+RE_EN_AMBIG_NAME = re.compile(
+    r"(?<![%s'’\-])((?:Will|May|Mark|Bill|Grace|Hope|Dawn|Summer|Autumn|Frank|Sue|Bob|"
+    r"Jack|Chase|Grant|Rose|Don|Pat|Nick|Skip|Wade|Penny|Ray|Guy|Cliff|Dale|Chip|Earl|"
+    r"Duke|Art|Dean|Gene|June|April|Joy|Faith|Victor|Miles|Pierce|Cole|Reid|Blake|Dean)"
+    r"\s+([%s][%s]+))(?![%s\-])" % (_EN_U + _EN_L, _EN_U, _EN_L, _EN_U + _EN_L)
+)
+# 单独出现的复合姓/撇号姓：O'Connor / D'Angelo / Smith-Jones / Mary-Jane / McDonald
+RE_EN_SOLO_COMPOUND = re.compile(
+    r"(?<![%s'’\-])((?:O['’][%s][%s]+|D['’][%s][%s]+|Mc[%s][%s]+|Mac[%s][%s]+"
+    r"|[%s][%s]+-[%s][%s]+))(?![%s'’\-])"
+    % (_EN_U + _EN_L, _EN_U, _EN_L, _EN_U, _EN_L, _EN_U, _EN_L, _EN_U, _EN_L,
+       _EN_U, _EN_L, _EN_U, _EN_L, _EN_U + _EN_L)
 )
 # 称谓 + 姓名（如 Mr. + 姓 + 后缀 Jr.）
 RE_EN_TITLE = re.compile(
-    r"(?<![A-Za-z'’\-])(?:(?:Mr|Mrs|Ms|Dr|Prof|Hon|Sen|Gov|Lt|Col|Rev|Sgt|Capt|Gen|Maj|Fr)\.\s+)+"
-    r"((?:(?:%s)\s+){0,2}%s(?:\s+%s){0,3})" % (_EN_PARTICLE, _EN_WORD, _EN_WORD)
+    r"(?<![%s'’\-])(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof|Hon|Sen|Gov|Lt|Col|Rev|Sgt|Capt|Gen|Maj|Fr)\.\s+)+"
+    r"((?:(?:%s)\s+){0,2}%s(?:\s+%s){0,3})" % (_EN_U + _EN_L, _EN_PARTICLE, _EN_WORD, _EN_WORD)
+)
+# OCR 把首字母小写读坏时的称谓姓名：Mr. john Smith
+RE_EN_TITLE_LOWER = re.compile(
+    r"(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof)\.)\s+([a-zà-ÿ][a-zà-ÿ'’]+)\s+([%s][%s]+)" % (_EN_U, _EN_L)
+)
+# 倒序姓名：Name: Smith, John / Signed by Smith, John
+RE_EN_REVERSE = re.compile(
+    r"(?<![%s'’\-])(?:Name|Applicant|Tenant|Landlord|Employee|Contact|Witness|Seller|Buyer|"
+    r"Guarantor|Owner|Signed\s+by|By)\s*[:：]?\s*"
+    r"([%s][%s]+),\s*([%s][%s]+)"
+    % (_EN_U, _EN_U, _EN_L, _EN_U, _EN_L)
+)
+RE_EN_REVERSE_STANDALONE = re.compile(
+    r"^([%s][%s]+),\s*([%s][%s]+)$" % (_EN_U, _EN_L, _EN_U, _EN_L)
+)
+# 英文机构名：Acme Corporation / Globex Inc. / Initech LLC
+RE_EN_ORG = re.compile(
+    r"(?<![%s'’\-])((?:[%s][%s0-9&.\-]*\s+){1,4}"
+    r"(?:Inc|LLC|L\.L\.C|Ltd|Limited|Corp|Corporation|LLP|Company|Co)\.?)(?![%s])"
+    % (_EN_U + _EN_L, _EN_U, _EN_L, _EN_U + _EN_L)
 )
 # 介词/连词 + 单个复合姓氏
 RE_EN_TRIG_COMPOUND = re.compile(
     r"(?<![A-Za-z'’])(?:by|to|for|from|with|at|of|and)\s*:?\s+"
-    r"((?:O['’]|Mc|Mac|Al-|El-)[A-Z][a-z]+)"
+    r"((?:O['’]|Mc|Mac|Al-|El-|D['’])[%s][%s]+)" % (_EN_U, _EN_L)
 )
 # 小写前缀 + 姓（多段小写前缀式复合姓）
 RE_EN_PARTICLE_NAME = re.compile(
-    r"(?<![A-Za-z'’\-])(%s(?:\s+%s){0,2}\s+[A-Z][a-z]+(?:-[A-Z][a-z]+)*)(?![A-Za-z'\-])"
-    % (_EN_PARTICLE, _EN_PARTICLE)
+    r"(?<![A-Za-z'’\-])(%s(?:\s+%s){0,2}\s+[%s][%s]+(?:-[%s][%s]+)*)(?![A-Za-z'\-])"
+    % (_EN_PARTICLE, _EN_PARTICLE, _EN_U, _EN_L, _EN_U, _EN_L)
 )
 # 多个首字母缩写 + 姓（如 J. R. R. + 姓）
-RE_EN_INITIALS = re.compile(r"(?<![A-Za-z'’\.])(?:[A-Z]\.\s+){2,}[A-Z][a-z]+(?:-[A-Z][a-z]+)*(?!\.)")
+RE_EN_INITIALS = re.compile(
+    r"(?<![A-Za-z'’\.])(?:[A-Z]\.\s+){2,}[%s][%s]+(?:-[%s][%s]+)*(?!\.)"
+    % (_EN_U, _EN_L, _EN_U, _EN_L)
+)
 
 # 号码类
 RE_EN_PHONE = re.compile(
@@ -1458,19 +1544,67 @@ RE_EN_PHONE = re.compile(
     r"(?!(?:800|400)[\s\-\.])"
     r"(?:\(\d{3}\)\s*|\d{3}[\s\-\.])\d{3}[\s\-\.]\d{4}(?![0-9A-Za-z])"
 )
+# 免费电话 1-800-555-0199 与带国际区号号码 +44 20 7946 0958
+RE_EN_PHONE_TOLL = re.compile(
+    r"(?<![0-9A-Za-z])1[\s\-\.](?:800|833|844|855|866|877|888)[\s\-\.]\d{3}[\s\-\.]\d{4}(?![0-9A-Za-z])"
+)
+RE_EN_PHONE_INTL = re.compile(
+    r"(?<![0-9A-Za-z])\+\d{1,3}[\s\-]?(?:\(?\d{1,4}\)?[\s\-]?){2,4}\d{2,4}(?![0-9A-Za-z])"
+)
 RE_EN_SSN = re.compile(r"(?<![0-9A-Za-z\-])\d{3}-\d{2}-\d{4}(?![0-9A-Za-z\-])")
+# SSN 标签兜底：空格分隔写法 123 45 6789
+RE_EN_SSN_LABEL = re.compile(
+    r"(?i:\b(?:SSN|Social\s+Security(?:\s+Number)?)\b)\s*(?:\([^)]*\))?\s*[:：]?\s*(\d{3}[\s\-.]\d{2}[\s\-.]\d{4})"
+)
 # 驾照号：两字母州码 + 短横 + 首字母 + 7 位数字
 RE_EN_DL = re.compile(r"(?<![A-Za-z0-9])[A-Z]{2}-[A-Z]\d{7}(?![A-Za-z0-9])")
-# 美国街道地址：门牌号 + 街名 + 街后缀，可选公寓号、城市、州缩写 + 5 位邮编
+# 驾照标签兜底：Driver License: D1234567 / Driver's License: NY-123-45-6789
+RE_EN_DL_LABEL = re.compile(
+    r"(?i:\bDriver'?s?\s+Licen[cs]e(?:\s*(?:No\.?|Number))?)\s*[:：]?\s*([A-Z0-9][A-Z0-9\-]{5,17})"
+)
+# 护照号：Passport No: E12345678 / C01X00T47；MRZ 行 P<SCHMITZ<<ANNA...
+RE_EN_PASSPORT = re.compile(
+    r"(?i:\b(?:Passport\s*(?:No\.?|Number)?|PASSPORT\s*NO))\s*[:：]?\s*"
+    r"((?=[A-Z0-9]*[0-9])[A-Z0-9]{6,9})(?![A-Za-z0-9])"
+)
+RE_EN_MRZ = re.compile(r"^\s*P<[A-Z0-9<]{8,}\s*$")
+# 银行账号标签：Bank Account: 1234567890
+RE_EN_BANK_LABEL = re.compile(
+    r"(?i:\b(?:Bank\s+Account|Account)\s*(?:No\.?|Number)?)\s*[:：]?\s*(\d{6,17})(?![0-9])"
+)
+# 美国街道地址：门牌号 + 街名 + 街后缀，可选公寓号/楼层、城市、州缩写 + 邮编。
+# 尾部允许 US（可无逗号）、CA、UK、AU 等常见写法，避免州/邮编露在框外。
+_EN_ADDR_SUFFIX = (
+    r"(?i:(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Lane|Ln\.?|Drive|Dr\.?"
+    r"|Court|Ct\.?|Way|Place|Pl\.?|Terrace|Circle|Cir\.?|Parkway|Pkwy\.?|Highway|Hwy\.?))"
+)
+_EN_ADDR_UNIT = (
+    r"(?i:(?:Apartment|Building|Floor|Suite|Apt|Ste|Fl|Unit|Bldg|Room|Rm|#)\.?\s*#?\s*[A-Za-z0-9\-]+)"
+)
 RE_EN_ADDR = re.compile(
     r"(?<![0-9A-Za-z])[0-9]{1,5}\s+"
-    r"(?:[A-Z0-9][A-Za-z0-9'\.\-]*\s+){1,3}"
-    r"(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Lane|Ln\.?|Drive|Dr\.?"
-    r"|Court|Ct\.?|Way|Place|Pl\.?|Terrace|Circle|Cir\.?|Parkway|Pkwy\.?|Highway|Hwy\.?)"
-    r"(?![A-Za-z])"
-    r"(?:,\s*(?:Apt|Apartment|Unit|Suite|Ste|Fl|Floor|#)\.?\s*[A-Za-z0-9\-]+)?"
-    r"(?:,\s*[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)*)?"
-    r"(?:,\s*[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?)?"
+    r"(?:[A-Za-z0-9][A-Za-z0-9'\.\-]*\s+){1,3}"
+    + _EN_ADDR_SUFFIX
+    + r"(?![A-Za-z])"
+    r"(?:,\s*" + _EN_ADDR_UNIT + r"){0,2}"
+    r"(?:,\s*[A-Z][a-z]+(?:-[A-Z][a-z]+)*(?:\s+[A-Z][a-z]+){0,2})?"
+    r"(?:,?\s*[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?"
+    r"|,\s*[A-Z]{2}\s+[A-Z][0-9][A-Z]\s?[0-9][A-Z][0-9]"
+    r"|,?\s*[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}"
+    r"|,?\s*[A-Z]{2,3}\s+[0-9]{4}"
+    r"|\s+[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2}\s+[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?)?"
+)
+# 标签驱动整段地址（Address: 后整段吃到行尾/下一个标签），复杂多国地址不再截断
+RE_EN_ADDR_LABEL = re.compile(
+    r"(?i:(?:地址\s*/?\s*)?(?:\b(?:(?:mailing|residential|current|home|office|street|billing|shipping|delivery)\s+)?addres\w*\b"
+    r"|\bresidence\b|\bship\s*to\b|\bdeliver\s*to\b|\bbill\s*to\b|\bsold\s*to\b|\bremit\s*to\b))"
+    r"\s*[:：]\s*(.+?)(?=\s*(?i:phone|tel\.?|fax|email|date|ssn|name|passport|dob)\s*[:：]|[;；。]|$)"
+)
+# P.O. Box 地址
+RE_EN_POBOX = re.compile(
+    r"(?<![A-Za-z0-9])P\.?\s*O\.?\s*Box\s+\d+"
+    r"(?:\s*,\s*(?:[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2}))?"
+    r"(?:\s*,?\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?)?(?![A-Za-z0-9])"
 )
 
 
@@ -1503,13 +1637,14 @@ def _en_chunks(toks):
     n = len(toks)
     if n == 0:
         return []
-    for k in range(min(n, 4), 0, -1):
+    for k in range(min(n, 3), 0, -1):
         chunk = toks[:k]
         inits = [t for t in chunk if _en_is_init(t[2])]
         words = [t for t in chunk if not _en_is_init(t[2])]
         if not words:
             continue
-        if len(words) < 2 and len(inits) < 2:
+        # 单个首字母 + 姓（J. Smith）也算姓名；单个大写词不算
+        if len(words) < 2 and len(inits) < 1:
             continue
         if not _en_parts_ok([w[2] for w in words]):
             continue
@@ -1575,32 +1710,127 @@ def _scan_en_names(text):
         if any(w.lower().rstrip(".") in (EN_STOP | EN_DOC_WORDS | EN_ORG_SUFFIX) for w in ws):
             continue
         out.append((m.start(1), m.end(1), "英文姓名·称谓"))
+    for m in RE_EN_TITLE_CAPS.finditer(text):
+        ws = m.group(1).split()
+        if not ws or any(w.lower().rstrip(".") in (EN_STOP | EN_DOC_WORDS | EN_ORG_SUFFIX) for w in ws):
+            continue
+        out.append((m.start(1), m.end(1), "英文姓名·大写称谓"))
+    for m in RE_EN_TITLE_LOWER.finditer(text):
+        a, b = m.group(1), m.group(2)
+        if a.lower() in (EN_STOP | EN_DOC_WORDS | EN_ORG_SUFFIX) or b.lower() in (EN_STOP | EN_DOC_WORDS | EN_ORG_SUFFIX):
+            continue
+        out.append((m.start(1), m.end(2), "英文姓名·称谓"))
+    for m in RE_EN_CAPS_PROSE.finditer(text):
+        ws = m.group(1).split()
+        if len(ws) < 2 or any(w.lower().rstrip(".") in (EN_STOP | EN_DOC_WORDS | EN_ORG_SUFFIX)
+                              for w in ws):
+            continue
+        out.append((m.start(1), m.end(1), "英文姓名·全大写"))
+    for m in RE_EN_CAPS_SINGLE.finditer(text):
+        w = m.group(1)
+        if w.lower() in (EN_STOP | EN_DOC_WORDS | EN_ORG_SUFFIX):
+            continue
+        out.append((m.start(1), m.end(1), "英文姓名·大写连写"))
+    for m in RE_EN_REVERSE.finditer(text):
+        a, b = m.group(1), m.group(2)
+        if _en_parts_ok([a]) and _en_parts_ok([b]):
+            out.append((m.start(1), m.end(2), "英文姓名·倒序"))
+    _st = text.strip()
+    if _st:
+        m = RE_EN_REVERSE_STANDALONE.match(_st)
+        if m and _en_parts_ok([m.group(1)]) and _en_parts_ok([m.group(2)]):
+            off = text.find(_st)
+            out.append((off + m.start(1), off + m.end(2), "英文姓名·倒序"))
     for m in RE_EN_TRIG_COMPOUND.finditer(text):
         out.append((m.start(1), m.end(1), "英文姓名·复合姓"))
     for m in RE_EN_PARTICLE_NAME.finditer(text):
         ws = m.group(1).split()
         if not _en_parts_ok([ws[-1]]):
             continue
-        out.append((m.start(1), m.end(1), "英文姓名·前缀姓"))
+        st = m.start(1)
+        # 名字 + 小写前缀姓（Ana María de la Cruz）：把左边紧挨的名并入同一范围
+        pre = text[:st]
+        for _ in range(2):
+            ml = re.search(
+                r"([%s][%s]+(?:-[%s][%s]+)?)\s+$"
+                % (_EN_U, _EN_L, _EN_U, _EN_L), pre)
+            if not ml or not _en_parts_ok([ml.group(1)]):
+                break
+            st = ml.start(1)
+            pre = text[:st]
+        out.append((st, m.end(1), "英文姓名·前缀姓"))
     for m in RE_EN_INITIALS.finditer(text):
         w = m.group(0).split()[-1]
         if not _en_parts_ok([w]):
             continue
         out.append((m.start(), m.end(), "英文姓名·缩写"))
-    return out
+    for m in RE_EN_AMBIG_NAME.finditer(text):
+        a, b = m.group(1), m.group(2)
+        if b.lower() in (EN_STOP | EN_DOC_WORDS | EN_ORG_SUFFIX):
+            continue
+        out.append((m.start(1), m.end(2), "英文姓名"))
+    for m in RE_EN_SOLO_COMPOUND.finditer(text):
+        w = m.group(1)
+        if not _en_parts_ok(w.split("-")):
+            continue
+        if w.lower() in (EN_STOP | EN_DOC_WORDS):
+            continue
+        out.append((m.start(1), m.end(1), "英文姓名·单姓"))
+    # 去重叠：保留覆盖范围最长的（Ana María de la Cruz 覆盖 Ana María；
+    # JOHN SMITH 同时被全大写与称谓命中时只留一条）
+    final = []
+    for (s, e, note) in sorted(out, key=lambda x: (x[0], -(x[1] - x[0]))):
+        if any(s >= fs and e <= fe for (fs, fe, _n) in final):
+            continue
+        final = [x for x in final if not (s <= x[0] and e >= x[1])]
+        final.append((s, e, note))
+    return final
 
 
 def _scan_en_entities(text):
-    """返回 [(kind, start, end, note)]：英文格式的电话 / SSN / 驾照号 / 地址。"""
+    """返回 [(kind, start, end, note)]：英文格式的电话 / SSN / 护照 / 驾照 / 地址 / 机构。"""
     out = []
     for m in RE_EN_PHONE.finditer(text):
         out.append(("tel", m.start(), m.end(), "英文电话"))
+    for m in RE_EN_PHONE_TOLL.finditer(text):
+        out.append(("tel", m.start(), m.end(), "英文免费电话"))
+    for m in RE_EN_PHONE_INTL.finditer(text):
+        out.append(("tel", m.start(), m.end(), "英文国际电话"))
     for m in RE_EN_SSN.finditer(text):
         out.append(("idcard", m.start(), m.end(), "英文社保号SSN"))
+    for m in RE_EN_SSN_LABEL.finditer(text):
+        out.append(("idcard", m.start(1), m.end(1), "英文社保号SSN"))
     for m in RE_EN_DL.finditer(text):
         out.append(("idcard", m.start(), m.end(), "英文驾照号"))
+    for m in RE_EN_DL_LABEL.finditer(text):
+        out.append(("idcard", m.start(1), m.end(1), "英文驾照号"))
+    for m in RE_EN_PASSPORT.finditer(text):
+        out.append(("idcard", m.start(1), m.end(1), "英文护照号"))
+    for m in RE_EN_MRZ.finditer(text):
+        out.append(("idcard", m.start(), m.end(), "护照机读码MRZ"))
+    for m in RE_EN_BANK_LABEL.finditer(text):
+        out.append(("bankcard", m.start(1), m.end(1), "英文银行账号"))
+    for m in RE_EN_ADDR_LABEL.finditer(text):
+        seg = m.group(1).rstrip("，,.;； ")
+        if len(re.sub(r"\s", "", seg)) >= 6 and re.search(r"[0-9]", seg):
+            st = m.start(1)
+            # OCR 把门牌数字粘进标签尾巴（Addres50: Market Street…）时，
+            # 把标签尾的数字也并入遮罩，避免门牌前两位/末位露在框外
+            k = st - 1
+            while k > 0 and text[k].isspace():
+                k -= 1
+            if k > 0 and text[k] in ":：" and k > 0 and text[k - 1].isdigit():
+                k -= 1
+                while k > 0 and text[k - 1].isdigit():
+                    k -= 1
+                st = k
+            out.append(("address", st, m.start(1) + len(seg), "英文地址"))
+    for m in RE_EN_POBOX.finditer(text):
+        out.append(("address", m.start(), m.end(), "英文邮政信箱"))
     for m in RE_EN_ADDR.finditer(text):
         out.append(("address", m.start(), m.end(), "英文地址"))
+    for m in RE_EN_ORG.finditer(text):
+        out.append(("company", m.start(1), m.end(1), "英文机构名"))
     return out
 
 
@@ -1786,6 +2016,20 @@ _ADDR_CONT_HINT = re.compile(
     r"胡同|大道|商厦|新村|花园|苑)")
 
 
+def _en_addr_continuation_seg(next_text):
+    """英文地址折行承接：下一行是「City, ST 12345」整行时返回该段。"""
+    t = (next_text or "").strip()
+    if not t:
+        return None
+    t = t.replace(".", "").strip()
+    if re.fullmatch(r"[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?,?\s+[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?", t) \
+            or re.fullmatch(r"(?i:(?:Suite|Ste|Apt|Unit|Floor|Fl|Building|Bldg)\.?\s*[A-Za-z0-9\-]+"
+                            r"(?:,\s*[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2})?"
+                            r"(?:,?\s*[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?)?)", t):
+        return t
+    return None
+
+
 def _addr_continuation(next_text, next_entries, max_chars=40):
     """地址被折行切断时，把下一行承接的那一截也圈进来。
 
@@ -1965,6 +2209,46 @@ _NAME_TAIL_DONE = re.compile(
     r"被保险人|投保人|持卡人|户\s*名|开户名|收件人|签收人|客户姓名|经办人|代理人|委托人)"
     r"\s*[:：]?\s*[\u4e00-\u9fa5]{2,4}$"
 )
+
+
+def _en_name_across_lines(text, entries, nxt_text, nxt_entries):
+    """英文姓名折行：上一行末尾是名（可带称谓/标签），下一行开头是姓。
+
+    实测 Mr. John\\nSmith / Applicant: John\\nSmith；原规则只遮 John、Smith 明文。
+    返回两段（各自 rect）都标完整姓名，保证两行同时被遮。
+    """
+    if not entries or not nxt_entries or not nxt_text:
+        return []
+    mt = re.search(r"([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’\-]+)\.?\s*$", text)
+    mh = re.match(r"\s*([A-ZÀ-Þ][A-Za-zÀ-ÿ'’\-]+)", nxt_text)
+    if not mt or not mh:
+        return []
+    first = mt.group(1).rstrip(".")
+    second = mh.group(1)
+    if not _en_parts_ok([first, second]):
+        return []
+    pre = text[:mt.start(1)].rstrip()
+    pre_norm = pre.rstrip(".").rstrip()
+    if pre_norm and not re.search(
+            r"(?i)(?:^|[\s:：,])(?:mr|mrs|ms|miss|mx|dr|prof|hon|sen|gov|rev|sgt|capt|lt|col|"
+            r"applicant|tenant|landlord|contact|name|witness|employee|signed\s+by|by|"
+            r"guarantor|buyer|seller)$", pre_norm):
+        return []
+    after = nxt_text[mh.end(1):mh.end(1) + 1]
+    if after and (after.isalnum() or after in "'’"):
+        return []
+    # 下一行紧接着还有 3 个以上连续大写词（OCR 把红章/签名串读成多个词）不合并
+    if re.match(r"(?:\s+[%s][%s'’\-]+){2,}" % (_EN_U, _EN_L), nxt_text[mh.end(1):]):
+        return []
+    g1 = _span_rect_contig(entries, mt.start(1), mt.end(1))
+    g2 = _span_rect_contig(nxt_entries, mh.start(1), mh.end(1))
+    if not g1 or not g2:
+        return []
+    whole = first + " " + second
+    return [
+        {"type": "name", "text": whole, "rect": g1[0], "note": "英文跨行拼接", "_first": first},
+        {"type": "name", "text": whole, "rect": g2[0], "note": "英文跨行拼接"},
+    ]
 
 
 def _name_across_lines(text, entries, nxt_text, nxt_entries):
@@ -2370,14 +2654,16 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
                 _id_rect(m.start(1), m.end(1)))
 
     # 2. 银行卡（16-19 位，Luhn 校验）
+    # 不再做「不同数字≥5」的低熵过滤：测试卡/示例卡（4111 1111 1111 1111 等）会被整条丢掉，
+    # 再被电话规则抢走尾部，前 4 位原样露出——半遮比全漏更危险。
     for m in RE_BANK.finditer(text):
         s = m.group(0)
-        if _luhn_ok(s) and len(set(s)) >= 5:
+        if _luhn_ok(s):
             add("bankcard", m.start(), m.end(), s)
-    # 2b. 卡面那种「4 位一组」的写法：去掉分隔符后再做长度与 Luhn 校验
+    # 2b. 卡面分组写法（4-4-4-4 / 4-4-4-4-3 / 4-6-5 Amex）：去分隔符后按长度与 Luhn 校验
     for m in RE_BANK_GROUPED.finditer(text):
         digits = re.sub(r"[^0-9]", "", m.group(0))
-        if 16 <= len(digits) <= 19 and len(set(digits)) >= 5:
+        if 15 <= len(digits) <= 19:
             ok = _luhn_ok(digits)
             # 英文文档里的示例卡号常常过不了 Luhn（4-4-4-4 分组、BIN 3~6 开头），
             # 严格按 Luhn 会整条漏掉（复核包 P3 `4111 2233 4455 6677`）。
@@ -2939,6 +3225,11 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
         if got:
             s, e, cand = got
             add_name(s, e, cand, "strong")
+    # 10.4 英文角色/标签后接中文姓名（中英混排合同；tenant 王五 / Landlord: 王五）
+    for m in RE_HAN_AFTER_EN_ROLE.finditer(text):
+        cand = m.group(1)
+        if cand and cand not in NAME_STOP:
+            add_name(m.start(1), m.end(1), cand, "strong")
 
     # 11. 完全无提示的人名
     #    11a 间隔号姓名 / 空格夹姓名（先于叙述规则，避免「欧阳·明轩」只认成「欧阳」）
@@ -3683,7 +3974,27 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                                 sub = [s for s in (ir & prect,) if s is not None]
                                 if not sub or sub[0].is_empty:
                                     continue
-                                g2 = eng.page_lines(page, clip=sub[0])
+                                # 内嵌图（名片/证件）按默认倍率与 1.8 倍各 OCR 一次：
+                                # 大图默认 _pick_zoom 会超采样到 4x+，英文名片反而糊成
+                                # “Acme Solutionslnc”（第三轮 R20 中文证件则需原倍率）。
+                                # 按「中文有效字数 + 英文词表命中 + 合法邮箱」取质量高的一份。
+                                g_a = eng.page_lines(page, clip=sub[0])
+                                g_b = []
+                                try:
+                                    g_b = eng.page_lines(page, clip=sub[0], zoom=1.8)
+                                except Exception:
+                                    g_b = []
+
+                                def _clip_score(_ls):
+                                    _txt = " ".join(t for t, _e in _ls)
+                                    _cjk = sum(1 for _c in _txt if "\u4e00" <= _c <= "\u9fff")
+                                    _toks = re.findall(r"[A-Za-z]{3,}", _txt)
+                                    _lex = sum(1 for _w in _toks if _w.lower() in _o._OCR_LEX)
+                                    _mail = len(re.findall(
+                                        r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", _txt))
+                                    return _cjk + _lex * 2 + _mail * 6
+
+                                g2 = g_b if _clip_score(g_b) > _clip_score(g_a) else g_a
                                 if g2:
                                     img_got.extend(g2)
                     except Exception:
@@ -3710,6 +4021,20 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
             line_findings = _scan_line(text, entries, pno, ocr=is_ocr,
                                        skip_prefix=cur_skip,
                                        prev_tail=prev_tail, next_head=next_head)
+            # 名片/证件上单独一行的全大写姓名（英文名片被 OCR 粘成 JOHNSMITH 或读残）：
+            # 下一行是职务/头衔时按姓名处理，避免整行人名裸露。
+            _ls = (text or "").strip()
+            if (re.fullmatch(r"[A-Z]{5,20}", _ls)
+                    and _ls.lower() not in (EN_STOP | EN_DOC_WORDS | EN_ORG_SUFFIX)
+                    and i + 1 < len(lines)
+                    and re.search(r"(?i)\b(?:chief|executive|officer|president|founder|manager|"
+                                  r"director|partner|chairman|professor|doctor|engineer|ceo|cto)\b",
+                                  lines[i + 1][0])):
+                _g = _span_rect_contig(entries, text.find(_ls), text.find(_ls) + len(_ls))
+                if _g is not None:
+                    line_findings.append({
+                        "type": "name", "text": _ls, "rect": _g[0], "page": pno,
+                        "note": "英文姓名·名片大写"})
             for f in line_findings:
                 # OCR 给的矩形本来就在显示坐标系里，不用再转一次
                 f["rect"] = Rect(f["rect"]) if is_ocr else _to_page_rect(f["rect"], page)
@@ -3725,6 +4050,8 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                 if touched:
                     nxt_text, nxt_entries = lines[i + 1]
                     seg = _addr_continuation(nxt_text, nxt_entries)
+                    if not seg:
+                        seg = _en_addr_continuation_seg(nxt_text)
                     if seg:
                         got = _span_rect_contig(nxt_entries, 0, len(seg))
                         if got is not None:
@@ -3764,6 +4091,22 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                     nm["page"] = pno
                     findings.append(nm)
                     line_findings.append(nm)
+                # 英文姓名折行：Mr. John / Smith（两段都标完整姓名）
+                for enf in _en_name_across_lines(text, entries, nxt_text, nxt_entries):
+                    f_first = enf.pop("_first", None)
+                    if f_first:
+                        line_findings[:] = [f for f in line_findings
+                                            if not (f.get("type") == "name" and f.get("text") == f_first)]
+                        findings[:] = [f for f in findings
+                                       if not (f.get("type") == "name" and f.get("text") == f_first
+                                               and f.get("page") == pno)]
+                    if not is_ocr:
+                        enf["rect"] = _to_page_rect(enf["rect"], page)
+                    else:
+                        enf["src"] = "ocr"
+                    enf["page"] = pno
+                    findings.append(enf)
+                    line_findings.append(enf)
                 for extra in _addr_wrap_findings(
                         text, entries, nxt_text, nxt_entries, pno):
                     if any(f["type"] == "address" and f["text"] == extra["text"]

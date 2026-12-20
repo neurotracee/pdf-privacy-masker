@@ -1,3 +1,74 @@
+# 1.4.12.15（2026-12-20）
+
+**中文** | [English](#141215)
+
+更新级别：建议（英文扫描/证件/卡片多项 P0 修复）
+
+> **一句话**：修复英文扫描件丢空格、全大写/跨行/倒序/重音姓名、测试卡只遮后半、英文角色后中文名与多国地址残留，两端同步。
+
+## 1. 修复：英文 OCR 与规则
+
+- **扫描件英文丢空格**：OCR 返回前按标点/字段标签/大小写/数字/词表补回英文词间空格，英文姓名、地址、分组卡号在纯扫描与内嵌图里恢复命中。
+- **英文姓名**：补齐全大写、称谓+姓名、倒序（姓, 名）、重音/拉丁扩展字符、撇号/连字符单姓、首字母+姓、前缀姓与跨行姓名；中英混排英文角色后的中文姓名也识别。
+- **英文误报收窄**：职位/部门/合同术语/票据/表头词入停用表，20 个英文合同短语不再被当姓名。
+- **号码/证件/银行卡**：护照号、MRZ、驾照标签、银行账号标签、免费电话/国际号码、空格 SSN 兜底；去掉测试卡低熵过滤，补 Amex 4-6-5 分组与 15~19 位校验，不再只遮尾部。
+- **地址**：多国邮编（US/CA/UK/AU）、P.O. Box、Suite/Building/Floor 续段、州缩写缺邮编、标签整段捕获与跨行续行。
+- **内嵌图 OCR**：混合页大图区域按默认与 1.8 倍各识别一次按质量择优，英文名片小字不再糊；单独一行全大写姓名配职务行也遮罩。
+- **英文机构名**：Inc./LLC/Ltd/Corp/Corporation/Company 等后缀按 company 遮。
+
+## 2. 修复：安卓端同步
+
+- 安卓文字层同步上述全部英文规则、英文姓名跨行合并、英文地址跨行承接与银行卡测试卡判定；`NameScanTest` 补 4 个英文用例。
+
+## 3. 说明：版本号
+
+- 多枚 P0（扫描英文姓名/卡号半遮/内嵌图等），按规则自 1.4.12.10 起进两位：1.4.12.13 → 1.4.12.15。
+
+## 4. 说明：尚未覆盖
+
+- 强透视/大角度斜拍、双栏列切分、手写批注区；低置信度提示/疑似名单界面；极端残损 OCR（物理重叠字）无法还原原文。
+
+## 5. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1215.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.15。
+
+---
+
+<a id="141215"></a>
+## English
+
+**English** | [中文](#141215)
+
+> **In one line**: Fix English scanned documents losing spaces, all-caps/cross-line/reverse/accented names, test cards half-masked, Chinese names after English roles and international address tails, on both desktop and Android.
+
+## 1. Fixed: English OCR and rules
+
+- OCR now restores spaces between English words by punctuation, field labels, case/digit boundaries and a lexicon, so names, addresses and grouped card numbers work on pure scans and embedded images.
+- English names: all-caps, title + name, reverse order (Last, First), accented/Latin-extended letters, apostrophe/hyphen surnames, initial + surname, particle surnames and cross-line names; Chinese names after English role words are detected too.
+- Fewer false positives: job titles, departments, contract terms and receipt/seal words are stopped; 20 contract phrases are no longer masked as names.
+- Numbers/IDs/cards: passport numbers, MRZ, driver-license and bank-account labels, toll-free/international phones, spaced SSN fallback; test-card low-entropy filter removed, Amex 4-6-5 groups and 15-19 digit Luhn checks added so cards are no longer only tail-masked.
+- Addresses: US/CA/UK/AU postcodes, P.O. Box, Suite/Building/Floor continuations, state abbreviation without ZIP, label-driven full capture and cross-line continuations.
+- Embedded-image OCR: on mixed pages the image region is OCRed at default and 1.8x and the better result is picked, fixing garbled business-card text; standalone all-caps name lines next to a job title are also masked.
+- English organizations ending in Inc./LLC/Ltd/Corp/Corporation/Company are masked as company.
+
+## 2. Fixed: Android parity
+
+- Android text-layer rules mirror all the above English rules, cross-line name merging, cross-line English address continuation and test-card handling; NameScanTest adds 4 English cases.
+
+## 3. Version numbering
+
+- Multiple P0 fixes; per the rule since 1.4.12.10 advance two digits: 1.4.12.13 → 1.4.12.15.
+
+## 4. Deferred
+
+- Strong perspective/large-angle photos, two-column scans, handwritten notes, low-confidence hints UI; physically overlapped OCR glyphs cannot be restored.
+
+## 5. Five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1215.0), Linux AppImage, Android APK and WinGet manifests are aligned to 1.4.12.15.
+
+---
+
 # 1.4.12.13（2026-12-19）
 
 **中文** | [English](#141213)

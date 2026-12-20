@@ -317,7 +317,7 @@ val RE_BANK = Regex(
 
 /** 银行卡·4 位一组印法（卡面、银行回单几乎都这么印） */
 val RE_BANK_GROUPED = Regex(
-    """(?<![0-9])[0-9]{4}(?:[ \-][0-9]{4}){2,3}(?:[ \-][0-9]{1,4})?(?![0-9])"""
+    """(?<![0-9])(?:[0-9]{4}(?:[ \-][0-9]{4}){2,3}(?:[ \-][0-9]{1,4})?|[0-9]{4}[ \-][0-9]{6}[ \-][0-9]{5})(?![0-9])"""
 )
 
 /** 身份证·标签兜底
@@ -645,7 +645,27 @@ val EN_DOC_WORDS: Set<String> = setOf(
     "counsel", "attorney", "representative", "employee", "employer", "member", "guarantor", "borrower",
     "lender", "owner", "holder", "signer", "executor", "trustee", "beneficiary", "president",
     "secretary", "treasurer", "chairman", "chief", "head", "senior", "junior", "primary", "secondary",
-    "authorized"
+    "authorized", "notary", "public", "property", "management", "late", "charge", "legal", "action",
+    "small", "claims", "good", "morning", "afternoon", "best", "regards", "kind", "happy", "birthday",
+    "merry", "christmas", "technical", "customer", "support", "force", "majeure", "state", "farm", "red",
+    "cross", "faith", "due", "diligence", "intellectual", "move", "out", "emergency", "contact", "person",
+    "direct", "line", "rural", "route", "vendor", "registered", "specialist", "assistant", "administrator",
+    "coordinator", "engineer", "designer", "analyst", "resources", "human", "quality", "assurance", "success",
+    "product", "software", "data", "information", "technology", "financial", "operations", "development",
+    "marketing", "sales", "accounting", "finance", "compliance", "recruiting", "staffing", "miss", "mx",
+    "dear", "long", "short", "high", "low", "full", "part", "real", "non", "multi", "cross", "self", "well",
+    "open", "time", "profile", "record", "records", "identification", "curriculum", "vitae", "resume",
+    "summary", "medical", "clinic", "patient", "form", "forms", "diagnosis", "attending", "physician",
+    "doctor", "nurse", "staff", "registry", "registration", "shipping", "label", "delivery", "destination",
+    "reference", "references", "skill", "skills", "education", "experience", "professional", "variations",
+    "personal", "applicant", "document", "documents", "whereas", "whereof", "wherein", "thereof", "therein",
+    "hereof", "hereunder", "witnesseth", "undersigned", "hereinafter", "shippinglabel", "shipto", "shipaddress",
+    "curriculumvitae", "skilledin", "skilled", "java", "script", "typescript", "type", "computer", "science",
+    "react", "cloud", "infrastructure", "programming", "development", "application", "web", "mobile", "engineer",
+    "six", "years", "experience", "given", "names", "surname", "nationality", "passport", "sex", "dateof",
+    "issue", "expiry", "mrz", "issuing", "authority", "signature", "stamp", "leasing", "property",
+    "director", "executive", "chief", "officer", "managing", "referees", "available", "request",
+    "availableuponrequest", "professionalsummary"
 )
 
 val EN_ORG_SUFFIX: Set<String> = setOf(
@@ -657,32 +677,94 @@ val EN_ORG_SUFFIX: Set<String> = setOf(
     "insurance", "trust", "fund", "plc", "gmbh", "sa", "nv", "bv", "lp", "pllc", "n.a.", "l.p.", "s.a."
 )
 
+val RE_HAN_AFTER_EN_ROLE = Regex(
+    """(?:tenant|landlord|guarantor|buyer|seller|witness|applicant|employee|employer|borrower|lender|owner|signer|contact|name|signed\s+by)\s*[:：]?\s*([\u4e00-\u9fa5]{2,3})""",
+    RegexOption.IGNORE_CASE
+)
+
 private const val EN_PARTICLE = "(?:van|von|de|den|der|del|della|la|le|du|bin|al|da|di|ter|ten)"
-private const val EN_WORD = "(?:(?:O['’]|Mc|Mac|Al-|El-)?[A-Z][a-z]+(?:-[A-Z][a-z]+)*)"
+private const val EN_U = "A-ZÀ-ÖØ-ÞĀ-ſƀ-ɏḀ-ỿ"
+private const val EN_L = "a-zà-öø-ÿā-ſƀ-ɏḁ-ỿ"
+private const val EN_WORD = "(?:(?:O['’]|D['’]|Mc|Mac|Al-|El-)?[${EN_U}][${EN_L}]+(?:-[${EN_U}][${EN_L}]+)*)"
 private const val EN_INIT = "[A-Z]\\."
+private const val EN_CAPS = "[${EN_U}]{2,}(?:['’\\-][${EN_U}]+)*"
 
 val RE_EN_RUN = Regex(
-    """(?<![A-Za-z'’\-])(?:$EN_INIT|$EN_WORD)(?:\s+(?:$EN_INIT|$EN_WORD))+(?![A-Za-z\-])"""
+    """(?<![${EN_U}${EN_L}'’\-])(?:$EN_INIT|$EN_WORD)(?:\s+(?:$EN_INIT|$EN_WORD))+(?![${EN_U}${EN_L}\-])"""
+)
+val RE_EN_CAPS_PROSE = Regex(
+    """(?<![${EN_U}${EN_L}'’\-])(${EN_CAPS}(?:\s+${EN_CAPS}){1,3})(?![${EN_U}${EN_L}\-])"""
+)
+val RE_EN_TITLE_CAPS = Regex(
+    """(?<![${EN_U}${EN_L}'’\-])(?:(?:MR|MRS|MS|DR|PROF|HON|SEN|GOV|LT|COL|REV|SGT|CAPT|GEN|MAJ|MISS)\.\s+)+((?:${EN_CAPS}\s+){0,2}${EN_CAPS}(?:\s+${EN_CAPS}){0,3})"""
+)
+val RE_EN_CAPS_SINGLE = Regex(
+    """(?i:(?:Mr\.|Mrs\.|Ms\.|Dr\.|tenant|landlord|applicant|employee|witness|name|surname|given\s+names?|signed\s+by|contact|supervisor|superior|manager|director|officer|guardian|spouse|parent|referee|reference|emergency\s+contact))\s*[:：]?\s*([${EN_U}]{4,20})(?![${EN_U}A-Za-z])"""
 )
 val RE_EN_TITLE = Regex(
-    """(?<![A-Za-z'’\-])(?:(?:Mr|Mrs|Ms|Dr|Prof|Hon|Sen|Gov|Lt|Col|Rev|Sgt|Capt|Gen|Maj|Fr)\.\s+)+((?:(?:$EN_PARTICLE)\s+){0,2}$EN_WORD(?:\s+$EN_WORD){0,3})"""
+    """(?<![${EN_U}${EN_L}'’\-])(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof|Hon|Sen|Gov|Lt|Col|Rev|Sgt|Capt|Gen|Maj|Fr)\.\s+)+((?:(?:$EN_PARTICLE)\s+){0,2}$EN_WORD(?:\s+$EN_WORD){0,3})"""
+)
+val RE_EN_TITLE_LOWER = Regex(
+    """(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof)\.)\s+([a-zà-ÿ][a-zà-ÿ'’]+)\s+([${EN_U}][${EN_L}]+)"""
+)
+val RE_EN_AMBIG_NAME = Regex(
+    """(?<![${EN_U}${EN_L}'’\-])((?:Will|May|Mark|Bill|Grace|Hope|Dawn|Summer|Autumn|Frank|Sue|Bob|Jack|Chase|Grant|Rose|Don|Pat|Nick|Skip|Wade|Penny|Ray|Guy|Cliff|Dale|Chip|Earl|Duke|Art|Dean|Gene|June|April|Joy|Faith|Victor|Miles|Pierce|Cole|Reid|Blake)\s+([${EN_U}][${EN_L}]+))(?![${EN_U}${EN_L}\-])"""
+)
+val RE_EN_SOLO_COMPOUND = Regex(
+    """(?<![${EN_U}${EN_L}'’\-])((?:O['’][${EN_U}][${EN_L}]+|D['’][${EN_U}][${EN_L}]+|Mc[${EN_U}][${EN_L}]+|Mac[${EN_U}][${EN_L}]+|[${EN_U}][${EN_L}]+-[${EN_U}][${EN_L}]+))(?![${EN_U}${EN_L}'’\-])"""
+)
+val RE_EN_REVERSE = Regex(
+    """(?<![${EN_U}${EN_L}'’\-])(?:Name|Applicant|Tenant|Landlord|Employee|Contact|Witness|Seller|Buyer|Guarantor|Owner|Signed\s+by|By)\s*[:：]?\s*([${EN_U}][${EN_L}]+),\s*([${EN_U}][${EN_L}]+)"""
+)
+val RE_EN_REVERSE_STANDALONE = Regex(
+    """^([${EN_U}][${EN_L}]+),\s*([${EN_U}][${EN_L}]+)$"""
+)
+val RE_EN_ORG = Regex(
+    """(?<![${EN_U}${EN_L}'’\-])((?:[${EN_U}][${EN_L}0-9&.\-]*\s+){1,4}(?:Inc|LLC|L\.L\.C|Ltd|Limited|Corp|Corporation|LLP|Company|Co)\.?)(?![${EN_U}${EN_L}])"""
 )
 val RE_EN_TRIG_COMPOUND = Regex(
-    """(?<![A-Za-z'’])(?:by|to|for|from|with|at|of|and)\s*:?\s+((?:O['’]|Mc|Mac|Al-|El-)[A-Z][a-z]+)"""
+    """(?<![A-Za-z'’])(?:by|to|for|from|with|at|of|and)\s*:?\s+((?:O['’]|Mc|Mac|Al-|El-|D['’])[${EN_U}][${EN_L}]+)"""
 )
 val RE_EN_PARTICLE_NAME = Regex(
-    """(?<![A-Za-z'’\-])($EN_PARTICLE(?:\s+$EN_PARTICLE){0,2}\s+[A-Z][a-z]+(?:-[A-Z][a-z]+)*)(?![A-Za-z'\-])"""
+    """(?<![A-Za-z'’\-])($EN_PARTICLE(?:\s+$EN_PARTICLE){0,2}\s+[${EN_U}][${EN_L}]+(?:-[${EN_U}][${EN_L}]+)*)(?![A-Za-z'\-])"""
 )
 val RE_EN_INITIALS = Regex(
-    """(?<![A-Za-z'’\.])(?:[A-Z]\.\s+){2,}[A-Z][a-z]+(?:-[A-Z][a-z]+)*(?!\.)"""
+    """(?<![A-Za-z'’\.])(?:[A-Z]\.\s+){2,}[${EN_U}][${EN_L}]+(?:-[${EN_U}][${EN_L}]+)*(?!\.)"""
 )
 val RE_EN_PHONE = Regex(
     """(?<![0-9A-Za-z])(?:\+?1[\s\-\.]?)?(?!(?:800|400)[\s\-\.])(?:\(\d{3}\)\s*|\d{3}[\s\-\.])\d{3}[\s\-\.]\d{4}(?![0-9A-Za-z])"""
 )
+val RE_EN_PHONE_TOLL = Regex(
+    """(?<![0-9A-Za-z])1[\s\-\.](?:800|833|844|855|866|877|888)[\s\-\.]\d{3}[\s\-\.]\d{4}(?![0-9A-Za-z])"""
+)
+val RE_EN_PHONE_INTL = Regex(
+    """(?<![0-9A-Za-z])\+\d{1,3}[\s\-]?(?:\(?\d{1,4}\)?[\s\-]?){2,4}\d{2,4}(?![0-9A-Za-z])"""
+)
 val RE_EN_SSN = Regex("""(?<![0-9A-Za-z\-])\d{3}-\d{2}-\d{4}(?![0-9A-Za-z\-])""")
+val RE_EN_SSN_LABEL = Regex(
+    """(?i:\b(?:SSN|Social\s+Security(?:\s+Number)?)\b)\s*(?:\([^)]*\))?\s*[:：]?\s*(\d{3}[\s\-.]\d{2}[\s\-.]\d{4})"""
+)
 val RE_EN_DL = Regex("""(?<![A-Za-z0-9])[A-Z]{2}-[A-Z]\d{7}(?![A-Za-z0-9])""")
+val RE_EN_DL_LABEL = Regex(
+    """(?i:\bDriver'?s?\s+Licen[cs]e(?:\s*(?:No\.?|Number))?)\s*[:：]?\s*([A-Z0-9][A-Z0-9\-]{5,17})"""
+)
+val RE_EN_PASSPORT = Regex(
+    """(?i:\b(?:Passport\s*(?:No\.?|Number)?|PASSPORT\s*NO))\s*[:：]?\s*((?=[A-Z0-9]*[0-9])[A-Z0-9]{6,9})(?![A-Za-z0-9])"""
+)
+val RE_EN_MRZ = Regex("""^\s*P<[A-Z0-9<]{8,}\s*$""")
+val RE_EN_BANK_LABEL = Regex(
+    """(?i:\b(?:Bank\s+Account|Account)\s*(?:No\.?|Number)?)\s*[:：]?\s*(\d{6,17})(?![0-9])"""
+)
+private const val EN_ADDR_SUFFIX = "(?i:(?:Street|St\\.?|Avenue|Ave\\.?|Road|Rd\\.?|Boulevard|Blvd\\.?|Lane|Ln\\.?|Drive|Dr\\.?|Court|Ct\\.?|Way|Place|Pl\\.?|Terrace|Circle|Cir\\.?|Parkway|Pkwy\\.?|Highway|Hwy\\.?))"
+private const val EN_ADDR_UNIT = "(?i:(?:Apartment|Building|Floor|Suite|Apt|Ste|Fl|Unit|Bldg|Room|Rm|#)\\.?\\s*#?\\s*[A-Za-z0-9\\-]+)"
 val RE_EN_ADDR = Regex(
-    """(?<![0-9A-Za-z])[0-9]{1,5}\s+(?:[A-Z0-9][A-Za-z0-9'\.\-]*\s+){1,3}(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Lane|Ln\.?|Drive|Dr\.?|Court|Ct\.?|Way|Place|Pl\.?|Terrace|Circle|Cir\.?|Parkway|Pkwy\.?|Highway|Hwy\.?)(?![A-Za-z])(?:,\s*(?:Apt|Apartment|Unit|Suite|Ste|Fl|Floor|#)\.?\s*[A-Za-z0-9\-]+)?(?:,\s*[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)*)?(?:,\s*[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?)?"""
+    """(?<![0-9A-Za-z])[0-9]{1,5}\s+(?:[A-Za-z0-9][A-Za-z0-9'\.\-]*\s+){1,3}$EN_ADDR_SUFFIX(?![A-Za-z])(?:,\s*$EN_ADDR_UNIT){0,2}(?:,\s*[A-Z][a-z]+(?:-[A-Z][a-z]+)*(?:\s+[A-Z][a-z]+){0,2})?(?:,?\s*[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?|,\s*[A-Z]{2}\s+[A-Z][0-9][A-Z]\s?[0-9][A-Z][0-9]|,?\s*[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}|,?\s*[A-Z]{2,3}\s+[0-9]{4}|\s+[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2}\s+[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?)?"""
+)
+val RE_EN_ADDR_LABEL = Regex(
+    """(?i:(?:地址\s*/?\s*)?(?:\b(?:(?:mailing|residential|current|home|office|street|billing|shipping|delivery)\s+)?addres\w*\b|\bresidence\b|\bship\s*to\b|\bdeliver\s*to\b|\bbill\s*to\b|\bsold\s*to\b|\bremit\s*to\b))\s*[:：]\s*(.+?)(?=\s*(?i:phone|tel\.?|fax|email|date|ssn|name|passport|dob)\s*[:：]|[;；。]|$)"""
+)
+val RE_EN_POBOX = Regex(
+    """(?<![A-Za-z0-9])P\.?\s*O\.?\s*Box\s+\d+(?:\s*,\s*(?:[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2}))?(?:\s*,?\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?)?(?![A-Za-z0-9])"""
 )
 
 }

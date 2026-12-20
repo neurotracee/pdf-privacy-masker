@@ -251,6 +251,17 @@ object Detector {
                         findings.add(joined.first)
                         skipNext = joined.second
                     }
+                    // 英文姓名折行：Mr. John / Smith（两行都标完整姓名）
+                    val enJoin = enNameAcrossLines(line, p.lines[li + 1], p.index)
+                    if (enJoin != null) {
+                        val firstPart = enJoin.second
+                        for (k in findings.size - 1 downTo before) {
+                            if (findings[k].type == Kind.NAME && findings[k].text == firstPart) {
+                                findings.removeAt(k)
+                            }
+                        }
+                        findings.addAll(enJoin.first)
+                    }
                 }
             }
             findings.addAll(scanBirthAcrossLines(p))
@@ -289,12 +300,12 @@ object Detector {
         for (m in T.RE_ID18.findAll(text)) if (id18Ok(m.value)) return true
         for (m in T.RE_ID15.findAll(text)) if (id15Ok(m.value)) return true
         for (m in T.RE_BANK.findAll(text)) {
-            if (luhnOk(m.value) && m.value.toSet().size >= 5) return true
+            if (luhnOk(m.value)) return true
         }
         for (m in T.RE_BANK_GROUPED.findAll(text)) {
             val d = m.value.filter { it.isDigit() }
             val binOk = Regex("""[3-6][0-9]{3}(?:[ \-][0-9]{4}){3}""").matches(m.value)
-            if (d.length in 16..19 && (luhnOk(d) || binOk) && d.toSet().size >= 5) return true
+            if (d.length in 15..19 && (luhnOk(d) || binOk)) return true
         }
         if (scanNamesProse(text).isNotEmpty()) return true
         return false
@@ -408,12 +419,12 @@ object Detector {
     private fun enChunks(toks: List<EnTok>): List<List<EnTok>>? {
         val n = toks.size
         if (n == 0) return emptyList()
-        for (k in minOf(n, 4) downTo 1) {
+        for (k in minOf(n, 3) downTo 1) {
             val chunk = toks.subList(0, k)
             val inits = chunk.filter { enIsInit(it.w) }
             val words = chunk.filter { !enIsInit(it.w) }
             if (words.isEmpty()) continue
-            if (words.size < 2 && inits.size < 2) continue
+            if (words.size < 2 && inits.size < 1) continue
             if (!enPartsOk(words.map { it.w })) continue
             val rest = enChunks(toks.subList(k, n)) ?: continue
             return listOf(chunk) + rest
@@ -463,6 +474,51 @@ object Detector {
             if (ws.any { it.lowercase().trimEnd('.') in (T.EN_STOP + T.EN_DOC_WORDS + T.EN_ORG_SUFFIX) }) continue
             out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·称谓"))
         }
+        for (m in T.RE_EN_TITLE_CAPS.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            val ws = g.value.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+            if (ws.isEmpty()) continue
+            if (ws.any { it.lowercase().trimEnd('.') in (T.EN_STOP + T.EN_DOC_WORDS + T.EN_ORG_SUFFIX) }) continue
+            out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·大写称谓"))
+        }
+        for (m in T.RE_EN_TITLE_LOWER.findAll(text)) {
+            val g1 = m.groups[1] ?: continue
+            val g2 = m.groups[2] ?: continue
+            val bad = g1.value.lowercase() in (T.EN_STOP + T.EN_DOC_WORDS + T.EN_ORG_SUFFIX) ||
+                g2.value.lowercase() in (T.EN_STOP + T.EN_DOC_WORDS + T.EN_ORG_SUFFIX)
+            if (bad) continue
+            out.add(Triple(g1.range.first, g2.range.last + 1, "英文姓名·称谓"))
+        }
+        for (m in T.RE_EN_CAPS_PROSE.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            val ws = g.value.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+            if (ws.size < 2) continue
+            if (ws.any { it.lowercase().trimEnd('.') in (T.EN_STOP + T.EN_DOC_WORDS + T.EN_ORG_SUFFIX) }) continue
+            out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·全大写"))
+        }
+        for (m in T.RE_EN_CAPS_SINGLE.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            if (g.value.lowercase() in (T.EN_STOP + T.EN_DOC_WORDS + T.EN_ORG_SUFFIX)) continue
+            out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·大写连写"))
+        }
+        for (m in T.RE_EN_REVERSE.findAll(text)) {
+            val a = m.groups[1] ?: continue
+            val b = m.groups[2] ?: continue
+            if (!enPartsOk(listOf(a.value, b.value))) continue
+            out.add(Triple(a.range.first, b.range.last + 1, "英文姓名·倒序"))
+        }
+        val trimmed = text.trim()
+        if (trimmed.isNotEmpty()) {
+            val m = T.RE_EN_REVERSE_STANDALONE.matchEntire(trimmed)
+            if (m != null) {
+                val a = m.groups[1]
+                val b = m.groups[2]
+                if (a != null && b != null && enPartsOk(listOf(a.value, b.value))) {
+                    val off = text.indexOf(trimmed)
+                    out.add(Triple(off + a.range.first, off + b.range.last + 1, "英文姓名·倒序"))
+                }
+            }
+        }
         for (m in T.RE_EN_TRIG_COMPOUND.findAll(text)) {
             val g = m.groups[1] ?: continue
             out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·复合姓"))
@@ -471,14 +527,42 @@ object Detector {
             val g = m.groups[1] ?: continue
             val ws = g.value.split(Regex("""\s+"""))
             if (ws.isEmpty() || !enPartsOk(listOf(ws.last()))) continue
-            out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·前缀姓"))
+            var st = g.range.first
+            // 名字 + 小写前缀姓（Ana María de la Cruz）：把左边紧挨的名并入同一范围
+            var pre = text.substring(0, st)
+            for (step in 0 until 2) {
+                val ml = Regex("""([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ]+(?:-[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ]+)?)\s+$""").find(pre) ?: break
+                if (!enPartsOk(listOf(ml.groupValues[1]))) break
+                st = ml.groups[1]!!.range.first
+                pre = text.substring(0, st)
+            }
+            out.add(Triple(st, g.range.last + 1, "英文姓名·前缀姓"))
         }
         for (m in T.RE_EN_INITIALS.findAll(text)) {
             val w = m.value.split(Regex("""\s+""")).last()
             if (!enPartsOk(listOf(w))) continue
             out.add(Triple(m.range.first, m.range.last + 1, "英文姓名·缩写"))
         }
-        return out
+        for (m in T.RE_EN_AMBIG_NAME.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            val b = m.groups[2] ?: continue
+            if (b.value.lowercase() in (T.EN_STOP + T.EN_DOC_WORDS + T.EN_ORG_SUFFIX)) continue
+            out.add(Triple(g.range.first, b.range.last + 1, "英文姓名"))
+        }
+        for (m in T.RE_EN_SOLO_COMPOUND.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            if (!enPartsOk(g.value.split("-"))) continue
+            if (g.value.lowercase() in (T.EN_STOP + T.EN_DOC_WORDS)) continue
+            out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·单姓"))
+        }
+        // 去重叠：保留覆盖范围最长的
+        val finalList = mutableListOf<Triple<Int, Int, String>>()
+        for (x in out.sortedWith(compareBy<Triple<Int, Int, String>>({ it.first }, { -(it.second - it.first) }))) {
+            if (finalList.any { x.first >= it.first && x.second <= it.second }) continue
+            finalList.removeAll { x.first <= it.first && x.second >= it.second }
+            finalList.add(x)
+        }
+        return finalList
     }
 
     // ---- 企业名称（与 Windows 端 _scan_company_mentions 同构） --------------------
@@ -605,6 +689,41 @@ object Detector {
             return Triple(f, hs + gl, null)
         }
         return null
+    }
+
+    /**
+     * 英文姓名折行：上一行末尾是名（可带称谓/标签），下一行开头是姓。
+     * 与桌面端 pdfmask._en_name_across_lines 同构；返回两段（两行各一个框）与被撤掉的残缺名。
+     */
+    private fun enNameAcrossLines(cur: Line, nxt: Line, page: Int): Pair<List<Finding>, String>? {
+        val ct = cur.text.trimEnd()
+        val nt = nxt.text
+        if (ct.isEmpty() || nt.isEmpty()) return null
+        val mt = Regex("""([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’\-]+)\.?\s*$""").find(ct) ?: return null
+        val mh = Regex("""^\s*([A-ZÀ-Þ][A-Za-zÀ-ÿ'’\-]+)""").find(nt) ?: return null
+        val first = mt.groupValues[1].trimEnd('.')
+        val second = mh.groupValues[1]
+        if (!enPartsOk(listOf(first, second))) return null
+        val mtStart = mt.groups[1]!!.range.first
+        val mhStart = mh.groups[1]!!.range.first
+        val mhEnd = mh.groups[1]!!.range.last + 1
+        val pre = ct.substring(0, mtStart).trimEnd().trimEnd('.')
+        if (pre.isNotEmpty() && !Regex(
+                """(?i)(?:^|[\s:：,])(?:mr|mrs|ms|miss|mx|dr|prof|hon|sen|gov|rev|sgt|capt|lt|col|applicant|tenant|landlord|contact|name|witness|employee|signed\s+by|by|guarantor|buyer|seller)$"""
+            ).containsMatchIn(pre)) return null
+        val after = if (mhEnd < nt.length) nt[mhEnd] else null
+        if (after != null && (after.isLetterOrDigit() || after == '\'' || after == '’')) return null
+        if (Regex("""(?:\s+[A-ZÀ-Þ][A-Za-zÀ-ÿ'’\-]+){2,}""").containsMatchIn(nt.substring(mhEnd))) return null
+        val g1 = spanRectContig(cur.chars, mtStart, mtStart + first.length) ?: return null
+        val g2 = spanRectContig(nxt.chars, mhStart, mhEnd) ?: return null
+        val whole = "$first $second"
+        return Pair(
+            listOf(
+                Finding(page, Kind.NAME, whole, g1.first, "英文跨行拼接"),
+                Finding(page, Kind.NAME, whole, g2.first, "英文跨行拼接")
+            ),
+            first
+        )
     }
 
     /**
@@ -834,16 +953,16 @@ object Detector {
                 idRect(g.range.first, g.range.last + 1))
         }
 
-        // 2. 银行卡
+        // 2. 银行卡（不再按「不同数字≥5」过滤测试卡，避免半遮露前 4 位）
         for (m in T.RE_BANK.findAll(text)) {
             val s = m.value
-            if (luhnOk(s) && s.toSet().size >= 5) add(Kind.BANKCARD, m.range.first, m.range.last + 1, s)
+            if (luhnOk(s)) add(Kind.BANKCARD, m.range.first, m.range.last + 1, s)
         }
-        // 2b. 卡面那样 4 位一组的写法：去掉分隔符后校验长度与 Luhn
+        // 2b. 卡面分组（4-4-4-4 / 4-4-4-4-3 / 4-6-5 Amex）：去分隔符后校验长度与 Luhn
         for (m in T.RE_BANK_GROUPED.findAll(text)) {
             val d = m.value.filter { it.isDigit() }
             val binOk = Regex("""[3-6][0-9]{3}(?:[ \-][0-9]{4}){3}""").matches(m.value)
-            if (d.length in 16..19 && (luhnOk(d) || binOk) && d.toSet().size >= 5) {
+            if (d.length in 15..19 && (luhnOk(d) || binOk)) {
                 add(Kind.BANKCARD, m.range.first, m.range.last + 1, m.value)
             }
         }
@@ -1182,6 +1301,14 @@ object Detector {
             if (g.value.isNotEmpty()) addName(g.range.first, g.range.last + 1, g.value, "weak")
         }
 
+        // 10.4 英文角色/标签后接中文姓名（中英混排合同；tenant 王五 / Landlord: 王五）
+        for (m in T.RE_HAN_AFTER_EN_ROLE.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            if (g.value.isNotEmpty() && g.value !in T.NAME_STOP) {
+                addName(g.range.first, g.range.last + 1, g.value, "strong")
+            }
+        }
+
         // 10.3 对话称呼：「王建国，你新手机号是」——聊天截图里句首姓名没有角色词，
         //     后面紧跟「，你/您/请/麻烦/帮」是最典型的当面称呼。姓名从逗号往左按姓氏表取。
         //     与 Windows 端 pdfmask.py 10.3 同构。
@@ -1296,18 +1423,57 @@ object Detector {
             if (g.value.isNotEmpty()) addName(g.range.first, g.range.last + 1, g.value, "weak")
         }
 
-        // 17. 英文实体：电话 / SSN / 驾照号 / 街道地址
+        // 17. 英文实体：电话 / SSN / 驾照号 / 护照 / 银行账号 / 地址 / 机构名
         for (m in T.RE_EN_PHONE.findAll(text)) {
             add(Kind.TEL, m.range.first, m.range.last + 1, m.value, "英文电话")
+        }
+        for (m in T.RE_EN_PHONE_TOLL.findAll(text)) {
+            add(Kind.TEL, m.range.first, m.range.last + 1, m.value, "英文免费电话")
+        }
+        for (m in T.RE_EN_PHONE_INTL.findAll(text)) {
+            add(Kind.TEL, m.range.first, m.range.last + 1, m.value, "英文国际电话")
         }
         for (m in T.RE_EN_SSN.findAll(text)) {
             add(Kind.IDCARD, m.range.first, m.range.last + 1, m.value, "英文社保号SSN")
         }
+        for (m in T.RE_EN_SSN_LABEL.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            add(Kind.IDCARD, g.range.first, g.range.last + 1, g.value, "英文社保号SSN")
+        }
         for (m in T.RE_EN_DL.findAll(text)) {
             add(Kind.IDCARD, m.range.first, m.range.last + 1, m.value, "英文驾照号")
         }
+        for (m in T.RE_EN_DL_LABEL.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            add(Kind.IDCARD, g.range.first, g.range.last + 1, g.value, "英文驾照号")
+        }
+        for (m in T.RE_EN_PASSPORT.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            add(Kind.IDCARD, g.range.first, g.range.last + 1, g.value, "英文护照号")
+        }
+        for (m in T.RE_EN_MRZ.findAll(text)) {
+            add(Kind.IDCARD, m.range.first, m.range.last + 1, m.value, "护照机读码MRZ")
+        }
+        for (m in T.RE_EN_BANK_LABEL.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            add(Kind.BANKCARD, g.range.first, g.range.last + 1, g.value, "英文银行账号")
+        }
+        for (m in T.RE_EN_ADDR_LABEL.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            val seg = g.value.trimEnd('，', ',', '.', ';', '；', ' ')
+            if (seg.replace(Regex("""\s"""), "").length >= 6 && seg.any { it.isDigit() }) {
+                add(Kind.ADDRESS, g.range.first, g.range.first + seg.length, seg, "英文地址")
+            }
+        }
+        for (m in T.RE_EN_POBOX.findAll(text)) {
+            add(Kind.ADDRESS, m.range.first, m.range.last + 1, m.value, "英文邮政信箱")
+        }
         for (m in T.RE_EN_ADDR.findAll(text)) {
             add(Kind.ADDRESS, m.range.first, m.range.last + 1, m.value, "英文地址")
+        }
+        for (m in T.RE_EN_ORG.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            add(Kind.COMPANY, g.range.first, g.range.last + 1, g.value, "英文机构名")
         }
         // 18. 英文姓名
         for ((s, e, note) in scanEnNames(text)) {
@@ -1515,6 +1681,27 @@ object Detector {
                                 seg2.substring(0, n2).trim(), r2, "跨行承接"))
                         }
                     }
+                }
+            }
+
+            // 1b2) 英文地址续行：本行英文地址顶到行尾，下一行是「City, ST ZIP」或 Suite 开头
+            val enTailAddr = here.filter { it.type == Kind.ADDRESS }
+                .maxByOrNull { it.text.length }
+            if (enTailAddr != null && t1.trimEnd().endsWith(enTailAddr.text.trim()) &&
+                enTailAddr.text.trim().length >= 6
+            ) {
+                val m2 = Regex(
+                    """^([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?,?\s+[A-Z]{2}\s+\d{5}(?:-\d{4})?""" +
+                        """|(?:Suite|Ste|Apt|Unit|Floor|Fl|Building|Bldg)\.?\s*[A-Za-z0-9\-]+""" +
+                        """(?:,\s*[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2})?(?:,?\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?)?)"""
+                ).find(t2)
+                if (m2 != null) {
+                    val g2 = m2.groups[1]!!
+                    spanRectContig(nxt.chars, g2.range.first, g2.range.last + 1)?.let { (r, n) ->
+                        out.add(Finding(page.index, Kind.ADDRESS,
+                            g2.value.substring(0, n).trim(), r, "跨行承接"))
+                    }
+                    continue
                 }
             }
 
