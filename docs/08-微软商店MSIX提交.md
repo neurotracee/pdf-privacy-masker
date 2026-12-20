@@ -80,6 +80,7 @@ python dev\msix\build_msix.py
 ```
 
 重新生成的包在 `dist/msix/` 下。这一步不能跳过：包身份和账号不匹配会在上传阶段直接被退回。
+**`dist/msix/` 是历代 MSIX 的汇总目录，必须始终保留全部版本（含最新版）；发版复制到 `release/<tag>/` 时只复制、不移动/删除这里的文件。** M 盘根目录的快捷方式「PDF打码 MSIX历代版本.lnk」固定指向该目录，方便直接拖拽最新包上传商店。
 
 > **商店深链注意**：`storeUrl` 写入 `store-build.flag` 后，商店版弹窗的「前往 Microsoft Store」按钮会经 `/api/openurl` 打开它；该接口当前只放行 `http(s)`，`ms-windows-store://` 会被判为「链接无效」。如要让按钮生效，需另行放行该协议并重打 exe（独立改动，本次未做）。上传商店本身不受影响。
 
