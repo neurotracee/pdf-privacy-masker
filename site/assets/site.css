@@ -371,7 +371,7 @@ html:not([lang="en"]) .ms-badge-en{display:none}
 .foot .model-note p{margin:6px 0 0;font-size:12px;color:#8794a6}
 .foot .model-note b{color:#aab5c4;font-weight:600}
 .urlrow{display:flex;flex-direction:column;gap:8px}
-.urlbtn{display:flex;align-items:center;gap:8px;background:transparent;border:1px solid #232c3a;
+.urlbtn{display:flex;align-items:center;gap:8px;background:transparent;border:1px solid #232c3a;color:inherit;text-decoration:none;cursor:pointer;
   color:#c8d0dc;padding:8px 11px;border-radius:9px;font-size:12px;cursor:pointer;text-align:left;
   transition:border-color .2s,background .2s,transform .3s var(--ease)}
 .urlbtn:hover{border-color:#34445c;background:#151b24;transform:translateY(-1px)}
@@ -557,4 +557,31 @@ html:not([lang="en"]) .ms-badge-en{display:none}
   .roadmap li{flex-direction:column;gap:4px;padding:12px 14px}
   .roadmap b{min-width:0}
   .lang-key{padding:13px 15px}
+}
+
+/* ---------- 顶部「去仓库」下拉 ---------- */
+.repo-menu{position:relative}
+.repo-menu>summary{list-style:none;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 11px;
+  border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:12px;font-weight:600;
+  cursor:pointer;user-select:none;white-space:nowrap;transition:transform .3s var(--ease),border-color .2s,color .2s}
+.repo-menu>summary::-webkit-details-marker{display:none}
+.repo-menu>summary:hover{transform:translateY(-1px);border-color:#cfd7e4;color:var(--ink)}
+.repo-menu>summary svg{width:12px;height:12px;flex:none;transition:transform .2s}
+.repo-menu[open]>summary{border-color:#cfd7e4;color:var(--ink)}
+.repo-menu[open]>summary svg{transform:rotate(180deg)}
+.repo-menu-panel{position:absolute;top:calc(100% + 10px);right:0;z-index:70;width:min(330px,86vw);
+  display:flex;flex-direction:column;gap:8px;padding:12px;background:#fff;border:1px solid #dfe5ee;
+  border-radius:16px;box-shadow:0 24px 60px -24px rgba(16,26,46,.45),0 2px 6px rgba(16,26,46,.08)}
+.repo-menu-h{font-size:11.5px;font-weight:700;letter-spacing:.3px;color:var(--ink3);padding:2px 4px}
+.repo-opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;border:1px solid var(--line);
+  background:#f7f9fc;color:var(--ink);text-decoration:none;transition:border-color .2s,background .2s,transform .2s}
+.repo-opt:hover{border-color:var(--accent);background:#fff;transform:translateY(-1px)}
+.repo-opt svg{width:20px;height:20px;flex:none;color:#58657a}
+.repo-opt span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.repo-opt b{font-size:13.5px;font-weight:650;line-height:1.35}
+.repo-opt small{font-size:11.5px;color:var(--ink3);line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:480px){
+  .nav-act{gap:6px}
+  .repo-menu>summary{padding:0 9px}
+  .repo-menu-panel{position:fixed;top:102px;right:16px;left:auto;width:min(300px,86vw)}
 }

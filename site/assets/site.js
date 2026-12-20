@@ -2,7 +2,8 @@ const I18N = {
   zh: {
     "brand.name":"PDF 隐私打码工具",
     "ai.note":"网页为 AI 生成，仅供创意参考，具体以实际为准。",
-    "nav.detect":"能认出什么","nav.privacy":"隐私","nav.platforms":"界面","nav.effect":"效果","nav.faq":"常见问题","nav.download":"下载",
+    "nav.detect":"能认出什么","nav.privacy":"隐私","nav.platforms":"界面","nav.effect":"效果","nav.faq":"常见问题","nav.repo":"去仓库","nav.download":"下载",
+    "repo.choose":"选择要前往的仓库","repo.gh":"GitHub 仓库","repo.gitee":"Gitee 仓库",
     "hero.badge":"本地离线的 PDF 隐私打码工具：自动识别手机号、身份证号、银行卡号、姓名、地址，用不可还原的马赛克盖掉并抹除文字层。",
     "hero.h1":"<span class=\"h1-k\">PDF 隐私打码工具：</span><span class=\"h1-k\">识别并遮住敏感信息，</span><br><span class=\"grad\">全程不上传。</span>",
     "hero.lead":"把 PDF 拖进去，手机号、身份证号、银行卡号、姓名、地址自动认出，用<b>不可还原的马赛克</b>盖掉，并把底层文字层一并抹除。全程在你自己的电脑上跑，原文件一个字节都不动。",
@@ -147,7 +148,6 @@ const I18N = {
     "foot.model.sum":"模型版本说明",
     "foot.model.detail":"<b>2026 年 12 月 14 日以前：</b>可较明确确认使用 DeepSeek V4.1 Flash 1017 版。<br><b>2026 年 12 月 15 日起：</b>随官方更新，已切换为 DeepSeek V4.1 Flash 1214 版。",
     "foot.lic2":"个人业余时间维护，代码全部公开，欢迎 fork 自行改进。",
-    "foot.copy":"点一下即可复制地址",
     "foot.lic":"GNU AGPL-3.0-or-later。附加条款见仓库中的 ADDITIONAL-TERMS.md：二次开发或商用须保留作者署名与原项目地址，修改版须注明已修改。",
     "foot.bottom1":"本页是项目主页，下载与源码都在上面的仓库里。",
     "foot.bottom2":"本地离线处理 · 不收集任何数据",
@@ -217,7 +217,8 @@ const I18N = {
   en: {
     "brand.name":"PDF Privacy Masker",
     "ai.note":"This page is AI-generated, for creative reference only; the actual product prevails.",
-    "nav.detect":"Detection","nav.privacy":"Privacy","nav.platforms":"Screens","nav.effect":"Result","nav.faq":"FAQ","nav.download":"Download",
+    "nav.detect":"Detection","nav.privacy":"Privacy","nav.platforms":"Screens","nav.effect":"Result","nav.faq":"FAQ","nav.repo":"Repositories","nav.download":"Download",
+    "repo.choose":"Choose a repository","repo.gh":"GitHub repository","repo.gitee":"Gitee repository",
     "hero.badge":"An offline PDF redaction tool: it detects phone numbers, ID numbers, bank cards, names and addresses, covers them with irreversible mosaic and erases the text layer.",
     "hero.h1":"PDF Privacy Masker: detect and redact sensitive data,<br><span class=\"grad\">nothing ever uploaded.</span>",
     "hero.lead":"Drop a PDF in. Phone numbers, ID numbers, bank cards, names and addresses are detected automatically, covered with <b>irreversible mosaic</b>, and the text layer underneath is erased. Everything runs on your own machine — the original file is never touched.",
@@ -362,7 +363,6 @@ const I18N = {
     "foot.model.sum":"Model version note",
     "foot.model.detail":"<b>Before 14 December 2026:</b> confirmed as DeepSeek V4.1 Flash build 1017.<br><b>From 15 December 2026:</b> switched to DeepSeek V4.1 Flash build 1214 following the official update.",
     "foot.lic2":"Maintained in personal spare time; all code public — fork it freely.",
-    "foot.copy":"Click to copy the address",
     "foot.lic":"GNU AGPL-3.0-or-later. Additional terms in ADDITIONAL-TERMS.md: forks and commercial builds must keep the author credit and original URLs, and state that they are modified.",
     "foot.bottom1":"This page is the project home; downloads and source live in the repos above.",
     "foot.bottom2":"Local processing · nothing collected",
@@ -456,8 +456,6 @@ function applyLang(l){
   if(!langBtn) return;
   langBtn.textContent = l==='zh'?'EN':'中文';
   langBtn.setAttribute('aria-label', l==='zh'?'Switch to English':'切换到中文');
-  const toast=document.getElementById('toast');
-  if(toast) toast.textContent=dict['toast'];
 }
 applyLang(lang);
 /* 中文页在 /，英文页在 /en/，切换即换地址：一个 URL 只对应一种语言，canonical 才成立 */
@@ -489,36 +487,16 @@ handle.addEventListener('keydown',e=>{
 });
 
 /* ---- Windows download menu: close other open menus / outside click / Esc ---- */
-document.querySelectorAll('details.win-dl').forEach(d=>{
+document.querySelectorAll('details.win-dl, details.repo-menu').forEach(d=>{
   d.addEventListener('toggle',()=>{
-    if(d.open) document.querySelectorAll('details.win-dl[open]').forEach(o=>{ if(o!==d) o.open=false; });
+    if(d.open) document.querySelectorAll('details.win-dl[open], details.repo-menu[open]').forEach(o=>{ if(o!==d) o.open=false; });
   });
 });
 document.addEventListener('click',e=>{
-  document.querySelectorAll('details.win-dl[open]').forEach(d=>{ if(!d.contains(e.target)) d.open=false; });
+  document.querySelectorAll('details.win-dl[open], details.repo-menu[open]').forEach(d=>{ if(!d.contains(e.target)) d.open=false; });
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape') document.querySelectorAll('details.win-dl[open]').forEach(d=>d.open=false);
-});
-
-/* ---- copy to clipboard ---- */
-const toast=document.getElementById('toast');
-let toastTimer;
-document.querySelectorAll('[data-copy]').forEach(btn=>{
-  btn.addEventListener('click',async()=>{
-    const text=btn.dataset.copy;
-    try{ await navigator.clipboard.writeText(text); }
-    catch(_){
-      const ta=document.createElement('textarea');
-      ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
-      document.body.appendChild(ta); ta.select();
-      try{ document.execCommand('copy'); }catch(__){}
-      document.body.removeChild(ta);
-    }
-    toast.classList.add('on');
-    clearTimeout(toastTimer);
-    toastTimer=setTimeout(()=>toast.classList.remove('on'),1600);
-  });
+  if(e.key==='Escape') document.querySelectorAll('details.win-dl[open], details.repo-menu[open]').forEach(d=>d.open=false);
 });
 
 /* ---- reveal on scroll ---- */
