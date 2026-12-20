@@ -54,6 +54,7 @@ PAGES = [
     "redact-text-layer.html",
     "offline.html",
     "id-card.html",
+    "auto-redact.html",
     "en/redact-text-layer.html",
     "en/offline.html",
     "en/id-card.html",
