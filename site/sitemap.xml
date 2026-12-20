@@ -90,7 +90,7 @@
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/offline.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://neurotracee.github.io/pdf-privacy-masker/en/offline.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://neurotracee.github.io/pdf-privacy-masker/offline.html"/>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -120,6 +120,12 @@
     <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://neurotracee.github.io/pdf-privacy-masker/auto-redact.html</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://neurotracee.github.io/pdf-privacy-masker/privacy.html</loc>

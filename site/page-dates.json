@@ -28,12 +28,16 @@
     "date": "2026-12-09"
   },
   "offline.html": {
-    "fingerprint": "dbec84bf335164ac",
-    "date": "2026-12-09"
+    "fingerprint": "821edb93cb2dcf8f",
+    "date": "2026-12-21"
   },
   "id-card.html": {
     "fingerprint": "a5b4f080cf2a3ae0",
     "date": "2026-12-11"
+  },
+  "auto-redact.html": {
+    "fingerprint": "097c5692a3b84e8d",
+    "date": "2026-12-21"
   },
   "en/redact-text-layer.html": {
     "fingerprint": "e763ad87ae67481f",
