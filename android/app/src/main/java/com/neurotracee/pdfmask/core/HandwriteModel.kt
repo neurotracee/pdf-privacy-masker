@@ -21,9 +21,10 @@ object HandwriteModel {
     const val SHA256 = "f2a142be8d0cd23da22138f5d8f5a9c7806472943d1987dd347a066534a755a7"
     const val LABEL = "PP-OCRv6_small 手写增强模型"
     const val LICENSE = "Apache-2.0"
+    // 国内先试 Gitee，失败再回退 GitHub
     private val URLS = arrayOf(
-        "https://github.com/neurotracee/pdf-privacy-masker/releases/download/ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip",
-        "https://gitee.com/bio234/pdf-privacy-masker/releases/download/ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
+        "https://gitee.com/bio234/pdf-privacy-masker/releases/download/ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip",
+        "https://github.com/neurotracee/pdf-privacy-masker/releases/download/ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
     )
     private val FILES = arrayOf("det.onnx", "rec.onnx", "dict.txt")
 
@@ -60,14 +61,18 @@ object HandwriteModel {
                 var ok = false
                 var last = ""
                 for (u in URLS) {
-                    try {
-                        if (tmpZip.exists()) tmpZip.delete()
-                        download(u, tmpZip)
-                        ok = true
-                        break
-                    } catch (t: Throwable) {
-                        last = t.message ?: t.javaClass.simpleName
+                    for (attempt in 0 until 2) {
+                        try {
+                            if (tmpZip.exists()) tmpZip.delete()
+                            download(u, tmpZip)
+                            ok = true
+                            break
+                        } catch (t: Throwable) {
+                            last = t.message ?: t.javaClass.simpleName
+                            if (attempt == 0) Thread.sleep(1500)
+                        }
                     }
+                    if (ok) break
                 }
                 if (!ok) throw IllegalStateException("下载失败：$last")
                 val got = sha256(tmpZip)

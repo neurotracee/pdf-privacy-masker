@@ -74,9 +74,10 @@ HW_MODEL_SIZE = 26062447
 HW_MODEL_SHA256 = "f2a142be8d0cd23da22138f5d8f5a9c7806472943d1987dd347a066534a755a7"
 HW_MODEL_LICENSE = "Apache-2.0"
 HW_MODEL_URLS = (
-    "https://github.com/neurotracee/pdf-privacy-masker/releases/download/"
-    "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip",
+    # 国内先试 Gitee（通常十几秒），失败再回退 GitHub
     "https://gitee.com/bio234/pdf-privacy-masker/releases/download/"
+    "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip",
+    "https://github.com/neurotracee/pdf-privacy-masker/releases/download/"
     "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip",
 )
 HW_MODEL_FILES = ("det.onnx", "rec.onnx", "dict.txt")
@@ -321,7 +322,7 @@ def handwrite_status() -> dict:
 def _download_one(url, dst, cb):
     req = urllib.request.Request(url, headers={
         "User-Agent": "PDFPrivacyMasker/1.4", "Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=45) as r:
+    with urllib.request.urlopen(req, timeout=30) as r:
         total = int(r.headers.get("Content-Length") or HW_MODEL_SIZE)
         cb(0, total, "connecting")
         done = 0
@@ -367,14 +368,19 @@ def _handwrite_download_worker():
         ok = False
         for url in HW_MODEL_URLS:
             src = url
-            try:
-                if os.path.exists(tmpzip):
-                    os.remove(tmpzip)
-                _download_one(url, tmpzip, cb)
-                ok = True
+            for attempt in range(2):
+                try:
+                    if os.path.exists(tmpzip):
+                        os.remove(tmpzip)
+                    _download_one(url, tmpzip, cb)
+                    ok = True
+                    break
+                except Exception as e:
+                    err = str(e)[:200]
+                    if attempt == 0:
+                        time.sleep(1.5)
+            if ok:
                 break
-            except Exception as e:
-                err = str(e)[:200]
         if not ok:
             raise IOError("模型下载失败：%s" % err)
         h = hashlib.sha256()
