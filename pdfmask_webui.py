@@ -1115,10 +1115,13 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 
       <label class="field-label" style="margin-top:14px">更新源 / Update source</label>
       <div class="seg" id="updSrcSeg">
-        <button class="seg-btn" data-updsrc="gitee">Gitee（建议中国大陆用户）</button>
+        <button class="seg-btn" data-updsrc="auto">自动（按规则）</button>
+        <button class="seg-btn" data-updsrc="gitee">Gitee</button>
+        <button class="seg-btn" data-updsrc="cnb">CNB</button>
+        <button class="seg-btn" data-updsrc="atomgit">AtomGit</button>
         <button class="seg-btn" data-updsrc="github">GitHub</button>
       </div>
-      <div class="modal-note" style="margin-top:8px">默认就是 Gitee。只有系统语言不是中文、时区也不在东八区（明显在海外）才默认改用 GitHub，判断不出来一律按 Gitee。界面语言不参与判断；选中的源连不上会自动换另一个再试，并在结果里写明这次用的是哪个源。点一下立即生效。</div>
+      <div class="modal-note" style="margin-top:8px">默认「自动」：按系统语言、地区、时区、IP 归属四项综合评分（国内优先 Gitee，明显在海外才优先 GitHub），更新检查与下载按 Gitee → CNB → AtomGit → GitHub（海外自动为 GitHub → Gitee → CNB → AtomGit）依次回退。也可以点上面按钮强制先用某个源；该源连不上时仍按顺序再试其它源，并在结果里写明实际用的是哪个源。点一下立即生效。</div>
     </div>
 
     <div class="set-sec">
@@ -1293,9 +1296,9 @@ const DICT = {
   '自动：每次启动在后台静默查一次，没有网络就不响。手动：只有你点下面的「检查更新」才联网。':
     'Automatic: one silent check at every launch, skipped when offline. Manual: only connects when you tap “Check for updates” below.',
   '更新源 / Update source':'Update source',
-  'Gitee（建议中国大陆用户）':'Gitee (recommended in mainland China)',
-  '默认就是 Gitee。只有系统语言不是中文、时区也不在东八区（明显在海外）才默认改用 GitHub，判断不出来一律按 Gitee。界面语言不参与判断；选中的源连不上会自动换另一个再试，并在结果里写明这次用的是哪个源。点一下立即生效。':
-    'Gitee is the default. GitHub is only picked when the system language is not Chinese and the time zone is not UTC+8, i.e. clearly abroad; if either cannot be determined, Gitee is used. The interface language takes no part. If the chosen source is unreachable the other one is tried and the result says which source was used. Applies immediately.',
+  '自动（按规则）':'Auto',
+  '默认「自动」：按系统语言、地区、时区、IP 归属四项综合评分（国内优先 Gitee，明显在海外才优先 GitHub），更新检查与下载按 Gitee → CNB → AtomGit → GitHub（海外自动为 GitHub → Gitee → CNB → AtomGit）依次回退。也可以点上面按钮强制先用某个源；该源连不上时仍按顺序再试其它源，并在结果里写明实际用的是哪个源。点一下立即生效。':
+    'Default “Auto”: four signals — system language, region, time zone and IP country — are scored together (Gitee first in mainland China, GitHub only when clearly abroad). Updates and downloads fall back in the order Gitee → CNB → AtomGit → GitHub (or GitHub → Gitee → CNB → AtomGit when Auto picks GitHub abroad). You can also force one source first with the buttons above; if it is unreachable the remaining sources are tried in order and the result says which source was actually used. Click to apply immediately.',
   '开着「自动检查」时启动会静默查一次；关掉后只有点这里才会联网。查到的更新来自上面选定的源。':
     'With automatic checking on, one silent check runs at launch; with it off, only this button goes online. Updates come from the source picked above.',
   '开着「自动检查」时启动会静默查一次；关掉后只有点这里才会联网。查到的更新来自上面选定的源。':'Updates are checked once at launch; offline, the check is skipped silently. You can also check again here at any time.', '用浏览器打开下载':'Open download in browser',
@@ -2606,8 +2609,8 @@ function syncUpdSeg(){
   document.querySelectorAll('#updModeSeg .seg-btn').forEach(b=>{
     b.classList.toggle('on', b.dataset.updmode === mode);
   });
-  let src = CFG.updateSource;
-  if (src !== 'gitee' && src !== 'github') src = CFG.resolvedSource || 'gitee';
+  let src = (CFG.updateSource || 'auto').toLowerCase();
+  if (!['gitee', 'cnb', 'atomgit', 'github'].includes(src)) src = 'auto';
   document.querySelectorAll('#updSrcSeg .seg-btn').forEach(b=>{
     b.classList.toggle('on', b.dataset.updsrc === src);
   });
@@ -2635,7 +2638,9 @@ $('updModeSeg').addEventListener('click', e=>{
 $('updSrcSeg').addEventListener('click', e=>{
   const b = e.target.closest('.seg-btn');
   if(!b) return;
-  if (b.dataset.updsrc === CFG.updateSource) return;
+  const cur = ['gitee', 'cnb', 'atomgit', 'github'].includes((CFG.updateSource || '').toLowerCase())
+    ? CFG.updateSource.toLowerCase() : 'auto';
+  if (b.dataset.updsrc === cur) return;
   CFG.updateSource = b.dataset.updsrc;
   saveUpdSeg({updateSource: b.dataset.updsrc});
 });

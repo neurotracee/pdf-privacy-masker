@@ -162,6 +162,27 @@ class UpdaterTest {
     }
 
     @Test
+    fun forced_source_goes_first_then_default_order() {
+        assertEquals(listOf("cnb", "gitee", "atomgit", "github"), Updater.orderFor("cnb").map { it.name })
+        assertEquals(listOf("atomgit", "gitee", "cnb", "github"), Updater.orderFor("atomgit").map { it.name })
+        assertEquals(listOf("gitee", "cnb", "atomgit", "github"), Updater.orderFor("gitee").map { it.name })
+        assertEquals(listOf("github", "gitee", "cnb", "atomgit"), Updater.orderFor("github").map { it.name })
+        val cnbFirst = Updater.downloadUrls(
+            "https://github.com/neurotracee/pdf-privacy-masker/releases/download/v1.4.12.19/PDFPrivacyMasker-1.4.12.19-arm64.apk",
+            "v1.4.12.19", "PDFPrivacyMasker-1.4.12.19-arm64.apk", preferGitee = true, source = "cnb"
+        )
+        assertEquals(4, cnbFirst.size)
+        assertTrue(cnbFirst[0].startsWith("https://cnb.cool/"))
+        assertTrue(cnbFirst[1].startsWith("https://gitee.com/"))
+        val atomFirst = Updater.downloadUrls(
+            "https://github.com/neurotracee/pdf-privacy-masker/releases/download/v1.4.12.19/PDFPrivacyMasker-1.4.12.19-arm64.apk",
+            "v1.4.12.19", "PDFPrivacyMasker-1.4.12.19-arm64.apk", preferGitee = true, source = "atomgit"
+        )
+        assertTrue(atomFirst[0].startsWith("https://atomgit.com/"))
+        assertTrue(atomFirst[1].startsWith("https://gitee.com/"))
+    }
+
+    @Test
     fun explicit_source_wins_over_environment() {
         // 用户自己选了源，就不该再按语言猜
         assertTrue(Updater.resolve("gitee"))

@@ -19,6 +19,15 @@
 
 ---
 
+## 2026-12-21 · 1.4.12.19：更新源支持自动或强制四源之一（五端发版）
+- 用户要求：对更新与安装支持用户自定义强制某一个源，默认仍为自动（沿用四维规则）；该发版本发版就发包。
+- 桌面：`pdfmask_update.py` 新增 `DOWNLOAD_SOURCES` / `forced_source`，`resolve_source`/`source_order` 支持 gitee/cnb/atomgit/github 强制（强制源第一，其余按 gitee→cnb→atomgit→github 补位）；`_channels` 支持源名列表；`check_update` 的检查通道与下载候选都按强制源排序；`pdfmask.py` `UPDATE_SOURCES` 扩为五项；`pdfmask_webui.py` 设置更新源改为「自动（按规则）/ Gitee / CNB / AtomGit / GitHub」五项与中英文说明。
+- 安卓：`DownloadSource.kt` 新增 `forcedSource` 与四源强制 `sourceOrder`；`AppPrefs.kt` 支持五项存储/归一化；`Updater.kt` 新增 `orderFor(source)`、`downloadUrls` 支持强制源、错误文案改为四源；`SettingsDialog.kt` 更新源五项选择与说明。
+- 测试：`dev/test_source_pick.py`、安卓 `DownloadSourceTest` / `UpdaterTest` 增加强制源用例；`test_release_digest` 等通过；`selfcheck` 全部通过。
+- 构建：exe 78,314,362 / MSIX 1.4.1219.0 78,439,628 / AppImage 83,864,056 / APK 33,798,210（versionCode 1041219，签名与上版一致）；AppImage 因 WSL appimagetool 工具链问题改用完整 runtime 前缀 + 修正 AppRun LF 冒烟通过（见 docs/05 备注）；`release_gate`、`check_five_channels v1.4.12.19` 全过；`update-manifest.json` 已更新。
+- 文档：CHANGELOG、README、docs/22、`release/v1.4.12.19/RELEASE-NOTES.md` 更新到 1.4.12.19。
+- 本次未做，留待下次：无。
+
 ## 2026-12-21 · 官网入口补 CNB/AtomGit、README 图片修复与仓库创建日期
 - 平台名称确认：CNB（cnb.cool）、AtomGit（atomgit.com）；官网顶部「去仓库」菜单与页脚「关于这个项目」原项目地址区各补两个独立入口（同 `repo-opt` / `urlbtn` 结构样式、新窗口、rel=noopener），JSON-LD sameAs 同步；`site.js` 中英词典加 `repo.cnb` / `repo.atomgit`，`site.js` 缓存参数更新为 `v=6c87a2f1`，`build_en.py` 重建 `site/en/index.html`，`page_dates.py --update` 刷新页面日期。
 - README：置顶中文块补 CNB / AtomGit 仓库链接与「首次创建：2026年12月21日」（北京时间，YYYY年M月D日格式），英文块保留原 GitHub/Gitee 行另加两行；不改历史日期。
