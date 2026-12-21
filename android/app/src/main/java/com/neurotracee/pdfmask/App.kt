@@ -51,6 +51,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.neurotracee.pdfmask.core.PageExport
 import com.neurotracee.pdfmask.ui.AppInfoDialog
 import com.neurotracee.pdfmask.ui.PageExportDialog
+import com.neurotracee.pdfmask.ui.HandwriteDialog
 import com.neurotracee.pdfmask.ui.LogDialog
 import com.neurotracee.pdfmask.ui.AutoUpdateGate
 import com.neurotracee.pdfmask.ui.HomeScreen
@@ -112,6 +113,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     var showSaveAsk by remember { mutableStateOf(false) }
     // 按页导出：选页弹窗、以及「这次选目录是为了批量导出」的标记
     var showPageExport by remember { mutableStateOf(false) }
+    var showHandwrite by remember { mutableStateOf(false) }
     var pendingExportTree by remember { mutableStateOf(false) }
     // 手里还有文件时按返回：先问一句，别直接退出应用
     var showLeaveAsk by remember { mutableStateOf(false) }
@@ -290,6 +292,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     onPickAnother = { vm.reset() },
                     onGenerate = { startSave() },
                     onExport = { showPageExport = true },
+                    onHandwrite = { showHandwrite = true },
                     onOpenFile = { name -> savedMsg(name) }
                 )
             }
@@ -383,6 +386,10 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     // FD 版由 F-Droid 托管更新，整段不执行，也不持有 INTERNET 权限。
     if (!BuildConfig.IS_FDROID) {
         AutoUpdateGate()
+    }
+
+    if (showHandwrite) {
+        HandwriteDialog(vm = vm, onClose = { showHandwrite = false })
     }
 
     if (showPageExport) {

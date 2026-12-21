@@ -914,6 +914,70 @@ object OcrEngine {
         return out
     }
 
+    // ---- 手写体增强（可选 v6 模型，实验）--------------------------------
+    private fun loadDictFile(f: File): Array<String> {
+        val list = ArrayList<String>()
+        list.add("")
+        f.bufferedReader().useLines { seq ->
+            seq.forEach { line -> list.add(line.trimEnd('\r', '\n')) }
+        }
+        list.add(" ")
+        return list.toTypedArray()
+    }
+
+    private fun ensureHandwrite(ctx: Context): Boolean {
+        val d = HandwriteModel.dir(ctx)
+        if (!HandwriteModel.ready(ctx)) { lastError = "手写增强模型未下载"; return false }
+        return try {
+            val e = OrtEnvironment.getEnvironment()
+            val opts = OrtSession.SessionOptions().apply {
+                setIntraOpNumThreads(max(1, min(4, Runtime.getRuntime().availableProcessors() - 1)))
+                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            }
+            det = e.createSession(File(d, "det.onnx").absolutePath, opts)
+            rec = e.createSession(File(d, "rec.onnx").absolutePath, opts)
+            chars = loadDictFile(File(d, "dict.txt"))
+            env = e
+            failed = false
+            true
+        } catch (t: Throwable) {
+            failed = true
+            lastError = t.javaClass.simpleName + ": " + (t.message ?: "")
+            false
+        }
+    }
+
+    private fun closeActive() {
+        try { det?.close() } catch (_: Throwable) {}
+        try { rec?.close() } catch (_: Throwable) {}
+        det = null; rec = null; chars = null; failed = false
+    }
+
+    /**
+     * 手写体增强复扫：临时加载用户下载的 v6 模型，只对 targetPages 渲染识别，
+     * 返回选页的 OCR 行（未选页 lines 为空）。结束后关闭 v6 会话，下一份/
+     * 默认扫描会由 [ensure] 自动重新加载内置 v4 模型，互不影响。
+     */
+    fun augmentHandwrite(
+        ctx: Context,
+        src: File,
+        pages: List<PageText>,
+        targetPages: Set<Int>,
+        onProgress: (Int) -> Unit = {},
+        job: JobControl? = null,
+        onPageFrac: (Float) -> Unit = {}
+    ): List<PageText> {
+        closeActive()
+        val emptyOut = pages.map { it.copy(lines = emptyList()) }
+        if (targetPages.isEmpty()) { lastStats = "未选页"; return emptyOut }
+        if (!ensureHandwrite(ctx)) { lastStats = "手写模型未就绪"; return emptyOut }
+        try {
+            return augment(ctx, src, pages, onProgress, job, onPageFrac, targetPages)
+        } finally {
+            closeActive()
+        }
+    }
+
     /**
      * 串起「哪些页要 OCR → 渲染 → 识别」。
      *
@@ -926,7 +990,8 @@ object OcrEngine {
         pages: List<PageText>,
         onProgress: (Int) -> Unit = {},
         job: JobControl? = null,
-        onPageFrac: (Float) -> Unit = {}
+        onPageFrac: (Float) -> Unit = {},
+        targetPages: Set<Int>? = null
     ): List<PageText> {
         statPages = 0
         statBoxes = 0
@@ -937,14 +1002,16 @@ object OcrEngine {
         statSample = ""
         if (!ensure(ctx)) {
             lastStats = "模型未就绪"
-            return pages
+            return if (targetPages != null) pages.map { it.copy(lines = emptyList()) } else pages
         }
-        val need = pages.filter { it.lines.isEmpty() }
+        val need = if (targetPages != null) pages.filter { it.index in targetPages }
+                   else pages.filter { it.lines.isEmpty() }
         if (need.isEmpty()) {
             lastStats = "无需 OCR"
-            return pages
+            return if (targetPages != null) pages.map { it.copy(lines = emptyList()) } else pages
         }
-        val result = pages.toMutableList()
+        val result = if (targetPages != null) pages.map { it.copy(lines = emptyList()) }.toMutableList()
+                     else pages.toMutableList()
         var pfd: ParcelFileDescriptor? = null
         var renderer: PdfRenderer? = null
         try {

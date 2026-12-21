@@ -121,6 +121,7 @@ fun WorkScreen(
     onPickAnother: () -> Unit,
     onGenerate: () -> Unit,
     onExport: () -> Unit,
+    onHandwrite: () -> Unit,
     onOpenFile: (String) -> Unit,
     /** 仅截图测试用：让识别结果面板一开始就是展开的 */
     initialListOpen: Boolean = false,
@@ -145,7 +146,7 @@ fun WorkScreen(
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            DocHeader(vm, onPickAnother, onExport)
+            DocHeader(vm, onPickAnother, onExport, onHandwrite)
             BatchStrip(vm)
             WorkHintBar(editMode)
             // 姓名打码范围：默认只遮名字、保留姓氏；勾上连姓氏一起遮。
@@ -419,7 +420,7 @@ fun WorkScreen(
 }
 
 @Composable
-private fun DocHeader(vm: AppViewModel, onPickAnother: () -> Unit, onExport: () -> Unit) {
+private fun DocHeader(vm: AppViewModel, onPickAnother: () -> Unit, onExport: () -> Unit, onHandwrite: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -463,6 +464,13 @@ private fun DocHeader(vm: AppViewModel, onPickAnother: () -> Unit, onExport: () 
         // 按页导出：只在可编辑（识别完成、没在跑任务）时出现，
         // 打码进行中/完成弹窗时没有意义，也别让人点出并发任务
         if (vm.stage == Stage.READY) {
+            TextButton(
+                onClick = onHandwrite,
+                enabled = vm.pages.isNotEmpty() && !vm.jobActive,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(T("手写增强", "Handwriting"), fontSize = 12.5.sp)
+            }
             TextButton(
                 onClick = onExport,
                 enabled = vm.pages.isNotEmpty(),
