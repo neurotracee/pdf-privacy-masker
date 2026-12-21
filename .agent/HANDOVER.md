@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-21 · 1.4.12.17：下载源多维判定（默认国内优先）五端同步
+- 做了什么：新增统一多维源判定（语言/地区/时区/IP 归属四维加权，底分 +2、>=1 国内；IP 国内 +4/海外 -3；缺失 0，全缺失默认国内；显式 updateSource 优先）；桌面 `pdfmask_update.py` + 安卓 `DownloadSource.kt` 权重逐项一致；更新检查、安装包候选地址、手写模型包下载全部接入；IP 仅在后台缓存过期时查一次（12h，存 domestic/foreign 状态不存 IP），不发送文档。
+- 改了哪些文件：pdfmask_update.py/pdfmask_ocr.py/pdfmask.py/pdfmask_webui.py、新增 DownloadSource.kt 与 DownloadSourceTest.kt、AppPrefs/Updater/HandwriteModel/UiShotTest/UpdaterTest、dev/test_source_pick.py、AGENTS.md、docs/21、新增 docs/22、CHANGELOG、version_info、build.gradle.kts、site、dev/distribution；版本 1.4.12.17。
+- 验证：test_source_pick 11/11、更新/平台/无隐私测试、selfcheck、release_gate、check_five_channels 5/5、安卓 DownloadSourceTest+UpdaterTest 通过；APK versionCode 1041217/versionName 1.4.12.17；MSIX 1.4.1217.0；exe FileVersion 1.4.12.17。
+- 发布：Gitee 527562f / GitHub API 0964b5e；tag v1.4.12.17；GitHub Release 附件 6 件已传；Gitee prune/上传状态见发布日志；M 盘经 junction 自动同步；本地日常副本已同步 hash 与 release 一致。
+- 本次未做：安卓实机回归未做（授权边界只装 APK / 不启动）；后续新增下载场景须按 docs/22 接入。
+
 ## 2026-12-21 · 1.4.12.16：手写体增强（实验）五端上线
 - 做了什么：桌面操作栏/安卓页头新增「手写体增强（实验）」；按需下载 PP-OCRv6_small（det+rec ONNX，Apache-2.0，zip 26,062,447B）到用户数据目录；默认扫描后用独立引擎再扫一遍（全部页/自选页），与已有 findings/橡皮擦重叠去重，只追加新命中（note=手写增强、src=handwrite、hw 前缀），支持整批撤销/重做、橡皮擦、手动框选、双击取消；Gitee 优先、GitHub 回退，各重试 1 次，校验大小与 SHA256。
 - 改了哪些文件：pdfmask.py、pdfmask_ocr.py、pdfmask_webui.py、pdfmask_update.py（忽略预发布/非点分 tag）、android OcrEngine/HandwriteModel/AppViewModel/HandwriteDialog/WorkScreen/App/Updater、dev/sync_gitee_releases.py（is_app_tag 过滤模型 Release）、version_info.txt、CHANGELOG、release/v1.4.12.16、docs/21、站点与清单；版本 1.4.12.16。
