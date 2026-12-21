@@ -55,6 +55,8 @@ import urllib.request
 import zipfile
 import numpy as np
 
+import pdfmask_update
+
 from pdfengine import Rect, CS_RGB, render_page  # 几何 / 色彩空间 / 渲染
 # ---------------------------------------------------------------------------
 # 参数：都是「准确率 / 速度」的权衡点，集中放在这里便于调
@@ -73,13 +75,17 @@ HW_MODEL_LABEL = "PP-OCRv6_small 手写增强模型"
 HW_MODEL_SIZE = 26062447
 HW_MODEL_SHA256 = "f2a142be8d0cd23da22138f5d8f5a9c7806472943d1987dd347a066534a755a7"
 HW_MODEL_LICENSE = "Apache-2.0"
-HW_MODEL_URLS = (
-    # 国内先试 Gitee（通常十几秒），失败再回退 GitHub
+HW_MODEL_GITEE_URL = (
     "https://gitee.com/bio234/pdf-privacy-masker/releases/download/"
-    "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip",
-    "https://github.com/neurotracee/pdf-privacy-masker/releases/download/"
-    "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip",
+    "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
 )
+HW_MODEL_GITHUB_URL = (
+    "https://github.com/neurotracee/pdf-privacy-masker/releases/download/"
+    "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
+)
+# 默认国内优先（Gitee 在前）；实际下载顺序由 pdfmask_update.resolve_source
+# 按语言/地区/时区/IP 归属多维判定（与更新器同一套规则），海外环境才把 GitHub 放前面。
+HW_MODEL_URLS = (HW_MODEL_GITEE_URL, HW_MODEL_GITHUB_URL)
 HW_MODEL_FILES = ("det.onnx", "rec.onnx", "dict.txt")
 
 RENDER_ZOOM = 2.5        # 页面渲染倍率下限（2.5 ≈ 180 dpi）；扫描件会按原图分辨率自动提高
@@ -298,6 +304,7 @@ def handwrite_model_ready() -> bool:
 _HW_DL_LOCK = threading.Lock()
 _HW_DL = {"running": False, "done": 0, "total": HW_MODEL_SIZE,
           "error": "", "source": "", "started": 0.0}
+_HW_SOURCE_PREF = "auto"
 
 
 def handwrite_status() -> dict:
@@ -338,13 +345,18 @@ def _download_one(url, dst, cb):
         raise IOError("下载大小不符（%d / %d 字节）" % (os.path.getsize(dst), HW_MODEL_SIZE))
 
 
-def start_handwrite_download() -> bool:
-    """后台线程下载模型包；返回是否成功启动（已在跑或已就绪返回 False）。"""
+def start_handwrite_download(prefer="auto") -> bool:
+    """后台线程下载模型包；返回是否成功启动（已在跑或已就绪返回 False）。
+
+    ``prefer`` 是设置里的更新源（auto / gitee / github）；下载顺序与更新器一致。
+    """
+    global _HW_SOURCE_PREF
     if handwrite_model_ready():
         return False
     with _HW_DL_LOCK:
         if _HW_DL["running"]:
             return False
+        _HW_SOURCE_PREF = (prefer or "auto").strip().lower()
         _HW_DL.update({"running": True, "done": 0, "total": HW_MODEL_SIZE,
                        "error": "", "source": "", "started": time.time()})
     threading.Thread(target=_handwrite_download_worker, daemon=True).start()
@@ -366,7 +378,14 @@ def _handwrite_download_worker():
                 _HW_DL["total"] = int(total)
                 _HW_DL["source"] = src
         ok = False
-        for url in HW_MODEL_URLS:
+        urls = list(HW_MODEL_URLS)
+        try:
+            # 多维判定：默认国内优先 Gitee；仅综合信号明确指向海外时改 GitHub 优先
+            if pdfmask_update.resolve_source(_HW_SOURCE_PREF, probe=True) != "gitee":
+                urls = [HW_MODEL_GITHUB_URL, HW_MODEL_GITEE_URL]
+        except Exception:
+            pass
+        for url in urls:
             src = url
             for attempt in range(2):
                 try:

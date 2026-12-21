@@ -299,6 +299,7 @@ class UiShotTest {
                             onPickAnother = {},
                             onGenerate = {},
                             onExport = {},
+                            onHandwrite = {},
                             onOpenFile = {},
                             initialListOpen = listOpen,
                             testDragAt = testDragAt

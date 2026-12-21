@@ -1,3 +1,78 @@
+# 1.4.12.17（2026-12-21）
+
+**中文** | [English](#141217)
+
+更新级别：建议（下载源综合判定升级，默认国内优先，五端同步）
+
+> **一句话**：统一下载源多维判定：默认国内优先（Gitee），综合语言、地区、时区与 IP 归属评分，覆盖更新检查、安装包与手写模型下载。
+
+## 1. 调整：资源来源多维判定（默认国内优先）
+
+- **默认国内优先**：所有下载相关逻辑默认先走国内资源（Gitee）；证据不足时不会被带到可能连不上的 GitHub。
+- **多维加权，不靠单一条件**：系统语言、系统地区、时区、公网 IP 归属四维评分（底分 +2、总分 ≥ 1 为国内环境）。任一维度缺失记 0 分，全部缺失仍默认国内；只有多项信号综合指向海外才把 GitHub 放前面。界面语言不参与判定。
+- **典型结果**：中文/中国地区/东八区/国内 IP → Gitee；全外语/海外地区/海外时区/海外 IP → GitHub；外语系统 + 海外时区 + 国内 IP → Gitee；中文系统 + 海外时区 + 海外 IP → GitHub。
+- **用户设置仍优先**：设置里显式选「Gitee」或「GitHub」按设置走；「自动 / auto」才走多维判定。
+- **下载顺序同步**：国内环境 Gitee 在前、GitHub 回退；海外环境 GitHub 在前、Gitee 回退；每个源失败自动重试一次再换下一个。
+
+## 2. 覆盖范围（五端一致）
+
+- 桌面端更新检查、安装包候选地址、手写增强模型包下载均复用 `pdfmask_update` 的统一判定；
+- 安卓端更新检查、安装包候选地址、手写增强模型包下载均使用 `DownloadSource`（权重与桌面逐项一致）；
+- 官网静态页下载入口保持 Gitee 优先、GitHub 备选。
+
+## 3. 隐私说明
+
+- IP 归属查询仅在后台线程、12 小时缓存过期时发起，只请求公开国内归属服务，仅发送 IP 本身；不发送文档、文件名或路径；缓存只保存「国内/海外」状态与时间戳，不保存 IP。查询失败仅该项记 0 分，不阻断功能。
+
+## 4. 修复与文档
+
+- 修复安卓界面截图测试缺少「手写增强」回调参数导致单测编译失败的问题。
+- 更新弹窗限流换源提示不再写死「优先 Gitee」，改为「下载优先源不变」。
+- 新增 `docs/22-下载源多维判定与国内优先原则.md`，`AGENTS.md` 固定后续新增下载场景必须遵循该原则；桌面 `dev/test_source_pick.py` 与安卓 `DownloadSourceTest` 覆盖评分矩阵、解析器与候选排序。
+
+## 5. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1217.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.17。
+
+---
+
+<a id="141217"></a>
+## English
+
+**English** | [中文](#141217)
+
+Update level: recommended (multi-signal download source selection, domestic-first by default, all five channels)
+
+> **In one line**: Unified multi-signal download source picker: Gitee first by default using language, region, timezone and IP location across all five channels.
+
+## 1. Changed: multi-signal source selection (domestic-first by default)
+
+- **Domestic first by default**: all download paths prefer the domestic mirror (Gitee); without enough evidence a user is never sent to a possibly unreachable GitHub.
+- **Weighted, never single-signal**: system language, system region, timezone and public-IP location are scored together (base +2, score >= 1 means domestic). Missing signals score 0; if all are missing the default stays domestic; GitHub goes first only when several signals jointly point overseas. UI language never influences the decision.
+- **Typical outcomes**: Chinese / China region / UTC+8 / China IP -> Gitee; all-foreign -> GitHub; foreign language and timezone with China IP -> Gitee; Chinese UI with foreign timezone and foreign IP -> GitHub.
+- **Explicit user choice wins**: a Gitee or GitHub setting in options is respected; only "auto" uses the multi-signal decision.
+- **Matching download order**: domestic environment puts Gitee first with GitHub fallback; overseas environment puts GitHub first with Gitee fallback; each source retries once before switching.
+
+## 2. Coverage (all five channels)
+
+- Desktop update checks, installer candidate URLs and the handwriting model package all reuse the unified decision in `pdfmask_update`;
+- Android update checks, installer candidate URLs and the handwriting model package use `DownloadSource` with identical weights;
+- Static website download entry points keep Gitee first and GitHub as fallback.
+
+## 3. Privacy
+
+- The IP-location lookup runs only on a background thread when the 12-hour cache expires, against public domestic services, sending only the IP itself; no document, file name or path is sent; the cache stores only the domestic/overseas state and timestamp, never the IP. Failure scores 0 for that dimension and blocks nothing.
+
+## 4. Fixes and docs
+
+- Fixed the Android UI screenshot test missing the handwriting callback parameter.
+- The update dialog's rate-limit fallback text no longer hard-codes Gitee; it says the download preference is unchanged.
+- Added `docs/22-下载源多维判定与国内优先原则.md` and recorded the rule in `AGENTS.md` for all future download paths; desktop `dev/test_source_pick.py` and Android `DownloadSourceTest` cover the score matrix, parsers and candidate ordering.
+
+## 5. Five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1217.0), Linux AppImage, Android APK and the WinGet manifest are all 1.4.12.17.
+
 # 1.4.12.16（2026-12-21）
 
 **中文** | [English](#141216)

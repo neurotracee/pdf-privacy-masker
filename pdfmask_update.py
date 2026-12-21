@@ -16,12 +16,15 @@
    上游被接管），也不会把用户送到陌生域名去下载安装包。
 3. 全程只读公开的版本号，不上传任何本地内容。
 
-通道选择
---------
-用户在设置里可以自己指定更新源（Gitee / GitHub），也可以留在「跟随系统」：
-简体中文的界面 + 简体中文的系统 → 先 Gitee（国内直连稳定）；
-其他语言 → 先 GitHub。指定的（或自动选中的）通道连不上时，会自动换另一个
-再试——不会因为选错源就彻底查不了更新。
+通道选择（v1.4.12.17 起：多维综合判定，默认国内优先）
+----------------------------------------------------
+用户在设置里可以自己指定更新源（Gitee / GitHub），也可以留在「自动」：
+默认国内优先（Gitee），再按四个维度加权评分——系统语言、系统地区、
+时区（UTC+8 为主）、公网 IP 归属（只查国家/地区，12 小时缓存），
+任一维度取不到记 0 分，全部取不到仍默认 Gitee。只有多维信号综合指向海外
+（总分 < 1）才把 GitHub 放第一顺位。指定的（或自动选中的）通道连不上时，
+会自动换另一个再试——不会因为选错源就彻底查不了更新。
+下载地址同样按这个优先级排序：国内环境 Gitee 在前，海外环境 GitHub 在前。
 
 容错（v1.4.9 起）
 ------------------
@@ -44,6 +47,7 @@ import json
 import os
 import re
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -518,39 +522,273 @@ def utc_offset_hours():
         return None
 
 
-def prefer_gitee(ui_lang=None):
-    """默认源是不是 Gitee。
+DOMESTIC_REGIONS = ("CN", "HK", "MO", "TW")
+GEO_CACHE_TTL = 12 * 3600          # IP 归属缓存 12 小时：同一次上网环境不反复查
+GEO_CACHE_FILE = "ip_geo.json"
+_GEO_CACHE = {"state": None, "at": 0.0}
+_GEO_LOCK = threading.Lock()
 
-    只看系统环境，**不看界面语言**：用户可能只是把界面切成英文，那不代表他在海外，
-    不该因此把他引到可能连不上的 GitHub。
 
-    判断顺序（任何一步问不出来都按 Gitee 兜底）：
-      1. 系统语言是中文 → Gitee；
-      2. 语言不是中文，但时区在东八区（中国大陆、中国港澳台、新加坡等）→ 仍按 Gitee；
-      3. 两项都指向海外 → GitHub。
+def _locale_region(v):
+    """从 LANG / 系统语言写法里取国家或地区代码：zh_CN.UTF-8 → CN。"""
+    v = (v or "").strip()
+    if not v:
+        return ""
+    base = v.split(".")[0].split("@")[0]
+    m = re.search(r"[_-]([A-Za-z]{2})$", base)
+    return m.group(1).upper() if m else ""
 
-    ``ui_lang`` 只为兼容旧调用保留，不再参与判断。
+
+def system_region_code():
+    """用户系统地区（ISO 3166 两位大写）；问不出来返回空串。"""
+    if os.name == "nt":
+        try:
+            import ctypes
+            k32 = ctypes.windll.kernel32
+            k32.GetUserGeoID.restype = ctypes.c_long
+            k32.GetUserGeoID.argtypes = [ctypes.c_int]
+            geoid = int(k32.GetUserGeoID(16))          # GEOCLASS_NATION
+            if geoid and geoid != 0xFFFFFFFF and geoid != -1:
+                buf = ctypes.create_unicode_buffer(16)
+                n = k32.GetGeoInfoW(geoid, 4, buf, 16, 0)  # GEO_ISO2 = 4
+                code = (buf.value or "").strip().upper() if n else ""
+                if len(code) == 2 and code.isalpha():
+                    return code
+        except Exception:
+            pass
+    for key in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
+        code = _locale_region(os.environ.get(key))
+        if code:
+            return code
+    try:
+        import locale
+        code = _locale_region(locale.getlocale()[0] or "")
+        if code:
+            return code
+    except Exception:
+        pass
+    return ""
+
+
+def _parse_ipip_text(text):
+    """myip.ipip.net：『当前 IP：… 来自于：中国 山西 大同 移动』。"""
+    if not text or "来自于" not in text:
+        return None
+    loc = text.split("来自于", 1)[1].lstrip("：: ").strip()
+    if not loc:
+        return None
+    if "中国" in loc or any(k in loc for k in ("香港", "澳门", "台湾")):
+        return "domestic"
+    if any(k in loc for k in ("局域网", "保留", "未知", "内网")):
+        return None
+    return "foreign"
+
+
+_DOMESTIC_MARKERS = (
+    "中国", "北京", "天津", "上海", "重庆", "河北", "山西", "辽宁", "吉林",
+    "黑龙江", "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南", "湖北",
+    "湖南", "广东", "海南", "四川", "贵州", "云南", "陕西", "甘肃", "青海",
+    "台湾", "内蒙古", "广西", "西藏", "宁夏", "新疆", "香港", "澳门",
+)
+
+
+def _parse_pconline_text(text):
+    """whois.pconline.com.cn/ipJson.jsp?json=true：{ip,pro,city,addr}。"""
+    if not text:
+        return None
+    i = text.find("{")
+    if i < 0:
+        return None
+    try:
+        obj = json.loads(text[i:])
+    except Exception:
+        return None
+    if not isinstance(obj, dict):
+        return None
+    loc = " ".join(str(obj.get(k) or "") for k in ("pro", "city", "addr")).strip()
+    if not loc:
+        return None
+    if any(m in loc for m in _DOMESTIC_MARKERS):
+        return "domestic"
+    return "foreign"
+
+
+def _geo_cache_path():
+    d = (os.environ.get("PDFMASK_DATA_DIR") or "").strip()
+    if not d:
+        if os.name == "nt":
+            base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+        else:
+            base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+        d = os.path.join(base, "PDFPrivacyMasker")
+    return os.path.join(d, GEO_CACHE_FILE)
+
+
+def _read_geo_cache():
+    now = time.time()
+    with _GEO_LOCK:
+        if (_GEO_CACHE["state"] in ("domestic", "foreign")
+                and now - float(_GEO_CACHE["at"] or 0) < GEO_CACHE_TTL):
+            return _GEO_CACHE["state"]
+    try:
+        p = _geo_cache_path()
+        with open(p, "r", encoding="utf-8") as fh:
+            obj = json.load(fh)
+        st = obj.get("state")
+        at = float(obj.get("at") or 0)
+        if st in ("domestic", "foreign") and 0 <= now - at < GEO_CACHE_TTL:
+            with _GEO_LOCK:
+                _GEO_CACHE.update({"state": st, "at": at})
+            return st
+    except Exception:
+        pass
+    return None
+
+
+def _write_geo_cache(state):
+    at = time.time()
+    with _GEO_LOCK:
+        _GEO_CACHE.update({"state": state, "at": at})
+    try:
+        p = _geo_cache_path()
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"state": state, "at": at}, fh)
+        os.replace(tmp, p)
+    except Exception:
+        pass
+
+
+def fetch_ip_country_state(timeout=1.6):
+    """查公网 IP 归属地（只看国家/地区，不保存 IP）：'domestic'/'foreign'/None。
+
+    只请求公开的国内归属查询服务，仅发送 IP 本身（任何联网请求都必然携带），
+    不发送文档、文件名或任何本地数据；任一服务失败或判断不了都返回 None（记为 0 分），
+    最终判定继续由其它维度决定，整体仍默认国内优先。
     """
-    state = system_lang_state()
-    if state is None:
-        return True
-    if state == "zh":
-        return True
-    off = utc_offset_hours()
-    if off is None:
-        return True
-    return abs(off - 8.0) < 0.01
+    ctx = ssl.create_default_context()
+    hdr = {"User-Agent": "PDFPrivacyMasker/geo"}
+    try:
+        req = urllib.request.Request("https://myip.ipip.net", headers=hdr)
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
+            st = _parse_ipip_text(r.read(4096).decode("utf-8", "replace"))
+            if st:
+                return st
+    except Exception:
+        pass
+    try:
+        req = urllib.request.Request(
+            "https://whois.pconline.com.cn/ipJson.jsp?json=true",
+            headers={"User-Agent": "Mozilla/5.0 (PDFPrivacyMasker/geo)",
+                     "Referer": "https://www.pconline.com.cn/"})
+        with urllib.request.urlopen(req, timeout=max(1.2, timeout * 0.8), context=ctx) as r:
+            raw = r.read(8192)
+        for enc in ("utf-8", "gbk"):
+            try:
+                st = _parse_pconline_text(raw.decode(enc))
+                if st:
+                    return st
+            except Exception:
+                continue
+    except Exception:
+        pass
+    return None
 
 
-def resolve_source(pref=None, ui_lang=None):
+def ip_country_state(probe=False):
+    """IP 归属地判定：'domestic' / 'foreign' / None。
+
+    缓存 12 小时；``probe=False`` 只读缓存（界面/同步路径绝不因等网络卡住），
+    ``probe=True`` 才在缓存过期时联网查询一次。
+    """
+    st = _read_geo_cache()
+    if st or not probe:
+        return st
+    st = fetch_ip_country_state()
+    if st:
+        _write_geo_cache(st)
+    return st
+
+
+def source_signals(probe=False):
+    """收集下载源判定所需的四个维度：语言、地区、时区、IP 归属。"""
+    return {
+        "lang": system_lang_state(),
+        "region": system_region_code(),
+        "utc_offset": utc_offset_hours(),
+        "ip": ip_country_state(probe=probe),
+    }
+
+
+def score_source_signals(lang=None, region=None, utc_offset=None, ip=None):
+    """多维打分：分数 >= 1 判为国内网络环境（Gitee / 国内资源优先）。
+
+    各维度独立加权，不把任何单一条件当铁证（避免「界面是英文」「时区设错」
+    这类偶然因素把人带去连不上的下载源）：
+      - 底分 +2：没有证据时默认国内优先，单一外语信号不足以翻到 GitHub；
+      - 语言 zh +1 / 明确外语 -1；
+      - 系统地区 CN/HK/MO/TW +2 / 明确其它地区 -1；
+      - 时区 UTC+8 +2（UTC+7/+9 +1）/ 其它已知时区 -2；
+      - IP 归属国内 +4 / 明确海外 -3；查询失败记 0（不影响其它维度）。
+    典型结果：全海外信号 → GitHub；中文/东八区/国内 IP 任一强组合 → Gitee；
+    海外时区 + 中文/中国地区 + 国内 IP → 仍 Gitee（中国用户在海外连 VPN 等）。
+    """
+    score = 2
+    if lang == "zh":
+        score += 1
+    elif lang == "other":
+        score -= 1
+    r = (region or "").strip().upper()
+    if r in DOMESTIC_REGIONS:
+        score += 2
+    elif r:
+        score -= 1
+    if utc_offset is not None:
+        try:
+            off = float(utc_offset)
+        except Exception:
+            off = None
+        if off is not None:
+            if abs(off - 8.0) < 0.01:
+                score += 2
+            elif abs(off - 7.0) < 0.01 or abs(off - 9.0) < 0.01:
+                score += 1
+            else:
+                score -= 2
+    if ip == "domestic":
+        score += 4
+    elif ip == "foreign":
+        score -= 3
+    return score
+
+
+def prefer_gitee(ui_lang=None, probe=False):
+    """默认是否优先国内资源（Gitee）。
+
+    只看系统环境（语言 / 地区 / 时区 / IP 归属）的多维综合评分，不看界面语言。
+    ``probe=True`` 时允许在缓存过期后查询一次 IP 归属；默认只读本地信号与缓存。
+    """
+    sig = source_signals(probe=probe)
+    return score_source_signals(sig.get("lang"), sig.get("region"),
+                                sig.get("utc_offset"), sig.get("ip")) >= 1
+
+
+def resolve_source(pref=None, ui_lang=None, probe=False):
     """把设置里的 updateSource 解析成具体通道：``"gitee"`` 或 ``"github"``。
 
-    ``pref`` 为 "auto" / 空 / 非法值时按环境自动选。
+    ``pref`` 为 "auto" / 空 / 非法值时走多维环境判定（默认国内优先）；
+    显式选择 "gitee"/"github" 时尊重用户选择。
     """
     p = (pref or "auto").strip().lower()
     if p in ("gitee", "github"):
         return p
-    return "gitee" if prefer_gitee(ui_lang) else "github"
+    return "gitee" if prefer_gitee(ui_lang, probe=probe) else "github"
+
+
+def source_order(pref=None, ui_lang=None, probe=False):
+    """下载源优先级：国内环境 ["gitee", "github"]，海外环境 ["github", "gitee"]。"""
+    return ["gitee", "github"] if resolve_source(pref, ui_lang, probe) == "gitee" else ["github", "gitee"]
 
 
 # ---------------------------------------------------------------- 网络
@@ -773,7 +1011,7 @@ def reference_versions(current, suffix, t, ui_lang=None, order=None):
     但刻意不出现 url / urls / asset 三个键，前端拿到后无从拼出下载地址。
     """
     cur = ver_tuple(current) or (0,) * VER_SEG
-    src = resolve_source(None, ui_lang)          # 商店版忽略用户设置，按环境选展示顺序
+    src = resolve_source(None, ui_lang, probe=False)  # 商店版忽略用户设置，按环境选展示顺序（不联网探测）
     chans = order or _channels(src == "gitee")
     ua = "PDFPrivacyMasker/store-ref/" + current
     versions = {}        # label -> 版本号字符串
@@ -821,7 +1059,8 @@ def check_update(current, suffix, t, ui_lang=None, source=None, order=None):
     source  : 设置里的更新源："auto" / "gitee" / "github"
     """
     cur = ver_tuple(current) or (0,) * VER_SEG
-    src = resolve_source(source, ui_lang)
+    # 真实发起的检查允许探测一次 IP 归属（12 小时缓存）；测试传入固定 order 时不联网
+    src = resolve_source(source, ui_lang, probe=(order is None))
     # 指定源优先；它连不上时仍然回退到另一个通道，保证「有网就能查到更新」
     chans = order or _channels(src == "gitee")
     wanted_label = chans[0]["label"] if chans else ""
@@ -864,19 +1103,35 @@ def check_update(current, suffix, t, ui_lang=None, source=None, order=None):
                 "digest": parse_digest(it.get("body") or ""),
                 "page": it.get("page") or ch["page"],
             })
-        # 下载地址：能走 Gitee 就走 Gitee。
-        # 这一版即使是从 GitHub 查到的，只要 Gitee 那边同名附件还在（最新两版都在），
-        # 就把下载指回 Gitee——国内 GitHub 的 CDN 基本下不动，查得到、下不动的怪事就出在这。
+        # 下载地址：按多维判定的源优先级排（国内环境 Gitee 在前，海外环境 GitHub 在前）。
+        # 国内环境即使这一版是从 GitHub 查到的，只要 Gitee 同名附件还在，也把下载指回 Gitee；
+        # 海外环境反过来，GitHub 原地址优先、Gitee 作备用，不强迫绕远。
         dl = got["url"]
         urls = [dl] if dl else []
         if got.get("asset"):
-            g = gitee_asset_url(got.get("tag"), got["asset"])
-            if g and g not in urls:
-                # 只有确认附件真的在才换，免得把用户引到一个 404 页面
-                if label != "Gitee" and _probe(g):
-                    urls.insert(0, g)
-                else:
+            tag = got.get("tag")
+            asset = got["asset"]
+            g = gitee_asset_url(tag, asset)
+            gh = ("https://github.com/%s/releases/download/%s/%s" % (GITHUB_REPO, tag, asset)
+                  if tag and asset else "")
+            if src == "github":
+                if gh and allowed_download(gh):
+                    if label == "GitHub":
+                        if gh not in urls:
+                            urls.insert(0, gh)
+                    elif order is not None or _probe(gh):
+                        # 只有确认 GitHub 附件真的在才换到第一顺位，免得把用户引到 404
+                        urls.insert(0, gh)
+                if g and g not in urls:
                     urls.append(g)
+            else:
+                if g and g not in urls:
+                    # 只有确认附件真的在才换，免得把用户引到一个 404 页面
+                    if label != "Gitee" and _probe(g):
+                        urls.insert(0, g)
+                    else:
+                        urls.append(g)
+            urls = list(dict.fromkeys([u for u in urls if u]))
             dl = urls[0] if urls else dl
         return {
             "ok": True,
