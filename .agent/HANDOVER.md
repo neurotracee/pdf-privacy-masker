@@ -19,6 +19,14 @@
 
 ---
 
+## 2026-12-21 · 官网入口补 CNB/AtomGit、README 图片修复与仓库创建日期
+- 平台名称确认：CNB（cnb.cool）、AtomGit（atomgit.com）；官网顶部「去仓库」菜单与页脚「关于这个项目」原项目地址区各补两个独立入口（同 `repo-opt` / `urlbtn` 结构样式、新窗口、rel=noopener），JSON-LD sameAs 同步；`site.js` 中英词典加 `repo.cnb` / `repo.atomgit`，`site.js` 缓存参数更新为 `v=6c87a2f1`，`build_en.py` 重建 `site/en/index.html`，`page_dates.py --update` 刷新页面日期。
+- README：置顶中文块补 CNB / AtomGit 仓库链接与「首次创建：2026年12月21日」（北京时间，YYYY年M月D日格式），英文块保留原 GitHub/Gitee 行另加两行；不改历史日期。
+- README 图片根因与修复：相对 `docs/img/...` 在 CNB 上 `<picture><source srcset>` 不被重写、AtomGit 不解析相对路径且 raw 常返回 `cannot_preview.svg` 占位；25 个仓库图片（28 处引用）统一改为 CNB raw 绝对地址 `https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/...`，25 个 URL 全部 200 image/*。
+- 文档：新增 `docs/24-官网入口与README多平台规范.md`（平台名、入口配置、README 日期规则、图片修复结论、用户补充说明原文），`docs/23` 加入口。
+- 验证：`build_en --check`、`page_dates --check`、`test_site_version.py` 全过；node --check site.js 通过；中英页 repo-opt 4 / urlbtn 4；README 无 `docs/img/` 相对引用。
+- 本次未做，留待下次：官网线上页面需等 Pages 部署完成后确认（见当日日志/CI）；未改程序内「关于」窗口（如需把 CNB/AtomGit 镜像写进桌面/安卓关于窗，属程序改动，需五端重建发版）。
+
 ## 2026-12-21 · 四平台提交与 Release 复核 + 邮件判断 + 「核查不下载」准则
 - 做了什么：核对四平台 main / tag / Release 附件；读近期邮件逐条比对时间戳与提交 SHA 后判断。
 - 结论：四平台内容一致——main 树哈希同为 `c620f2d`（GitHub `f543779` / Gitee·CNB·AtomGit `aab3105`），tag `v1.4.12.18` 树哈希同为 `54b5a5a`（GitHub `b8e9c22` / 其余 `1297f43`）；四平台 Release 均含 6 个附件且大小与本地一致（4 包 + 2 校验文件），CNB/AtomGit 另有模型 Release。
