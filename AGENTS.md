@@ -82,6 +82,14 @@
 > 安卓入口 `DownloadSource.preferGiteeFor / order / score`（两端权重逐项一致）。
 > 细则与接入方式见 `docs/22-下载源多维判定与国内优先原则.md`；改这部分要同时过
 > `dev/test_source_pick.py` 与安卓 `DownloadSourceTest`。
+>
+> **下载源四源顺序（2026-12-21 晚）**：国内默认 **Gitee → CNB → AtomGit → GitHub**；
+> 海外/显式 GitHub 为 **GitHub → Gitee → CNB → AtomGit**。更新检查对 CNB / AtomGit 读仓库内
+> `update-manifest.json`（无令牌）；改下载逻辑必须同步两端与 `update-manifest.json`。
+>
+> **代码推送四平台（2026-12-21 晚用户明确）**：以后每次更新代码，除 GitHub、Gitee 外，
+> 还要推 CNB（cnb.cool）与 AtomGit（atomgit.com）；发版时四平台都发 Release 并上传附件
+> （模型包也是）。细节见 `docs/23-CNB与AtomGit镜像与发布.md`。
 
 1. **版本号四处一致**：`pdfmask.py` 的 `VERSION`、`android/app/build.gradle.kts` 的
    `appVersionName`、`version_info.txt` 的 `filevers` + `prodvers` + `FileVersion` +

@@ -77,14 +77,20 @@ class DownloadSourceTest {
             "https://github.com/neurotracee/pdf-privacy-masker/releases/download/v1.4.12.17/PDFPrivacyMasker-1.4.12.17-arm64.apk",
             "v1.4.12.17", "PDFPrivacyMasker-1.4.12.17-arm64.apk", preferGitee = true
         )
+        assertEquals(4, giteeFirst.size)
         assertTrue(giteeFirst[0].startsWith("https://gitee.com/"))
-        assertTrue(giteeFirst.any { it.contains("github.com") })
+        assertTrue(giteeFirst[1].startsWith("https://cnb.cool/"))
+        assertTrue(giteeFirst[2].startsWith("https://atomgit.com/"))
+        assertTrue(giteeFirst[3].contains("github.com"))
 
         val githubFirst = Updater.downloadUrls(
             "https://github.com/neurotracee/pdf-privacy-masker/releases/download/v1.4.12.17/PDFPrivacyMasker-1.4.12.17-arm64.apk",
             "v1.4.12.17", "PDFPrivacyMasker-1.4.12.17-arm64.apk", preferGitee = false
         )
+        assertEquals(4, githubFirst.size)
         assertTrue(githubFirst[0].startsWith("https://github.com/"))
-        assertTrue(githubFirst.any { it.startsWith("https://gitee.com/") })
+        assertTrue(githubFirst[1].startsWith("https://gitee.com/"))
+        assertTrue(githubFirst[2].startsWith("https://cnb.cool/"))
+        assertTrue(githubFirst[3].startsWith("https://atomgit.com/"))
     }
 }

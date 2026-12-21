@@ -45,6 +45,7 @@ def main():
             ("页面日期与 sitemap 是否一致", ["site/page_dates.py", "--check"]),
             ("SEO 基线", ["site/seo.py", "--check"]),
             ("站点版本同步回归", ["dev/test_site_version.py"]),
+            ("更新清单与 VERSION 一致", ["dev/update_manifest.py", "--check"]),
         ]
     else:
         # 顺序有依赖：先改版本号，再拿改完的中文页生成英文页，最后才刷日期。
@@ -59,6 +60,7 @@ def main():
             ("页面日期与 sitemap 是否一致", ["site/page_dates.py", "--check"]),
             ("SEO 基线", ["site/seo.py", "--check"]),
             ("站点版本同步回归", ["dev/test_site_version.py"]),
+            ("更新清单与 VERSION 一致", ["dev/update_manifest.py", "--check"]),
         ]
 
     bad = [title for title, argv in steps if not step(title, argv)]

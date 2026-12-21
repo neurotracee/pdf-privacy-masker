@@ -34,6 +34,19 @@ object Updater {
     const val RELEASES_PAGE = "https://github.com/$GITHUB_REPO/releases/latest"
     const val GITEE_PAGE = "https://gitee.com/$GITEE_REPO/releases/latest"
 
+    // 国内补充镜像（v1.4.12.18 起）：更新检查读各自仓库里的 update-manifest.json，
+    // 附件直接从各自 Release 下载。清单地址与下载地址均匿名可读，不放任何令牌。
+    const val CNB_REPO = "neurotracee/pdf-privacy-masker"
+    const val ATOMGIT_REPO = "neurotracee/pdf-privacy-masker"
+    const val CNB_PAGE = "https://cnb.cool/$CNB_REPO/-/releases"
+    const val ATOMGIT_PAGE = "https://atomgit.com/$ATOMGIT_REPO/releases"
+    const val CNB_MANIFEST_URL = "https://cnb.cool/$CNB_REPO/-/git/raw/main/update-manifest.json"
+    const val ATOMGIT_MANIFEST_URL = "https://raw.atomgit.com/$ATOMGIT_REPO/raw/main/update-manifest.json"
+    private const val CNB_DL = "https://cnb.cool/$CNB_REPO/-/releases/download/%s/%s"
+    private const val ATOMGIT_DL = "https://atomgit.com/$ATOMGIT_REPO/releases/download/%s/%s"
+    private const val GITEE_DL = "https://gitee.com/$GITEE_REPO/releases/download/%s/%s"
+    private const val GITHUB_DL = "https://github.com/$GITHUB_REPO/releases/download/%s/%s"
+
     /** 本平台安装包的后缀 */
     private const val ASSET_SUFFIX = ".apk"
 
@@ -48,11 +61,21 @@ object Updater {
         "codeload.github.com",
         "gitee.com",
         // Gitee 的附件会 302 到自己的 CDN，不放行的话国内下载反而会被自己的白名单挡住
-        "giteeusercontent.com"
+        "giteeusercontent.com",
+        // CNB 与 AtomGit 公开镜像（附件 302 到各自 CDN；清单走各自 raw 域名）
+        "cnb.cool",
+        "atomgit.com",
+        "raw.atomgit.com"
     )
 
-    /** 一个更新通道 */
-    data class Channel(val name: String, val label: String, val api: String, val page: String)
+    /** 一个更新通道。assetTpl：清单镜像的附件地址模板（`%s/%s` = tag/文件名），API 通道留空 */
+    data class Channel(
+        val name: String,
+        val label: String,
+        val api: String,
+        val page: String,
+        val assetTpl: String = ""
+    )
 
     private const val TRIES_PREFERRED = 3       // 首选通道最多试几轮
     private const val TRIES_FALLBACK = 2        // 备用通道：够了，别让用户干等
@@ -76,6 +99,12 @@ object Updater {
     val GITEE = Channel(
         "gitee", "Gitee",
         "https://gitee.com/api/v5/repos/$GITEE_REPO/releases?per_page=20", GITEE_PAGE
+    )
+    val CNB = Channel(
+        "cnb", "CNB", CNB_MANIFEST_URL, CNB_PAGE, CNB_DL
+    )
+    val ATOMGIT = Channel(
+        "atomgit", "AtomGit", ATOMGIT_MANIFEST_URL, ATOMGIT_PAGE, ATOMGIT_DL
     )
 
     data class Result(
@@ -178,7 +207,8 @@ object Updater {
     }
 
     fun order(preferGitee: Boolean = preferGitee()): List<Channel> =
-        if (preferGitee) listOf(GITEE, GITHUB) else listOf(GITHUB, GITEE)
+        if (preferGitee) listOf(GITEE, CNB, ATOMGIT, GITHUB)
+        else listOf(GITHUB, GITEE, CNB, ATOMGIT)
 
     fun check(current: String, source: String = "auto"): Result {
         // 调用方都在后台线程；缓存过期时补一次 IP 归属查询（只查国家/地区）
@@ -473,6 +503,7 @@ object Updater {
      */
     private fun fetchReleases(ch: Channel, tries: Int): String {
         val first = fetchWithRetry(ch, tries)
+        if (ch.assetTpl.isNotBlank()) return enrichManifest(ch, first)
         val arr = try {
             JSONArray(first)
         } catch (e: Exception) {
@@ -503,11 +534,32 @@ object Updater {
     }
 
     /**
-     * 候选下载地址：按优先源排序，另一个作回退（与更新通道顺序一致）。
+     * 清单镜像（CNB / AtomGit）的 releases 数组里只记附件文件名，
+     * 这里按当前镜像模板补出 `browser_download_url`，再交给 [parse]。
+     */
+    private fun enrichManifest(ch: Channel, text: String): String {
+        val arr = JSONArray(text)
+        for (i in 0 until arr.length()) {
+            val rel = arr.optJSONObject(i) ?: continue
+            val tag = rel.optString("tag_name")
+            val assets = rel.optJSONArray("assets") ?: continue
+            for (j in 0 until assets.length()) {
+                val a = assets.optJSONObject(j) ?: continue
+                val name = a.optString("name")
+                if (name.isBlank()) continue
+                val url = String.format(ch.assetTpl, tag, name)
+                a.put("browser_download_url", url)
+            }
+        }
+        return arr.toString()
+    }
+
+    /**
+     * 候选下载地址：四源按优先源排序（与更新通道顺序一致）。
      *
-     * 国内环境优先 Gitee 固定地址（`/releases/download/<tag>/<文件名>` 会 302 到
-     * attach_files，即使这一版是从 GitHub 查到的也先从 Gitee 下）；
-     * 海外环境优先 GitHub 原地址，Gitee 仅作备用，不强迫绕远。
+     * 国内环境（默认）：Gitee → CNB → AtomGit → GitHub；
+     * 海外环境 / 显式 GitHub：GitHub → Gitee → CNB → AtomGit。
+     * 通道原地址（primary）若是文件地址但不在模板里，追加在末尾作备用。
      * 默认参数 preferGitee=true 保持国内优先；调用方应传入 [resolve] 的结果。
      */
     fun downloadUrls(
@@ -516,23 +568,21 @@ object Updater {
         asset: String,
         preferGitee: Boolean = true
     ): List<String> {
-        val out = ArrayList<String>()
         val named = tag.isNotBlank() && asset.isNotBlank()
-        val gitee = if (named) "https://gitee.com/$GITEE_REPO/releases/download/$tag/$asset" else ""
-        val github = if (named) "https://github.com/$GITHUB_REPO/releases/download/$tag/$asset" else ""
+        val gitee = if (named) String.format(GITEE_DL, tag, asset) else ""
+        val cnb = if (named) String.format(CNB_DL, tag, asset) else ""
+        val atomgit = if (named) String.format(ATOMGIT_DL, tag, asset) else ""
+        val github = if (named) String.format(GITHUB_DL, tag, asset) else ""
+        val ordered = if (preferGitee) listOf(gitee, cnb, atomgit, github)
+                      else listOf(github, gitee, cnb, atomgit)
+        val out = ArrayList<String>()
+        ordered.filter { it.isNotBlank() && allowedDownload(it) }.forEach { out.add(it) }
         // 只有本身就是「文件地址」时才排进候选；发布页不能当下载地址用
-        val prim = if (primary.contains("/download/") || primary.contains("/attach_files/")) primary else ""
-        if (preferGitee) {
-            if (gitee.isNotBlank()) out.add(gitee)
-            if (prim.isNotBlank()) out.add(prim)
-            if (github.isNotBlank()) out.add(github)
-        } else {
-            val first = prim.takeIf { it.contains("github.com") } ?: github
-            if (first.isNotBlank()) out.add(first)
-            if (prim.isNotBlank() && !prim.contains("github.com")) out.add(prim)
-            if (gitee.isNotBlank()) out.add(gitee)
+        if ((primary.contains("/download/") || primary.contains("/attach_files/")) &&
+            allowedDownload(primary) && out.none { it == primary }) {
+            out.add(primary)
         }
-        return out.filter { allowedDownload(it) }.distinct()
+        return out.distinct()
     }
 }
 

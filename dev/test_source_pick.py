@@ -90,8 +90,15 @@ class SourcePickTest(unittest.TestCase):
         self.assertEqual(U._parse_pconline_text('{"ip":"8.8.8.8","pro":"美国","city":""}'), "foreign")
         self.assertEqual(U._parse_pconline_text("not json"), None)
         self.assertEqual(U.score_source_signals("other", "US", -5.0, "foreign"), -5)
-        self.assertEqual(U.source_order("gitee"), ["gitee", "github"])
-        self.assertEqual(U.source_order("github"), ["github", "gitee"])
+        self.assertEqual(U.source_order("gitee"), ["gitee", "cnb", "atomgit", "github"])
+        self.assertEqual(U.source_order("github"), ["github", "gitee", "cnb", "atomgit"])
+        self.assertEqual(U.mirror_asset_url("cnb", "v1.2.3", "a.exe"),
+                         "https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/download/v1.2.3/a.exe")
+        self.assertEqual(U.mirror_asset_url("atomgit", "v1.2.3", "a.exe"),
+                         "https://atomgit.com/neurotracee/pdf-privacy-masker/releases/download/v1.2.3/a.exe")
+        self.assertTrue(U.allowed_download("https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/download/v1.2.3/a.exe"))
+        self.assertTrue(U.allowed_download("https://atomgit.com/neurotracee/pdf-privacy-masker/releases/download/v1.2.3/a.exe"))
+        self.assertTrue(U.allowed_download("https://raw.atomgit.com/neurotracee/pdf-privacy-masker/raw/main/update-manifest.json"))
 
 
 if __name__ == "__main__":

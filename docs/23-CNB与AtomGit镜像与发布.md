@@ -1,44 +1,39 @@
 # 23 · CNB 与 AtomGit 镜像仓库及发布接口
 
-> 记录时间：2026-12-21。面向本仓库的镜像推送与 Release 发布；**明文令牌不入库**，只放本机。
-> 完整明文（含带令牌的推送地址）在本机 `dev/.local_remotes.md`（已被 `.gitignore` 忽略）；
-> 也可从家目录令牌文件读取：`~/.cnb_token`、`~/.atomgit_token`。
+> 记录时间：2026-12-21；2026-12-21 晚实测补充：CNB 可用域名为 `cnb.cool`（用户提供的 `shturl.c` 当前 DNS 不解析，同一令牌在 `cnb.cool` 上推送与 API 均通过）。
+> **代码同步规则（2026-12-21 起，用户明确）**：以后每次更新代码推送四个平台：**GitHub、Gitee、CNB、AtomGit**；安装包与模型包发布附件同步上传四平台 Release（Gitee 维持只保留最新两版附件）。
 
 ## 仓库
 
 | 平台 | 仓库 |
 | --- | --- |
+| GitHub | `neurotracee/pdf-privacy-masker`、`neurotracee/auto-swipe` |
+| Gitee | `bio234/pdf-privacy-masker` |
 | CNB | `neurotracee/pdf-privacy-masker`、`neurotracee/auto-swipe` |
 | AtomGit | `neurotracee/pdf-privacy-masker`、`neurotracee/auto-swipe` |
 
-## CNB（shturl.c）
+## CNB（实际域名 cnb.cool；别名 shturl.c 不解析）
 
-- 推送：`git push https://cnb:<令牌>@shturl.c/neurotracee/<仓库名>.git <分支或 tag>`
-- 令牌：`~/.cnb_token`（请求头 `Authorization: Bearer <令牌>`）
-- 创建 Release：
-
-```bash
-curl -X POST "https://api.shturl.c/neurotracee/<仓库名>/-/releases" \
-  -H "Authorization: Bearer $(cat ~/.cnb_token)" \
-  -H "Content-Type: application/json" \
-  -d '{"tag_name":"vX.Y.Z","name":"vX.Y.Z 版本说明","body":"<发布正文>"}'
-```
+- 推送：`git push https://cnb:<令牌>@cnb.cool/neurotracee/<仓库名>.git <分支或 tag>`
+- 令牌：`~/.cnb_token`；请求头 `Authorization: Bearer <令牌>`，并且 `Accept: application/json`（POST 另带 `Content-Type: application/json`）。
+- 创建 Release：`POST https://api.cnb.cool/neurotracee/<仓库名>/-/releases`，JSON 字段 `tag_name`、`name`、`body`（可选 `target_commitish`、`prerelease`、`make_latest`）。
+- 上传附件（预签名两步法）：先 `POST /{repo}/-/releases/{release_id}/asset-upload-url`（JSON：`asset_name`、`size`、`overwrite`、`ttl`）→ `PUT` 文件到返回的 `upload_url` → `POST` 返回的 `verify_url` 确认。
+- 公开下载：`https://cnb.cool/neurotracee/<仓库名>/-/releases/download/<tag>/<文件名>`（302 到 asset CDN，匿名可用）。
+- 更新检查清单（匿名）：`https://cnb.cool/neurotracee/<仓库名>/-/git/raw/main/update-manifest.json`。
+- 删除 Release：`DELETE https://api.cnb.cool/neurotracee/<仓库名>/-/releases/{release_id}`（返回 204）。
 
 ## AtomGit（atomgit.com）
 
 - 推送：`git push https://oauth2:<令牌>@atomgit.com/neurotracee/<仓库名>.git <分支或 tag>`
-- 令牌：`~/.atomgit_token`（请求头 `PRIVATE-TOKEN: <令牌>`）
-- 创建 Release：
-
-```bash
-curl -X POST "https://api.atomgit.com/api/v5/repos/neurotracee/<仓库名>/releases" \
-  -H "PRIVATE-TOKEN: $(cat ~/.atomgit_token)" \
-  -H "Content-Type: application/json" \
-  -d '{"tag_name":"vX.Y.Z","name":"vX.Y.Z 版本说明","body":"<发布正文>"}'
-```
+- 令牌：`~/.atomgit_token`；请求头 `PRIVATE-TOKEN: <令牌>`。
+- 创建 Release：`POST https://api.atomgit.com/api/v5/repos/neurotracee/<仓库名>/releases`，JSON 字段 `tag_name`、`name`、`body`（可选 `target_commitish`、`prerelease`）。
+- Release 响应没有数字 id；上传附件走签名两步法：先 `GET /releases/<tag>/upload_url?file_name=<文件名>` 取 `url` 与 `headers`（必须原样带回全部 `x-obs-*` 头），再 `PUT` 文件到 `url`；同名文件不支持覆盖（重传前先删）。
+- 公开下载：`https://atomgit.com/neurotracee/<仓库名>/releases/download/<tag>/<文件名>`（302 到 file-cdn，匿名可用）。
+- 更新检查清单（匿名）：`https://raw.atomgit.com/neurotracee/<仓库名>/raw/main/update-manifest.json`。
+- 删除 tag：`DELETE /api/v5/repos/neurotracee/<仓库名>/tags/<tag>`（会一并移除对应 Release）；删除接口偶尔连接重置，重试即可。
 
 ## 约定
 
-- 推送与发版成功与否以接口返回 + 远端 SHA / Release 查询为准；不要把明文令牌写进提交、Issue、Release 正文或公开文档。
-- 家目录令牌文件与 `dev/.local_remotes.md` 只存在本机；换机器时按需重新写入这两个文件（不要走 Git）。
-- 推送地址含令牌，命令行/日志里不要回显完整地址；`docs/07-推送与发版排障清单.md` 的主流程（GitHub / Gitee）仍适用，本文件只是额外镜像入口。
+- 推送与发版成功与否以接口返回 + 远端 SHA / Release 查询 / 匿名下载探活为准；不要把明文令牌写进提交、Issue、Release 正文或公开文档。
+- 家目录令牌文件与 `dev/.local_remotes.md` 只存在本机；换机器时按需重新写入（不要走 Git）。
+- 全文默认忽略测试/探针 Release；正式发版必须四平台附件齐全。
