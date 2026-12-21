@@ -1,3 +1,64 @@
+# 1.4.12.16（2026-12-21）
+
+**中文** | [English](#141216)
+
+更新级别：建议（新增「手写体增强（实验）」功能，五端同步）
+
+> **一句话**：新增「手写体增强（实验）」按钮：默认扫描完成后，按需下载轻量开源模型包，基于已有结果再扫一遍只补新命中，不改动、不删除已有结果。
+
+## 1. 新增：手写体增强（实验）
+
+- **入口**：桌面端操作栏「手写体增强（实验）」、安卓端文档页顶部「手写增强 / Handwriting」。
+- **工作方式**：先完成默认扫描；点击手写增强后，在本机用 PP-OCRv6_small（检测 + 识别，ONNX，Apache-2.0）单独再识别一遍，只补充默认扫描没命中的手写/低质量文字。
+- **增量合并**：与当前已有结果（含旧项、已取消项、手动框选项）按重叠去重，新命中才追加，旧结果一律保留；重复点击不会重复添加；落在橡皮擦区域的命中跳过。
+- **兼容既有操作**：新命中带「手写」标签，支持勾选、取消、撤销/重做（整批恢复）、橡皮擦、手动框选与双击取消。
+- **扫描范围**：可选「全部页面」或「自选页面」（复用按页导出的缩略图选页交互）。
+- **模型按需下载**：压缩包约 24.9 MB（解压约 30 MB），下载前明示体积、来源与许可；下载后校验大小与 SHA256；模型存放在用户数据目录，应用升级不丢失；全程离线推理，不上传文档。下载地址见 `release/v1.4.12.16/RELEASE-NOTES.md`。
+
+## 2. 说明：实验功能与准确率
+
+- 手写体识别天生不如印刷体，连笔、潦草字迹仍可能漏识别；重要文档请人工复核。
+
+## 3. 修复：更新检查
+
+- 两端更新检查忽略预发布 Release（模型附件 Release 不再被误判为新版本），桌面端不再把非点分版本号误读成版本。
+
+## 4. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1216.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.16。
+
+---
+
+<a id="141216"></a>
+## English
+
+**English** | [中文](#141216)
+
+Update level: recommended (new experimental "Handwriting enhancement" feature on all five channels)
+
+> **In one line**: Adds the experimental "Handwriting enhancement" button: after the normal scan, download a small open-source model package on demand and run a second local pass that only adds new hits, never removing or modifying existing results.
+
+## 1. New: Handwriting enhancement (experimental)
+
+- **Where**: "手写体增强（实验）" in the desktop action bar; "手写增强 / Handwriting" at the top of the document screen on Android.
+- **How**: run the normal scan first; the experimental pass then runs PP-OCRv6_small (detection + recognition, ONNX, Apache-2.0) locally and only adds handwriting/low-quality text the normal scan missed.
+- **Incremental merge**: new hits are de-duplicated against every existing finding (including cancelled, manual and old items); existing results are kept; repeated runs add nothing; hits inside eraser areas are skipped.
+- **Works with existing tools**: new hits carry a "手写" tag and support selection, cancel, undo/redo (batch restore), eraser, manual box and double-click cancel.
+- **Scope**: all pages or selected pages (reusing the per-page export thumbnail picker).
+- **On-demand model download**: about 24.9 MB download (about 30 MB unpacked); size, source and license are shown before download; size and SHA256 are verified; stored in the user data directory and survives app updates; fully offline, no documents uploaded.
+
+## 2. Note: experimental accuracy
+
+- Handwriting recognition is less accurate than print; messy or cursive writing may still be missed. Review important documents manually.
+
+## 3. Fixed: update check
+
+- Both updaters now ignore pre-release releases; the desktop updater no longer parses non-dotted tags as versions.
+
+## 4. Note: five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1216.0), Linux AppImage, Android APK and the WinGet manifest are all 1.4.12.16.
+
 # 1.4.12.15（2026-12-20）
 
 **中文** | [English](#141215)

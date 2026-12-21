@@ -712,7 +712,7 @@ def parse_releases(data, suffix, page_fallback):
     # 更新弹窗要能逐页翻看每一版的说明，但下载目标只能是最后一页（最新）。
     seen = {}
     for rel in data:
-        if not isinstance(rel, dict) or rel.get("draft"):
+        if not isinstance(rel, dict) or rel.get("draft") or rel.get("prerelease"):
             continue
         page = rel.get("html_url") or page_fallback
         if not allowed_download(page):
@@ -727,7 +727,10 @@ def parse_releases(data, suffix, page_fallback):
         # 其实没有更新。此时不能再拿 tag 版本兜底，否则安卓会看到一条指向 exe
         # 发布页、却下不到 apk 的假更新。一个包都没有的老版本才允许 tag 兜底。
         other_only = bool([n for n in names if n.endswith(PLATFORM_SUFFIXES)]) and not mine
-        tv = ver_tuple(tag)
+        # tag 必须带点分版本号（v1.4.12.16）才当版本；模型包之类的附件 Release
+        # （ocr-model-ppocrv6-small-20261221）不能把里面的数字误读成版本号。
+        tm = re.search(r"(\d+\.\d+(?:\.\d+){0,2})", tag)
+        tv = ver_tuple(tm.group(1)) if tm else None
         if tv and not other_only and (tag_only is None or tv > tag_only[0]):
             tag_only = (tv, page, tag, strong, body)
         for a in rel.get("assets") or []:

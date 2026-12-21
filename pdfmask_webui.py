@@ -765,6 +765,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     <div class="spacer"></div>
     <button class="btn solid" id="resetBtn" title="回到「软件自动识别并打码完成」的那一刻：重新勾选全部识别结果、清掉所有手动框和擦除">重置到初始状态</button>
     <button class="btn" id="backBtn">重新选择文件</button>
+    <button class="btn" id="hwBtn" title="可选下载手写增强模型（约 24.9 MB），对全部页或自选页再扫一遍，只补新命中、不影响已有结果">手写体增强（实验）</button>
     <button class="btn" id="pageExportBtn">按页导出</button>
     <button class="btn primary" id="goBtn">生成打码 PDF</button>
   </div>
@@ -1030,6 +1031,41 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     <div class="modal-actions">
       <button class="btn ghost" id="pxCancel">取消</button>
       <button class="btn primary" id="pxOk" disabled>导出</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="hwMask" hidden>
+  <div class="modal page-exp" style="width:min(660px,100%)">
+    <h3>手写体增强（实验）</h3>
+    <p class="sub" id="hwIntro">首次使用需下载手写增强模型包；实验功能，准确率有限，认不出的手写仍可手动框选。</p>
+    <div class="modal-note" id="hwInfo"></div>
+    <div id="hwDlWrap" hidden style="margin-top:12px">
+      <div class="barrow"><span>模型下载</span>
+        <div class="bar"><i id="hwBar"></i></div><b id="hwPct">0%</b></div>
+      <div class="modal-note" id="hwDlNote"></div>
+    </div>
+    <div id="hwChoose" hidden style="margin-top:12px">
+      <label class="field-label">扫描范围</label>
+      <div class="seg" id="hwScopeSeg">
+        <button class="seg-btn on" data-hwscope="all">全部页面</button>
+        <button class="seg-btn" data-hwscope="pick">自选页面</button>
+      </div>
+      <div id="hwPickWrap" hidden style="margin-top:10px">
+        <div class="px-bar">
+          <span class="px-count" id="hwCount">已选 0 页</span>
+          <div class="spacer"></div>
+          <button class="btn tiny" id="hwAll">全选</button>
+          <button class="btn tiny" id="hwNone">清空</button>
+        </div>
+        <div class="px-grid" id="hwGrid" style="max-height:44vh"></div>
+      </div>
+      <div class="modal-note" style="margin-top:12px">只追加新命中（清单标注「手写」），不会删除或重复已有结果；撤销可整批撤回，橡皮擦、双击取消、手动框选照常可用。</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="hwCancel">取消</button>
+      <button class="btn primary" id="hwDownload" hidden>下载并继续</button>
+      <button class="btn primary" id="hwStart" hidden>开始扫描</button>
     </div>
   </div>
 </div>
@@ -1982,6 +2018,8 @@ function renderList(){
         + ((S.doc && S.doc.replaceMap && S.doc.replaceMap[f.text])
             ? '<span class="sus" style="background:#eef7f0;color:#2f6b3d">'
               + esc(S.doc.replaceMap[f.text]) + '</span>' : '')
+        + ((f.note && f.note.indexOf('手写增强') >= 0)
+            ? '<span class="sus" style="background:#eef2ff;color:#3446a8">' + T('手写', 'handwritten') + '</span>' : '')
         + (f.suspect ? '<span class="sus">' + T('疑似', 'maybe') + '</span>' : '');
       row.querySelector('input').addEventListener('click', ev=>{
         ev.stopPropagation(); toggle(f.id, ev.target.checked);
@@ -2014,7 +2052,8 @@ function snapshot(){
   S.findings.forEach(f=>{ if(f.type==='manual') manual[f.id] = 1; });
   const er = {};
   Object.keys(S.erasers).forEach(k=>{ er[k] = S.erasers[k].map(r=>r.slice()); });
-  return {sel:[...S.sel], er:er, moff:[...S.manualOff], cats:[...S.catsOff]};
+  return {sel:[...S.sel], er:er, moff:[...S.manualOff], cats:[...S.catsOff],
+          f:S.findings.slice()};
 }
 function snapKey(s){
   return [s.sel.slice().sort().join(','), s.moff.slice().sort().join(','),
@@ -2042,6 +2081,7 @@ function syncHistBtns(){
     : T('没有可恢复的操作', 'Nothing to redo'); }
 }
 function applySnap(s){
+  if(Array.isArray(s.f)) S.findings = s.f.slice();
   S.sel = new Set(s.sel);
   S.erasers = {};
   Object.keys(s.er||{}).forEach(k=>{ S.erasers[k] = (s.er[k]||[]).map(r=>r.slice()); });
@@ -2733,6 +2773,154 @@ function pxToggle(i){
   if(k >= 0) PX.pages.splice(k, 1); else PX.pages.push(i);   // 点选顺序 = 输出顺序
   pxPaint(); pxFill();
 }
+
+/* ---------- 手写体增强（实验，可选模型，增量追加） ---------- */
+const HW = {pages:new Set(), scope:'all', timer:0, status:null, busy:false};
+function hwClose(){
+  clearTimeout(HW.timer); HW.timer = 0;
+  $('hwMask').hidden = true;
+}
+function hwRenderGrid(){
+  const g = $('hwGrid'); g.innerHTML = '';
+  for(let i=0;i<S.pages.length;i++){
+    const card = document.createElement('div');
+    card.className = 'px-card' + (HW.pages.has(i)?' on':'');
+    card.dataset.page = i;
+    const img = document.createElement('img');
+    img.alt=''; img.loading='lazy';
+    img.src = '/api/preview?' + new URLSearchParams({doc:S.docId, page:i, zoom:0.5,
+      sel:[...S.sel].join(','), mask:'1', boxes:'0', style:S.maskStyle||'pixel', t:Date.now()}).toString();
+    card.appendChild(img);
+    const tag = document.createElement('span'); tag.className='px-tag';
+    tag.textContent = T('第 '+(i+1)+' 页', 'P'+(i+1)); card.appendChild(tag);
+    const ord = document.createElement('span'); ord.className='px-ord';
+    const k = [...HW.pages].indexOf(i);
+    ord.textContent = k>=0 ? String(k+1) : ''; card.appendChild(ord);
+    card.addEventListener('click', ()=>{
+      if(HW.pages.has(i)) HW.pages.delete(i); else HW.pages.add(i);
+      card.classList.toggle('on', HW.pages.has(i));
+      const o = card.querySelector('.px-ord');
+      const idx = [...HW.pages].indexOf(i);
+      if(o) o.textContent = idx>=0 ? String(idx+1) : '';
+      $('hwCount').textContent = T('已选 '+HW.pages.size+' 页', HW.pages.size+' pages selected');
+    });
+    g.appendChild(card);
+  }
+  $('hwCount').textContent = T('已选 '+HW.pages.size+' 页', HW.pages.size+' pages selected');
+}
+function hwPaint(){
+  const st = HW.status || {};
+  const mb = ((st.size||0)/1048576).toFixed(1);
+  $('hwInfo').innerHTML = esc(T('模型：', 'Model: ')) + esc(st.name||'') +
+    ' · ' + T('体积约 ', 'about ') + mb + ' MB · ' + esc(st.license||'Apache-2.0') +
+    '<br>' + T('来源：GitHub / Gitee 公开 Release（只下载模型，不上传文档）；存放在用户数据目录，应用升级不会丢失。',
+                'Source: public GitHub / Gitee release (downloads the model only, never uploads your document); kept in the user data folder so app updates do not lose it.') +
+    '<br>' + T('当前存放位置：', 'Storage: ') + esc(st.dir||'');
+  const dl = $('hwDlWrap');
+  if(st.ready){
+    dl.hidden = true;
+    $('hwChoose').hidden = false; $('hwStart').hidden = false; $('hwDownload').hidden = true;
+    $('hwIntro').textContent = T('模型已就绪。选择范围后再扫一遍：只追加新命中，不删除或重复已有结果。',
+      'Model ready. Pick pages and scan again: only new items are added, nothing is removed or duplicated.');
+    $('hwPickWrap').hidden = HW.scope !== 'pick';
+    if(HW.scope === 'pick') hwRenderGrid();
+  } else if(st.running || HW.busy){
+    dl.hidden = false; $('hwChoose').hidden = true; $('hwStart').hidden = true;
+    $('hwDownload').hidden = true;
+    const done = st.done||0, total = st.total||st.size||1;
+    const pc = Math.min(100, Math.round(done*100/total));
+    $('hwBar').style.width = pc+'%';
+    $('hwPct').textContent = pc + '%  (' + (done/1048576).toFixed(1) + ' / ' + (total/1048576).toFixed(1) + ' MB)';
+    $('hwDlNote').textContent = T('正在从公开仓库下载模型并校验 SHA256…下载完成前可以取消，文档不会上传。',
+      'Downloading from the public release and verifying SHA256… you can cancel; your document is never uploaded.');
+    clearTimeout(HW.timer); HW.timer = setTimeout(()=>hwPoll(), 500);
+  } else {
+    dl.hidden = !(st.error);
+    if(st.error){ $('hwBar').style.width='0%'; $('hwPct').textContent='0%';
+      $('hwDlNote').textContent = T('上次下载失败：', 'Last download failed: ') + st.error; }
+    $('hwChoose').hidden = true; $('hwStart').hidden = true;
+    $('hwDownload').hidden = false;
+    $('hwIntro').textContent = T('首次使用需下载手写增强模型包（实验功能，准确率有限，认不出的手写仍可手动框选）。',
+      'First use downloads the handwritten-enhance model (experimental; accuracy is limited and manual boxes still work).');
+  }
+}
+async function hwPoll(){
+  try{ HW.status = await api('/api/handwrite/status'); }catch(e){}
+  if($('hwMask').hidden) return;
+  HW.busy = false;
+  hwPaint();
+}
+async function hwOpen(){
+  if(!S.docId) return;
+  HW.pages = new Set(); HW.scope = 'all'; HW.busy = false;
+  document.querySelectorAll('#hwScopeSeg .seg-btn').forEach(b=>
+    b.classList.toggle('on', b.dataset.hwscope === 'all'));
+  $('hwMask').hidden = false;
+  $('hwChoose').hidden = true; $('hwStart').hidden = true; $('hwDownload').hidden = true;
+  $('hwDlWrap').hidden = true;
+  try{ HW.status = await api('/api/handwrite/status'); }catch(e){ toast(e.message, true); hwClose(); return; }
+  if($('hwMask').hidden) return;
+  hwPaint();
+}
+async function hwStart(){
+  if(!S.docId) return;
+  let pages = null;
+  if(HW.scope === 'pick'){
+    pages = [...HW.pages].sort((a,b)=>a-b);
+    if(!pages.length){ toast(T('请至少选择一页', 'Pick at least one page'), true); return; }
+  }
+  const before = snapshot();
+  hwClose();
+  $('hwBtn').disabled = true;
+  jobShow(T('正在手写增强…', 'Enhancing handwriting…'));
+  try{
+    const r = await api('/api/handwrite/scan', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({doc:S.docId, pages:pages})});
+    jobHide();
+    const added = r.newIds || [];
+    if(!added.length){
+      toast(T('没有发现新的手写内容（已与现有结果去重）', 'No new handwritten items (deduplicated)'));
+      return;
+    }
+    applyDoc(r.payload, {keepSel:true});
+    added.forEach(id=>{
+      const f = S.findings.find(x=>x.id===id);
+      if(f && !f.suspect && !f.white) S.sel.add(f.id);
+    });
+    S.hist.push(before);
+    if(S.hist.length > 120) S.hist.shift();
+    S.fut.length = 0;
+    renderList(); renderCatBar(); renderStats(S.stats); renderAskBar(); syncHistBtns(); syncBar(); refreshPreview();
+    toast(T('手写增强新增 ' + added.length + ' 处', 'Handwritten enhance added ' + added.length));
+  }catch(e){ jobHide(); toast(e.message, true); }
+  finally{ $('hwBtn').disabled = false; }
+}
+$('hwBtn').addEventListener('click', hwOpen);
+$('hwCancel').addEventListener('click', hwClose);
+$('hwMask').addEventListener('click', e=>{ if(e.target === $('hwMask')) hwClose(); });
+$('hwDownload').addEventListener('click', async ()=>{
+  try{
+    HW.busy = true;
+    HW.status = await api('/api/handwrite/download', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body:'{}'});
+    hwPaint();
+  }catch(e){ HW.busy = false; toast(e.message, true); }
+});
+$('hwStart').addEventListener('click', hwStart);
+$('hwScopeSeg').addEventListener('click', e=>{
+  const b = e.target.closest('.seg-btn'); if(!b) return;
+  HW.scope = b.dataset.hwscope;
+  document.querySelectorAll('#hwScopeSeg .seg-btn').forEach(x=>x.classList.toggle('on', x === b));
+  $('hwPickWrap').hidden = HW.scope !== 'pick';
+  if(HW.scope === 'pick') hwRenderGrid();
+});
+$('hwAll').addEventListener('click', ()=>{
+  HW.pages = new Set(S.pages.map((_,i)=>i)); hwRenderGrid();
+});
+$('hwNone').addEventListener('click', ()=>{
+  HW.pages = new Set(); hwRenderGrid();
+});
 
 function pxOpen(){
   if(!S.docId) return;

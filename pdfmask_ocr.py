@@ -44,10 +44,15 @@ onnxruntime 与 numpy 是**软依赖**：装不上或模型缺失时 `available(
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
+import shutil
 import sys
 import threading
+import time
+import urllib.request
+import zipfile
 import numpy as np
 
 from pdfengine import Rect, CS_RGB, render_page  # 几何 / 色彩空间 / 渲染
@@ -58,6 +63,23 @@ from pdfengine import Rect, CS_RGB, render_page  # 几何 / 色彩空间 / 渲�
 DET_MODEL = "ch_PP-OCRv4_det_infer.onnx"
 REC_MODEL = "ch_PP-OCRv4_rec_infer.onnx"
 REC_DICT = "ppocr_keys_v1.txt"
+
+# ---- 可选下载的手写体增强模型包（实验）--------------------------------------
+# 权重放两平台仓库的独立（预发布）Release，主安装包不携带；用户点击按钮后
+# 明示体积/来源/许可再下载，校验 SHA256 后存到「用户数据目录」，
+# 升级/覆盖安装 App 不会丢失。模型为 PP-OCRv6_small det+rec（Apache-2.0）。
+HW_MODEL_ID = "ppocrv6_small"
+HW_MODEL_LABEL = "PP-OCRv6_small 手写增强模型"
+HW_MODEL_SIZE = 26062447
+HW_MODEL_SHA256 = "f2a142be8d0cd23da22138f5d8f5a9c7806472943d1987dd347a066534a755a7"
+HW_MODEL_LICENSE = "Apache-2.0"
+HW_MODEL_URLS = (
+    "https://github.com/neurotracee/pdf-privacy-masker/releases/download/"
+    "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip",
+    "https://gitee.com/bio234/pdf-privacy-masker/releases/download/"
+    "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip",
+)
+HW_MODEL_FILES = ("det.onnx", "rec.onnx", "dict.txt")
 
 RENDER_ZOOM = 2.5        # 页面渲染倍率下限（2.5 ≈ 180 dpi）；扫描件会按原图分辨率自动提高
 RENDER_ZOOM_MAX = 4.2    # 上限（4.2 ≈ 300 dpi）：再高只是把已经模糊的像素放大，白花时间
@@ -239,6 +261,186 @@ def model_dir() -> str:
         if os.path.isfile(os.path.join(c, DET_MODEL)):
             return c
     return ""
+
+
+def user_data_dir() -> str:
+    """可跨 App 升级保留的用户数据目录（模型放这里，不随安装包覆盖丢失）。"""
+    env = os.environ.get("PDFMASK_DATA_DIR")
+    if env:
+        return env
+    if sys.platform.startswith("win"):
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+        return os.path.join(base, "PDFPrivacyMasker")
+    if sys.platform == "darwin":
+        return os.path.join(os.path.expanduser("~"), "Library", "Application Support",
+                            "PDFPrivacyMasker")
+    base = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
+    return os.path.join(base, "PDFPrivacyMasker")
+
+
+def handwrite_model_dir() -> str:
+    env = os.environ.get("PDFMASK_HW_MODEL_DIR")
+    if env:
+        return env
+    return os.path.join(user_data_dir(), "models", HW_MODEL_ID)
+
+
+def handwrite_model_ready() -> bool:
+    d = handwrite_model_dir()
+    try:
+        return all(os.path.isfile(os.path.join(d, n)) and os.path.getsize(os.path.join(d, n)) > 1024
+                   for n in HW_MODEL_FILES)
+    except Exception:
+        return False
+
+
+_HW_DL_LOCK = threading.Lock()
+_HW_DL = {"running": False, "done": 0, "total": HW_MODEL_SIZE,
+          "error": "", "source": "", "started": 0.0}
+
+
+def handwrite_status() -> dict:
+    with _HW_DL_LOCK:
+        dl = dict(_HW_DL)
+    return {
+        "ready": handwrite_model_ready(),
+        "running": bool(dl["running"]),
+        "done": int(dl["done"]),
+        "total": int(dl["total"]),
+        "error": dl["error"],
+        "source": dl["source"],
+        "id": HW_MODEL_ID,
+        "name": HW_MODEL_LABEL,
+        "size": HW_MODEL_SIZE,
+        "license": HW_MODEL_LICENSE,
+        "dir": handwrite_model_dir(),
+        "urls": list(HW_MODEL_URLS),
+    }
+
+
+def _download_one(url, dst, cb):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "PDFPrivacyMasker/1.4", "Accept": "*/*"})
+    with urllib.request.urlopen(req, timeout=45) as r:
+        total = int(r.headers.get("Content-Length") or HW_MODEL_SIZE)
+        cb(0, total, "connecting")
+        done = 0
+        with open(dst, "wb") as fh:
+            while True:
+                chunk = r.read(65536)
+                if not chunk:
+                    break
+                fh.write(chunk)
+                done += len(chunk)
+                cb(done, max(total, done), "downloading")
+    if os.path.getsize(dst) != HW_MODEL_SIZE:
+        raise IOError("下载大小不符（%d / %d 字节）" % (os.path.getsize(dst), HW_MODEL_SIZE))
+
+
+def start_handwrite_download() -> bool:
+    """后台线程下载模型包；返回是否成功启动（已在跑或已就绪返回 False）。"""
+    if handwrite_model_ready():
+        return False
+    with _HW_DL_LOCK:
+        if _HW_DL["running"]:
+            return False
+        _HW_DL.update({"running": True, "done": 0, "total": HW_MODEL_SIZE,
+                       "error": "", "source": "", "started": time.time()})
+    threading.Thread(target=_handwrite_download_worker, daemon=True).start()
+    return True
+
+
+def _handwrite_download_worker():
+    root = handwrite_model_dir()
+    parent = os.path.dirname(root)
+    tmpzip = os.path.join(parent, ".hw_download.part")
+    tmpx = os.path.join(parent, ".hw_extract.tmp")
+    err = ""
+    src = ""
+    try:
+        os.makedirs(parent, exist_ok=True)
+        def cb(done, total, phase):
+            with _HW_DL_LOCK:
+                _HW_DL["done"] = int(done)
+                _HW_DL["total"] = int(total)
+                _HW_DL["source"] = src
+        ok = False
+        for url in HW_MODEL_URLS:
+            src = url
+            try:
+                if os.path.exists(tmpzip):
+                    os.remove(tmpzip)
+                _download_one(url, tmpzip, cb)
+                ok = True
+                break
+            except Exception as e:
+                err = str(e)[:200]
+        if not ok:
+            raise IOError("模型下载失败：%s" % err)
+        h = hashlib.sha256()
+        with open(tmpzip, "rb") as fh:
+            for blk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(blk)
+        if h.hexdigest() != HW_MODEL_SHA256:
+            raise IOError("模型文件校验失败（SHA256 不匹配）")
+        if os.path.exists(tmpx):
+            shutil.rmtree(tmpx, ignore_errors=True)
+        os.makedirs(tmpx, exist_ok=True)
+        with zipfile.ZipFile(tmpzip) as z:
+            names = set(z.namelist())
+            for n in HW_MODEL_FILES:
+                if n not in names:
+                    raise IOError("模型包缺少文件：%s" % n)
+            for n in names:
+                if n in HW_MODEL_FILES or n in ("LICENSE-APACHE-2.0.txt", "NOTICE.txt"):
+                    with z.open(n) as si, open(os.path.join(tmpx, n), "wb") as so:
+                        shutil.copyfileobj(si, so)
+        for n in HW_MODEL_FILES:
+            if os.path.getsize(os.path.join(tmpx, n)) < 1024:
+                raise IOError("模型文件损坏：%s" % n)
+        if os.path.exists(root):
+            shutil.rmtree(root, ignore_errors=True)
+        os.replace(tmpx, root)
+        try:
+            os.remove(tmpzip)
+        except Exception:
+            pass
+        with _HW_DL_LOCK:
+            _HW_DL.update({"done": HW_MODEL_SIZE, "total": HW_MODEL_SIZE, "error": ""})
+        _reset_handwrite_engine()
+    except Exception as e:
+        with _HW_DL_LOCK:
+            _HW_DL["error"] = str(e)[:240]
+    finally:
+        with _HW_DL_LOCK:
+            _HW_DL["running"] = False
+        try:
+            if os.path.exists(tmpzip) and _HW_DL.get("error"):
+                os.remove(tmpzip)
+        except Exception:
+            pass
+
+
+_HW_ENG = None
+_HW_ENG_LOCK = threading.Lock()
+
+
+def _reset_handwrite_engine():
+    global _HW_ENG
+    with _HW_ENG_LOCK:
+        _HW_ENG = None
+
+
+def handwrite_engine():
+    global _HW_ENG
+    with _HW_ENG_LOCK:
+        if _HW_ENG is None:
+            d = handwrite_model_dir()
+            if not handwrite_model_ready():
+                return None
+            _HW_ENG = OcrEngine(models=d, det_model="det.onnx",
+                                rec_model="rec.onnx", dict_name="dict.txt")
+        return _HW_ENG
 
 
 def available() -> bool:
@@ -845,12 +1047,16 @@ class OcrEngine(object):
     _singleton = None
     _lock = threading.Lock()
 
-    def __init__(self, models: str = "", threads: int = 0):
+    def __init__(self, models: str = "", threads: int = 0,
+                 det_model: str = "", rec_model: str = "", dict_name: str = ""):
         import onnxruntime as ort
 
         d = models or model_dir()
         if not d:
             raise RuntimeError(why_unavailable() or "OCR 模型不存在")
+        _det_name = det_model or DET_MODEL
+        _rec_name = rec_model or REC_MODEL
+        _dict_name = dict_name or REC_DICT
 
         so = ort.SessionOptions()
         so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
@@ -862,15 +1068,15 @@ class OcrEngine(object):
             so.intra_op_num_threads = max(1, min(4, cpu - 1))
         so.log_severity_level = 3
 
-        self.det = ort.InferenceSession(os.path.join(d, DET_MODEL),
+        self.det = ort.InferenceSession(os.path.join(d, _det_name),
                                         sess_options=so,
                                         providers=["CPUExecutionProvider"])
-        self.rec = ort.InferenceSession(os.path.join(d, REC_MODEL),
+        self.rec = ort.InferenceSession(os.path.join(d, _rec_name),
                                         sess_options=so,
                                         providers=["CPUExecutionProvider"])
         self._det_in = self.det.get_inputs()[0].name
         self._rec_in = self.rec.get_inputs()[0].name
-        self.chars = _load_chars(os.path.join(d, REC_DICT))
+        self.chars = _load_chars(os.path.join(d, _dict_name))
 
     @classmethod
     def get(cls):

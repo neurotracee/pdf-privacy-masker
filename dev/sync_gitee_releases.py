@@ -147,6 +147,18 @@ def ver_key(text):
     return tuple(t)
 
 
+APP_TAG_RE = re.compile(r"^v\d+(?:\.\d+)*$")
+
+
+def is_app_tag(tag):
+    """只把 v1.4.12.16 这类安装包版本当成应用 Release。
+
+    模型包（如 ocr-model-ppocrv6-small-20261221）也挂在 Releases 下，
+    但它是给应用下载的附件，不参与版本排序、latest 判定、清理和重排。
+    """
+    return bool(APP_TAG_RE.match((tag or "").strip()))
+
+
 def gh_releases():
     """读 GitHub 的 Release 列表。
 
@@ -412,8 +424,10 @@ def upload_all(rel, rid, tok, dry, force_quota=False):
 
 def reorder(rels, tok, dry):
     """按版本号升序重建全部 Release，让最新版回到列表最上面。"""
+    rels = [r for r in rels if is_app_tag(r["tag_name"])]
     order = sorted(rels, key=lambda r: ver_key(r["tag_name"]))
-    cur = {r.get("tag_name"): r for r in gitee_releases()}
+    cur = {r.get("tag_name"): r for r in gitee_releases()
+           if is_app_tag(r.get("tag_name"))}
     print("将要重放的顺序（旧 → 新）：%s\n" % " → ".join(r["tag_name"] for r in order))
 
     for tag, item in cur.items():
@@ -477,7 +491,7 @@ HISTORY_NOTE_TEMPLATE = """> **本页是历史版本，安装包已从 Gitee 移
 
 
 def newest_tag(rels):
-    return max((r["tag_name"] for r in rels), key=ver_key)
+    return max((r["tag_name"] for r in rels if is_app_tag(r["tag_name"])), key=ver_key)
 
 
 def recent_tags(rels, n=None):
@@ -488,7 +502,8 @@ def recent_tags(rels, n=None):
     """
     if n is None:
         n = KEEP_RECENT
-    return set(sorted((r["tag_name"] for r in rels), key=ver_key, reverse=True)[:n])
+    return set(sorted((r["tag_name"] for r in rels if is_app_tag(r["tag_name"])),
+                      key=ver_key, reverse=True)[:n])
 
 
 def ge_latest_tag():
@@ -566,7 +581,8 @@ def verify_order(rels=None, tok=None, quiet=False):
         problems.append("/releases/latest 落在 %s，应为 %s" % (got or "(空)", want))
 
     ges = gitee_releases()
-    by_created = sorted(ges, key=lambda x: x.get("created_at") or "", reverse=True)
+    by_created = sorted((x for x in ges if is_app_tag(x.get("tag_name"))),
+                        key=lambda x: x.get("created_at") or "", reverse=True)
     top = by_created[0].get("tag_name") if by_created else ""
     if top != want:
         problems.append("Gitee 列表第一条是 %s，应为 %s（它是最后创建的非预发布 Release）" % (top, want))
@@ -646,7 +662,8 @@ def audit(tok):
     """给「后续一次性批量清理」提供依据：谁有附件、谁标了预发布、一共占了多少配额。"""
     rels = gh_releases()
     keep = recent_tags(rels) if rels else set()
-    ges = sorted(gitee_releases(), key=lambda x: ver_key(x.get("tag_name") or ""))
+    ges = sorted((r for r in gitee_releases() if is_app_tag(r.get("tag_name"))),
+                 key=lambda x: ver_key(x.get("tag_name") or ""))
     total = 0
     print("=== Gitee Release 附件审计（配额 %d MB）===" % (GITEE_QUOTA // 1048576))
     print("%-11s %-6s %-8s %-22s %s" % ("版本", "Gitee", "预发布", "安装包", "安装包体积"))
@@ -701,7 +718,7 @@ def prune_old_assets(tok, dry=False):
         return
     keep = recent_tags(rels)
     ges = {r.get("tag_name"): r for r in gitee_releases()}
-    order = sorted((t for t in ges if t not in keep), key=ver_key)
+    order = sorted((t for t in ges if t not in keep and is_app_tag(t)), key=ver_key)
     print("=== %s旧版本附件 ===" % ("[dry-run] 预览" if dry else "批量清理"))
     print("保留 %s 的两端附件（最新版 + 上一版）；更早的按旧 → 新统一处理：" %
           ", ".join(sorted(keep, key=ver_key, reverse=True)))

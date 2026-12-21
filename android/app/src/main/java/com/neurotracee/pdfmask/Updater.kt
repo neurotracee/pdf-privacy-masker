@@ -263,6 +263,8 @@ object Updater {
         for (i in 0 until arr.length()) {
             val rel = arr.optJSONObject(i) ?: continue
             if (rel.optBoolean("draft")) continue
+            // 预发布（如手写增强模型包附件 Release）不是应用版本，不提示更新
+            if (rel.optBoolean("prerelease")) continue
             val page = rel.optString("html_url").ifBlank { pageFallback }
                 .let { if (allowedDownload(it)) it else pageFallback }
             val body = rel.optString("body")

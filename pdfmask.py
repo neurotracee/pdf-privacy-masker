@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.15"
+VERSION = "1.4.12.16"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -3916,9 +3916,9 @@ def job_current():
         return JOB
 
 
-def detect(doc, only_pages=None, use_ocr=True, job=None):
+def detect(doc, only_pages=None, use_ocr=True, job=None, engine=None, force_ocr=False):
     doc = as_doc(doc)          # 允许调用方直接传底层 Document
-    eng = ocr_engine() if use_ocr else None
+    eng = engine if engine is not None else (ocr_engine() if use_ocr else None)
     LAST_OCR["pages"] = []
     LAST_OCR["secs"] = 0.0
     LAST_OCR["used"] = False
@@ -3941,7 +3941,7 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
         if eng is not None:
             try:
                 import pdfmask_ocr as _o
-                if _o.needs_ocr(page):
+                if force_ocr or _o.needs_ocr(page):
                     _t0 = time.time()
                     # OCR 内部按「渲染 → 检测 → 逐行识别」报比例，映射到本页 0.12~0.85
                     got = eng.page_lines(
@@ -3953,7 +3953,7 @@ def detect(doc, only_pages=None, use_ocr=True, job=None):
                         ocr_lines[pno] = got
                         LAST_OCR["pages"].append(pno)
                         LAST_OCR["used"] = True
-                else:
+                elif not force_ocr:
                     # 有文字层但内嵌了大尺寸扫描图/证件图：整页 OCR 会被背景图干扰
                     # （行框错位），只对图片区域单独 OCR，与文字层结果取并集。
                     img_got = []
@@ -5651,6 +5651,96 @@ class DocState:
                 f["_rep"] = None
         return findings
 
+    def add_handwrite(self, pages=None, job=None):
+        """手写体增强：对指定页用可选的 PP-OCRv6_small 模型再扫一遍，只增量追加新命中。
+
+        绝不修改、重排或删除既有 findings / 手动框 / 取消状态 / 擦除；新命中与
+        现有结果（含已取消、已被擦除的旧项）、手动框、擦除区做几何去重，
+        没有新增时返回空列表（幂等，不会重复扫出同一块）。
+        """
+        import pdfmask_ocr as _o
+        eng = _o.handwrite_engine()
+        if eng is None:
+            raise RuntimeError("手写增强模型尚未下载，请先下载模型包")
+        total = int(self.doc.page_count)
+        if pages is None:
+            sel = set(range(total))
+        else:
+            sel = set()
+            for x in pages:
+                try:
+                    p = int(x)
+                except Exception:
+                    continue
+                if 0 <= p < total:
+                    sel.add(p)
+        if not sel:
+            raise ValueError("请至少选择一页")
+        got = detect(self.doc, only_pages=sel, use_ocr=True, job=job,
+                     engine=eng, force_ocr=True)
+        existing = list(self.findings)
+        erasers = []
+        for p, lst in list(self.erasers.items()):
+            for r in (lst or []):
+                erasers.append((int(p), r))
+
+        def _hit(a, b, cand_is_addr=False, other_is_addr=False):
+            inter = a & b
+            if inter.is_empty:
+                return False
+            ia = inter.get_area()
+            aa = max(1.0, a.get_area())
+            ab = max(1.0, b.get_area())
+            if cand_is_addr and not other_is_addr:
+                return ia >= aa * 0.6
+            return ia >= min(aa, ab) * 0.6
+
+        kept = []
+        hn = 0
+        for f in got:
+            r = Rect(f["rect"])
+            pg = int(f.get("page", 0))
+            if pg not in sel:
+                continue
+            skip = False
+            for k in existing:
+                if int(k.get("page", -1)) != pg:
+                    continue
+                if _hit(r, Rect(k["rect"]), f.get("type") == "address",
+                        k.get("type") == "address"):
+                    skip = True
+                    break
+            if skip:
+                continue
+            for ep, er in erasers:
+                if ep == pg and _hit(r, Rect(er)):
+                    skip = True
+                    break
+            if skip:
+                continue
+            f["rect"] = r
+            if f.get("rectFull") is not None:
+                f["rectFull"] = Rect(f["rectFull"])
+            f["src"] = "handwrite"
+            f["hw"] = True
+            _note = (f.get("note") or "").strip()
+            f["note"] = "手写增强" + ("·" + _note if _note else "")
+            f["id"] = "hw%d" % hn
+            hn += 1
+            self.edit_seq += 1
+            f["seq"] = self.edit_seq
+            if f.get("type") == "name":
+                f["_nameShownFull"] = False
+            kept.append(f)
+            existing.append(f)
+        if kept:
+            self.findings.extend(kept)
+            try:
+                self._refresh_name_geometry()
+            except Exception:
+                pass
+        return kept
+
     def payload(self):
         items = []
         for f in self.findings:
@@ -6922,6 +7012,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/ping":
             self._json({"ok": True})
             return
+        if u.path == "/api/handwrite/status":
+            if not self._authed():
+                return
+            try:
+                import pdfmask_ocr as _o
+                return self._json(_o.handwrite_status())
+            except Exception as e:
+                return self._err("手写增强状态读取失败：%s" % e, 500)
         if u.path == "/api/job":
             # 前端 250ms 拉一次，用来画两条进度条。任务不存在 = 没在跑。
             if not self._authed():
@@ -7061,6 +7159,41 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if st is None:
                     return self._err("文档已失效，请重新导入")
                 return self._json(st.payload())
+            if u.path == "/api/handwrite/download":
+                try:
+                    import pdfmask_ocr as _o
+                    started = _o.start_handwrite_download()
+                    stt = _o.handwrite_status()
+                    stt["started"] = bool(started)
+                    return self._json(stt)
+                except Exception as e:
+                    return self._err("手写增强模型下载启动失败：%s" % e, 500)
+            if u.path == "/api/handwrite/scan":
+                data = json.loads(self._body() or b"{}")
+                st = DOCS.get(data.get("doc", ""))
+                if not st:
+                    return self._err("文档已失效，请重新选择文件")
+                import pdfmask_ocr as _o
+                if not _o.handwrite_model_ready():
+                    return self._err("手写增强模型尚未下载，请先点击下载模型包")
+                pages = data.get("pages")
+                if pages is not None and not isinstance(pages, list):
+                    return self._err("页码参数无效")
+                j = job_new("scan", "正在手写增强", "Enhancing handwriting")
+                try:
+                    added = st.add_handwrite(pages, job=j)
+                except JobCancelled:
+                    j.finish()
+                    return self._err("已停止")
+                except Exception as e:
+                    j.finish()
+                    _log.exception("手写增强")
+                    return self._err(str(e) or "手写增强失败", 500)
+                j.finish()
+                _log.info("手写增强完成，新增 %d 处" % len(added))
+                return self._json({"ok": True, "added": len(added),
+                                   "newIds": [f["id"] for f in added],
+                                   "payload": st.payload()})
             if u.path == "/api/manual":
                 data = json.loads(self._body() or b"{}")
                 st = DOCS.get(data.get("doc", ""))

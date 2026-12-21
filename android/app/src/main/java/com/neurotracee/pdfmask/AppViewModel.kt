@@ -29,9 +29,11 @@ import com.neurotracee.pdfmask.core.PageText
 import com.neurotracee.pdfmask.core.PageExport
 import com.neurotracee.pdfmask.core.PdfMasker
 import com.neurotracee.pdfmask.core.OcrEngine
+import com.neurotracee.pdfmask.core.HandwriteModel
 import com.neurotracee.pdfmask.core.PdfTextExtractor
 import com.neurotracee.pdfmask.core.Rect
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -408,6 +410,131 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         message = msg
     }
 
+    // ---------------------------------------------------- 手写体增强（实验，可选模型）
+    var hwReady by mutableStateOf(false)
+        private set
+    var hwRunning by mutableStateOf(false)
+        private set
+    var hwDone by mutableStateOf(0L)
+        private set
+    var hwError by mutableStateOf("")
+        private set
+    private var hwPolling = false
+
+    /** 读一次模型状态（界面弹窗打开与下载轮询用） */
+    fun refreshHandwrite() {
+        val ctx = getApplication<Application>()
+        hwReady = HandwriteModel.ready(ctx)
+        hwRunning = HandwriteModel.running
+        hwDone = HandwriteModel.done
+        hwError = HandwriteModel.error
+    }
+
+    fun startHandwriteDownload() {
+        val ctx = getApplication<Application>()
+        refreshHandwrite()
+        if (hwReady || hwRunning) return
+        HandwriteModel.start(ctx)
+        refreshHandwrite()
+        if (!hwPolling) {
+            hwPolling = true
+            viewModelScope.launch {
+                while (HandwriteModel.running) {
+                    delay(300)
+                    refreshHandwrite()
+                }
+                refreshHandwrite()
+                hwPolling = false
+            }
+        }
+    }
+
+    fun handwriteScan(targetPages: Set<Int>? = null) {
+        val src = docFile ?: return
+        if (stage != Stage.READY || jobActive) return
+        val ctx = getApplication<Application>()
+        val target = targetPages ?: pages.indices.toSet()
+        if (target.isEmpty()) { toast(tr("请至少选择一页", "Pick at least one page")); return }
+        if (!HandwriteModel.ready(ctx)) {
+            toast(tr("请先下载手写增强模型", "Download the handwriting model first")); return
+        }
+        val job = beginJob(JobKind.SCAN, tr("正在手写增强", "Enhancing handwriting"))
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    job.checkpoint()
+                    var cur = 0
+                    val tmp = OcrEngine.augmentHandwrite(
+                        ctx, src, pages, target,
+                        onProgress = { i ->
+                            cur = i - 1
+                            reportProgress(0f, 0.72f, i - 1, 0f, target.size,
+                                tr("正在手写增强", "Enhancing handwriting"), tr("手写识别", "handwriting"))
+                        },
+                        job = job,
+                        onPageFrac = { f ->
+                            reportProgress(0f, 0.72f, cur, f, target.size)
+                        }
+                    )
+                    job.checkpoint()
+                    val raw = Detector.detect(tmp, onProgress = { i, n ->
+                        reportProgress(0.72f, 1f, i - 1, 0f, n,
+                            tr("正在手写增强", "Enhancing handwriting"), "")
+                    }, job = job)
+                    raw to tmp
+                }
+            }.onSuccess { pair ->
+                val raw = pair.first
+                endJob()
+                val existing = findings
+                val added = ArrayList<Finding>()
+                var maxId = (existing.maxOfOrNull { it.id } ?: 0).coerceAtLeast(0)
+                fun overlap(a: Rect, b: Rect, ca: Boolean, cb: Boolean): Boolean {
+                    val inter = a.intersect(b) ?: return false
+                    val aa = kotlin.math.max(1f, a.area)
+                    val ab = kotlin.math.max(1f, b.area)
+                    return if (ca && !cb) inter.area >= aa * 0.6f
+                           else inter.area >= kotlin.math.min(aa, ab) * 0.6f
+                }
+                for (f in raw) {
+                    val pg = f.page
+                    if (pg !in target) continue
+                    var skip = false
+                    for (k in existing) {
+                        if (k.page == pg && overlap(f.rect, k.rect,
+                                f.type == Kind.ADDRESS, k.type == Kind.ADDRESS)) { skip = true; break }
+                    }
+                    if (!skip) {
+                        val els = erasers[pg]
+                        if (els != null) for (e in els) {
+                            if (overlap(f.rect, e.rect, false, false)) { skip = true; break }
+                        }
+                    }
+                    if (skip) continue
+                    val id = ++maxId
+                    val extra = if (f.note.isNotBlank()) "·" + f.note else ""
+                    val nf = f.copy(id = id, seq = nextSeq(), note = "手写增强$extra")
+                    added.add(nf)
+                }
+                if (added.isEmpty()) {
+                    toast(tr("没有发现新的手写内容（已与现有结果去重）",
+                             "No new handwritten items (deduplicated)"))
+                    return@onSuccess
+                }
+                pushEdit()
+                findings = findings + added
+                selected = selected + added.filter { !it.suspect && !whiteHit(it) }.map { it.id }
+                toast(tr("手写增强新增 ${added.size} 处", "Handwritten enhance added ${added.size}"))
+            }.onFailure { e ->
+                endJob()
+                if (e is JobCancelled) toast(tr("已停止", "Stopped"))
+                else toast((if (e is OutOfMemoryError) tr("内存不足：", "Out of memory: ")
+                            else tr("手写增强失败：", "Handwriting enhance failed: "))
+                           + (e.message ?: e.javaClass.simpleName))
+            }
+        }
+    }
+
     // -------------------------------------------------------------- 任务控制
 
     private fun beginJob(kind: JobKind, title: String): JobControl {
@@ -498,7 +625,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     data class EditSnap(
         val selected: Set<Int>,
         val erasers: Map<Int, List<EraserMark>>,
-        val manuals: List<Finding>
+        val manuals: List<Finding>,
+        val autos: List<Finding> = emptyList()
     )
 
     private val undoStack = ArrayDeque<EditSnap>()
@@ -511,7 +639,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     private fun editSnap(): EditSnap =
-        EditSnap(selected, erasers, findings.filter { it.type == Kind.MANUAL })
+        EditSnap(selected, erasers, findings.filter { it.type == Kind.MANUAL },
+                 findings.filter { it.type != Kind.MANUAL })
 
     private fun syncDepth() {
         undoDepth = undoStack.size
@@ -527,8 +656,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun applySnap(s: EditSnap) {
-        val auto = findings.filter { it.type != Kind.MANUAL }
-        findings = auto + s.manuals
+        findings = s.autos + s.manuals
         val alive = findings.map { it.id }.toSet()
         selected = s.selected.filter { it in alive }.toSet()
         erasers = s.erasers
