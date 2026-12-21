@@ -1,36 +1,37 @@
 # STATE.md — 当前事实快照
 
-> **自动生成，勿手改**：`python dev/agent_state.py`（2026-12-20 13:07）。
+> **自动生成，勿手改**：`python dev/agent_state.py`（2026-12-21 13:30）。
 > 想要长期有效的信息写 `.agent/CONTEXT.md`，一次性的经过写 `.agent/HANDOVER.md`。
 
 ## 版本
 
 | 位置 | 值 |
 | --- | --- |
-| `pdfmask.py` VERSION | `1.4.12.15` |
-| 安卓 `appVersionName` | `1.4.12.15` |
-| `version_info.txt` FileVersion | `1.4.12.15` |
-| `version_info.txt` filevers | `(1,4,12,15)` |
+| `pdfmask.py` VERSION | `1.4.12.16` |
+| 安卓 `appVersionName` | `1.4.12.16` |
+| `version_info.txt` FileVersion | `1.4.12.16` |
+| `version_info.txt` filevers | `(1,4,12,16)` |
 
 **三处是否对齐**：✅ 一致
 
 ## 仓库
 
-- 分支：`main`　工作区：干净
-- 最新 tag：`v1.4.12.15`
+- 分支：`main`　工作区：5 个未提交改动
+- 最新 tag：`v1.4.12.16`
 
 ## 最近 5 次提交
 
 ```
-8e8b740  2026-12-20  release: 1.4.12.15 修英文 OCR 分词/姓名/测试卡/地址与安卓同步（Rev9+第四轮合并）
-17aa916  2026-12-19  release: 1.4.12.13 安卓补齐医疗落款/对话称呼/票据降噪三项文字层规则
-38d1e58  2026-12-19  chore: 刷新 1.4.12.12 事实快照
-2ceed72  2026-12-19  fix(dev): Gitee Release 列表分页抓取，修超过 50 个 Release 后顺序校验误报最新版缺失
-dd26ca4  2026-12-19  chore: 记录 1.4.12.12 交接与事实快照
+6b4f4e9  2026-12-21  fix: 手写增强模型下载优先 Gitee 并失败自动重试一次
+269153b  2026-12-21  feat: 1.4.12.16 手写体增强（实验）五端上线
+050ede3  2026-12-21  chore(site): 触发 Pages 重新部署（同步主站 SEO 变更）
+c282285  2026-12-21  chore(ci): 移除临时 SEO 补丁脚本
+0bc729a  2026-12-21  chore(ci): 移除临时 SEO 补丁工作流
 ```
 
 ## CI
 
+- `.github/workflows/apply-main-seo-patch.yml`
 - `.github/workflows/ci.yml`
 - `.github/workflows/linux-appimage.yml`
 - `.github/workflows/mirror-gitee.yml`
@@ -38,9 +39,9 @@ dd26ca4  2026-12-19  chore: 记录 1.4.12.12 交接与事实快照
 
 ## 规模
 
-- Python 文件 86 个（Windows + Linux 同一套代码）
-- Kotlin 文件 72 个（安卓原生实现）
-- `docs/` 文档 22 篇
+- Python 文件 87 个（Windows + Linux 同一套代码）
+- Kotlin 文件 74 个（安卓原生实现）
+- `docs/` 文档 23 篇
 
 ---
 
