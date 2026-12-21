@@ -1,0 +1,33 @@
+name: apply-main-seo-patch
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/scripts/apply_main_seo_patch.py"
+      - ".github/workflows/apply-main-seo-patch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply homepage SEO patch
+        run: python3 .github/scripts/apply_main_seo_patch.py
+      - name: Commit and push
+        run: |
+          git config user.name "neurotracee"
+          git config user.email "154403881+neurotracee@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "seo(site): 收回主站首页 SEO，移除独立长尾页并补充结构化别名"
+            git push
+          fi
