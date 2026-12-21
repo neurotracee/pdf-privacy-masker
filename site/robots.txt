@@ -1,3 +1,4 @@
+
 # robots.txt — PDF 隐私打码工具官网
 # 全部内容都是公开的介绍页，没有需要屏蔽的目录，所有爬虫一律放行。
 # 下面把主要搜索引擎与 AI 爬虫逐个写出来，是为了在站长平台的「抓取诊断 / robots 检测」
@@ -52,3 +53,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://neurotracee.github.io/pdf-privacy-masker/sitemap.xml
+# Last reviewed: 2026-12-21
