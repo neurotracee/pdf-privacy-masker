@@ -61,3 +61,6 @@ dev/fixtures/
 
 # OpenCode 项目级配置（本机工具配置，不进仓库）
 .opencode/
+
+# 本机镜像仓库与令牌（含凭据，绝不入库）
+dev/.local_remotes.md
