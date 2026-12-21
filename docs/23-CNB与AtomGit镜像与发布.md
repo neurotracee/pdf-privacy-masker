@@ -29,7 +29,9 @@
 - 创建 Release：`POST https://api.atomgit.com/api/v5/repos/neurotracee/<仓库名>/releases`，JSON 字段 `tag_name`、`name`、`body`（可选 `target_commitish`、`prerelease`）。
 - Release 响应没有数字 id；上传附件走签名两步法：先 `GET /releases/<tag>/upload_url?file_name=<文件名>` 取 `url` 与 `headers`（必须原样带回全部 `x-obs-*` 头），再 `PUT` 文件到 `url`；同名文件不支持覆盖（重传前先删）。
 - 公开下载：`https://atomgit.com/neurotracee/<仓库名>/releases/download/<tag>/<文件名>`（302 到 file-cdn，匿名可用）。
-- 更新检查清单（匿名）：`https://raw.atomgit.com/neurotracee/<仓库名>/raw/main/update-manifest.json`。
+- 更新检查清单（匿名）：raw 预览有白名单限制（仅 README/LICENSE 等），不使用 raw；改挂固定 tag `update-manifest` 的 Release 附件：
+  `https://atomgit.com/neurotracee/<仓库名>/releases/download/update-manifest/update-manifest.json`。
+  每次发版由 `dev/publish_mirrors.py` 删除旧 `update-manifest` tag（连带旧 Release），再以 main 重建并上传仓库根目录的 `update-manifest.json`。
 - 删除 tag：`DELETE /api/v5/repos/neurotracee/<仓库名>/tags/<tag>`（会一并移除对应 Release）；删除接口偶尔连接重置，重试即可。
 
 ## 约定

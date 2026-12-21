@@ -256,7 +256,42 @@ def model_zip(arg_path=None):
     raise RuntimeError("找不到模型包 %s，请用 --model-zip 指定" % MODEL_FILE)
 
 
+def ag_publish_manifest(tok):
+    """把仓库根目录 update-manifest.json 挂到 AtomGit 固定 tag 的 Release 附件上。"""
+    manifest = os.path.join(ROOT, "update-manifest.json")
+    if not os.path.isfile(manifest):
+        raise RuntimeError("缺少 update-manifest.json")
+    tag = "update-manifest"
+    st, b, _ = _http(ATOMGIT_API + "/tags/" + tag, "DELETE",
+                     headers=ag_headers(tok), retries=6)
+    print("  AtomGit 清理旧清单 tag %s：HTTP %s" % (tag, st))
+    rel = ag_ensure_release(
+        tok, tag, "更新清单（自动维护）",
+        "本 Release 仅存放客户端更新检查清单 update-manifest.json（自动维护，请勿手动修改）。",
+        prerelease=True,
+    )
+    ag_upload(tok, tag, rel, manifest)
+    # 匿名验证 CDN 可读
+    url = ("https://atomgit.com/neurotracee/pdf-privacy-masker/releases/download/%s/"
+           "update-manifest.json" % tag)
+    last = ""
+    for i in range(6):
+        try:
+            st, body, _ = _http(url, timeout=30, retries=1)
+            if st == 200 and body.strip().startswith(b"["):
+                print("  AtomGit 清单附件匿名可读（%d 字节）" % len(body))
+                return
+            last = "HTTP %s %s" % (st, body[:80])
+        except Exception as e:  # noqa: BLE001
+            last = str(e)
+        time.sleep(2)
+    raise RuntimeError("AtomGit 清单附件匿名校验失败：%s" % last)
+
+
 def publish(tag, cnb_tok, ag_tok, do_cnb=True, do_ag=True, do_model=False, model_zip_path=None):
+    if do_ag:
+        print("== 刷新 AtomGit 更新清单附件 ==")
+        ag_publish_manifest(ag_tok)
     if tag:
         notes = io.open(os.path.join(ROOT, "release", tag, "RELEASE-NOTES.md"),
                         encoding="utf-8").read()

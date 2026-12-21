@@ -41,7 +41,10 @@ object Updater {
     const val CNB_PAGE = "https://cnb.cool/$CNB_REPO/-/releases"
     const val ATOMGIT_PAGE = "https://atomgit.com/$ATOMGIT_REPO/releases"
     const val CNB_MANIFEST_URL = "https://cnb.cool/$CNB_REPO/-/git/raw/main/update-manifest.json"
-    const val ATOMGIT_MANIFEST_URL = "https://raw.atomgit.com/$ATOMGIT_REPO/raw/main/update-manifest.json"
+    // AtomGit 的 raw 预览有白名单限制，改从固定 tag「update-manifest」的 Release 附件读取清单
+    const val ATOMGIT_MANIFEST_TAG = "update-manifest"
+    const val ATOMGIT_MANIFEST_URL =
+        "https://atomgit.com/$ATOMGIT_REPO/releases/download/$ATOMGIT_MANIFEST_TAG/update-manifest.json"
     private const val CNB_DL = "https://cnb.cool/$CNB_REPO/-/releases/download/%s/%s"
     private const val ATOMGIT_DL = "https://atomgit.com/$ATOMGIT_REPO/releases/download/%s/%s"
     private const val GITEE_DL = "https://gitee.com/$GITEE_REPO/releases/download/%s/%s"

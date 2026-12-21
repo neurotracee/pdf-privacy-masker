@@ -74,7 +74,11 @@ ATOMGIT_REPO = "neurotracee/pdf-privacy-masker"
 CNB_REPO_PAGE = "https://cnb.cool/%s/-/releases" % CNB_REPO
 ATOMGIT_REPO_PAGE = "https://atomgit.com/%s/releases" % ATOMGIT_REPO
 CNB_MANIFEST_URL = "https://cnb.cool/%s/-/git/raw/main/update-manifest.json" % CNB_REPO
-ATOMGIT_MANIFEST_URL = "https://raw.atomgit.com/%s/raw/main/update-manifest.json" % ATOMGIT_REPO
+# AtomGit 的 raw 预览只开放 README/LICENSE 等白名单文件，不能用 raw 读清单；
+# 改挂在一个固定 tag（update-manifest）的 Release 附件上，地址稳定、匿名可下载。
+ATOMGIT_MANIFEST_TAG = "update-manifest"
+ATOMGIT_MANIFEST_URL = ("https://atomgit.com/%s/releases/download/%s/update-manifest.json"
+                        % (ATOMGIT_REPO, ATOMGIT_MANIFEST_TAG))
 CNB_DL = "https://cnb.cool/%s/-/releases/download/%%s/%%s" % CNB_REPO
 ATOMGIT_DL = "https://atomgit.com/%s/releases/download/%%s/%%s" % ATOMGIT_REPO
 # 四个下载源的附件地址模板（按 key 排序，不依赖 order 的字典顺序）
