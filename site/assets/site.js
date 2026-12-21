@@ -211,8 +211,8 @@ const I18N = {
     "faq.a9":"不少在线工具只是盖一层色块或加个水印，底下的文字层还在，复制粘贴或提取文本就能读到原内容。这里是把命中处的像素覆盖、文字层一并抹除，另存为新文件，属于不可还原的处理。",
     "faq.q10":"识别会漏吗？漏了怎么办？",
     "faq.a10":"会。任何自动识别都有漏报，扫描件因为要先做 OCR，漏报概率更高（模糊、倾斜、字小都可能导致）。处理完请翻一遍结果，漏掉的地方直接框选补打；程序也会标出哪几页用了 OCR，提醒你重点看。",
-    "meta.title":"PDF 隐私打码工具 — 本地离线，不上传",
-    "meta.desc":"本地离线运行的 PDF 隐私信息打码工具。手机号、身份证号、银行卡号、姓名、地址自动识别，不可还原的马赛克覆盖并抹除文字层。Windows / Android / Linux 三端，开源 AGPL-3.0。"
+    "meta.title":"PDF 隐私打码工具 — 本地离线 PDF 自动打码，不上传",
+    "meta.desc":"本地离线运行的 PDF 隐私信息打码工具，也常用作 PDF 自动打码、PDF 敏感信息打码与离线 PDF 打码。手机号、身份证号、银行卡号、姓名、地址自动识别，不可还原的马赛克覆盖并抹除文字层。Windows / Android / Linux 三端，开源 AGPL-3.0。"
   },
   en: {
     "brand.name":"PDF Privacy Masker",
@@ -427,8 +427,8 @@ const I18N = {
     "faq.a9":"Many online tools only paint a block over the text or stamp a watermark, leaving the underlying text layer intact — copy, paste or text extraction still reveals it. Here the pixels are overwritten, the text layer is erased, and a new file is written: this is irreversible redaction.",
     "faq.q10":"Can detection miss something? What then?",
     "faq.a10":"Yes. No automatic detector is perfect, and scanned pages are more prone to misses (blur, skew, small type) because OCR comes first. Review the result list, box anything missed, and note that the app marks which pages used OCR so you know where to look closely.",
-    "meta.title":"PDF Privacy Masker — offline, nothing uploaded",
-    "meta.desc":"Offline PDF redaction: phone numbers, ID numbers, bank cards, names and addresses detected, covered with irreversible mosaic, text layer erased. Windows, Android and Linux, AGPL-3.0."
+    "meta.title":"PDF Privacy Masker — offline PDF redaction, nothing uploaded",
+    "meta.desc":"Redact PDFs offline: phone numbers, ID numbers, bank cards, emails, addresses and names detected, covered with irreversible mosaic, text layer erased. Windows, Android and Linux, open source AGPL-3.0."
   }
 };
 
