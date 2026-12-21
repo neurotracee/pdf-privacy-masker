@@ -27,6 +27,10 @@ object HandwriteModel {
     // 归属四维综合判定，与安装包更新器同一套规则，海外环境才把 GitHub 放前面。
     private const val GITEE_URL =
         "https://gitee.com/bio234/pdf-privacy-masker/releases/download/ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
+    private const val CNB_URL =
+        "https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/download/ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
+    private const val ATOMGIT_URL =
+        "https://atomgit.com/neurotracee/pdf-privacy-masker/releases/download/ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
     private const val GITHUB_URL =
         "https://github.com/neurotracee/pdf-privacy-masker/releases/download/ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
     private val FILES = arrayOf("det.onnx", "rec.onnx", "dict.txt")
@@ -67,7 +71,9 @@ object HandwriteModel {
                     DownloadSource.refreshIpIfStale(app)
                 } catch (_: Throwable) {
                 }
-                val urls = DownloadSource.order(app, AppPrefs.updateSource, GITEE_URL, GITHUB_URL)
+                val urls = DownloadSource.order(
+                    app, AppPrefs.updateSource, GITEE_URL, CNB_URL, ATOMGIT_URL, GITHUB_URL
+                )
                 for (u in urls) {
                     for (attempt in 0 until 2) {
                         try {

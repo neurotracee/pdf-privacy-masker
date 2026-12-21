@@ -127,10 +127,25 @@ object DownloadSource {
         }
     }
 
-    /** 候选下载地址按优先源排序：国内优先 Gitee，海外优先 GitHub，另一个作回退。 */
-    fun order(ctx: Context, updateSource: String?, giteeUrl: String, githubUrl: String): List<String> {
-        val pair = listOf(giteeUrl, githubUrl)
-        return if (preferGiteeFor(ctx, updateSource)) pair else pair.reversed()
+    /** 四源优先级：国内 Gitee→CNB→AtomGit→GitHub；海外/显式 GitHub 反之（GitHub 先）。 */
+    fun sourceOrder(ctx: Context, updateSource: String?): List<String> =
+        if (preferGiteeFor(ctx, updateSource)) listOf("gitee", "cnb", "atomgit", "github")
+        else listOf("github", "gitee", "cnb", "atomgit")
+
+    /** 候选下载地址按 [sourceOrder] 排序，空地址自动跳过。 */
+    fun order(
+        ctx: Context,
+        updateSource: String?,
+        giteeUrl: String,
+        cnbUrl: String,
+        atomgitUrl: String,
+        githubUrl: String
+    ): List<String> {
+        val urls = mapOf(
+            "gitee" to giteeUrl, "cnb" to cnbUrl,
+            "atomgit" to atomgitUrl, "github" to githubUrl
+        )
+        return sourceOrder(ctx, updateSource).mapNotNull { urls[it]?.takeIf { u -> u.isNotBlank() } }
     }
 
     /**

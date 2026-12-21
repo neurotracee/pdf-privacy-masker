@@ -167,6 +167,9 @@ class UpdaterTest {
         assertTrue(Updater.resolve("gitee"))
         assertFalse(Updater.resolve("github"))
         assertTrue(Updater.resolve("GITEE"))
+        // 四源顺序：国内 Gitee→CNB→AtomGit→GitHub；海外 GitHub 先
+        assertEquals(listOf("gitee", "cnb", "atomgit", "github"), Updater.order(true).map { it.name })
+        assertEquals(listOf("github", "gitee", "cnb", "atomgit"), Updater.order(false).map { it.name })
         // 空值 / 未知值 → 走环境判断（不抛异常即可）
         Updater.resolve("")
         Updater.resolve(null)
@@ -202,10 +205,12 @@ class UpdaterTest {
             "v1.4.9.0",
             "PDFPrivacyMasker-1.4.9.0-arm64.apk"
         )
-        assertEquals(2, urls.size)
+        assertEquals(4, urls.size)
         assertTrue(urls[0], urls[0].startsWith("https://gitee.com/"))
         assertTrue(urls[0], urls[0].endsWith("/v1.4.9.0/PDFPrivacyMasker-1.4.9.0-arm64.apk"))
-        assertTrue(urls[1], urls[1].contains("github.com"))
+        assertTrue(urls[1], urls[1].startsWith("https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/download/"))
+        assertTrue(urls[2], urls[2].startsWith("https://atomgit.com/neurotracee/pdf-privacy-masker/releases/download/"))
+        assertTrue(urls[3], urls[3].contains("github.com"))
     }
 
     @Test
@@ -214,10 +219,12 @@ class UpdaterTest {
         val urls = Updater.downloadUrls(
             Updater.RELEASES_PAGE, "v1.4.9.0", "PDFPrivacyMasker-1.4.9.0-arm64.apk"
         )
-        // 发布页本身不能当下载地址；按版本与文件名构造的两个直链可以，国内优先 Gitee
-        assertEquals(2, urls.size)
+        // 发布页本身不能当下载地址；按版本与文件名构造的四个直链可以，国内优先 Gitee
+        assertEquals(4, urls.size)
         assertTrue(urls[0].startsWith("https://gitee.com/"))
-        assertTrue(urls[1].startsWith("https://github.com/"))
+        assertTrue(urls[1].startsWith("https://cnb.cool/"))
+        assertTrue(urls[2].startsWith("https://atomgit.com/"))
+        assertTrue(urls[3].startsWith("https://github.com/"))
         assertFalse(urls.any { it == Updater.RELEASES_PAGE })
     }
 

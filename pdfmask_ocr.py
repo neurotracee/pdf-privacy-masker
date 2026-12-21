@@ -79,13 +79,27 @@ HW_MODEL_GITEE_URL = (
     "https://gitee.com/bio234/pdf-privacy-masker/releases/download/"
     "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
 )
+HW_MODEL_CNB_URL = (
+    "https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/download/"
+    "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
+)
+HW_MODEL_ATOMGIT_URL = (
+    "https://atomgit.com/neurotracee/pdf-privacy-masker/releases/download/"
+    "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
+)
 HW_MODEL_GITHUB_URL = (
     "https://github.com/neurotracee/pdf-privacy-masker/releases/download/"
     "ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
 )
-# 默认国内优先（Gitee 在前）；实际下载顺序由 pdfmask_update.resolve_source
-# 按语言/地区/时区/IP 归属多维判定（与更新器同一套规则），海外环境才把 GitHub 放前面。
-HW_MODEL_URLS = (HW_MODEL_GITEE_URL, HW_MODEL_GITHUB_URL)
+# 四个镜像的模型地址；默认顺序按 pdfmask_update.source_order：
+# 国内 Gitee→CNB→AtomGit→GitHub；海外/显式 GitHub 时 GitHub 第一、其余依次回退。
+HW_MODEL_URL_BY_SOURCE = {
+    "gitee": HW_MODEL_GITEE_URL,
+    "cnb": HW_MODEL_CNB_URL,
+    "atomgit": HW_MODEL_ATOMGIT_URL,
+    "github": HW_MODEL_GITHUB_URL,
+}
+HW_MODEL_URLS = (HW_MODEL_GITEE_URL, HW_MODEL_CNB_URL, HW_MODEL_ATOMGIT_URL, HW_MODEL_GITHUB_URL)
 HW_MODEL_FILES = ("det.onnx", "rec.onnx", "dict.txt")
 
 RENDER_ZOOM = 2.5        # 页面渲染倍率下限（2.5 ≈ 180 dpi）；扫描件会按原图分辨率自动提高
@@ -380,9 +394,11 @@ def _handwrite_download_worker():
         ok = False
         urls = list(HW_MODEL_URLS)
         try:
-            # 多维判定：默认国内优先 Gitee；仅综合信号明确指向海外时改 GitHub 优先
-            if pdfmask_update.resolve_source(_HW_SOURCE_PREF, probe=True) != "gitee":
-                urls = [HW_MODEL_GITHUB_URL, HW_MODEL_GITEE_URL]
+            # 多维判定给出四源顺序：国内 Gitee→CNB→AtomGit→GitHub；海外 GitHub 优先
+            order = pdfmask_update.source_order(_HW_SOURCE_PREF, probe=True)
+            picked = [HW_MODEL_URL_BY_SOURCE[n] for n in order if n in HW_MODEL_URL_BY_SOURCE]
+            if picked:
+                urls = picked
         except Exception:
             pass
         for url in urls:

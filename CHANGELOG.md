@@ -1,3 +1,53 @@
+# 1.4.12.18（2026-12-21）
+
+**中文** | [English](#141218)
+
+更新级别：建议（下载源与更新检查新增 CNB / AtomGit 镜像，五端同步）
+
+> **一句话**：新增 CNB 与 AtomGit 下载镜像：更新检查、安装包与手写模型下载按 Gitee→CNB→AtomGit→GitHub 依次回退，官网同步展示。
+
+## 1. 新增：CNB 与 AtomGit 镜像（四源优先链）
+
+- **下载源顺序**：国内默认 Gitee → CNB → AtomGit → GitHub，逐源重试与回退；海外/显式 GitHub 时 GitHub 第一，回退 Gitee → CNB → AtomGit；显式 Gitee 保持国内顺序。语言/地区/时区/IP 四维判定不变。
+- **自动检查更新**：四源检查；CNB / AtomGit 读取各自仓库公开的 `update-manifest.json`（匿名可读、客户端无令牌），附件地址按当前镜像生成。
+- **下载安装包**：桌面端与安卓端候选地址按四源顺序生成；桌面换源时先探测优先镜像附件是否存在。
+- **下载模型权重**：手写增强模型包同步发布到 CNB 与 AtomGit，模型下载同样按四源顺序回退，两端一致。
+- **官网 HTML**：Windows 下载菜单新增 CNB、AtomGit 发布页入口，英文页同步；Gitee 仍为国内首推。
+
+## 2. 说明：四平台代码同步
+
+- 从 1.4.12.18 起，代码更新同步 GitHub、Gitee、CNB（cnb.cool）、AtomGit（atomgit.com）四个平台，发布附件同步上传四平台 Release（Gitee 维持只留最新两版附件）。
+
+## 3. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1218.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.18。
+
+---
+
+<a id="141218"></a>
+## English
+
+**English** | [中文](#141218)
+
+Update level: recommended (CNB and AtomGit mirrors for downloads and update checks, all five channels)
+
+> **In one line**: Adds CNB and AtomGit mirrors for update checks, installer and model downloads with Gitee-first fallback chain; website updated.
+
+## 1. New: CNB and AtomGit mirrors (four-source chain)
+
+- **Order**: domestic defaults Gitee -> CNB -> AtomGit -> GitHub with per-source retry and fallback; overseas or explicit GitHub puts GitHub first with fallback GitHub -> Gitee -> CNB -> AtomGit; explicit Gitee keeps the domestic order. The four-signal scoring is unchanged.
+- **Update checks**: four sources; CNB and AtomGit read the public `update-manifest.json` in each repository (anonymous, no token in the client) and build asset URLs for that mirror.
+- **Installer downloads**: desktop and Android candidate URLs follow the four-source order; the desktop probes preferred mirrors before choosing a URL after a fallback.
+- **Model weights**: the handwriting model package is published to CNB and AtomGit too and downloaded with the same fallback chain on both platforms.
+- **Website HTML**: the Windows download menu adds CNB and AtomGit release-page entries with the English page updated; Gitee stays the recommended domestic option.
+
+## 2. Note: four-platform code sync
+
+- Starting with 1.4.12.18 code updates are pushed to GitHub, Gitee, CNB (cnb.cool) and AtomGit (atomgit.com), and release assets are uploaded to all four (Gitee keeps only the latest two versions' assets).
+
+## 3. Five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1218.0), Linux AppImage, Android APK and the WinGet manifest are all 1.4.12.18.
 # 1.4.12.17（2026-12-21）
 
 **中文** | [English](#141217)

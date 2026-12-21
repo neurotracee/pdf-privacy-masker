@@ -65,6 +65,25 @@ GITEE_PAGE = "https://gitee.com/%s/releases/latest" % GITEE_REPO
 # （会 302 到 attach_files/<id>）。有了它，即使这一版是从 GitHub 查到的，
 # 也能把下载指回 Gitee——国内 GitHub 的 CDN 基本下不动，Gitee 反而快。
 GITEE_DL = "https://gitee.com/%s/releases/download/%%s/%%s" % GITEE_REPO
+GITHUB_DL = "https://github.com/%s/releases/download/%%s/%%s" % GITHUB_REPO
+
+# 国内镜像补充：CNB 与 AtomGit（v1.4.12.18 起）。更新检查读两份仓库里的
+# update-manifest.json（匿名可读，不依赖需登录的 API），附件直接从各自 Release 下载。
+CNB_REPO = "neurotracee/pdf-privacy-masker"
+ATOMGIT_REPO = "neurotracee/pdf-privacy-masker"
+CNB_REPO_PAGE = "https://cnb.cool/%s/-/releases" % CNB_REPO
+ATOMGIT_REPO_PAGE = "https://atomgit.com/%s/releases" % ATOMGIT_REPO
+CNB_MANIFEST_URL = "https://cnb.cool/%s/-/git/raw/main/update-manifest.json" % CNB_REPO
+ATOMGIT_MANIFEST_URL = "https://raw.atomgit.com/%s/raw/main/update-manifest.json" % ATOMGIT_REPO
+CNB_DL = "https://cnb.cool/%s/-/releases/download/%%s/%%s" % CNB_REPO
+ATOMGIT_DL = "https://atomgit.com/%s/releases/download/%%s/%%s" % ATOMGIT_REPO
+# 四个下载源的附件地址模板（按 key 排序，不依赖 order 的字典顺序）
+MIRROR_DL = {
+    "gitee": GITEE_DL,
+    "cnb": CNB_DL,
+    "atomgit": ATOMGIT_DL,
+    "github": GITHUB_DL,
+}
 
 UPDATE_TIMEOUT = 10      # 秒；单次请求上限。
                          # 原来是 8 秒，移动网络/首次解析常常刚过线就被判死，
@@ -96,6 +115,10 @@ ALLOWED_HOSTS = (
     "gitee.com",
     # Gitee 的附件会 302 到自己的 CDN，不放行的话国内下载反而会被白名单挡住
     "giteeusercontent.com",
+    # CNB 与 AtomGit 的公开镜像（下载会 302 到各自 CDN；清单走各自 raw 域名）
+    "cnb.cool",
+    "atomgit.com",
+    "raw.atomgit.com",
 )
 
 
@@ -473,8 +496,14 @@ def parse_digest(body, items=True):
 
 def _channels(prefer_gitee):
     gitee = {"name": "gitee", "label": "Gitee", "api": GITEE_API, "page": GITEE_PAGE}
+    cnb = {"name": "cnb", "label": "CNB", "api": CNB_MANIFEST_URL, "page": CNB_REPO_PAGE,
+           "manifest": True}
+    atomgit = {"name": "atomgit", "label": "AtomGit", "api": ATOMGIT_MANIFEST_URL,
+               "page": ATOMGIT_REPO_PAGE, "manifest": True}
     github = {"name": "github", "label": "GitHub", "api": GITHUB_API, "page": GITHUB_PAGE}
-    return [gitee, github] if prefer_gitee else [github, gitee]
+    if prefer_gitee:
+        return [gitee, cnb, atomgit, github]
+    return [github, gitee, cnb, atomgit]
 
 
 def system_lang_state():
@@ -787,8 +816,14 @@ def resolve_source(pref=None, ui_lang=None, probe=False):
 
 
 def source_order(pref=None, ui_lang=None, probe=False):
-    """下载源优先级：国内环境 ["gitee", "github"]，海外环境 ["github", "gitee"]。"""
-    return ["gitee", "github"] if resolve_source(pref, ui_lang, probe) == "gitee" else ["github", "gitee"]
+    """下载源优先级（四源）：
+
+    - 国内环境（默认）：Gitee → CNB → AtomGit → GitHub；
+    - 显式 GitHub 或综合判定海外：GitHub → Gitee → CNB → AtomGit。
+    """
+    if resolve_source(pref, ui_lang, probe) == "gitee":
+        return ["gitee", "cnb", "atomgit", "github"]
+    return ["github", "gitee", "cnb", "atomgit"]
 
 
 # ---------------------------------------------------------------- 网络
@@ -887,6 +922,31 @@ def _fetch_releases(ch, user_agent, tries):
     GitHub，而国内 GitHub 往往更连不上）。遇到限流也立刻收手，但保留结果。
     """
     data = _fetch_with_retry(ch, user_agent, tries)
+    if ch.get("manifest"):
+        # 清单镜像（CNB / AtomGit）：仓库里的 update-manifest.json 是一个 releases 数组，
+        # 里面只记附件文件名；这里按当前镜像补上可下载地址，再交给 parse_releases。
+        rels = data.get("releases") if isinstance(data, dict) else data
+        if not isinstance(rels, list):
+            raise ValueError("manifest is not a list")
+        tpl = MIRROR_DL.get(ch.get("name"), "")
+        out = []
+        for rel in rels:
+            if not isinstance(rel, dict):
+                continue
+            r = dict(rel)
+            r.setdefault("draft", False)
+            r.setdefault("prerelease", False)
+            tag = str(r.get("tag_name") or "")
+            assets = []
+            for a in r.get("assets") or []:
+                nm = a.get("name") if isinstance(a, dict) else a
+                if not nm:
+                    continue
+                assets.append({"name": str(nm),
+                               "browser_download_url": (tpl % (tag, str(nm))) if tpl else ""})
+            r["assets"] = assets
+            out.append(r)
+        return out
     if not isinstance(data, list) or len(data) < API_PER_PAGE:
         return data
     out = list(data)
@@ -915,6 +975,14 @@ def gitee_asset_url(tag, asset_name):
     if not tag or not asset_name:
         return ""
     return GITEE_DL % (tag, asset_name)
+
+
+def mirror_asset_url(source, tag, asset_name):
+    """按镜像名（gitee / cnb / atomgit / github）拼附件下载地址。"""
+    if not tag or not asset_name:
+        return ""
+    tpl = MIRROR_DL.get((source or "").strip().lower())
+    return (tpl % (tag, asset_name)) if tpl else ""
 
 
 def _probe(url, timeout=4.0):
@@ -1103,36 +1171,41 @@ def check_update(current, suffix, t, ui_lang=None, source=None, order=None):
                 "digest": parse_digest(it.get("body") or ""),
                 "page": it.get("page") or ch["page"],
             })
-        # 下载地址：按多维判定的源优先级排（国内环境 Gitee 在前，海外环境 GitHub 在前）。
-        # 国内环境即使这一版是从 GitHub 查到的，只要 Gitee 同名附件还在，也把下载指回 Gitee；
-        # 海外环境反过来，GitHub 原地址优先、Gitee 作备用，不强迫绕远。
+        # 下载地址：按多维判定的源优先级排（国内：Gitee → CNB → AtomGit → GitHub；
+        # 海外/显式 GitHub：GitHub → Gitee → CNB → AtomGit）。
+        # 真实运行（order is None）时，对排在当前通道之前的镜像做个 HEAD 探活，
+        # 确认附件确实在就把它放前面（例如这一版从 GitHub 查到、但 Gitee 附件还在）。
+        # 测试/固定通道（order 不为空）不联网，保持原通道给出的地址。
         dl = got["url"]
-        urls = [dl] if dl else []
-        if got.get("asset"):
+        urls = []
+        if order is not None:
+            urls = [dl] if dl else []
+        elif got.get("asset"):
             tag = got.get("tag")
             asset = got["asset"]
-            g = gitee_asset_url(tag, asset)
-            gh = ("https://github.com/%s/releases/download/%s/%s" % (GITHUB_REPO, tag, asset)
-                  if tag and asset else "")
-            if src == "github":
-                if gh and allowed_download(gh):
-                    if label == "GitHub":
-                        if gh not in urls:
-                            urls.insert(0, gh)
-                    elif order is not None or _probe(gh):
-                        # 只有确认 GitHub 附件真的在才换到第一顺位，免得把用户引到 404
-                        urls.insert(0, gh)
-                if g and g not in urls:
-                    urls.append(g)
+            names = [c["name"] for c in _channels(src == "gitee")]
+            ordered = []
+            for nm in names:
+                u = mirror_asset_url(nm, tag, asset)
+                if u and allowed_download(u) and u not in ordered:
+                    ordered.append(u)
+            first = ""
+            for u in ordered:
+                if u == dl:
+                    break
+                if _probe(u, timeout=2.5):
+                    first = u
+                    break
+            if first:
+                urls = [first] + [u for u in ordered if u != first]
+                if dl and dl not in urls:
+                    urls.append(dl)
             else:
-                if g and g not in urls:
-                    # 只有确认附件真的在才换，免得把用户引到一个 404 页面
-                    if label != "Gitee" and _probe(g):
-                        urls.insert(0, g)
-                    else:
-                        urls.append(g)
-            urls = list(dict.fromkeys([u for u in urls if u]))
-            dl = urls[0] if urls else dl
+                urls = [dl] + [u for u in ordered if u != dl] if dl else ordered
+        else:
+            urls = [dl] if dl else []
+        urls = list(dict.fromkeys([u for u in urls if u]))
+        dl = urls[0] if urls else dl
         return {
             "ok": True,
             "current": current,
