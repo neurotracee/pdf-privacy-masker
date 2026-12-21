@@ -6,8 +6,13 @@
 # 依赖 secret：GITEE_TOKEN —— Gitee 私人令牌，需要有该仓库的 projects 权限。
 # 没配置时这个任务会跳过并打印提示，不会让 CI 变红。
 #
-# 注意：这里用普通 push 而不是 --force。万一哪天 Gitee 侧出现了本地提交（分叉），
-# 宁可让任务失败提醒人看一眼，也不要静默覆盖掉对方的东西。
+# 注意：GitHub 侧如果经由 API 生成「等价提交」（本地 git push 到 github 不通时的做法），
+# 两边提交 SHA 不同但内容树（tree）完全相同，普通 push 会永远非快进失败。
+# 因此这里以「树哈希一致」为同步判据：
+#   - main 树一致 → 跳过 main 推送（不报红）；
+#   - main 树不同 → 强制把 GitHub main 镜像到 Gitee（Gitee 是镜像，内容以 GitHub 为准）；
+#   - 每个 tag 也按树哈希逐个比对，仅内容不同的 tag 才强制同步。
+# 这样既不会因为 SHA 分叉误报红，也能在任一侧内容真的变化时自动同步。
 
 name: mirror-gitee
 
@@ -64,10 +69,31 @@ jobs:
             return 1
           }
 
-          push_retry "$REMOTE" "HEAD:refs/heads/main"
+          gh_tree=$(git rev-parse "HEAD^{tree}")
+          gitee_tree=""
+          if git fetch --no-tags "$REMOTE" main; then
+            gitee_tree=$(git rev-parse "FETCH_HEAD^{tree}")
+          fi
 
-          # tag 是 Gitee Releases 的锚点，缺了国内就下不到包。
-          # 必须带 --force：Gitee 侧多数 tag 早就存在，普通推送会整条被拒
-          # （already exists），而且这里要的正是「镜像与 GitHub 完全一致」，
-          # 万一某个 tag 在两边指向不同提交，也应该以 GitHub 为准。
-          push_retry "$REMOTE" --tags --force
+          if [ "$gitee_tree" = "$gh_tree" ]; then
+            echo "Gitee main 内容已一致（树哈希 $gh_tree 相同；提交 SHA 不同属正常等价提交），跳过 main 推送。"
+          else
+            echo "Gitee main 树哈希不同（Gitee=${gitee_tree:-缺失} GitHub=${gh_tree}），强制镜像同步。"
+            push_retry "$REMOTE" --force "HEAD:refs/heads/main"
+          fi
+
+          # 一次取回 Gitee 全部 tag 的引用，逐个按树哈希判断：内容相同不重复推，内容不同（或缺失）才强制同步。
+          git fetch --no-tags "$REMOTE" '+refs/tags/*:refs/remotes/gitee-tags/*' || true
+          for t in $(git tag); do
+            ht=$(git rev-parse "${t}^{tree}")
+            gt=""
+            if git rev-parse -q --verify "refs/remotes/gitee-tags/${t}" >/dev/null; then
+              gt=$(git rev-parse "refs/remotes/gitee-tags/${t}^{tree}" 2>/dev/null || true)
+            fi
+            if [ "$gt" = "$ht" ]; then
+              echo "tag ${t} 内容已一致，跳过。"
+            else
+              echo "同步 tag ${t}（Gitee=${gt:-缺失} GitHub=${ht}）。"
+              push_retry "$REMOTE" --force "refs/tags/${t}:refs/tags/${t}"
+            fi
+          done
