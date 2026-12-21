@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-21 · 1.4.12.16：手写体增强（实验）五端上线
+- 做了什么：桌面操作栏/安卓页头新增「手写体增强（实验）」；按需下载 PP-OCRv6_small（det+rec ONNX，Apache-2.0，zip 26,062,447B）到用户数据目录；默认扫描后用独立引擎再扫一遍（全部页/自选页），与已有 findings/橡皮擦重叠去重，只追加新命中（note=手写增强、src=handwrite、hw 前缀），支持整批撤销/重做、橡皮擦、手动框选、双击取消；Gitee 优先、GitHub 回退，各重试 1 次，校验大小与 SHA256。
+- 改了哪些文件：pdfmask.py、pdfmask_ocr.py、pdfmask_webui.py、pdfmask_update.py（忽略预发布/非点分 tag）、android OcrEngine/HandwriteModel/AppViewModel/HandwriteDialog/WorkScreen/App/Updater、dev/sync_gitee_releases.py（is_app_tag 过滤模型 Release）、version_info.txt、CHANGELOG、release/v1.4.12.16、docs/21、站点与清单；版本 1.4.12.16。
+- 怎么验证的：test_name_rules 140/140、更新器/站点测试全过、release_gate、五渠道核验；桌面 HTTP 端到端：下载 13s 就绪→再扫新增 1 处（hw0）→重复扫 0；exe/AppImage 冒烟通过；安卓 compile+assembleRegularRelease 通过（versionCode 1041216）。
+- 发布：模型包放两平台预发布 Release ocr-model-ppocrv6-small-20261221（GitHub/Gitee 均上传、Gitee 302 可下）；commit 6b4f4e9（Gitee）/6dc9c2ab（GitHub API 推送），tag v1.4.12.16 两端已更新；GitHub Release 四附件+校验文件已替换为修复后产物，Gitee 用 --replace-assets 重传。
+- 本次未做，留待下次：安卓真机手写样本回归；多权重并行投票未做（仅先上 v6_small 一套）。
+
 ## 2026-12-20 · 1.4.12.15：Rev9 英文深度复核 + 第四轮 English 专项合并修复
 - 做了什么：OCR `_latin_respace` 还原英文词间空格+词表；英文姓名全大写/称谓/倒序/重音/跨行/中英角色；合同短语降噪；测试卡去低熵+Amex 4-6-5；护照/MRZ/免费与国际号码/空格SSN；多国地址与标签整段/跨行；内嵌图按默认与1.8倍双识别择优；安卓 Tables/Detector 同步 + NameScanTest 补4项。
 - 改了哪些文件：pdfmask.py、pdfmask_ocr.py、android Detector/Tables/NameScanTest、dev/test_name_rules.py、CHANGELOG、release/v1.4.12.15、docs/20、version_info.txt、build.gradle.kts、站点与清单；版本号 1.4.12.15（多枚 P0 按规则进两位）。
