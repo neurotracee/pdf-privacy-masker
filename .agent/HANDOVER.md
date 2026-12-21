@@ -24,7 +24,9 @@
 - 结论：四平台内容一致——main 树哈希同为 `c620f2d`（GitHub `f543779` / Gitee·CNB·AtomGit `aab3105`），tag `v1.4.12.18` 树哈希同为 `54b5a5a`（GitHub `b8e9c22` / 其余 `1297f43`）；四平台 Release 均含 6 个附件且大小与本地一致（4 包 + 2 校验文件），CNB/AtomGit 另有模型 Release。
 - 邮件判断：`mirror-gitee` 失败邮件真实存在但非提交缺失——1.4.12.16 起 GitHub 侧走 API 等价提交（SHA 链与 Gitee 不同、树内容相同），该工作流按设计普通 push 不 force，故非快进被拒；1.4.12.15 及之前的运行均 success。旧邮件（12-20 selfcheck `b67a8dc`、pages `82f36a6`、模型 tag 04:50 linux-appimage）均已被后续成功运行/新提交覆盖；当前 main 的 selfcheck 成功，pages 上次运行（`8afc916`）成功。
 - 改了哪些文件：`AGENTS.md` 新增第 13 条「核查不下载文件回来」（只用 `ls-remote`/API/HEAD 元数据，不下载附件）；本 HANDOVER。
-- 本次未做，留待下次：`mirror-gitee` 工作流自 1.4.12.16 起持续红（非快进拒绝），是否改造成「树哈希相同即 force / 或直接跳过并提示已由本机四平台同步」需用户点头；工作区残留未跟踪 `.github/scripts/apply_main_seo_patch.py` 与 `.github/workflows/apply-main-seo-patch.yml`（提交里已移除，本地残留），未处理。
+- 根治（治标又治本，用户授权自行决定）：① `mirror-gitee.yml` 改为以树哈希为判据——main 树相同则跳过不报红，树不同才强制镜像；56 个 tag 一次性取回后逐个比树哈希，只同步内容不同/缺失的 tag（根除等价提交 SHA 分叉导致的必红）；② 工作区入口 AGENTS.md 改指现行仓库 `D:\PDF隐私打码工具-开源包`（旧 junction 检出已过期仅保留提醒）；③ 删除已从提交移除的残留 `.github/scripts/apply_main_seo_patch.py` 与 `.github/workflows/apply-main-seo-patch.yml`；④ `AGENTS.md` 新增第 18 条「既治标又治本」长期准则。
+- 验证：提交后四平台 main 树哈希一致、触发 `mirror-gitee` 运行结论见当日日志。
+- 本次未做，留待下次：无（旧路径 `C:\Users\YB\pdf-privacy-masker-temp` 旧检出未删，保留只读备份）。
 
 ## 2026-12-21 · 1.4.12.18：新增 CNB/AtomGit 下载镜像（四源优先链）四平台同步
 - 用户要求：五端推很小版本，更新检查/安装包/模型权重都支持 CNB 与 AtomGit；顺序一般 Gitee → 这两个 → GitHub；HTML 官网也加这两个入口；并明确以后代码更新同步四平台（GitHub/Gitee/CNB/AtomGit）。
