@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-21 · 四平台提交与 Release 复核 + 邮件判断 + 「核查不下载」准则
+- 做了什么：核对四平台 main / tag / Release 附件；读近期邮件逐条比对时间戳与提交 SHA 后判断。
+- 结论：四平台内容一致——main 树哈希同为 `c620f2d`（GitHub `f543779` / Gitee·CNB·AtomGit `aab3105`），tag `v1.4.12.18` 树哈希同为 `54b5a5a`（GitHub `b8e9c22` / 其余 `1297f43`）；四平台 Release 均含 6 个附件且大小与本地一致（4 包 + 2 校验文件），CNB/AtomGit 另有模型 Release。
+- 邮件判断：`mirror-gitee` 失败邮件真实存在但非提交缺失——1.4.12.16 起 GitHub 侧走 API 等价提交（SHA 链与 Gitee 不同、树内容相同），该工作流按设计普通 push 不 force，故非快进被拒；1.4.12.15 及之前的运行均 success。旧邮件（12-20 selfcheck `b67a8dc`、pages `82f36a6`、模型 tag 04:50 linux-appimage）均已被后续成功运行/新提交覆盖；当前 main 的 selfcheck 成功，pages 上次运行（`8afc916`）成功。
+- 改了哪些文件：`AGENTS.md` 新增第 13 条「核查不下载文件回来」（只用 `ls-remote`/API/HEAD 元数据，不下载附件）；本 HANDOVER。
+- 本次未做，留待下次：`mirror-gitee` 工作流自 1.4.12.16 起持续红（非快进拒绝），是否改造成「树哈希相同即 force / 或直接跳过并提示已由本机四平台同步」需用户点头；工作区残留未跟踪 `.github/scripts/apply_main_seo_patch.py` 与 `.github/workflows/apply-main-seo-patch.yml`（提交里已移除，本地残留），未处理。
+
 ## 2026-12-21 · 1.4.12.18：新增 CNB/AtomGit 下载镜像（四源优先链）四平台同步
 - 用户要求：五端推很小版本，更新检查/安装包/模型权重都支持 CNB 与 AtomGit；顺序一般 Gitee → 这两个 → GitHub；HTML 官网也加这两个入口；并明确以后代码更新同步四平台（GitHub/Gitee/CNB/AtomGit）。
 - 实现：四源顺序 国内 gitee→cnb→atomgit→github，海外/显式 github 则 github→gitee→cnb→atomgit；桌面 `pdfmask_update` 新增 CNB/AtomGit 通道（CNB raw update-manifest.json；AtomGit 固定 tag `update-manifest` 的 Release 附件，raw 预览被白名单拦）、MIRROR_DL 四模板、source_order 四源；安卓 `Updater` 新增 CNB/ATOMGIT 通道与 enrichManifest、downloadUrls 四源、`DownloadSource.sourceOrder/order` 四源；模型下载两端加 CNB/AtomGit 地址。
