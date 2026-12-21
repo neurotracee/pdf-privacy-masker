@@ -118,19 +118,34 @@ object DownloadSource {
         )
     }
 
-    /** 显式更新源优先；auto 时走多维判定。 */
+    private val SOURCE_NAMES = listOf("gitee", "cnb", "atomgit", "github")
+
+    /** 用户强制指定的源（gitee / cnb / atomgit / github）；auto/空/非法值返回 null。 */
+    fun forcedSource(updateSource: String?): String? {
+        val p = (updateSource ?: "auto").trim().lowercase(Locale.US)
+        return if (p in SOURCE_NAMES) p else null
+    }
+
+    /** 显式更新源是否优先 Gitee（仅用于旧的布尔判断；四源完整排序见 [sourceOrder]）。 */
     fun preferGiteeFor(ctx: Context, updateSource: String?): Boolean {
-        return when ((updateSource ?: "auto").trim().lowercase(Locale.US)) {
+        return when (forcedSource(updateSource)) {
             "gitee" -> true
-            "github" -> false
+            "github", "cnb", "atomgit" -> false
             else -> preferGitee(ctx)
         }
     }
 
-    /** 四源优先级：国内 Gitee→CNB→AtomGit→GitHub；海外/显式 GitHub 反之（GitHub 先）。 */
-    fun sourceOrder(ctx: Context, updateSource: String?): List<String> =
-        if (preferGiteeFor(ctx, updateSource)) listOf("gitee", "cnb", "atomgit", "github")
+    /**
+     * 四源优先级：
+     * - auto：国内 Gitee→CNB→AtomGit→GitHub；海外 GitHub→Gitee→CNB→AtomGit；
+     * - 强制某个源：该源排第一，其余按 Gitee→CNB→AtomGit→GitHub 补位。
+     */
+    fun sourceOrder(ctx: Context, updateSource: String?): List<String> {
+        val forced = forcedSource(updateSource)
+        if (forced != null) return listOf(forced) + SOURCE_NAMES.filter { it != forced }
+        return if (preferGitee(ctx)) SOURCE_NAMES
         else listOf("github", "gitee", "cnb", "atomgit")
+    }
 
     /** 候选下载地址按 [sourceOrder] 排序，空地址自动跳过。 */
     fun order(

@@ -498,16 +498,27 @@ def parse_digest(body, items=True):
 
 # ---------------------------------------------------------------- 通道定义
 
+DOWNLOAD_SOURCES = ("gitee", "cnb", "atomgit", "github")
+
+
 def _channels(prefer_gitee):
-    gitee = {"name": "gitee", "label": "Gitee", "api": GITEE_API, "page": GITEE_PAGE}
-    cnb = {"name": "cnb", "label": "CNB", "api": CNB_MANIFEST_URL, "page": CNB_REPO_PAGE,
-           "manifest": True}
-    atomgit = {"name": "atomgit", "label": "AtomGit", "api": ATOMGIT_MANIFEST_URL,
-               "page": ATOMGIT_REPO_PAGE, "manifest": True}
-    github = {"name": "github", "label": "GitHub", "api": GITHUB_API, "page": GITHUB_PAGE}
-    if prefer_gitee:
-        return [gitee, cnb, atomgit, github]
-    return [github, gitee, cnb, atomgit]
+    """按优先顺序返回通道定义。
+
+    ``prefer_gitee`` 可以是布尔值（True=国内四源顺序，False=海外四源顺序），
+    也可以是源名列表（例如 ``source_order()`` 的结果，支持强制某个源排第一）。
+    """
+    defs = {
+        "gitee": {"name": "gitee", "label": "Gitee", "api": GITEE_API, "page": GITEE_PAGE},
+        "cnb": {"name": "cnb", "label": "CNB", "api": CNB_MANIFEST_URL, "page": CNB_REPO_PAGE,
+                "manifest": True},
+        "atomgit": {"name": "atomgit", "label": "AtomGit", "api": ATOMGIT_MANIFEST_URL,
+                    "page": ATOMGIT_REPO_PAGE, "manifest": True},
+        "github": {"name": "github", "label": "GitHub", "api": GITHUB_API, "page": GITHUB_PAGE},
+    }
+    if isinstance(prefer_gitee, (list, tuple)):
+        return [defs[n] for n in prefer_gitee if n in defs]
+    order = DOWNLOAD_SOURCES if prefer_gitee else ("github", "gitee", "cnb", "atomgit")
+    return [defs[n] for n in order]
 
 
 def system_lang_state():
@@ -807,14 +818,20 @@ def prefer_gitee(ui_lang=None, probe=False):
                                 sig.get("utc_offset"), sig.get("ip")) >= 1
 
 
-def resolve_source(pref=None, ui_lang=None, probe=False):
-    """把设置里的 updateSource 解析成具体通道：``"gitee"`` 或 ``"github"``。
-
-    ``pref`` 为 "auto" / 空 / 非法值时走多维环境判定（默认国内优先）；
-    显式选择 "gitee"/"github" 时尊重用户选择。
-    """
+def forced_source(pref=None):
+    """用户强制指定的源（gitee / cnb / atomgit / github）；auto/空/非法值返回 None。"""
     p = (pref or "auto").strip().lower()
-    if p in ("gitee", "github"):
+    return p if p in DOWNLOAD_SOURCES else None
+
+
+def resolve_source(pref=None, ui_lang=None, probe=False):
+    """把设置里的 updateSource 解析成首选通道。
+
+    ``pref`` 为 "auto" / 空 / 非法值时走四维环境判定（默认国内优先，返回 "gitee"/"github"）；
+    显式指定 gitee / cnb / atomgit / github 时直接尊重用户选择。
+    """
+    p = forced_source(pref)
+    if p:
         return p
     return "gitee" if prefer_gitee(ui_lang, probe=probe) else "github"
 
@@ -822,10 +839,14 @@ def resolve_source(pref=None, ui_lang=None, probe=False):
 def source_order(pref=None, ui_lang=None, probe=False):
     """下载源优先级（四源）：
 
-    - 国内环境（默认）：Gitee → CNB → AtomGit → GitHub；
-    - 显式 GitHub 或综合判定海外：GitHub → Gitee → CNB → AtomGit。
+    - 国内环境（默认 auto）：Gitee → CNB → AtomGit → GitHub；
+    - 综合判定海外（auto）：GitHub → Gitee → CNB → AtomGit；
+    - 用户强制指定某个源：该源排第一，其余按 Gitee → CNB → AtomGit → GitHub 补位。
     """
-    if resolve_source(pref, ui_lang, probe) == "gitee":
+    p = forced_source(pref)
+    if p:
+        return [p] + [x for x in DOWNLOAD_SOURCES if x != p]
+    if prefer_gitee(ui_lang, probe=probe):
         return ["gitee", "cnb", "atomgit", "github"]
     return ["github", "gitee", "cnb", "atomgit"]
 
@@ -1128,13 +1149,19 @@ def check_update(current, suffix, t, ui_lang=None, source=None, order=None):
     current : 当前版本号（四段，例如 1.4.6.1；老的三段写法会自动补 0）
     suffix  : 本平台安装包后缀（.exe / .apk）
     t       : 中英双语翻译函数 t(zh, en)
-    source  : 设置里的更新源："auto" / "gitee" / "github"
+    source  : 设置里的更新源："auto" / "gitee" / "cnb" / "atomgit" / "github"
     """
     cur = ver_tuple(current) or (0,) * VER_SEG
     # 真实发起的检查允许探测一次 IP 归属（12 小时缓存）；测试传入固定 order 时不联网
-    src = resolve_source(source, ui_lang, probe=(order is None))
-    # 指定源优先；它连不上时仍然回退到另一个通道，保证「有网就能查到更新」
-    chans = order or _channels(src == "gitee")
+    if order is None:
+        order_names = source_order(source, ui_lang, probe=True)
+        src = order_names[0]
+        chans = _channels(order_names)
+    else:
+        order_names = None
+        src = resolve_source(source, ui_lang, probe=False)
+        chans = order
+    # 指定源/强制源优先；它连不上时按剩余四源顺序回退，保证「有网就能查到更新」
     wanted_label = chans[0]["label"] if chans else ""
     errors = []
     seen_no_asset = None
@@ -1187,7 +1214,7 @@ def check_update(current, suffix, t, ui_lang=None, source=None, order=None):
         elif got.get("asset"):
             tag = got.get("tag")
             asset = got["asset"]
-            names = [c["name"] for c in _channels(src == "gitee")]
+            names = order_names or [c["name"] for c in _channels(src == "gitee")]
             ordered = []
             for nm in names:
                 u = mirror_asset_url(nm, tag, asset)

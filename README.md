@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <sub>GitHub 仓库：<a href="https://github.com/neurotracee/pdf-privacy-masker">github.com/neurotracee/pdf-privacy-masker</a>（首次创建：2026年11月1日）</sub><br>
+  <sub>GitHub 仓库：<a href="https://github.com/neurotracee/pdf-privacy-masker">https://github.com/neurotracee/pdf-privacy-masker</a>（首次创建：2026年11月1日）</sub><br>
   <sub>Gitee 仓库：<a href="https://gitee.com/bio234/pdf-privacy-masker">gitee.com/bio234/pdf-privacy-masker</a>（首次创建：2026年11月6日）</sub><br>
   <sub>CNB 仓库：<a href="https://cnb.cool/neurotracee/pdf-privacy-masker">cnb.cool/neurotracee/pdf-privacy-masker</a>（首次创建：2026年12月21日）</sub><br>
   <sub>AtomGit 仓库：<a href="https://atomgit.com/neurotracee/pdf-privacy-masker">atomgit.com/neurotracee/pdf-privacy-masker</a>（首次创建：2026年12月21日）</sub><br>
@@ -318,7 +318,7 @@ winget install --id Neurotracee.PDFPrivacyMasker
 
 ### 设置面板里的几个开关
 
-- **检查更新**：打开时静默查一次，有新版本才提示；设置里也可以改成只手动查。断网就跳过，不影响打码。安卓端在应用内下载安装包并交给系统安装器。更新内容的详细说明都写在发布页：[Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases)。
+- **检查更新**：打开时静默查一次，有新版本才提示；设置里也可以改成只手动查。断网就跳过，不影响打码。安卓端在应用内下载安装包并交给系统安装器。设置 → 更新源默认「自动（按规则）」，可强制指定 Gitee / CNB / AtomGit / GitHub 任一源。更新内容的详细说明都写在发布页：[Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases)。
 - **界面语言**：中英文一键切换，立即生效不用重启，选择存在 `settings.json` 里，下次打开还是这个语言。
 - **按返回 / 左右滑手势（v1.4.5 起，安卓）**：工作区里还开着文件时，返回键和全面屏手势会先问一句——**继续编辑** / **保存后离开** / **直接离开**。直接离开是回主页，不是关应用；在主页再按返回才是退出。
 
@@ -842,7 +842,7 @@ The picker is the native Windows folder dialog; you can also paste a path direct
 
 ### The switches in Settings
 
-- **Check for updates**: one silent check at launch, offering an update only when a newer build exists; Settings can switch it to manual only. Offline, it is skipped silently and the app stays fully usable. On Android the installer is downloaded inside the app and handed to the system installer. Detailed notes for each version live on the release pages: [Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases).
+- **Check for updates**: one silent check at launch, offering an update only when a newer build exists; Settings can switch it to manual only. Offline, it is skipped silently and the app stays fully usable. On Android the installer is downloaded inside the app and handed to the system installer. Settings → Update source defaults to Auto (by rules) and can force Gitee, CNB, AtomGit or GitHub. Detailed notes for each version live on the release pages: [Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases).
 - **Language** switches the whole interface between Chinese and English instantly, no restart. The choice is remembered in `settings.json`.
 - **Back button / edge swipe (Android, since v1.4.5)**: while a file is open, both the back button and the full-screen gestures are caught and a small dialog offers **Keep editing** / **Save, then leave** (only once a result exists) / **Leave anyway**. Leaving returns to the app's home screen, not out of the app. Back from the home screen is what exits.
 

@@ -1,3 +1,56 @@
+# 1.4.12.19（2026-12-21）
+
+**中文** | [English](#141219)
+
+更新级别：建议（更新源支持自动或强制指定四源之一，五端同步）
+
+> **一句话**：更新检查与安装包下载可在「自动」之外强制指定 Gitee / CNB / AtomGit / GitHub 任一源；默认仍是自动，按四维规则选源并四源回退，两端一致，官网与 README 同步更新。
+
+> 装之前请看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)。
+
+## 1. 新增：更新源可选「自动」或强制指定四源之一（Windows + 安卓）
+
+- **默认仍是自动**：延续四维综合判定（系统语言、地区、时区、IP 归属）；国内按 Gitee → CNB → AtomGit → GitHub 回退，海外按 GitHub → Gitee → CNB → AtomGit 回退。
+- **可强制指定某个源**：设置 → 更新源新增 Gitee / CNB / AtomGit / GitHub 四个强制选项（与「自动（按规则）」并列）。更新检查、安装包候选下载地址、手写增强模型包下载都优先走该源；该源连不上或限流时仍按 Gitee → CNB → AtomGit → GitHub 补位，并在结果里写明实际使用的源。
+- **两端同步**：桌面端与安卓端设置均为同样五个选项，默认「自动（按规则）」，已有配置无需迁移。
+
+## 2. 说明：官网与 README 多平台规范
+
+- 官网首页顶部「去仓库」菜单与页脚「关于这个项目」新增 CNB、AtomGit 两个独立入口，JSON-LD sameAs 同步，中英文页一致。
+- README 置顶补 CNB、AtomGit 仓库链接与首次创建日期（北京时间 2026年12月21日）；README 仓库内图片统一改为绝对地址，修复 CNB / AtomGit 部分图片无法显示。
+
+## 3. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1219.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.19。
+
+---
+
+<a id="141219"></a>
+## English
+
+**English** | [中文](#141219)
+
+Update level: recommended (update source can stay on Auto or force one of four sources; all five channels)
+
+> **In one line**: Update checks and installer downloads can force Gitee, CNB, AtomGit or GitHub, or stay on Auto with four-source fallback; docs updated too.
+
+> Before installing, read [Before You Install](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md).
+
+## 1. New: update source can stay on Auto or force one of four sources (Windows + Android)
+
+- **Auto remains the default**: the four-signal scoring (system language, region, time zone, IP country) is unchanged; domestic environments fall back Gitee → CNB → AtomGit → GitHub and overseas Auto picks GitHub → Gitee → CNB → AtomGit.
+- **Force a specific source**: Settings → Update source adds Gitee, CNB, AtomGit and GitHub choices next to "Auto (by rules)". Update checks, installer candidate URLs and the handwriting model download try the forced source first; if unreachable or rate-limited the other sources are tried in Gitee → CNB → AtomGit → GitHub order and the result states the source actually used.
+- **Both platforms**: desktop and Android offer the same five choices and default to Auto; existing settings need no migration.
+
+## 2. Note: website and README multi-platform rules
+
+- Website header repository menu and footer About links include CNB and AtomGit; JSON-LD sameAs lists both repositories, in both Chinese and English pages.
+- README top lists CNB and AtomGit repositories with creation date (Beijing time, 2026年12月21日); in-repo README images now use absolute URLs so they load on CNB and AtomGit.
+
+## 3. Five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1219.0), Linux AppImage, Android APK and the WinGet manifest are all 1.4.12.19.
+
 # 1.4.12.18（2026-12-21）
 
 **中文** | [English](#141218)

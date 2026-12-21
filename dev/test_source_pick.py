@@ -81,6 +81,14 @@ class SourcePickTest(unittest.TestCase):
             self.assertEqual(U.resolve_source("gitee"), "gitee")
             self.assertEqual(U.resolve_source("github"), "github")
             self.assertEqual(U.resolve_source("GITHUB"), "github")
+            self.assertEqual(U.resolve_source("cnb"), "cnb")
+            self.assertEqual(U.resolve_source(" AtomGit "), "atomgit")
+            self.assertEqual(U.source_order("cnb"), ["cnb", "gitee", "atomgit", "github"])
+            self.assertEqual(U.source_order("atomgit"), ["atomgit", "gitee", "cnb", "github"])
+            self.assertEqual(U.source_order("gitee"), ["gitee", "cnb", "atomgit", "github"])
+            self.assertEqual(U.source_order("github"), ["github", "gitee", "cnb", "atomgit"])
+            self.assertEqual(U.forced_source("auto"), None)
+            self.assertEqual(U.forced_source("nonsense"), None)
 
     def test_ip_parsers_and_score(self):
         self.assertEqual(U._parse_ipip_text("当前 IP：1.1.1.1  来自于：中国 山西 大同 移动"), "domestic")

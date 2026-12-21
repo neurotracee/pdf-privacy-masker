@@ -6,16 +6,16 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * 检查更新：Gitee / GitHub 双通道。
+ * 检查更新：Gitee / CNB / AtomGit / GitHub 四通道。
  *
  * 只向发布页读一次公开的发布列表，不发送任何本地内容。
  * 用系统自带的 HttpURLConnection + org.json，不额外引依赖（走系统默认的
  * TLS 校验，任何版本都不放宽证书）。
  *
- * 通道顺序由设置里的「更新源」决定：用户选了 Gitee / GitHub 就先走那个，
- * 留在「跟随系统」时看环境——简体中文的界面 + 简体中文的系统 → 先 Gitee
- * （国内直连稳定），其他语言 → 先 GitHub。指定的通道连不上会自动换另一个
- * 再试一次，两个都拿不到才报错。环境判断不出来时按中文用户兜底（Gitee）。
+ * 通道顺序由设置里的「更新源」决定：默认为 auto（按系统语言/地区/时区/IP 四维
+ * 综合评分：国内 Gitee→CNB→AtomGit→GitHub，海外 GitHub→Gitee→CNB→AtomGit）；
+ * 用户也可强制指定 gitee / cnb / atomgit / github，该源排第一，其余源按
+ * Gitee→CNB→AtomGit→GitHub 补位。连不上会自动换下一个再试，全部拿不到才报错。
  *
  * 版本号优先从安装包文件名里取（PDFPrivacyMasker-1.4.0-arm64.apk），
  * 文件名没带版本号时退回 release 的 tag（v1.4.0）。
@@ -202,8 +202,8 @@ object Updater {
         return AppPrefs.envPrefersGitee
     }
 
-    /** 设置里的更新源解析成「是否优先 Gitee」 */
-    fun resolve(source: String? = "auto"): Boolean = when ((source ?: "auto").lowercase()) {
+    /** 设置里的更新源解析成「是否优先 Gitee」（仅旧布尔判断；强制 cnb/atomgit 走 [orderFor]） */
+    fun resolve(source: String? = "auto"): Boolean = when (DownloadSource.forcedSource(source)) {
         "gitee" -> true
         "github" -> false
         else -> preferGitee()
@@ -212,6 +212,15 @@ object Updater {
     fun order(preferGitee: Boolean = preferGitee()): List<Channel> =
         if (preferGitee) listOf(GITEE, CNB, ATOMGIT, GITHUB)
         else listOf(GITHUB, GITEE, CNB, ATOMGIT)
+
+    private val ALL_CHANNELS = listOf(GITEE, CNB, ATOMGIT, GITHUB)
+
+    /** 按设置解析通道顺序：auto 用四维规则；强制源排第一，其余按 Gitee→CNB→AtomGit→GitHub 补位。 */
+    fun orderFor(source: String = "auto"): List<Channel> {
+        val forced = DownloadSource.forcedSource(source) ?: return order(preferGitee())
+        val first = ALL_CHANNELS.first { it.name == forced }
+        return listOf(first) + ALL_CHANNELS.filter { it.name != forced }
+    }
 
     fun check(current: String, source: String = "auto"): Result {
         // 调用方都在后台线程；缓存过期时补一次 IP 归属查询（只查国家/地区）
@@ -224,7 +233,7 @@ object Updater {
         val errors = ArrayList<String>()
         var noAsset: Channel? = null
         val preferG = resolve(source)
-        val channels = order(preferG)
+        val channels = orderFor(source)
         val wanted = channels.first()
         var lastWhy = ""
 
@@ -265,7 +274,7 @@ object Updater {
                 // 首选通道没成功才可能走到这里，如实记下来给界面用
                 fallbackFrom = if (ch.label == wanted.label) "" else wanted.label,
                 fallbackWhy = if (ch.label == wanted.label) "" else lastWhy,
-                urls = downloadUrls(got.url, got.tag, got.asset, preferG)
+                urls = downloadUrls(got.url, got.tag, got.asset, preferG, source)
             )
         }
 
@@ -281,8 +290,8 @@ object Updater {
         return Result(
             ok = false,
             current = current,
-            detail = tr("连不上 Gitee 和 GitHub，可能是网络、代理或安全软件拦住了。",
-                "Cannot reach Gitee or GitHub — network, proxy or security software may be blocking it.") +
+            detail = tr("连不上任何下载源（Gitee / CNB / AtomGit / GitHub），可能是网络、代理或安全软件拦住了。",
+                "Cannot reach any download source (Gitee / CNB / AtomGit / GitHub) — network, proxy or security software may be blocking it.") +
                 (if (detail.isBlank()) "" else "\n$detail")
         )
     }
@@ -560,24 +569,32 @@ object Updater {
     /**
      * 候选下载地址：四源按优先源排序（与更新通道顺序一致）。
      *
-     * 国内环境（默认）：Gitee → CNB → AtomGit → GitHub；
-     * 海外环境 / 显式 GitHub：GitHub → Gitee → CNB → AtomGit。
+     * 国内环境（默认 auto）：Gitee → CNB → AtomGit → GitHub；
+     * 海外环境（auto）或显式 GitHub：GitHub → Gitee → CNB → AtomGit；
+     * 强制某个源（gitee/cnb/atomgit/github）：该源排第一，其余按 Gitee→CNB→AtomGit→GitHub 补位。
      * 通道原地址（primary）若是文件地址但不在模板里，追加在末尾作备用。
-     * 默认参数 preferGitee=true 保持国内优先；调用方应传入 [resolve] 的结果。
+     * preferGitee 仅兼容旧的布尔调用；传入 source 时以强制源为准。
      */
     fun downloadUrls(
         primary: String,
         tag: String,
         asset: String,
-        preferGitee: Boolean = true
+        preferGitee: Boolean = true,
+        source: String = "auto"
     ): List<String> {
         val named = tag.isNotBlank() && asset.isNotBlank()
         val gitee = if (named) String.format(GITEE_DL, tag, asset) else ""
         val cnb = if (named) String.format(CNB_DL, tag, asset) else ""
         val atomgit = if (named) String.format(ATOMGIT_DL, tag, asset) else ""
         val github = if (named) String.format(GITHUB_DL, tag, asset) else ""
-        val ordered = if (preferGitee) listOf(gitee, cnb, atomgit, github)
-                      else listOf(github, gitee, cnb, atomgit)
+        val byName = mapOf("gitee" to gitee, "cnb" to cnb, "atomgit" to atomgit, "github" to github)
+        val forced = DownloadSource.forcedSource(source)
+        val orderedNames = when {
+            forced != null -> listOf(forced) + listOf("gitee", "cnb", "atomgit", "github").filter { it != forced }
+            preferGitee -> listOf("gitee", "cnb", "atomgit", "github")
+            else -> listOf("github", "gitee", "cnb", "atomgit")
+        }
+        val ordered = orderedNames.map { byName.getValue(it) }
         val out = ArrayList<String>()
         ordered.filter { it.isNotBlank() && allowedDownload(it) }.forEach { out.add(it) }
         // 只有本身就是「文件地址」时才排进候选；发布页不能当下载地址用

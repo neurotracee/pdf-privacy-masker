@@ -152,7 +152,9 @@ object AppPrefs {
         maskSurname = p.getBoolean("maskSurname", false)
         maskStyle = Mosaic.normalizeStyle(p.getString("maskStyle", Mosaic.STYLE_PIXEL))
         hideInstallHint = p.getBoolean("hideInstallHint", false)
-        updateSource = p.getString("updateSource", "auto")
+        updateSource = p.getString("updateSource", "auto").let {
+            if (it == "gitee" || it == "cnb" || it == "atomgit" || it == "github") it else "auto"
+        }
             ?.takeIf { it == "gitee" || it == "github" || it == "auto" } ?: "auto"
         seenCrashSession = p.getString("seenCrashSession", "") ?: ""
         whiteGlobal = (p.getString("whiteGlobal", "") ?: "")
@@ -257,16 +259,16 @@ object AppPrefs {
         sp?.edit()?.putBoolean("hideInstallHint", v)?.apply()
     }
 
-    /** "auto" 表示跟随环境，界面高亮时用 [resolvedUpdateSource] */
+    /** 更新源：auto（默认，按环境规则）或强制指定 gitee / cnb / atomgit / github */
     fun updateUpdateSource(v: String) {
-        updateSource = if (v == "gitee" || v == "github") v else "auto"
+        updateSource = if (v == "gitee" || v == "cnb" || v == "atomgit" || v == "github") v else "auto"
         sp?.edit()?.putString("updateSource", updateSource)?.apply()
     }
 
-    /** 实际会走的源：显式选择优先；auto 时问环境，问不出来按 Gitee 兜底 */
+    /** 实际会走的第一个源：强制源直接用它；auto 时问环境，问不出来按 Gitee 兜底 */
     val resolvedUpdateSource: String
         get() = when (updateSource) {
-            "gitee", "github" -> updateSource
+            "gitee", "cnb", "atomgit", "github" -> updateSource
             else -> if (Updater.preferGitee()) "gitee" else "github"
         }
 

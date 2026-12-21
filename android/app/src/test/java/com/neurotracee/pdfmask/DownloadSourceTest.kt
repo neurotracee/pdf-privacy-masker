@@ -72,6 +72,18 @@ class DownloadSourceTest {
     }
 
     @Test
+    fun forced_source_parsing() {
+        assertEquals("cnb", DownloadSource.forcedSource("CNB"))
+        assertEquals("atomgit", DownloadSource.forcedSource(" AtomGit "))
+        assertEquals("gitee", DownloadSource.forcedSource("gitee"))
+        assertEquals("github", DownloadSource.forcedSource("GITHUB"))
+        assertNull(DownloadSource.forcedSource("auto"))
+        assertNull(DownloadSource.forcedSource(""))
+        assertNull(DownloadSource.forcedSource(null))
+        assertNull(DownloadSource.forcedSource("nonsense"))
+    }
+
+    @Test
     fun download_urls_follow_preferred_source() {
         val giteeFirst = Updater.downloadUrls(
             "https://github.com/neurotracee/pdf-privacy-masker/releases/download/v1.4.12.17/PDFPrivacyMasker-1.4.12.17-arm64.apk",

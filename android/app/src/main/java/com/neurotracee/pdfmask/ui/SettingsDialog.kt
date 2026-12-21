@@ -463,20 +463,25 @@ private fun UpdateSection() {
     Spacer(Modifier.height(8.dp))
     ChoiceList(
         options = listOf(
+            T("自动（按规则）", "Auto (by rules)") to "auto",
             T("Gitee（建议中国大陆用户）", "Gitee (recommended in mainland China)") to "gitee",
+            T("CNB", "CNB") to "cnb",
+            T("AtomGit", "AtomGit") to "atomgit",
             T("GitHub（海外用户）", "GitHub (outside mainland China)") to "github"
         ),
-        selected = AppPrefs.resolvedUpdateSource,
+        selected = AppPrefs.updateSource,
         onSelect = { AppPrefs.updateUpdateSource(it) }
     )
     Spacer(Modifier.height(6.dp))
     Text(
         T(
-            "没得选的时候默认就是 Gitee。只有系统语言不是中文、时区也不在东八区（明显在海外）才默认改用 GitHub；" +
-                "环境判断不出来一律按 Gitee。选中的源连不上会自动换另一个再试，换的时候界面上会说明。",
-            "Gitee is the default. GitHub is only picked when the system language is not Chinese and the time zone " +
-                "is not UTC+8 (clearly outside mainland China); if the environment cannot be determined, Gitee is " +
-                "used. If the chosen source is unreachable the other one is tried, and the UI says so."
+            "默认「自动」：按系统语言、地区、时区、IP 归属四项综合评分——国内优先 Gitee，明显在海外才优先 GitHub；" +
+                "更新检查与下载按 Gitee → CNB → AtomGit → GitHub（海外自动为 GitHub → Gitee → CNB → AtomGit）依次回退。" +
+                "也可以强制先用某个源；该源连不上时仍按顺序再试其它源，换源时界面上会说明。",
+            "Default “Auto” scores four signals — system language, region, time zone and IP country — Gitee first in " +
+                "mainland China and GitHub only when clearly abroad. Checks and downloads fall back in the order " +
+                "Gitee → CNB → AtomGit → GitHub (or GitHub → Gitee → CNB → AtomGit when Auto picks GitHub abroad). " +
+                "You can also force one source first; if it is unreachable the others are tried in order and the UI says so."
         ),
         fontSize = 11.sp,
         lineHeight = 16.sp,
