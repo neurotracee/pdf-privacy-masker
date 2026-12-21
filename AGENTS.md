@@ -72,6 +72,17 @@
 > 五项全绿；发版前必须跑，不过就停。以后写文档、写 Release、写计划，一律用「五个渠道」，
 > 不许再写「四端」「三端」把 WinGet 漏掉。
 
+> **下载源国内优先（2026-12-21 用户明确，一劳永逸）**
+>
+> 所有下载相关逻辑（更新检查、安装包下载、模型包下载及以后新增的任何下载场景）
+> **默认国内资源优先（Gitee）**。判定必须用多维加权：系统语言、系统地区、时区、
+> 公网 IP 归属四项综合评分，**不得只靠单一条件**；任一维度缺失记 0，全部缺失仍默认国内；
+> 仅当综合评分明确指向海外才把 GitHub 放前面；用户显式设置「Gitee/GitHub」时尊重设置。
+> 桌面入口 `pdfmask_update.resolve_source / source_order / score_source_signals`，
+> 安卓入口 `DownloadSource.preferGiteeFor / order / score`（两端权重逐项一致）。
+> 细则与接入方式见 `docs/22-下载源多维判定与国内优先原则.md`；改这部分要同时过
+> `dev/test_source_pick.py` 与安卓 `DownloadSourceTest`。
+
 1. **版本号四处一致**：`pdfmask.py` 的 `VERSION`、`android/app/build.gradle.kts` 的
    `appVersionName`、`version_info.txt` 的 `filevers` + `prodvers` + `FileVersion` +
    `ProductVersion`、MSIX 包版本（`store_version(VERSION)`）。改一处就要改四处；

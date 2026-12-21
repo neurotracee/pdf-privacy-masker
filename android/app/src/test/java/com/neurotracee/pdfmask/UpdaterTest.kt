@@ -214,8 +214,11 @@ class UpdaterTest {
         val urls = Updater.downloadUrls(
             Updater.RELEASES_PAGE, "v1.4.9.0", "PDFPrivacyMasker-1.4.9.0-arm64.apk"
         )
-        assertEquals(1, urls.size)
+        // 发布页本身不能当下载地址；按版本与文件名构造的两个直链可以，国内优先 Gitee
+        assertEquals(2, urls.size)
         assertTrue(urls[0].startsWith("https://gitee.com/"))
+        assertTrue(urls[1].startsWith("https://github.com/"))
+        assertFalse(urls.any { it == Updater.RELEASES_PAGE })
     }
 
     @Test

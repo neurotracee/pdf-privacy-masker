@@ -3510,8 +3510,8 @@ function renderUpdate(){
   const srcLine = !r.channel ? ''
     : (r.fallbackFrom
         ? (r.fallbackWhy === 'limited'
-            ? T('（' + r.fallbackFrom + ' 的接口次数用完了，这次改用 ' + r.channel + ' 查询；下载仍然优先走 Gitee）',
-                ' (' + r.fallbackFrom + ' hit its API rate limit, so ' + r.channel + ' was used to check; the download still prefers Gitee)')
+            ? T('（' + r.fallbackFrom + ' 的接口次数用完了，这次改用 ' + r.channel + ' 查询；下载优先源不变）',
+                ' (' + r.fallbackFrom + ' hit its API rate limit, so ' + r.channel + ' was used to check; the download preference is unchanged)')
             : T('（' + r.fallbackFrom + ' 这次没连上，已经自动改用 ' + r.channel + '）',
                 ' (' + r.fallbackFrom + ' could not be reached, so ' + r.channel + ' was used)'))
         : T('（本次从 ' + r.channel + ' 读取）', ' (read from ' + r.channel + ')'));

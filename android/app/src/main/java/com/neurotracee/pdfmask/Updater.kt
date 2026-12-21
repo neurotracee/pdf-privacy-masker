@@ -155,14 +155,20 @@ object Updater {
     }
 
     /**
-     * 默认源是不是 Gitee。
-     *
-     * 只看系统环境（启动时算好并缓存，见 [AppPrefs.envPrefersGitee]），**不看界面语言**：
-     * 用户可能只是把界面切成英文，那不代表他在海外，不该因此把他引到连不上的 GitHub。
-     * 默认就是 Gitee，只有系统语言明确非中文、时区也不在东八区时才用 GitHub；
-     * 环境判断不出来时同样按 Gitee 兜底。
+     * 默认源是不是 Gitee：使用 [DownloadSource] 的综合评分
+     * （语言 / 地区 / 时区 / IP 归属四维加权，默认国内优先），**不看界面语言**。
+     * 有应用上下文时实时按缓存判定；单元测试/无上下文时退回启动时算好的偏好。
      */
-    fun preferGitee(): Boolean = AppPrefs.envPrefersGitee
+    fun preferGitee(): Boolean {
+        val ctx = AppPrefs.appCtx
+        if (ctx != null) {
+            try {
+                return DownloadSource.preferGitee(ctx)
+            } catch (_: Throwable) {
+            }
+        }
+        return AppPrefs.envPrefersGitee
+    }
 
     /** 设置里的更新源解析成「是否优先 Gitee」 */
     fun resolve(source: String? = "auto"): Boolean = when ((source ?: "auto").lowercase()) {
@@ -175,9 +181,17 @@ object Updater {
         if (preferGitee) listOf(GITEE, GITHUB) else listOf(GITHUB, GITEE)
 
     fun check(current: String, source: String = "auto"): Result {
+        // 调用方都在后台线程；缓存过期时补一次 IP 归属查询（只查国家/地区）
+        AppPrefs.appCtx?.let {
+            try {
+                DownloadSource.refreshIpIfStale(it)
+            } catch (_: Throwable) {
+            }
+        }
         val errors = ArrayList<String>()
         var noAsset: Channel? = null
-        val channels = order(resolve(source))
+        val preferG = resolve(source)
+        val channels = order(preferG)
         val wanted = channels.first()
         var lastWhy = ""
 
@@ -218,7 +232,7 @@ object Updater {
                 // 首选通道没成功才可能走到这里，如实记下来给界面用
                 fallbackFrom = if (ch.label == wanted.label) "" else wanted.label,
                 fallbackWhy = if (ch.label == wanted.label) "" else lastWhy,
-                urls = downloadUrls(got.url, got.tag, got.asset)
+                urls = downloadUrls(got.url, got.tag, got.asset, preferG)
             )
         }
 
@@ -489,20 +503,34 @@ object Updater {
     }
 
     /**
-     * 候选下载地址：Gitee 的固定地址在前，通道给的原地址在后。
+     * 候选下载地址：按优先源排序，另一个作回退（与更新通道顺序一致）。
      *
-     * Gitee 的 `/releases/download/<tag>/<文件名>` 会 302 到 attach_files，
-     * 和 GitHub 的写法一致。这样即使这一版是从 GitHub 查到的，也能先从 Gitee 下——
-     * 国内 GitHub 的资产 CDN 基本下不动，这正是「查得到、下不了」的根源。
+     * 国内环境优先 Gitee 固定地址（`/releases/download/<tag>/<文件名>` 会 302 到
+     * attach_files，即使这一版是从 GitHub 查到的也先从 Gitee 下）；
+     * 海外环境优先 GitHub 原地址，Gitee 仅作备用，不强迫绕远。
+     * 默认参数 preferGitee=true 保持国内优先；调用方应传入 [resolve] 的结果。
      */
-    fun downloadUrls(primary: String, tag: String, asset: String): List<String> {
+    fun downloadUrls(
+        primary: String,
+        tag: String,
+        asset: String,
+        preferGitee: Boolean = true
+    ): List<String> {
         val out = ArrayList<String>()
-        if (tag.isNotBlank() && asset.isNotBlank()) {
-            out.add("https://gitee.com/$GITEE_REPO/releases/download/$tag/$asset")
-        }
+        val named = tag.isNotBlank() && asset.isNotBlank()
+        val gitee = if (named) "https://gitee.com/$GITEE_REPO/releases/download/$tag/$asset" else ""
+        val github = if (named) "https://github.com/$GITHUB_REPO/releases/download/$tag/$asset" else ""
         // 只有本身就是「文件地址」时才排进候选；发布页不能当下载地址用
-        if (primary.contains("/download/") || primary.contains("/attach_files/")) {
-            out.add(primary)
+        val prim = if (primary.contains("/download/") || primary.contains("/attach_files/")) primary else ""
+        if (preferGitee) {
+            if (gitee.isNotBlank()) out.add(gitee)
+            if (prim.isNotBlank()) out.add(prim)
+            if (github.isNotBlank()) out.add(github)
+        } else {
+            val first = prim.takeIf { it.contains("github.com") } ?: github
+            if (first.isNotBlank()) out.add(first)
+            if (prim.isNotBlank() && !prim.contains("github.com")) out.add(prim)
+            if (gitee.isNotBlank()) out.add(gitee)
         }
         return out.filter { allowedDownload(it) }.distinct()
     }

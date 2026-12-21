@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.16"
+VERSION = "1.4.12.17"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -91,7 +91,7 @@ PROJECT_URL = "https://github.com/neurotracee/pdf-privacy-masker"
 SITE_URL = "https://neurotracee.github.io/pdf-privacy-masker"
 
 # ---- 检查更新（只读一个版本号，不上传任何本地内容） ----
-# 通道顺序与证书校验在 pdfmask_update.py：简体中文环境优先 Gitee、其次 GitHub。
+# 通道顺序与证书校验在 pdfmask_update.py：默认国内优先 Gitee（语言/地区/时区/IP 多维判定）。
 GITEE_URL = "https://gitee.com/bio234/pdf-privacy-masker"
 RELEASES_URL = PROJECT_URL + "/releases/latest"   # 兜底：GitHub 发布页
 UPDATE_ASSET_SUFFIX = ".exe" if os.name == "nt" else ".AppImage"   # 这个平台看哪种资产
@@ -6051,7 +6051,7 @@ def selfupdate_apply(src):
 # ---------------------------------------------------------------------------
 
 def check_update():
-    """检查更新：简体中文环境优先 Gitee，其次 GitHub。
+    """检查更新：默认国内优先 Gitee（语言/地区/时区/IP 多维判定），海外环境才 GitHub 优先。
 
     具体通道顺序、证书校验、下载域名白名单都在 pdfmask_update 里，
     这里只负责把当前版本号、平台后缀和翻译函数传进去。
@@ -7162,7 +7162,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if u.path == "/api/handwrite/download":
                 try:
                     import pdfmask_ocr as _o
-                    started = _o.start_handwrite_download()
+                    _cfg = _get_settings() or {}
+                    started = _o.start_handwrite_download(_cfg.get("updateSource", "auto"))
                     stt = _o.handwrite_status()
                     stt["started"] = bool(started)
                     return self._json(stt)

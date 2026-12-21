@@ -1,6 +1,8 @@
 package com.neurotracee.pdfmask.core
 
 import android.content.Context
+import com.neurotracee.pdfmask.AppPrefs
+import com.neurotracee.pdfmask.DownloadSource
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -21,11 +23,12 @@ object HandwriteModel {
     const val SHA256 = "f2a142be8d0cd23da22138f5d8f5a9c7806472943d1987dd347a066534a755a7"
     const val LABEL = "PP-OCRv6_small 手写增强模型"
     const val LICENSE = "Apache-2.0"
-    // 国内先试 Gitee，失败再回退 GitHub
-    private val URLS = arrayOf(
-        "https://gitee.com/bio234/pdf-privacy-masker/releases/download/ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip",
+    // 默认国内优先（Gitee 在前）；实际顺序由 DownloadSource 按语言/地区/时区/IP
+    // 归属四维综合判定，与安装包更新器同一套规则，海外环境才把 GitHub 放前面。
+    private const val GITEE_URL =
+        "https://gitee.com/bio234/pdf-privacy-masker/releases/download/ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
+    private const val GITHUB_URL =
         "https://github.com/neurotracee/pdf-privacy-masker/releases/download/ocr-model-ppocrv6-small-20261221/ppocrv6_small_handwrite.zip"
-    )
     private val FILES = arrayOf("det.onnx", "rec.onnx", "dict.txt")
 
     @Volatile var running: Boolean = false
@@ -60,7 +63,12 @@ object HandwriteModel {
                 parent.mkdirs()
                 var ok = false
                 var last = ""
-                for (u in URLS) {
+                try {
+                    DownloadSource.refreshIpIfStale(app)
+                } catch (_: Throwable) {
+                }
+                val urls = DownloadSource.order(app, AppPrefs.updateSource, GITEE_URL, GITHUB_URL)
+                for (u in urls) {
                     for (attempt in 0 until 2) {
                         try {
                             if (tmpZip.exists()) tmpZip.delete()
