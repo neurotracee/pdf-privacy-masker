@@ -12,6 +12,8 @@
 <p align="center">
   <sub>GitHub 仓库：<a href="https://github.com/neurotracee/pdf-privacy-masker">github.com/neurotracee/pdf-privacy-masker</a>（首次创建：2026年11月1日）</sub><br>
   <sub>Gitee 仓库：<a href="https://gitee.com/bio234/pdf-privacy-masker">gitee.com/bio234/pdf-privacy-masker</a>（首次创建：2026年11月6日）</sub><br>
+  <sub>CNB 仓库：<a href="https://cnb.cool/neurotracee/pdf-privacy-masker">cnb.cool/neurotracee/pdf-privacy-masker</a>（首次创建：2026年12月21日）</sub><br>
+  <sub>AtomGit 仓库：<a href="https://atomgit.com/neurotracee/pdf-privacy-masker">atomgit.com/neurotracee/pdf-privacy-masker</a>（首次创建：2026年12月21日）</sub><br>
   <sub>以上时间均为北京时间</sub>
 </p>
 
@@ -29,8 +31,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/hero-zh-dark.webp">
-    <img src="docs/img/shot/hero-zh-light.webp" width="100%" alt="PDF 隐私打码工具：把 PDF 拖进去，自动打上马赛克；安卓端主界面与打码效果">
+    <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/hero-zh-dark.webp">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/hero-zh-light.webp" width="100%" alt="PDF 隐私打码工具：把 PDF 拖进去，自动打上马赛克；安卓端主界面与打码效果">
   </picture>
 </p>
 
@@ -83,8 +85,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-work-zh-dark.webp">
-    <img src="docs/img/shot/win-work-zh-light.webp" width="100%" alt="Windows 工作区：左侧识别结果列表，右侧文档预览与马赛克，底部可按页导出">
+    <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-work-zh-dark.webp">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-work-zh-light.webp" width="100%" alt="Windows 工作区：左侧识别结果列表，右侧文档预览与马赛克，底部可按页导出">
   </picture>
 </p>
 
@@ -97,8 +99,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/phone-feature-zh-dark.webp">
-    <img src="docs/img/shot/phone-feature-zh-light.webp" width="100%" alt="安卓端：打开应用主界面、打码实际效果与按页导出">
+    <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/phone-feature-zh-dark.webp">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/phone-feature-zh-light.webp" width="100%" alt="安卓端：打开应用主界面、打码实际效果与按页导出">
   </picture>
 </p>
 
@@ -111,8 +113,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-settings-zh-dark.webp">
-    <img src="docs/img/shot/win-settings-zh-light.webp" width="100%" alt="设置面板：保存位置、界面语言、更新检查方式，版本号 1.4.11.5">
+    <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-settings-zh-dark.webp">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-settings-zh-light.webp" width="100%" alt="设置面板：保存位置、界面语言、更新检查方式，版本号 1.4.11.5">
   </picture>
 </p>
 
@@ -127,8 +129,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/lang-zh-dark.webp">
-    <img src="docs/img/shot/lang-zh-light.webp" width="100%" alt="同一份文件的中文界面与英文界面，底部均有按页导出按钮">
+    <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/lang-zh-dark.webp">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/lang-zh-light.webp" width="100%" alt="同一份文件的中文界面与英文界面，底部均有按页导出按钮">
   </picture>
 </p>
 
@@ -151,13 +153,13 @@
 
 <p align="center">同一条竖线从左推到右，推过的地方就是打完码的样子；下面那张静态对比图可以放大看细节。</p>
 
-![打码效果演示：一条竖线推过去，推过的地方就是打码后的样子](docs/img/demo-wipe.gif)
+![打码效果演示：一条竖线推过去，推过的地方就是打码后的样子](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/demo-wipe.gif)
 
 > 这不是画的界面：把同一份**虚构劳务合同扫描件**（底稿参考复核包里的合同，真实字体、无文字层；地名改为虚构的「江临省 / 汀州市」）打码前后的两页真实结果叠在一起。竖线推过去的地方就是打码后的样子：姓氏默认保留，名字、身份证号、电话、邮箱、地址与银行卡号被马赛克盖住；合同编号、日期、金额等普通信息原样保留。
 
-![打码前后对比](docs/img/comparison.png)
+![打码前后对比](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison.png)
 
-> 左侧是原始扫描件，右侧是打码后的结果。原图 2064×1432，网页里会被缩小显示——**[点这里打开原图放大看细节](docs/img/comparison.png)**（Gitee / GitHub 页面里也可以直接点上面的图放大）。
+> 左侧是原始扫描件，右侧是打码后的结果。原图 2064×1432，网页里会被缩小显示——**[点这里打开原图放大看细节](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison.png)**（Gitee / GitHub 页面里也可以直接点上面的图放大）。
 
 
 
@@ -407,7 +409,7 @@ https://gitee.com/bio234/pdf-privacy-masker      # mirror / 镜像（国内访�
 
 如果这个项目帮你省了时间，可以请我喝杯奶茶 🧋
 
-![微信赞赏码](docs/img/wechat-donate.png)
+![微信赞赏码](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/wechat-donate.png)
 
 > **点 Star 比打赏更有用。**不想花钱完全没问题：到仓库点一颗 Star 就是最好的支持，别人搜得到，我才更有动力维护。两端「关于」窗口里都有「去点 Star」按钮（v1.4.2 新增）。
 >
@@ -573,7 +575,9 @@ by the Free Software Foundation, either version 3 of the License, or
 </p>
 
 <p align="center">
-  <sub>Repositories created: GitHub 2026/11/1 · Gitee 2026/11/6</sub>
+  <sub>Repositories created: GitHub 2026/11/1 · Gitee 2026/11/6</sub><br>
+  <sub>CNB repository: <a href="https://cnb.cool/neurotracee/pdf-privacy-masker">cnb.cool/neurotracee/pdf-privacy-masker</a> (created 2026年12月21日)</sub><br>
+  <sub>AtomGit repository: <a href="https://atomgit.com/neurotracee/pdf-privacy-masker">atomgit.com/neurotracee/pdf-privacy-masker</a> (created 2026年12月21日)</sub>
 </p>
 
 <p align="center">
@@ -589,8 +593,8 @@ by the Free Software Foundation, either version 3 of the License, or
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/hero-en-dark.webp">
-    <img src="docs/img/shot/hero-en-light.webp" width="100%" alt="PDF Privacy Masker: drop a PDF in and it masks itself">
+    <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/hero-en-dark.webp">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/hero-en-light.webp" width="100%" alt="PDF Privacy Masker: drop a PDF in and it masks itself">
   </picture>
 </p>
 
@@ -642,8 +646,8 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-work-en-dark.webp">
-    <img src="docs/img/shot/win-work-en-light.webp" width="100%" alt="Windows work screen: detection list on the left, document preview with mosaic on the right, page-by-page export at the bottom">
+    <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-work-en-dark.webp">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-work-en-light.webp" width="100%" alt="Windows work screen: detection list on the left, document preview with mosaic on the right, page-by-page export at the bottom">
   </picture>
 </p>
 
@@ -655,8 +659,8 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/phone-feature-en-dark.webp">
-    <img src="docs/img/shot/phone-feature-en-light.webp" width="100%" alt="Android: home screen, masked work area, and page-by-page export">
+    <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/phone-feature-en-dark.webp">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/phone-feature-en-light.webp" width="100%" alt="Android: home screen, masked work area, and page-by-page export">
   </picture>
 </p>
 
@@ -668,8 +672,8 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/win-settings-en-dark.webp">
-    <img src="docs/img/shot/win-settings-en-light.webp" width="100%" alt="Settings panel: save folder, language, update checking, version 1.4.11.5">
+    <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-settings-en-dark.webp">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-settings-en-light.webp" width="100%" alt="Settings panel: save folder, language, update checking, version 1.4.11.5">
   </picture>
 </p>
 
@@ -683,8 +687,8 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/shot/lang-en-dark.webp">
-    <img src="docs/img/shot/lang-en-light.webp" width="100%" alt="The same file in Chinese and English, both with page-by-page export">
+    <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/lang-en-dark.webp">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/lang-en-light.webp" width="100%" alt="The same file in Chinese and English, both with page-by-page export">
   </picture>
 </p>
 
@@ -700,13 +704,13 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux
 
 <p align="center">The same divider sweeping left to right — wherever it has passed, you are looking at the redacted page. The static comparison below is the one to zoom into.</p>
 
-![Redaction demo: a divider sweeps across, and the area it passes is the redacted result](docs/img/demo-wipe-en.gif)
+![Redaction demo: a divider sweeps across, and the area it passes is the redacted result](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/demo-wipe-en.gif)
 
 > This is not a mock-up: it is the same English form, before and after, stacked on top of each other. Where the divider has passed, you are looking at the redacted page. Phone numbers, emails and bank cards are covered by mosaic; ordinary info such as dates, job titles and addresses is preserved.
 
-![Before / After comparison](docs/img/comparison-en.png)
+![Before / After comparison](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison-en.png)
 
-> Left is the original form, right is the redacted result. Full size is 2064x1432; pages shrink it to fit — **[open the full-size image](docs/img/comparison-en.png)** to zoom into details (on Gitee/GitHub you can also click the image above). Phone numbers, emails and bank cards are masked; dates, job titles, addresses and other ordinary info stay readable.
+> Left is the original form, right is the redacted result. Full size is 2064x1432; pages shrink it to fit — **[open the full-size image](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison-en.png)** to zoom into details (on Gitee/GitHub you can also click the image above). Phone numbers, emails and bank cards are masked; dates, job titles, addresses and other ordinary info stay readable.
 
 ---
 
@@ -921,7 +925,7 @@ Need closed-source commercial use? You must **both** obtain a separate licence f
 
 If this project saved you some time, you can buy me a bubble tea 🧋
 
-![WeChat Donate](docs/img/wechat-donate.png)
+![WeChat Donate](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/wechat-donate.png)
 
 > The caption inside that image is Chinese because it is WeChat's own donation poster, not something the app draws.
 
