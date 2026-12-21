@@ -19,6 +19,16 @@
 
 ---
 
+## 2026-12-21 · 1.4.12.18：新增 CNB/AtomGit 下载镜像（四源优先链）四平台同步
+- 用户要求：五端推很小版本，更新检查/安装包/模型权重都支持 CNB 与 AtomGit；顺序一般 Gitee → 这两个 → GitHub；HTML 官网也加这两个入口；并明确以后代码更新同步四平台（GitHub/Gitee/CNB/AtomGit）。
+- 实现：四源顺序 国内 gitee→cnb→atomgit→github，海外/显式 github 则 github→gitee→cnb→atomgit；桌面 `pdfmask_update` 新增 CNB/AtomGit 通道（CNB raw update-manifest.json；AtomGit 固定 tag `update-manifest` 的 Release 附件，raw 预览被白名单拦）、MIRROR_DL 四模板、source_order 四源；安卓 `Updater` 新增 CNB/ATOMGIT 通道与 enrichManifest、downloadUrls 四源、`DownloadSource.sourceOrder/order` 四源；模型下载两端加 CNB/AtomGit 地址。
+- 清单与发布：新增 `update-manifest.json` + `dev/update_manifest.py`（保留最近 5 版，release_gate 校验）；新增 `dev/publish_mirrors.py`（CNB 预签名两步上传、AtomGit OBS 签名上传、AtomGit 固定清单 tag 重建）；CNB 实际可用域名 `cnb.cool`（用户给的 `shturl.c` NXDOMAIN）。
+- 官网 HTML：`site/index.html` 与生成的 `site/en/index.html` Windows 菜单/底部下载区加 CNB、AtomGit 发布页；`site/assets/site.js` 中英 key 文案更新；提示/说明改为四源顺序。
+- 文档：`docs/22` 四源与清单说明、`docs/21` 模型地址说明、`docs/23` 实测域名/上传流程/四平台规则、`AGENTS.md` 固化四源顺序与四平台推送；本地 `dev/.local_remotes.md`（忽略）更新可用域名。
+- 版本与产物：1.4.12.18；exe 78,312,522 / MSIX 1.4.1218.0 78,438,493 / APK 33,798,206（versionCode 1041218）/ AppImage 80,148,984（sha256sums 已刷新）。
+- 验证：test_source_pick/test_pending_notes/test_platform_split/test_update_paging/test_release_digest、selfcheck、release_gate、check_five_channels v1.4.12.18 5/5；安卓 DownloadSourceTest+UpdaterTest 通过；桌面实测 CNB/AtomGit 通道读到 v1.4.12.18；四平台附件匿名 HEAD 200；GitHub/Gitee 附件已替换为修复后产物；Gitee 先 prune 旧版再 replace-assets 完整重传 4 包+校验；CNB/AtomGit 应用与模型 Release 均齐全；verify_site_links 全过。
+- 提交：本地 1297f43（feat 6b7bc1f + fix 1297f43；tag v1.4.12.18 指向 1297f43）；Gitee/CNB/AtomGit 同 SHA（AtomGit 曾强制覆盖同步旧 API 历史）；GitHub 经 API 等价提交 b8e9c22（tag 同步指向）。
+- 本次未做：安卓真机回归未做（授权边界）；Gitee `--verify-order` 结果见日志 `/d/_verify_order_141218`（若通过后续记忆补记）。
 ## 2026-12-21 · 1.4.12.17：下载源多维判定（默认国内优先）五端同步
 - 做了什么：新增统一多维源判定（语言/地区/时区/IP 归属四维加权，底分 +2、>=1 国内；IP 国内 +4/海外 -3；缺失 0，全缺失默认国内；显式 updateSource 优先）；桌面 `pdfmask_update.py` + 安卓 `DownloadSource.kt` 权重逐项一致；更新检查、安装包候选地址、手写模型包下载全部接入；IP 仅在后台缓存过期时查一次（12h，存 domestic/foreign 状态不存 IP），不发送文档。
 - 改了哪些文件：pdfmask_update.py/pdfmask_ocr.py/pdfmask.py/pdfmask_webui.py、新增 DownloadSource.kt 与 DownloadSourceTest.kt、AppPrefs/Updater/HandwriteModel/UiShotTest/UpdaterTest、dev/test_source_pick.py、AGENTS.md、docs/21、新增 docs/22、CHANGELOG、version_info、build.gradle.kts、site、dev/distribution；版本 1.4.12.17。
