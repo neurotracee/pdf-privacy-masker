@@ -350,7 +350,7 @@ def gitee_releases():
     """
     out = []
     for page in range(1, 21):
-        code, ge = http_json(GE_API + "/releases?page=%d&per_page=50" % page)
+        code, ge = http_json(GE_API + "/releases?page=%d&per_page=50" % page, tok=token())
         if not isinstance(ge, list) or not ge:
             break
         out.extend(ge)
