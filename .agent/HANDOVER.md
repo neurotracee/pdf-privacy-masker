@@ -19,6 +19,12 @@
 
 ---
 
+## 2026-12-22 · 国际版会话正式接手（主对话换人）
+- 用户明确：本项目由 WorkBuddy 国际版会话全盘接手（原话见 `AGENTS.md` 第 0 节）；原国内版主对话停用，交接资料只放本机、不入库。
+- 改了哪些文件：`AGENTS.md` 第 0 节改为「现行主对话 = 国际版会话」；第 16 条补「下载文件夹最新ZIP压缩包」简称口径。
+- 怎么验证的：`python dev/agent_state.py` 刷新快照；`git status` 仅本次两文件；四平台 main 同步到本提交并核对内容树一致。
+- 本次未做，留待下次：无（未改程序代码、未发版）。
+
 ## 2026-12-21 · 1.4.12.19：更新源支持自动或强制四源之一（五端发版）
 - 用户要求：对更新与安装支持用户自定义强制某一个源，默认仍为自动（沿用四维规则）；该发版本发版就发包。
 - 桌面：`pdfmask_update.py` 新增 `DOWNLOAD_SOURCES` / `forced_source`，`resolve_source`/`source_order` 支持 gitee/cnb/atomgit/github 强制（强制源第一，其余按 gitee→cnb→atomgit→github 补位）；`_channels` 支持源名列表；`check_update` 的检查通道与下载候选都按强制源排序；`pdfmask.py` `UPDATE_SOURCES` 扩为五项；`pdfmask_webui.py` 设置更新源改为「自动（按规则）/ Gitee / CNB / AtomGit / GitHub」五项与中英文说明。
