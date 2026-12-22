@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-22 · CNB / AtomGit 全量 Release 附件补全完成；AtomGit latest 语义与刷新方法
+- 用户要求：缺失/不一致的 Release 附件全部补上，两平台都补，只要免费额度有余量就传，并保证「最新版」顺序不乱。
+- 已做：本地 223 个应用附件逐一 SHA256 核对（190 个本地一致）；33 个本地缺失/不一致的附件由用户在另一台机器取回（`D:\pdfmask_fetch\取回\`），逐一 SHA256 校验 33/33 一致后归位 `release/<tag>/`，旧不一致文件备份在 `D:\pdfmask_fetch\_local_old\`。随后按版本号升序向 CNB 与 AtomGit 重建/补齐全部 Release（含正文与模型包），幂等重试补掉 429 失败项。
+- 结果：CNB 58 个 Release / 224 个附件 / 10198.4 MB，与 GitHub 逐版本附件名、大小完全一致；AtomGit 同样逐版本一致（平台自动附带的 4 个源码包除外），另保留 `update-manifest` Release。CNB `/-/releases/latest` 与 `is_latest` = v1.4.12.19；Gitee `verify-order` 通过（保留最近三版 18 个附件 778.01 MB）。
+- 实测坑：AtomGit `/releases/latest` 取「最近修改」的非预发布 Release，补传旧版附件会把 latest 顶到旧版（实测落到 v1.4.12.8）；`PATCH /releases/<tag>` 刷新最新版后恢复 v1.4.12.19。已写入 `docs/23` 与 `AGENTS.md` 第 20 条。
+- 本次未做，留待下次：未改版本号、未发版；界面统计条漏车牌、灰块竖跨两行两个挂账问题仍待用户点头。
+
 ## 2026-12-22 · Gitee 附件保留改为最近三版；历史说明与 README 引导 GitHub/CNB 镜像
 - 用户要求：向 CNB / AtomGit 尽量补全历代 Release 附件备份（只用免费额度、优先本地上传、不擅自从 GitHub 取回）；评估调整 Gitee 只留两版策略；相应改 README 与 Release 内容。
 - 已做：`dev/sync_gitee_releases.py` 的 `KEEP_RECENT` 由 2 改为 3，prune 改为清理旧版**全部**残留附件（含早期 AppImage.zip 与 SHA256SUMS），历史说明模板补「最近三版」与 CNB 镜像链接；README 中英文下载表、`docs/05` 5.4、`docs/23`、`dev/publish_all.py` 注释、`AGENTS.md` 第 20 条同步。
