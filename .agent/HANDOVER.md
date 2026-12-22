@@ -19,6 +19,12 @@
 
 ---
 
+## 2026-12-22 · 长期规则：Release 正文只写应用更新
+- 用户明确：Release 只写应用本身的更新（功能/修复/界面/性能/安装包等），不再写官网 HTML、文档、CI/脚本等仓库杂项；过去不追溯。
+- 改了哪些文件：`AGENTS.md` 第 3 节新增第 19 条；本 HANDOVER。
+- 怎么验证的：`python dev/agent_state.py` 刷新快照；四平台 main 同步并核对内容树一致。
+- 本次未做，留待下次：无。
+
 ## 2026-12-22 · 关于窗补 CNB/AtomGit 镜像（GitHub、Gitee 直显，其余折叠）
 - 用户要求：核对软件「关于」是否只有 GitHub、Gitee 两平台；补齐四平台其余镜像并同步官网；条目多时 GitHub/Gitee 直显、其余折叠。
 - 桌面：`pdfmask.py` 新增 `CNB_URL` / `ATOMGIT_URL`、占位符 `__URLCNB__` / `__URLATOMGIT__`，`about_text` 补 CNB / AtomGit 两行；`pdfmask_webui.py` 关于窗在「Gitee 镜像」后加「更多镜像」折叠条（`details.about-mirrors` 内 CNB、AtomGit 两行，可点击复制），补 CSS 与点击复制 id。
