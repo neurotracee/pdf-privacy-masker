@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-22 · Gitee 附件保留改为最近三版；历史说明与 README 引导 GitHub/CNB 镜像
+- 用户要求：向 CNB / AtomGit 尽量补全历代 Release 附件备份（只用免费额度、优先本地上传、不擅自从 GitHub 取回）；评估调整 Gitee 只留两版策略；相应改 README 与 Release 内容。
+- 已做：`dev/sync_gitee_releases.py` 的 `KEEP_RECENT` 由 2 改为 3，prune 改为清理旧版**全部**残留附件（含早期 AppImage.zip 与 SHA256SUMS），历史说明模板补「最近三版」与 CNB 镜像链接；README 中英文下载表、`docs/05` 5.4、`docs/23`、`dev/publish_all.py` 注释、`AGENTS.md` 第 20 条同步。
+- Gitee 实测：从本地补传 v1.4.12.17 四件安装包（均与 GitHub 附件 SHA256 一致）；清理旧版残留（含 v1.4.11.8 的 87.76 MB AppImage.zip）；现保留 v1.4.12.19 / .18 / .17 三版完整附件，合计 778.01 MB / 1024 MB（76.0%），`verify-order` 通过（latest = v1.4.12.19，列表第一条 = v1.4.12.19）。
+- CNB / AtomGit：已核对本地 223 个应用附件中 190 个与 GitHub SHA256 一致（含旧检出 `D:\\pdf-privacy-masker-temp\\release` 里的 v1.4.12.5/6/7 整套），可直接从本地上传；其余 33 个（17 个二进制约 1.13 GB + 16 个 SHA256SUMS 小文本）本地缺失或字节不一致，待用户确认是否从 GitHub 取回。两平台已清理旧顺序并开始按升序重建（CNB 完成 v1.3.0/v1.4.0、v1.4.1 已建未传；AtomGit 仅剩模型与更新清单 Release），补传任务被中断，待用户确认后继续。
+- 本次未做，留待下次：CNB / AtomGit 全量附件补传与核对；33 个本地缺失/不一致附件的处理；未改版本号、未发版。
+
 ## 2026-12-22 · 长期规则：Release 正文只写应用更新
 - 用户明确：Release 只写应用本身的更新（功能/修复/界面/性能/安装包等），不再写官网 HTML、文档、CI/脚本等仓库杂项；过去不追溯。
 - 改了哪些文件：`AGENTS.md` 第 3 节新增第 19 条；本 HANDOVER。
