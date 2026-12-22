@@ -484,10 +484,11 @@ ASSET_SUFFIXES = (".exe", ".apk", ".appimage", ".msix")
 # 走加速节点取回并校验，再带 --with-appimage 一起传。
 MANUAL_SUFFIXES = (".appimage",)
 
-HISTORY_NOTE_TEMPLATE = """> **本页是历史版本，安装包已从 Gitee 移除（下面这一版的更新说明完整保留）。** Gitee 仓库的 Release 附件总额度只有 1 GB，只保留**最近三版**（最新版 + 前两版）的全部安装包（Windows exe、商店 MSIX、安卓 apk、Linux AppImage 都留在本站，额度够就会一起传）；更早版本的附件已统一清理，可到 GitHub 发布页或 CNB 全量镜像查看和下载。
+HISTORY_NOTE_TEMPLATE = """> **本页是历史版本，安装包已从 Gitee 移除（下面这一版的更新说明完整保留）。** Gitee 仓库的 Release 附件总额度只有 1 GB，只保留**最近三版**（最新版 + 前两版）的全部安装包（Windows exe、商店 MSIX、安卓 apk、Linux AppImage 都留在本站，额度够就会一起传）；更早版本的附件已统一清理，可到 GitHub 发布页、CNB 或 AtomGit 全量镜像查看和下载。
 > 这一版的发布页（安装包在 Assets 区）：
 > https://github.com/neurotracee/pdf-privacy-masker/releases/tag/{tag}
 > CNB 全量镜像（全部历史版本附件）：https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/tag/{tag}
+> AtomGit 全量镜像（全部历史版本附件）：https://atomgit.com/neurotracee/pdf-privacy-masker/releases/tag/{tag}
 > 全部历史版本：https://github.com/neurotracee/pdf-privacy-masker/releases
 > 只想装软件用的话，直接下最新版：https://gitee.com/bio234/pdf-privacy-masker/releases/latest
 
