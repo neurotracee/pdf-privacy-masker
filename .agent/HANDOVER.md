@@ -26,6 +26,8 @@
 - 测试：`dev/test_source_pick.py`、安卓 `DownloadSourceTest` / `UpdaterTest` 增加强制源用例；`test_release_digest` 等通过；`selfcheck` 全部通过。
 - 构建：exe 78,314,362 / MSIX 1.4.1219.0 78,439,628 / AppImage 83,864,056 / APK 33,798,210（versionCode 1041219，签名与上版一致）；AppImage 因 WSL appimagetool 工具链问题改用完整 runtime 前缀 + 修正 AppRun LF 冒烟通过（见 docs/05 备注）；`release_gate`、`check_five_channels v1.4.12.19` 全过；`update-manifest.json` 已更新。
 - 文档：CHANGELOG、README、docs/22、`release/v1.4.12.19/RELEASE-NOTES.md` 更新到 1.4.12.19。
+- 发布与验证：GitHub Release `v1.4.12.19`（6 附件，提交 `9fd917f`）、Gitee Release（6 附件，`verify-order` 通过）、CNB / AtomGit Release（各 6 附件 + 刷新 `update-manifest` 附件）；四平台 main/tag 指向同内容树 `1ba4393`；桌面端实测 source=auto/gitee/cnb/atomgit/github 均查到最新 1.4.12.19 且下载首选对应源；`verify_site_links.py --tag v1.4.12.19` 全过；Pages 与 mirror-gitee 运行 success。
+- 顺手修复：`dev/sync_gitee_releases.py` 的 `gitee_releases()` 列表请求不带令牌（Gitee 曾返回空列表，导致误判版本不存在）→ 改为带 `access_token`；Gitee 上只剩 v1.4.12.19 / v1.4.12.18 完整附件（旧版校验文件按策略另行清理）。
 - 本次未做，留待下次：无。
 
 ## 2026-12-21 · 官网入口补 CNB/AtomGit、README 图片修复与仓库创建日期
