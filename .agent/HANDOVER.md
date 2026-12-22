@@ -19,6 +19,14 @@
 
 ---
 
+## 2026-12-22 · 关于窗补 CNB/AtomGit 镜像（GitHub、Gitee 直显，其余折叠）
+- 用户要求：核对软件「关于」是否只有 GitHub、Gitee 两平台；补齐四平台其余镜像并同步官网；条目多时 GitHub/Gitee 直显、其余折叠。
+- 桌面：`pdfmask.py` 新增 `CNB_URL` / `ATOMGIT_URL`、占位符 `__URLCNB__` / `__URLATOMGIT__`，`about_text` 补 CNB / AtomGit 两行；`pdfmask_webui.py` 关于窗在「Gitee 镜像」后加「更多镜像」折叠条（`details.about-mirrors` 内 CNB、AtomGit 两行，可点击复制），补 CSS 与点击复制 id。
+- 安卓：`AppInfoDialog.kt` 原项目地址 / 镜像地址改为可点击打开，新增「▸ 更多镜像（CNB / AtomGit）」折叠行，展开后 CNB、AtomGit 两行同样可点开。
+- 官网：核对 `site/index.html` 与 `site/en/index.html` 顶部「去仓库」菜单、底部「原项目地址」区四平台均已在列（12-21 已加），无需改动。
+- 验证：占位符零残留、前端 JS `node --check` 通过、无头截图折叠/展开两态正常、`dev/selfcheck.py` 全过、安卓 `:app:compileRegularReleaseKotlin` BUILD SUCCESSFUL。
+- 本次未做，留待下次：未改版本号、未打包未发版（待用户点头发下一版五渠道）。
+
 ## 2026-12-22 · 国际版会话正式接手（主对话换人）
 - 用户明确：本项目由 WorkBuddy 国际版会话全盘接手（原话见 `AGENTS.md` 第 0 节）；原国内版主对话停用，交接资料只放本机、不入库。
 - 改了哪些文件：`AGENTS.md` 第 0 节改为「现行主对话 = 国际版会话」；第 16 条补「下载文件夹最新ZIP压缩包」简称口径。

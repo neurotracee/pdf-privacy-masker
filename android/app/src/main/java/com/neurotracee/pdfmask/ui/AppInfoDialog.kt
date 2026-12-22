@@ -173,9 +173,36 @@ fun AboutPanel(
             )
         }
         InfoRow(T("开源协议", "License"), "AGPL-3.0-or-later")
-        InfoRow(T("原项目地址", "Upstream"), "github.com/neurotracee/pdf-privacy-masker")
+        InfoRow(
+            T("原项目地址", "Upstream"),
+            "github.com/neurotracee/pdf-privacy-masker",
+            onClick = { openUrlInBrowser(ctx, "https://github.com/neurotracee/pdf-privacy-masker") }
+        )
         // 国内访问 GitHub 常被拦，声明里再给一个 Gitee 镜像，方便追溯来源
-        InfoRow(T("镜像地址", "Mirror"), "gitee.com/bio234/pdf-privacy-masker")
+        InfoRow(
+            T("镜像地址", "Mirror"),
+            "gitee.com/bio234/pdf-privacy-masker",
+            onClick = { openUrlInBrowser(ctx, "https://gitee.com/bio234/pdf-privacy-masker") }
+        )
+        // 其余镜像平台折叠展示，点一下展开（CNB / AtomGit 与 GitHub、Gitee 四平台同步）
+        var showMoreMirrors by remember { mutableStateOf(false) }
+        InfoRow(
+            "",
+            (if (showMoreMirrors) "▾ " else "▸ ") + T("更多镜像（CNB / AtomGit）", "More mirrors (CNB / AtomGit)"),
+            onClick = { showMoreMirrors = !showMoreMirrors }
+        )
+        if (showMoreMirrors) {
+            InfoRow(
+                "CNB",
+                "cnb.cool/neurotracee/pdf-privacy-masker",
+                onClick = { openUrlInBrowser(ctx, "https://cnb.cool/neurotracee/pdf-privacy-masker") }
+            )
+            InfoRow(
+                "AtomGit",
+                "atomgit.com/neurotracee/pdf-privacy-masker",
+                onClick = { openUrlInBrowser(ctx, "https://atomgit.com/neurotracee/pdf-privacy-masker") }
+            )
+        }
         InfoRow(
             T("版权与贡献", "Copyright & contributions"),
             T(
