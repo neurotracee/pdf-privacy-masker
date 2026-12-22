@@ -257,11 +257,11 @@ Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演�
 
 | 情况 | Gitee（国内推荐） | GitHub |
 | --- | --- | --- |
-| **最新版**（三端） | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest)：exe、apk、AppImage、`SHA256SUMS.txt` 都在 | 同一版本，附件齐全 |
-| **上一版**（三端） | 同样保留三端安装包，从 [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) 找对应 tag | 同一版本，附件齐全 |
-| **更早版本** | 只有更新说明，无安装包 | [全部历史版本](https://github.com/neurotracee/pdf-privacy-masker/releases)；指定 tag：`https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<版本号>` |
+| **最新版**（四件安装包） | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest)：exe、MSIX、apk、AppImage、`SHA256SUMS.txt` 都在 | 同一版本，附件齐全 |
+| **最近三版**（最新版 + 前两版） | 同样保留四件安装包，从 [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) 找对应 tag | 同一版本，附件齐全 |
+| **更早版本** | 只有更新说明，无安装包 | [全部历史版本](https://github.com/neurotracee/pdf-privacy-masker/releases)；指定 tag：`https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<版本号>`；国内也可到 [CNB 镜像](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) 下载 |
 
-> Gitee 的 Release 附件总额度只有 1 GB（所有历史版本累计），所以只保留最新版与上一版的三端安装包；更早的安装包去 GitHub 取，更新说明都保留。**最新版三端都在 Gitee，没有哪个平台被挪走。**
+> Gitee 的 Release 附件总额度只有 1 GB（所有历史版本累计），所以只保留**最近三版**（最新版 + 前两版，约 780 MB）的全部安装包；更早的安装包去 GitHub 取（国内可走 [CNB 全量镜像](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases)），更新说明都保留。**最新版四件安装包都在 Gitee，没有哪个平台被挪走。**
 
 <a id="windows-下载"></a>
 
@@ -781,11 +781,11 @@ All three platforms share the same rules and version number. In the phone screen
 
 | Case | Gitee (China, recommended) | GitHub |
 | --- | --- | --- |
-| **Latest release** (all three) | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest): exe, apk, AppImage and `SHA256SUMS.txt` are all there | Same release, all assets |
-| **Previous release** (all three) | All three installers kept too; open [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) and pick its tag | Same release, all assets |
-| **Older releases** | Release notes only, no installers | [All releases](https://github.com/neurotracee/pdf-privacy-masker/releases); specific tag: `https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<version>` |
+| **Latest release** (all four) | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest): exe, MSIX, apk, AppImage and `SHA256SUMS.txt` are all there | Same release, all assets |
+| **Latest three releases** (latest + previous two) | All four installers kept too; open [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) and pick its tag | Same release, all assets |
+| **Older releases** | Release notes only, no installers | [All releases](https://github.com/neurotracee/pdf-privacy-masker/releases); specific tag: `https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<version>`; in China you can also use the [CNB mirror](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) |
 
-> Gitee allows only **1 GB of release attachments per repository** across all versions, so it keeps installers for the latest and the previous release only; older installers live on GitHub and all release notes are kept. **No platform of the latest release is GitHub-only.**
+> Gitee allows only **1 GB of release attachments per repository** across all versions, so it keeps installers for the **latest three releases** (latest + previous two, about 780 MB); older installers live on GitHub (or the [CNB full mirror](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) in China) and all release notes are kept. **Every installer of the latest release is on Gitee; no platform is GitHub-only.**
 
 <a id="windows-download"></a>
 
