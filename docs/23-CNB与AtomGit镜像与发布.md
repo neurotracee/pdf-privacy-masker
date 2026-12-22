@@ -34,6 +34,7 @@
   `https://atomgit.com/neurotracee/<仓库名>/releases/download/update-manifest/update-manifest.json`。
   每次发版由 `dev/publish_mirrors.py` 删除旧 `update-manifest` tag（连带旧 Release），再以 main 重建并上传仓库根目录的 `update-manifest.json`。
 - 删除 tag：`DELETE /api/v5/repos/neurotracee/<仓库名>/tags/<tag>`（会一并移除对应 Release）；删除接口偶尔连接重置，重试即可。
+- **「最新版」判定与补传顺序（2026-12-22 实测）**：AtomGit 的 `/releases/latest` 取的是**最近一次被修改**的非预发布 Release（不是创建时间最晚的那个）。向旧版本补传附件会把 latest 顶到那个旧版本（实测补传 v1.4.12.8 后 latest 变成 v1.4.12.8）；因此历史补传或补缺完成后，必须 `PATCH /releases/<最新 tag>`（带原 `name`、`body`、`prerelease`、`target_commitish`）刷新一次最新版，再确认 `/releases/latest` 回到最新版。CNB 的 latest 由 `make_latest` 控制（`/-/releases/latest` 与列表 `is_latest` 字段），列表按创建时间倒序。
 
 ## 约定
 
