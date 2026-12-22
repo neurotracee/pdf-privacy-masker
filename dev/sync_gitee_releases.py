@@ -13,10 +13,10 @@
 
 Gitee 附件配额（1 GB / 整个仓库）与版本顺序规范
 ------------------------------------------------
-见 docs/05-构建与发布.md 的 5.4 节。要点：Gitee **同时保留最新版与上一版**
-两个版本的安装包（Windows exe + 安卓 apk + Linux AppImage + SHA256SUMS）；
+见 docs/05-构建与发布.md 的 5.4 节。要点：Gitee **同时保留最近三版**
+（最新版 + 前两版）的安装包（Windows exe + 商店 MSIX + 安卓 apk + Linux AppImage + SHA256SUMS）；
 再往前的版本附件统一清理、**正文（更新说明）一个字都不能少**，用户仍能在
-Gitee 看到每一版改了什么，安装包则去 GitHub 发布页下载。
+Gitee 看到每一版改了什么，安装包则去 GitHub 发布页或 CNB 全量镜像下载。
 
 **配额没满就照传**：exe 与 apk 不再因为体积被跳过，上传前会先算一遍
 已占用多少，只有真的装不下（已用 + 本包 > 1 GB）才跳过并说明原因；
@@ -33,9 +33,9 @@ Gitee 看到每一版改了什么，安装包则去 GitHub 发布页下载。
 旧版本附件不逐个删、不逐个改文字，留到 `--prune-old-assets` 一次性批量处理；
 禁止「从旧版开始删附件 → 加新附件 → 回头改旧版文字」的交错操作，因为 Gitee 的
 latest 是「最后创建的非预发布 Release」，不是版本号最大的那个。
-正常同步结束会自动跑一次 `--verify-order` 的同等校验，并且**自动清理第 3 个及
-更早版本的安装包**（正文保留、只补一段「去 GitHub 下载」说明）。这样「Gitee 只
-留最新两版附件」是发版动作自带的，不靠人记得手动跑清理；需要保留更多版本时用
+正常同步结束会自动跑一次 `--verify-order` 的同等校验，并且**自动清理第 4 个及
+更早版本的附件**（正文保留、只补一段「去 GitHub / CNB 下载」说明）。这样「Gitee 只
+留最近三版附件」是发版动作自带的，不靠人记得手动跑清理；需要保留更多版本时用
 `--keep-recent N`，想跳过这一步用 `--no-prune`。
 
 为什么要 `--reorder`
@@ -469,7 +469,10 @@ def ge_body(raw):
     """GitHub 正文 → Gitee 正文：统一换行，并把 README 链接换成本站。"""
     return (raw or "").replace("\r\n", "\n").replace(GH_README_URL, GE_README_URL)
 GITEE_QUOTA = 1024 ** 3          # 整个仓库所有历史版本附件累计，1 GB
-KEEP_RECENT = 2                  # Gitee 保留最近两个版本（最新版 + 上一版），各端都留
+# Gitee 保留最近三个版本（最新版 + 前两版），各端都留。
+# 2026-12-22 由 2 调整为 3：三版合计约 780 MB / 1024 MB（约 76%），四版约 1040 MB
+# 会超 1 GB；再往前的版本去 GitHub 或 CNB 全量镜像取。
+KEEP_RECENT = 3
 
 # 我们**主动上传**的安装包后缀（Gitee 自带的源码 zip / tar.gz 不算，别删）。
 # 三端一起同步：Windows exe、安卓 apk、Linux AppImage。
@@ -481,9 +484,10 @@ ASSET_SUFFIXES = (".exe", ".apk", ".appimage", ".msix")
 # 走加速节点取回并校验，再带 --with-appimage 一起传。
 MANUAL_SUFFIXES = (".appimage",)
 
-HISTORY_NOTE_TEMPLATE = """> **本页是历史版本，安装包已从 Gitee 移除（下面这一版的更新说明完整保留）。** Gitee 仓库的 Release 附件总额度只有 1 GB，只保留**最新版与上一版**两个版本的全部安装包（Windows exe、安卓 apk、Linux AppImage 都留在本站，额度够就会一起传）；更早版本的附件已统一清理，只能麻烦你到 GitHub 发布页查看和下载。
-> 这一版的发布页（三端安装包都在 Assets 区）：
+HISTORY_NOTE_TEMPLATE = """> **本页是历史版本，安装包已从 Gitee 移除（下面这一版的更新说明完整保留）。** Gitee 仓库的 Release 附件总额度只有 1 GB，只保留**最近三版**（最新版 + 前两版）的全部安装包（Windows exe、商店 MSIX、安卓 apk、Linux AppImage 都留在本站，额度够就会一起传）；更早版本的附件已统一清理，可到 GitHub 发布页或 CNB 全量镜像查看和下载。
+> 这一版的发布页（安装包在 Assets 区）：
 > https://github.com/neurotracee/pdf-privacy-masker/releases/tag/{tag}
+> CNB 全量镜像（全部历史版本附件）：https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/tag/{tag}
 > 全部历史版本：https://github.com/neurotracee/pdf-privacy-masker/releases
 > 只想装软件用的话，直接下最新版：https://gitee.com/bio234/pdf-privacy-masker/releases/latest
 
@@ -495,7 +499,7 @@ def newest_tag(rels):
 
 
 def recent_tags(rels, n=None):
-    """Gitee 要保留的版本：按版本号取最近 n 个（最新版 + 上一版）。
+    """Gitee 要保留的版本：按版本号取最近 n 个（最新版 + 前两版）。
 
     n 默认取模块级 KEEP_RECENT，不能用 def 默认值直接绑定，否则命令行改
     --keep-recent 时这里还按旧数字算。
@@ -677,7 +681,7 @@ def audit(tok):
             ("%d 个" % len(files)) if files else "无", sz / 1048576))
     print("安装包合计：%.2f MB / %d MB（%.1f%%）" %
           (total / 1048576, GITEE_QUOTA // 1048576, total * 100.0 / GITEE_QUOTA))
-    print("保留规则：最近 %d 个版本（最新版 + 上一版）两端都留；更早的附件在发版同步结束时会自动清理（正文保留）。" % KEEP_RECENT)
+    print("保留规则：最近 %d 个版本（最新版 + 前两版）各端都留；更早的附件在发版同步结束时会自动清理（正文保留）。" % KEEP_RECENT)
 
 
 def history_note_body(body, tag):
@@ -720,16 +724,19 @@ def prune_old_assets(tok, dry=False):
     ges = {r.get("tag_name"): r for r in gitee_releases()}
     order = sorted((t for t in ges if t not in keep and is_app_tag(t)), key=ver_key)
     print("=== %s旧版本附件 ===" % ("[dry-run] 预览" if dry else "批量清理"))
-    print("保留 %s 的两端附件（最新版 + 上一版）；更早的按旧 → 新统一处理：" %
+    print("保留 %s 的全部附件（最新版 + 前两版）；更早的按旧 → 新统一处理：" %
           ", ".join(sorted(keep, key=ver_key, reverse=True)))
     for tag in order:
         r = ges[tag]
-        files = install_assets(ge_attach_files(r["id"], tok))
-        print("  %-11s 待删 %d 个安装包%s" %
-              (tag, len(files), "" if files else "（已清空，只统一说明文字）"))
+        all_files = ge_attach_files(r["id"], tok)
+        files = install_assets(all_files)
+        extra = [a for a in all_files if a not in files]
+        print("  %-11s 待删 %d 个附件（安装包 %d 个，其他残留 %d 个）%s" %
+              (tag, len(all_files), len(files), len(extra),
+               "" if all_files else "（已清空，只统一说明文字）"))
         if dry:
             continue
-        for a in files:
+        for a in all_files:
             c, resp = http_json("%s/releases/%s/attach_files/%s" % (GE_API, r["id"], a["id"]),
                                 "DELETE", None, tok)
             if c not in (200, 204):
@@ -769,7 +776,7 @@ def main():
     ap.add_argument("--full-quota", action="store_true",
                     help="配额预检时把全部历史版本都查一遍（默认只查最近几个，快得多）")
     ap.add_argument("--keep-recent", type=int, default=KEEP_RECENT,
-                    help="Gitee 保留几个版本的安装包（默认 2：最新版 + 上一版）")
+                    help="Gitee 保留几个版本的安装包（默认 3：最新版 + 前两版）")
     ap.add_argument("--with-appimage", action="store_true",
                     help="连 AppImage 也传（默认跳过；正式发版跑 publish_all.py，它已带这个参数）")
     a = ap.parse_args()
@@ -924,7 +931,7 @@ def main():
 
     print("\n完成。")
     if not a.dry_run:
-        # 「Gitee 只留最新两版附件」是发版自带的一步：新版本刚传完再清理更早的，
+        # 「Gitee 只留最近三版附件」是发版自带的一步：新版本刚传完再清理更早的，
         # 顺序不能反——先删旧再建新，latest 会被旧版本顶掉（见文件头 5.4 节）。
         if not a.no_prune:
             print("\n=== 自动清理第 %d 个及更早版本的安装包（正文保留）===" % (KEEP_RECENT + 1))
