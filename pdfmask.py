@@ -93,6 +93,9 @@ SITE_URL = "https://neurotracee.github.io/pdf-privacy-masker"
 # ---- 检查更新（只读一个版本号，不上传任何本地内容） ----
 # 通道顺序与证书校验在 pdfmask_update.py：默认国内优先 Gitee（语言/地区/时区/IP 多维判定）。
 GITEE_URL = "https://gitee.com/bio234/pdf-privacy-masker"
+# 四平台同步的另外两个国内镜像（关于窗里折叠展示；GitHub、Gitee 直接展示）
+CNB_URL = "https://cnb.cool/neurotracee/pdf-privacy-masker"
+ATOMGIT_URL = "https://atomgit.com/neurotracee/pdf-privacy-masker"
 RELEASES_URL = PROJECT_URL + "/releases/latest"   # 兜底：GitHub 发布页
 UPDATE_ASSET_SUFFIX = ".exe" if os.name == "nt" else ".AppImage"   # 这个平台看哪种资产
 
@@ -153,6 +156,8 @@ CREDIT_LINE = "指导作者：%s · 由 %s 开发 · %s 开源" % (
 URL_SHORT = PROJECT_URL.replace("https://", "").replace("http://", "")
 # Gitee 镜像：国内访问更稳，和 GitHub 地址并列展示（声明里两个都给，任一个都能追溯来源）
 URL_SHORT_GITEE = GITEE_URL.replace("https://", "").replace("http://", "")
+URL_SHORT_CNB = CNB_URL.replace("https://", "").replace("http://", "")
+URL_SHORT_ATOMGIT = ATOMGIT_URL.replace("https://", "").replace("http://", "")
 URL_SHORT_SITE = SITE_URL.replace("https://", "").replace("http://", "")
 ATTRIB_NOTICE = ("二次开发或商用必须保留作者署名，并在程序中标注原项目地址：%s"
                  % PROJECT_URL)
@@ -6998,6 +7003,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 "__LICENSE__", LICENSE_NAME).replace(
                 "__URL__", PROJECT_URL).replace(
                 "__URLGITEE__", GITEE_URL).replace(
+                "__URLCNB__", CNB_URL).replace(
+                "__URLATOMGIT__", ATOMGIT_URL).replace(
                 "__SITE__", SITE_URL).replace(
                 "__SITE_SHORT__", URL_SHORT_SITE).replace(
                 "__CREDIT__", CREDIT_LINE).replace(
@@ -7813,6 +7820,8 @@ def about_text():
         CREDIT_LINE,
         "原项目地址：%s" % PROJECT_URL,
         "镜像地址（Gitee）：%s" % GITEE_URL,
+        "镜像地址（CNB）：%s" % CNB_URL,
+        "镜像地址（AtomGit）：%s" % ATOMGIT_URL,
         "开源协议：%s（附 AGPL-3.0 第 7 条(b) 附加条款）" % LICENSE_NAME,
         "",
         "二次开发或商用必须保留作者署名，并在程序中标注上述原项目地址；",

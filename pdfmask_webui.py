@@ -8,8 +8,8 @@
 """首页 UI：一整页 HTML（含 CSS 与前端 JS），与后端逻辑分开维护。
 
 这个字符串里出现的 __TOKEN__ / __VERSION__ / __URL__ / __URLGITEE__ /
-__SITE__ / __CREDIT__ / __URLSHORT__ / __URLSHORT_GITEE__ / __SITE_SHORT__ /
-__THANKS__ 占位符，由 pdfmask.Handler 在返回页面时替换。
+__URLCNB__ / __URLATOMGIT__ / __SITE__ / __CREDIT__ / __URLSHORT__ / __URLSHORT_GITEE__ /
+__SITE_SHORT__ / __THANKS__ 占位符，由 pdfmask.Handler 在返回页面时替换。
 """
 
 HTML_UI = r"""<html lang="zh-CN">
@@ -71,6 +71,17 @@ header{height:66px;flex:0 0 66px;display:flex;align-items:center;justify-content
 .about-box dd.url{cursor:pointer;color:var(--accent);border-bottom:1px dashed rgba(47,107,255,.4);
   display:inline-block;max-width:100%}
 .about-box dd.url:hover{color:#1a4fd6}
+.about-box details.about-mirrors summary{cursor:pointer;display:inline-block;color:var(--accent);
+  border-bottom:1px dashed rgba(47,107,255,.4);list-style:none;user-select:none}
+.about-box details.about-mirrors summary::-webkit-details-marker{display:none}
+.about-box details.about-mirrors summary::after{content:" ▾";font-size:10.5px;color:var(--ink3)}
+.about-box details.about-mirrors[open] summary::after{content:" ▴"}
+.about-box details.about-mirrors[open] summary{border-bottom-color:transparent}
+.about-box details.about-mirrors .mirror-row{display:flex;gap:8px;margin-top:6px;font-size:12px;line-height:1.55}
+.about-box details.about-mirrors .mirror-name{flex:none;min-width:52px;color:var(--ink3)}
+.about-box details.about-mirrors .mirror-url{cursor:pointer;color:var(--accent);
+  border-bottom:1px dashed rgba(47,107,255,.4);word-break:break-all}
+.about-box details.about-mirrors .mirror-url:hover{color:#1a4fd6}
 .about-thanks{margin:14px 0 0;padding:14px;border:1px solid var(--line);border-radius:12px}
 .about-thanks b{display:block;font-size:12.5px;color:var(--ink);margin-bottom:6px}
 .about-thanks p{margin:0 0 10px;font-size:11.5px;line-height:1.65;color:var(--ink3)}
@@ -805,6 +816,13 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
       <dt data-en-html='Copyright &amp; contributions'>版权与贡献</dt><dd data-en-html='Copyright is held solely by the project owner. Default license AGPL-3.0-or-later. External contributions are accepted only as small patches that do not involve copyright assignment (submitting grants a license, not co-authorship). See COPYRIGHT.md / CONTRIBUTING.md in the repository.'>版权归项目所有者单独所有；默认 AGPL-3.0-or-later；外部贡献只接受不涉及版权转让的小补丁（提交即授权、不成为共同版权人），详见仓库 COPYRIGHT.md / CONTRIBUTING.md。</dd>
       <dt>原项目地址</dt><dd class="url" id="aboutUrl" data-url="__URL__" title="点击复制">__URL__</dd>
       <dt>Gitee 镜像</dt><dd class="url" id="aboutUrlGitee" data-url="__URLGITEE__" title="点击复制">__URLGITEE__</dd>
+      <dt data-en-html='More mirrors'>更多镜像</dt><dd>
+        <details class="about-mirrors">
+          <summary data-en-html='CNB / AtomGit mirrors'>CNB / AtomGit 镜像仓库</summary>
+          <div class="mirror-row"><span class="mirror-name">CNB</span><span class="mirror-url" id="aboutUrlCnb" data-url="__URLCNB__" title="点击复制">__URLCNB__</span></div>
+          <div class="mirror-row"><span class="mirror-name">AtomGit</span><span class="mirror-url" id="aboutUrlAtomgit" data-url="__URLATOMGIT__" title="点击复制">__URLATOMGIT__</span></div>
+        </details>
+      </dd>
       <dt>官方网站</dt><dd class="url site" id="aboutSite" data-url="__SITE__" title="点击打开官网">__SITE_SHORT__</dd>
     </dl>
     <p class="about-note" data-en-html='<b>Maintenance:</b> Updates are currently frequent and will slow down once the project stabilises. Replies may be slow — please don’t expect instant answers. All the code is public: if something doesn’t work for you, feel free to fix it or keep building on it. Commercial use is fine too — no fee, no need to ask me, just follow the three points below.'>
@@ -4011,7 +4029,7 @@ if (aboutStarBtn) aboutStarBtn.onclick = async ()=>{
   });
 });
 /* 项目地址：点一下就复制，方便二次开发者把来源留在自己版本里 */
-['aboutUrl', 'aboutUrlGitee', 'footUrl', 'footUrlGitee'].forEach(id=>{
+['aboutUrl', 'aboutUrlGitee', 'aboutUrlCnb', 'aboutUrlAtomgit', 'footUrl', 'footUrlGitee'].forEach(id=>{
   const el = $(id);
   if (el) el.addEventListener('click', ()=>{ copyProjectUrl(el); });
 });
