@@ -9,7 +9,7 @@
   （装不上、开发者未验证、要不要联网、存哪里）。
 
   每页都用 xhtml:link 声明自己的中英 alternate，避免搜索引擎把两版当成重复内容。
-  改域名请跑 seo.py 切换权威地址（见 SITE-SEO.md），不要手改 loc。
+  改域名请跑 seo.py 切换权威地址，不要手改 loc。
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">

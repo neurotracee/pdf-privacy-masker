@@ -6,7 +6,7 @@
 # （目录名不会出现在 URL 里）。
 #
 # 站点原来在独立仓库 neurotracee/pdf-site，2026-11-30 并入本仓库，地址随之迁移，
-# 旧地址由 pdf-site 仓库保留一个跳转页兜底。详见 site/SITE-SEO.md。
+# 旧地址由 pdf-site 仓库保留一个跳转页兜底。
 
 name: pages
 

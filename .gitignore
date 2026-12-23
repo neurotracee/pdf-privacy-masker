@@ -65,13 +65,13 @@ dev/fixtures/
 # 本机镜像仓库与令牌（含凭据，绝不入库）
 dev/.local_remotes.md
 
-# ---- Agent 记忆 / 交接文件：只留本地，不入库（本机位置 D:\AgentMemory\pdfmask\）----
+# ---- 本地工作笔记与协作记录（只留本地，不入库）----
 .agent/
 AGENTS.md
 CLAUDE.md
 .github/copilot-instructions.md
 
-# ---- 本机发布/运维脚本（个人工具，不入库；副本在 D://AgentMemory//pdfmask//ops//）----
+# ---- 本机发布/运维脚本（个人工具，不入库）----
 dev/publish_all.py
 dev/publish_github_release.py
 dev/publish_mirrors.py
