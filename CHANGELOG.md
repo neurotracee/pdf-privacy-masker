@@ -37,6 +37,11 @@
 
 - Windows 便携 exe、微软商店 MSIX（1.4.1220.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.20。
 
+## 7. macOS 便携包（本版补传）
+
+- 新增 `PDFPrivacyMasker-1.4.12.20-macos-arm64.zip`（Apple Silicon）与 `PDFPrivacyMasker-1.4.12.20-macos-x64.zip`（Intel），解压得到「PDF隐私打码工具.app」，拖进「应用程序」即可使用；未做 Apple 签名与公证，首次打开需右键 →「打开」。
+- macOS 适配（应用数据目录、默认浏览器打开、文件夹选择框、应用内更新替换 .app）随本版一并入库。
+
 ---
 
 <a id="141220"></a>
@@ -78,6 +83,11 @@ Update level: recommended (update dialog, version gap counting, Store edition no
 ## 6. All five channels
 
 - Windows portable exe, Microsoft Store MSIX (1.4.1220.0), Linux AppImage, Android APK and WinGet manifests are all 1.4.12.20.
+
+## 7. macOS portable builds (added to this release)
+
+- `PDFPrivacyMasker-1.4.12.20-macos-arm64.zip` (Apple Silicon) and `PDFPrivacyMasker-1.4.12.20-macos-x64.zip` (Intel) unpack to "PDF隐私打码工具.app" — drag it into Applications and run; unsigned and not notarized, so right-click → Open on first launch.
+- The macOS port (app data directory, default-browser launch, folder picker, in-app update replacing the .app) ships in this release.
 
 ---
 

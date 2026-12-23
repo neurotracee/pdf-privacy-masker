@@ -40,7 +40,7 @@
 
 <p align="center">
   <b>核心特色：完全离线运行。</b> 从打开 PDF 到生成打码文件，每一步都在你自己的电脑上完成——文件不联网、不上传、不经过任何在线服务，断网也能正常工作。<br>
-  <b>轻量、不挑配置。</b> Windows 单文件 exe、Linux AppImage、安卓 apk，下载即用，免安装、不装 Python、不用显卡；普通办公电脑就能跑。
+  <b>轻量、不挑配置。</b> Windows 单文件 exe、Linux AppImage、安卓 apk、macOS 便携包（zip），下载即用，免安装、不装 Python、不用显卡；普通办公电脑就能跑。
 </p>
 
 <p align="center">
@@ -53,7 +53,7 @@
   <a href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/neurotracee/pdf-privacy-masker?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC\&color=2563EB\&labelColor=1E293B\&style=flat-square"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="总下载量" src="https://img.shields.io/github/downloads/neurotracee/pdf-privacy-masker/total?label=%E4%B8%8B%E8%BD%BD\&color=2563EB\&labelColor=1E293B\&style=flat-square"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/blob/main/requirements.txt"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-2563EB?style=flat-square\&logo=python\&logoColor=white\&labelColor=1E293B"></a>
-  <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="平台 Windows / Android / Linux" src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%7C%20Android%20%7C%20Linux-2563EB?style=flat-square\&labelColor=1E293B"></a>
+  <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="平台 Windows / Android / Linux / macOS" src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%7C%20Android%20%7C%20Linux%20%7C%20macOS-2563EB?style=flat-square\&labelColor=1E293B"></a>
   <a href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest"><img alt="Gitee 发布页" src="https://img.shields.io/badge/Gitee-%E5%8F%91%E5%B8%83%E9%A1%B5-C71D23?style=flat-square\&labelColor=1E293B"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml"><img alt="selfcheck" src="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml/badge.svg"></a>
 </p>
@@ -75,7 +75,7 @@
 
 全程在你自己的电脑上跑，不上传任何内容，原文件不动。打码后的文件存到哪个文件夹由你决定，不硬塞进某个固定位置。
 
-目前有 **Windows 版**（单文件 exe）、**安卓版**（arm64 apk）和 **Linux 版**（x86_64 AppImage），三端用同一套识别规则：Windows 与 Linux 是同一份代码，安卓端按同一套规则原生重写，并有跨端一致性测试守着两边不许跑偏。**版本号各自独立**。Windows 版另有**微软商店**与 **WinGet** 两种安装方式，见下方「[怎么用](#怎么用)」。
+目前有 **Windows 版**（单文件 exe）、**安卓版**（arm64 apk）、**Linux 版**（x86_64 AppImage）和 **macOS 便携包**（zip，Apple Silicon / Intel 各一份），都用同一套识别规则：Windows、Linux 与 macOS 是同一份代码，安卓端按同一套规则原生重写，并有跨端一致性测试守着两边不许跑偏。**版本号各自独立**。Windows 版另有**微软商店**与 **WinGet** 两种安装方式，macOS 版是未签名的便携包（首次打开需右键 →「打开」），见下方「[怎么用](#怎么用)」。
 
 ---
 
@@ -221,7 +221,7 @@ Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演�
 | --- | --- | --- |
 | **完全离线** | 文件从头到尾留在自己电脑里，不经过在线网站或 AI 服务；断网可用 | 处理合同、判决书、病历、身份证件等敏感材料；单位内网、涉密或飞行途中等无网环境 |
 | **轻量部署** | 单文件 exe / AppImage / apk，下载即用；免安装、不装 Python、不配环境、不部署服务 | 不想折腾环境、临时在别人电脑上用、U 盘随身携带 |
-| **低配置可跑** | 本地 CPU 即可运行，无需独立显卡、无需在线大模型；Windows 10/11 64 位、Ubuntu 22.04+、安卓 arm64 | 老旧办公机、无显卡的轻薄本、国产系统与手机端 |
+| **低配置可跑** | 本地 CPU 即可运行，无需独立显卡、无需在线大模型；Windows 10/11 64 位、Ubuntu 22.04+、安卓 arm64、macOS 11+（arm64 / x64） | 老旧办公机、无显卡的轻薄本、国产系统与手机端 |
 
 > 一句话：**把敏感文件交给自己电脑，而不是上传到别人的服务器。** 重视隐私、需要离线处理、希望开箱即用的人，就是这个工具的目标用户。
 
@@ -290,6 +290,13 @@ Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演�
 1. 下载 `PDFPrivacyMasker-<版本号>-x86_64.AppImage`（约 88 MB）。
 2. `chmod +x` 后运行，或在文件管理器里双击；程序在 `127.0.0.1` 起本地服务并打开默认浏览器（`Ctrl+C` 或关掉页面即可）。
 3. 基线 Ubuntu 22.04（glibc 2.35），更新的发行版没问题，更老的（如 Ubuntu 20.04）可能跑不起来。
+
+### 方式一之四：macOS 便携包（zip）
+
+1. 下载对应芯片的包：Apple Silicon（M 系列）选 `PDFPrivacyMasker-<版本号>-macos-arm64.zip`，Intel 选 `PDFPrivacyMasker-<版本号>-macos-x64.zip`（约 75 MB）。
+2. 解压得到「PDF隐私打码工具.app」，拖进「应用程序」即可，无需安装、无需 Python。
+3. **首次打开**：包没有 Apple 开发者签名与公证，直接双击会被系统拦下——请右键（或按住 Control 点按）→「打开」→ 再点「打开」，之后就能正常双击启动。
+4. 系统要求 macOS 11 及以上；更新走程序内「检查更新」，会下载新的 zip 并替换旧的 .app。
 
 **② 微软商店（MSIX，由商店托管更新）**
 
@@ -433,6 +440,8 @@ pyinstaller pdfmask.spec --noconfirm --clean
 `version_info.txt` 里是 exe 的文件属性（版权、产品名），可以按需修改。
 
 安卓 apk：JDK 17 + Android SDK 34 + Gradle 8.7，用 Android Studio 打开 `android/` 目录即可；发布附件按 `PDFPrivacyMasker-<版本>-arm64.apk` 命名。完整步骤见 [docs/05-构建与发布.md](docs/05-构建与发布.md)。
+
+macOS 便携包（.app）：需在 macOS 上执行 `pip install -r requirements.txt pyinstaller` 后 `pyinstaller pdfmask-macos.spec --noconfirm --clean`，产物为 `dist/PDF隐私打码工具.app`，打成 zip 后按 `PDFPrivacyMasker-<版本>-macos-arm64.zip` / `-macos-x64.zip` 命名。仓库自带 GitHub Actions 工作流 `.github/workflows/macos-build.yml`，发布 Release 或手动触发即自动构建并挂到 Release（macOS 机器由 GitHub 托管，本地不必有 Mac）。
 
 ## 语言支持：English 能用，但还不算好
 
@@ -602,7 +611,7 @@ by the Free Software Foundation, either version 3 of the License, or
 
 <p align="center">
   <b>Core feature: it runs completely offline.</b> From opening the PDF to saving the redacted file, every step happens on your own computer — no network, no upload, no online service, and it works with the internet unplugged.<br>
-  <b>Lightweight and undemanding.</b> A single-file Windows exe, a Linux AppImage, and an Android apk — download and run, with no installation, no Python setup and no GPU required. An ordinary office PC is enough.
+  <b>Lightweight and undemanding.</b> A single-file Windows exe, a Linux AppImage, an Android apk and a macOS zip — download and run, with no installation, no Python setup and no GPU required. An ordinary office PC is enough.
 </p>
 
 <p align="center">
@@ -615,7 +624,7 @@ by the Free Software Foundation, either version 3 of the License, or
   <a href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/neurotracee/pdf-privacy-masker?label=latest&color=2563EB&labelColor=1E293B&style=flat-square"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/neurotracee/pdf-privacy-masker/total?label=downloads&color=2563EB&labelColor=1E293B&style=flat-square"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/blob/main/requirements.txt"><img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-2563EB?style=flat-square&logo=python&logoColor=white&labelColor=1E293B"></a>
-  <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="Platform Windows / Android / Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Linux-2563EB?style=flat-square&labelColor=1E293B"></a>
+  <a href="https://github.com/neurotracee/pdf-privacy-masker/releases"><img alt="Platform Windows / Android / Linux / macOS" src="https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Linux%20%7C%20macOS-2563EB?style=flat-square&labelColor=1E293B"></a>
   <a href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest"><img alt="Gitee releases" src="https://img.shields.io/badge/Gitee-releases-C71D23?style=flat-square&labelColor=1E293B"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml"><img alt="selfcheck" src="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml/badge.svg"></a>
 </p>
@@ -636,7 +645,7 @@ Parts it can't auto-detect can be manually boxed and redacted, also pixel-level 
 
 Runs entirely on your own machine. No network, no upload, original file untouched. You choose where the redacted file is saved.
 
-Available for **Windows** (single-file exe), **Android** (arm64 apk) and **Linux** (x86_64 AppImage). All three apply the same detection rules: Windows and Linux run the same code, while Android is a native rewrite of those rules, kept in step by a cross-platform parity test. **Each platform still has its own version number.** On Windows you can also install from **Microsoft Store** or **WinGet** — see [How to use](#how-to-use) below.
+Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** (x86_64 AppImage) and **macOS** (zip, Apple Silicon and Intel). All of them apply the same detection rules: Windows, Linux and macOS run the same code, while Android is a native rewrite of those rules, kept in step by a cross-platform parity test. **Each platform still has its own version number.** On Windows you can also install from **Microsoft Store** or **WinGet**; the macOS build is an unsigned portable zip (right-click → Open on first launch) — see [How to use](#how-to-use) below.
 
 ---
 
@@ -829,6 +838,13 @@ winget install --id Neurotracee.PDFPrivacyMasker
 
 The manifest is under review in [winget-pkgs PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843) — **the command works once merged**; until then use 1) or 2).
 
+### Option 1d: macOS (portable zip, no installation)
+
+1. Download the zip for your chip: Apple Silicon (M series) → `PDFPrivacyMasker-<version>-macos-arm64.zip`; Intel → `PDFPrivacyMasker-<version>-macos-x64.zip` (about 75 MB).
+2. Unzip it to get "PDF隐私打码工具.app" and drag it into Applications — no installer, no Python needed.
+3. **First launch**: the build is not signed or notarized with an Apple Developer ID, so a plain double-click will be blocked. Right-click (or Control-click) → Open → Open again; after that it launches normally.
+4. Requires macOS 11 or later. In-app "Check for updates" downloads a new zip and replaces the old .app.
+
 ### Where are the redacted files saved
 
 First time you click "Generate Redacted PDF", it pops up a folder picker. Pick a folder and click "OK". Two checkboxes in the window:
@@ -951,6 +967,8 @@ Output is `dist/PDF隐私打码工具.exe`, about 73 MB, single-file, no install
 `version_info.txt` contains the exe's file properties (copyright, product name), adjust as needed.
 
 Android apk: JDK 17 + Android SDK 34 + Gradle 8.7, open the `android/` directory. Name release assets `PDFPrivacyMasker-<version>-arm64.apk` — the updater reads the version from the file name. Full steps in [docs/05-构建与发布.md](docs/05-构建与发布.md).
+
+macOS zip (.app): run `pip install -r requirements.txt pyinstaller` then `pyinstaller pdfmask-macos.spec --noconfirm --clean` on macOS; the output is `dist/PDF隐私打码工具.app`, zip it as `PDFPrivacyMasker-<version>-macos-arm64.zip` / `-macos-x64.zip`. The repository ships `.github/workflows/macos-build.yml`, which builds and attaches the zips on every published release (or on manual dispatch) on GitHub-hosted macOS runners — no local Mac required.
 
 ## Language support: English works, but it is not good yet
 

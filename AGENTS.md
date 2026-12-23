@@ -74,6 +74,16 @@
 > 五项全绿；发版前必须跑，不过就停。以后写文档、写 Release、写计划，一律用「五个渠道」，
 > 不许再写「四端」「三端」把 WinGet 漏掉。
 
+> **macOS 便携包（2026-12-23 起，第六端）**
+>
+> 除上面 5 个渠道外，**macOS 便携包**（`.app` 打成 zip，Apple Silicon / Intel 各一份）作为第六端：
+> 1. 代码与 Windows/Linux 桌面端同一份（`pdfmask.py` / `pdfmask_webui.py`），平台分支写在 `sys.platform == "darwin"`；
+> 2. 打包用 `pdfmask-macos.spec`，**必须在 macOS 上打**（PyInstaller 不能交叉编）；本地没有 Mac 时靠 GitHub Actions 的 `macos-build.yml`；
+> 3. runner 标签只用 **`macos-15`（arm64）/ `macos-15-intel`（x64）**——`macos-13`、`macos-14` 均已退役，用了会「启动 1 秒即被取消」或一直排队；
+> 4. Intel 版依赖要降级 `onnxruntime==1.23.2`（1.24 起没有 macOS x86_64 轮子）；
+> 5. arm64 队列排不上时会被平台在 15 分钟取消，用 `only_arch=arm64` 单独重试即可；
+> 6. 产物名 `PDFPrivacyMasker-<版本>-macos-arm64.zip` / `-macos-x64.zip`，未签名未公证，首次打开需右键 →「打开」。
+
 > **下载源国内优先（2026-12-21 用户明确，一劳永逸）**
 >
 > 所有下载相关逻辑（更新检查、安装包下载、模型包下载及以后新增的任何下载场景）
@@ -148,6 +158,7 @@
 | Python 自检 | `python dev/selfcheck.py` |
 | 安卓编译 | **在 PowerShell 里** `cd android` → `gradle assembleRelease`（无 wrapper，用系统 Gradle 8.7；Git Bash 下 AAPT2 会失败） |
 | 安卓规则对齐测试 | `cd android; gradle test`（`app/src/test/.../RuleParityTest.kt`） |
+| macOS 打包 | 在 macOS 上 `pip install -r requirements.txt pyinstaller` → `pyinstaller pdfmask-macos.spec --noconfirm --clean`；CI 用 `macos-build.yml`（手动触发可填 `ref` / `release_tag` / `only_arch`） |
 | 刷新事实快照 | `python dev/agent_state.py` |
 
 ## 5. 上下文与额度成本（硬性执行，不因为任务小就跳过）
