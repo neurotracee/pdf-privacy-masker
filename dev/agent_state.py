@@ -12,8 +12,8 @@
     python dev/agent_state.py            # 刷新 .agent/STATE.md
     python dev/agent_state.py --print     # 只打印到终端，不写文件
 
-约定：这个文件是**生成物**，不要手改；要补信息写 `.agent/CONTEXT.md`
-或 `.agent/HANDOVER.md`。
+约定：这个文件是**生成物**，不要手改；要补信息写 `AGENTS.md`（总记忆）/
+`.agent/memory/`（细分规范）或 `.agent/HANDOVER.md`。
 """
 import io
 import os
@@ -105,7 +105,7 @@ def render(f):
         "# STATE.md — 当前事实快照",
         "",
         "> **自动生成，勿手改**：`python dev/agent_state.py`（%s）。" % f["now"],
-        "> 想要长期有效的信息写 `.agent/CONTEXT.md`，一次性的经过写 `.agent/HANDOVER.md`。",
+        "> 想要长期有效的信息写 `AGENTS.md`（总记忆）与 `.agent/memory/`，一次性的经过写 `.agent/HANDOVER.md`。",
         "",
         "## 版本",
         "",
@@ -149,7 +149,7 @@ def render(f):
         "",
         "---",
         "",
-        "下一步该看什么：`.agent/HANDOVER.md` 最近 3 条 → `.agent/CONTEXT.md` → 命中文件。",
+        "下一步该看什么：`.agent/HANDOVER.md` 最近 3 条 → `AGENTS.md` 第 3 节索引 → 命中的 `.agent/memory/` 文件。",
         "",
     ]
     return "\n".join(lines)
