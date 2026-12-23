@@ -105,7 +105,7 @@ pyinstaller pdfmask.spec --noconfirm --clean
 cd android && gradle assembleRelease
 ```
 
-构建细节见 [docs/05-构建与发布.md](docs/05-构建与发布.md)。
+
 
 ## 六、名称与图标
 

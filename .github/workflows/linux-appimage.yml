@@ -129,4 +129,4 @@ jobs:
 
       # 不在这里直传 Gitee：实测 GitHub（美国）→ Gitee 传 88 MB 附件会
       # 30 分钟超时且收到 0 字节，小文件却秒传，白等半小时。
-      # Gitee 侧统一由本机一键脚本 dev/publish_all.py 同步，见 docs/05-构建与发布.md。
+      # Gitee 侧统一由本机一键脚本 dev/publish_all.py 同步。

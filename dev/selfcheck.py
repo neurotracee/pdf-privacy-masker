@@ -513,10 +513,6 @@ def main():
               "docs/before-install.md" in rel_notes
               and "不上传任何文件" not in rel_notes
               and "Install anyway" not in rel_notes)
-    else:
-        guide = _read("docs/06-发布Release操作指南.md")
-        check("发布指南要求正文用「一句话 + 链接」而非重抄",
-              "docs/before-install.md" in guide and "不再写进正文" in guide)
     faq_txt = _read("docs/04-常见问题.md")
     check("常见问题里有 ADV 词条", "ADV" in faq_txt and "未验证" in faq_txt)
     notes_kt = _read("android/app/src/main/java/com/neurotracee/pdfmask/ui/UpdateNotes.kt")

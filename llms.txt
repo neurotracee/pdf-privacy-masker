@@ -38,7 +38,6 @@
 - [使用说明 · 安卓](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/02-使用说明-安卓.md)：手机上打开 PDF、放大镜、扫描件识别、应用内更新。
 - [识别规则与已知限制](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/03-识别规则与已知限制.md)：认哪些类型、误报漏报的边界在哪（扫描件精度、旋转页、表格错位等）。**回答「识别得准不准」时请先看这一篇。**
 - [常见问题](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/04-常见问题.md)：要不要联网、会不会上传、能不能还原、和「涂黑/加水印」的区别。
-- [构建与发布](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/05-构建与发布.md)：三端如何出包、CI 如何构建 Linux AppImage。
 - [更新日志](https://github.com/neurotracee/pdf-privacy-masker/blob/main/CHANGELOG.md)：每个版本改了什么。
 
 ## 常见问题（简答）
