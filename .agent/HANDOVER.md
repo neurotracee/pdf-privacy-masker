@@ -19,6 +19,12 @@
 
 ---
 
+## 2026-12-23 · macOS 适配代码与构建工作流（构建被 GitHub macOS runner 不可用卡住）
+- 已做：`pdfmask.py` 加 macOS 分支（`~/Library/Application Support` 数据目录、`open` 打开文件、osascript 选文件夹与 about 弹窗、macOS 自更新：扫描 `PDFPrivacyMasker-<ver>-macos-<arch>.zip` → 解压替换 `.app` 并重启、`UPDATE_ASSET_SUFFIX` 按架构取 `-macos-arm64.zip`/`-macos-x64.zip`）；`pdfmask_update.py` 的 `PLATFORM_SUFFIXES` 加 `.zip`、地理缓存目录加 macOS；`pdfmask_log.py` 数据目录加 macOS；新增 `pdfmask-macos.spec`（便携 .app + 无签名）与 `.github/workflows/macos-build.yml`（macos-14 arm64 + macos-13 x64，冒烟 --about/--ocr-check/本地服务 200，打 zip 并挂 Release）。
+- 修复：`_app_data_base` 必须先认 `APPDATA`（否则 Linux CI 崩溃检测用例失败）；CI 已恢复 success（`320ee0f`）。
+- 卡点：本账号无法使用 GitHub macOS runner——`macos-14` 报 `configuration 'macos-14-arm64-us-default' is not supported`，`macos-13` 排队 15 分钟不动（已取消）。无 Mac 机器时无法产出 .app 二进制，macOS 构建待有 Mac 或 runner 可用后继续。
+- 本次未做：macOS 实机/CI 冒烟与真机验证（#9）；README/官网「六端」文案待 macOS 包真正产出后一起改。
+
 ## 2026-12-23 · 1.4.12.20 五端发版（更新弹窗/版本差异/商店版提示/跨行打码/关于窗镜像）
 - 用户要求：完成全部待办，从简单到复杂；修复更新说明窗口过大、版本差异数量按实际版本列表统计；两项不得影响自动切换接口与下载流程；商店版更新延迟提示；统计条漏车牌与灰块跨两行两个挂账；随后 macOS 列入待办（六端口径）。
 - 代码：`pdfmask_webui.py`（自动更新弹窗 `.au-body` 固定尺寸内部滚动、按钮常显；设置里 `.vp-body` 限高；商店版 `autoUpdStoreNew`/`renderStoreUpdate` 补「只比对云端版本号，不代表商店已上架；可能延迟，以商店为准；暂无更新等 1～3 天，商店可能攒多版统一上传」；商店版不写「在设置中开启自动更新」）；`AutoUpdate.kt`（安卓更新弹窗标题与底部按钮固定、说明区内部滚动，`UpdateActionBlock` 固定在底部）；`dev/update_manifest.py`（KEEP 5→200、新增 `--rebuild`）；`dev/test_pending_notes.py` + `UpdaterTest.kt`（跳号/跨段按实际列表计数用例）；`pdfmask_ocr.py` 新增 `_rows_flat`：横平的合并框按段报行带（灰块不再竖跨两行），透视框仍整框采信。统计条漏车牌经核对 `plate` 已全链路存在（936c12e 起），无需再改。
