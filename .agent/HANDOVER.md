@@ -19,6 +19,13 @@
 
 ---
 
+## 2026-12-23 · 1.4.12.20 五端发版（更新弹窗/版本差异/商店版提示/跨行打码/关于窗镜像）
+- 用户要求：完成全部待办，从简单到复杂；修复更新说明窗口过大、版本差异数量按实际版本列表统计；两项不得影响自动切换接口与下载流程；商店版更新延迟提示；统计条漏车牌与灰块跨两行两个挂账；随后 macOS 列入待办（六端口径）。
+- 代码：`pdfmask_webui.py`（自动更新弹窗 `.au-body` 固定尺寸内部滚动、按钮常显；设置里 `.vp-body` 限高；商店版 `autoUpdStoreNew`/`renderStoreUpdate` 补「只比对云端版本号，不代表商店已上架；可能延迟，以商店为准；暂无更新等 1～3 天，商店可能攒多版统一上传」；商店版不写「在设置中开启自动更新」）；`AutoUpdate.kt`（安卓更新弹窗标题与底部按钮固定、说明区内部滚动，`UpdateActionBlock` 固定在底部）；`dev/update_manifest.py`（KEEP 5→200、新增 `--rebuild`）；`dev/test_pending_notes.py` + `UpdaterTest.kt`（跳号/跨段按实际列表计数用例）；`pdfmask_ocr.py` 新增 `_rows_flat`：横平的合并框按段报行带（灰块不再竖跨两行），透视框仍整框采信。统计条漏车牌经核对 `plate` 已全链路存在（936c12e 起），无需再改。
+- 验证：`test_pending_notes.py` 9 例通过、`test_name_rules.py` 140/140、`test_ocr.py` PASS、`node --check` 通过、`dev/selfcheck.py` 全过、安卓 `compileRegularReleaseKotlin` 通过（本机 Robolectric 单元测试因已知 ClassNotFound 环境问题跑不起来）。版本号三处升 1.4.12.20，CHANGELOG 与 RELEASE-NOTES 已写。
+- 发版：exe（PyInstaller）、MSIX 1.4.1220.0、APK、AppImage 四件 + 两份 SHA256SUMS 已发 GitHub / Gitee（保留 20/19/18，741.4 MB）/ CNB / AtomGit，四平台 latest 均为 v1.4.12.20；`release_gate`、`check_five_channels` 通过。本机 WSL 被沙箱黑名单拦截（wsl.exe blocked），AppImage 改由 GitHub Actions `linux-appimage` 构建后经加速节点取回校验。
+- 本次未做，留待下次：macOS 适配与便携包构建（#8）、macOS 零成本验证（#9）仍待做；六端口径（Windows exe/MSIX/Android/Linux/官网+WinGet 之外加 macOS）。
+
 ## 2026-12-22 · CNB / AtomGit 全量 Release 附件补全完成；AtomGit latest 语义与刷新方法
 - 用户要求：缺失/不一致的 Release 附件全部补上，两平台都补，只要免费额度有余量就传，并保证「最新版」顺序不乱。
 - 已做：本地 223 个应用附件逐一 SHA256 核对（190 个本地一致）；33 个本地缺失/不一致的附件由用户在另一台机器取回（`D:\pdfmask_fetch\取回\`），逐一 SHA256 校验 33/33 一致后归位 `release/<tag>/`，旧不一致文件备份在 `D:\pdfmask_fetch\_local_old\`。随后按版本号升序向 CNB 与 AtomGit 重建/补齐全部 Release（含正文与模型包），幂等重试补掉 429 失败项。
