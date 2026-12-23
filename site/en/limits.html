@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PDF redaction: detection rules and known limits — PDF Privacy Masker</title>
-<meta name="description" content="How PDF Privacy Masker recognises the 12 categories — phone numbers, ID numbers, bank cards, email addresses, landlines, addresses, postcodes, plate numbers, names, dates of birth, gender and age; why surnames are kept, why scans are missed, why the mosaic is irreversible, and eight known limits with manual workarounds.">
+<meta name="description" content="How PDF Privacy Masker recognises the 15 categories — phone numbers, ID numbers, bank cards, email addresses, landlines, addresses, postcodes, plate numbers, names, dates of birth, gender and age; why surnames are kept, why scans are missed, why the mosaic is irreversible, and eight known limits with manual workarounds.">
 <meta name="theme-color" content="#f3f5f8">
 <link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/en/limits.html">
 <link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/limits.html">
@@ -16,12 +16,12 @@
 <meta name="author" content="neurotracee">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PDF redaction: detection rules and known limits — PDF Privacy Masker">
-<meta name="twitter:description" content="12 categories of private data, five name rules, eight known limits — and why manual redaction is just as irreversible.">
+<meta name="twitter:description" content="15 categories of private data, five name rules, eight known limits — and why manual redaction is just as irreversible.">
 <meta name="twitter:image" content="https://neurotracee.github.io/pdf-privacy-masker/assets/og-cover-en.png">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="PDF Privacy Masker">
 <meta property="og:title" content="PDF redaction: detection rules and known limits — PDF Privacy Masker">
-<meta property="og:description" content="12 categories of private data, five name rules, eight known limits — and why manual redaction is just as irreversible.">
+<meta property="og:description" content="15 categories of private data, five name rules, eight known limits — and why manual redaction is just as irreversible.">
 <meta property="og:url" content="https://neurotracee.github.io/pdf-privacy-masker/en/limits.html">
 <meta property="og:image" content="https://neurotracee.github.io/pdf-privacy-masker/assets/og-cover-en.png">
 <meta property="og:locale" content="en_US">
@@ -82,10 +82,10 @@ footer p{margin:0 0 6px}
     {
       "@type": "Article",
       "headline": "PDF redaction: detection rules and known limits — PDF Privacy Masker",
-      "description": "How PDF Privacy Masker recognises the 12 categories — phone numbers, ID numbers, bank cards, email addresses, landlines, addresses, postcodes, plate numbers, names, dates of birth, gender and age; why surnames are kept, why scans are missed, why the mosaic is irreversible, and eight known limits with manual workarounds.",
+      "description": "How PDF Privacy Masker recognises the 15 categories — phone numbers, ID numbers, bank cards, email addresses, landlines, addresses, postcodes, plate numbers, names, dates of birth, gender and age; why surnames are kept, why scans are missed, why the mosaic is irreversible, and eight known limits with manual workarounds.",
       "inLanguage": "en",
       "datePublished": "2026-11-28",
-      "dateModified": "2026-12-12",
+      "dateModified": "2026-12-23",
       "author": {
         "@type": "Person",
         "name": "neurotracee",
@@ -105,6 +105,44 @@ footer p{margin:0 0 6px}
         "name": "PDF Privacy Masker",
         "url": "https://neurotracee.github.io/pdf-privacy-masker/en/"
       }
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can automatic detection miss private information?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Every automatic detector has misses: blurry scans below 200 dpi, tiny text, numbers split across lines, numbers written with Chinese digits, handwriting and stamps can all be missed. Page through the results when you finish and select missed regions manually — manual redaction is just as irreversible."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does a name keep its surname?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lists and address books need to tell one person from another, so only the given name is masked and the surname is kept, compound surnames included. Uncertain names are listed as \"possible\" and not redacted by default; names ending in \"town / garden / road / street / village / manor\" are skipped rather than risk redacting ordinary text."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is a licence plate sometimes not redacted?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A plate on its own may just be a note someone jotted down, so it is not redacted by default. It is redacted only when nearby context such as vehicle, motor vehicle, driving licence, registration or owner links the plate to a specific person. The decision comes from the surrounding context, not the plate itself."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can redacted content be restored?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Redaction resamples the region into a mosaic with random noise, deletes the corresponding text layer, and saves a new PDF with document properties cleared. The original glyph detail is discarded during resampling, and no \"de-mosaic\" tool can bring it back."
+          }
+        }
+      ]
     },
     {
       "@type": "BreadcrumbList",
@@ -143,9 +181,9 @@ footer p{margin:0 0 6px}
 <h1>What PDF redaction detects — and when it misses</h1>
 <p class="lead">This page explains why certain data is redacted and why some is left alone. If a result looks wrong or something was missed, start here.</p>
 
-<h2>The 12 categories it detects</h2>
+<h2>The 15 categories it detects</h2>
 <table><thead><tr><th>Type</th><th>Formats covered</th><th>After redaction</th></tr></thead><tr><td data-label="Type">Mobile numbers</td><td data-label="Formats covered"><code>13800138000</code>, <code>138****</code>, <code>+86 138…</code>, and separator variants</td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">ID numbers</td><td data-label="Formats covered">18- and 15-digit, with check digit and region-code validation</td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">Bank cards</td><td data-label="Formats covered">16–19 digits, Luhn-checked to avoid false positives</td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">Email</td><td data-label="Formats covered">Common email formats</td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">Landlines</td><td data-label="Formats covered"><code>Area code-number</code>, <code>Area code + space + number</code></td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">Addresses</td><td data-label="Formats covered">Province/city/district + street and house number, e.g. "XX Road XX No. XX Room"</td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">Postcodes</td><td data-label="Formats covered">Only the 6 digits after a "postcode" label — never ordinary 6-digit amounts or reference numbers</td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">Dates of birth</td><td data-label="Formats covered">Only dates with "born / birthday / date of birth" context</td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">Gender</td><td data-label="Formats covered">"Gender: female", "Li Si, male, born 1990…"</td><td data-label="After redaction">Covered</td></tr><tr><td data-label="Type">Age</td><td data-label="Formats covered">"Age: 30", "30 years old", "30th birthday"</td><td data-label="After redaction">Covered</td></tr><tr><td data-label="Type">Plate numbers</td><td data-label="Formats covered">Province abbreviation + letter + 5–6 characters (dotted forms such as <code>冀C·7D362</code>  included; <strong>only redacted next to context like "vehicle / motor vehicle / driving licence / registration / owner / under whose name"</strong></td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">Outpatient numbers</td><td data-label="Formats covered">Outpatient, visit and registration numbers, <strong>with no fixed digit count</strong> (every hospital encodes them differently); the colon is optional</td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">Admission numbers</td><td data-label="Formats covered">Admission, case and medical record numbers; a separate category, so the list never mislabels them</td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">Bed numbers</td><td data-label="Formats covered">The value after "bed number"; supports <code>12</code>, <code>12-3</code>, <code>A12</code></td><td data-label="After redaction">Fully covered</td></tr><tr><td data-label="Type">Names</td><td data-label="Formats covered">Recognised in ordinary sentences, without a "Name:" label</td><td data-label="After redaction">Given name masked, surname kept</td></tr></table>
-<p>The list above covers the 12 categories detected <strong>automatically</strong> categories. The thirteenth method is <strong>Select manually</strong>: wherever detection misses something, or you would rather not rely on it, drag a box and that area is masked. The result is identical to automatic masking and equally irreversible — scanned pages, handwriting and stamps all end up relying on it.</p>
+<p>The list above covers the 15 categories detected <strong>automatically</strong> categories. The sixteenth method is <strong>Select manually</strong>: wherever detection misses something, or you would rather not rely on it, drag a box and that area is masked. The result is identical to automatic masking and equally irreversible — scanned pages, handwriting and stamps all end up relying on it.</p>
 <p>Number-like fields are checked first: ID check digits, bank card Luhn checks, so stray numbers are not mistaken for private data. For ID numbers specifically — how they are redacted, how 15- and 18-digit differ, and what happens on a scan — see <a href="/pdf-privacy-masker/en/id-card.html">how ID numbers are redacted</a></p>
 
 <h2>What is never redacted</h2>
@@ -164,6 +202,16 @@ footer p{margin:0 0 6px}
 <h2>Eight known limits</h2>
 <table><thead><tr><th>#</th><th>Limit</th><th>Effect</th><th>What to do</th></tr></thead><tr><td data-label="#">1</td><td data-label="Limit">Blurry scans or tiny text (below 200 dpi)</td><td data-label="Effect">OCR misreads or misses text</td><td data-label="What to do">Review the results and select missed items manually; an empty automatic result does not mean there is no private data</td></tr><tr><td data-label="#">2</td><td data-label="Limit">Long runs of identical digits (e.g.  <code>13655556666</code>)</td><td data-label="Effect">At low resolution they may be merged into fewer digits</td><td data-label="What to do">Scan at 300 dpi where possible and check each recognised result</td></tr><tr><td data-label="#">3</td><td data-label="Limit">Encrypted PDFs</td><td data-label="Effect">Cannot be opened</td><td data-label="What to do">Remove the password before importing</td></tr><tr><td data-label="#">4</td><td data-label="Limit">Numbers written with Chinese digits</td><td data-label="Effect">Not recognised</td><td data-label="What to do">Select manually</td></tr><tr><td data-label="#">5</td><td data-label="Limit">Names ending in "town / garden / road / street / village / manor"</td><td data-label="Effect">Missed on purpose</td><td data-label="What to do">Select manually</td></tr><tr><td data-label="#">6</td><td data-label="Limit">Names or numbers split across lines</td><td data-label="Effect">May be missed</td><td data-label="What to do">Select manually</td></tr><tr><td data-label="#">7</td><td data-label="Limit">Uncertain names appear only as "possible"</td><td data-label="Effect">Not redacted by default</td><td data-label="What to do">Tick them manually in the list</td></tr><tr><td data-label="#">8</td><td data-label="Limit">Handwriting, decorative fonts, stamps</td><td data-label="Effect">Not recognised</td><td data-label="What to do">Select manually</td></tr></table>
 <div class="warn">Every automatic detector misses things. Page through the results when you finish; scans have a higher miss rate because of OCR. Select missed regions manually — manual redaction is just as irreversible.</div>
+
+<h2>FAQ</h2>
+<h3>Can automatic detection miss private information?</h3>
+<p>Yes. Every automatic detector has misses: blurry scans below 200 dpi, tiny text, numbers split across lines, numbers written with Chinese digits, handwriting and stamps can all be missed. Page through the results when you finish and select missed regions manually — manual redaction is just as irreversible.</p>
+<h3>Why does a name keep its surname?</h3>
+<p>Lists and address books need to tell one person from another, so only the given name is masked and the surname is kept, compound surnames included. Uncertain names are listed as "possible" and not redacted by default; names ending in "town / garden / road / street / village / manor" are skipped rather than risk redacting ordinary text.</p>
+<h3>Why is a licence plate sometimes not redacted?</h3>
+<p>A plate on its own may just be a note someone jotted down, so it is not redacted by default. It is redacted only when nearby context such as vehicle, motor vehicle, driving licence, registration or owner links the plate to a specific person. The decision comes from the surrounding context, not the plate itself.</p>
+<h3>Can redacted content be restored?</h3>
+<p>No. Redaction resamples the region into a mosaic with random noise, deletes the corresponding text layer, and saves a new PDF with document properties cleared. The original glyph detail is discarded during resampling, and no "de-mosaic" tool can bring it back.</p>
 
 <h2>Where these numbers come from</h2>
 <p>Six test documents with 452 private items produced identical results on Windows and Android, with a maximum coordinate difference of 0.55pt; official documents with no private data produced zero false positives. For scans, eight pages of real paperwork (CV, rental contract, outpatient record, bank statement, shipping label, etc.) were rendered as full-page images with 0.3–1.2 degree skew and noise added. The finished PDF has no text layer at all, so OCR is the only route: all 86 ground-truth items passed (0 missed / 0 leaked / 0 wrongly redacted). All names, numbers and addresses in the test documents were randomly generated fiction.</p>
