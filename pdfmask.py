@@ -97,7 +97,16 @@ GITEE_URL = "https://gitee.com/bio234/pdf-privacy-masker"
 CNB_URL = "https://cnb.cool/neurotracee/pdf-privacy-masker"
 ATOMGIT_URL = "https://atomgit.com/neurotracee/pdf-privacy-masker"
 RELEASES_URL = PROJECT_URL + "/releases/latest"   # 兜底：GitHub 发布页
-UPDATE_ASSET_SUFFIX = ".exe" if os.name == "nt" else ".AppImage"   # 这个平台看哪种资产
+if os.name == "nt":
+    UPDATE_ASSET_SUFFIX = ".exe"
+elif sys.platform == "darwin":
+    # macOS 分架构打包：Apple Silicon 用 -macos-arm64.zip，Intel 用 -macos-x64.zip
+    import platform as _platform
+    UPDATE_ASSET_SUFFIX = ("-macos-arm64.zip"
+                           if _platform.machine().lower() in ("arm64", "aarch64")
+                           else "-macos-x64.zip")
+else:
+    UPDATE_ASSET_SUFFIX = ".AppImage"   # 这个平台看哪种资产
 
 # ---- 微软商店特供版（MSIX）----
 # 识别只认打包时写进载荷的 store-build.flag 标记文件，不靠运行时猜路径。
@@ -164,9 +173,17 @@ ATTRIB_NOTICE = ("二次开发或商用必须保留作者署名，并在程序�
 FORK_NOTICE = ("本程序基于 %s 修改（镜像：%s），非原作者发布。"
                % (PROJECT_URL, GITEE_URL))
 
-# ---- 用户设置（保存位置等）存到 %APPDATA%\PDF隐私打码工具\settings.json ----
-SETTINGS_DIR = os.path.join(
-    os.environ.get("APPDATA") or os.path.expanduser("~"), "PDF隐私打码工具")
+# ---- 用户设置（保存位置等）存到用户数据目录：Windows %APPDATA%\PDF隐私打码工具，
+#      macOS ~/Library/Application Support/PDF隐私打码工具，Linux ~/.pdfmask ----
+def _app_data_base():
+    if os.name == "nt":
+        return os.environ.get("APPDATA") or os.path.expanduser("~")
+    if sys.platform == "darwin":
+        return os.path.join(os.path.expanduser("~"), "Library", "Application Support")
+    return os.path.expanduser("~")
+
+
+SETTINGS_DIR = os.path.join(_app_data_base(), "PDF隐私打码工具")
 SETTINGS_PATH = os.path.join(SETTINGS_DIR, "settings.json")
 
 # saveDir    : 默认保存目录（空 = 跟随原 PDF 所在目录，临时文件则为「下载」）
@@ -5927,6 +5944,51 @@ def _running_exe():
     return p if p.lower().endswith(".exe") else ""
 
 
+def _running_app_bundle():
+    """macOS 打包运行时的 .app 路径；否则返回空串。"""
+    if not getattr(sys, "frozen", False) or sys.platform != "darwin":
+        return ""
+    p = os.path.abspath(sys.executable or "")
+    i = p.find(".app/")
+    return p[:i + 4] if i > 0 else ""
+
+
+def _local_newer_zips():
+    """macOS：在「下载 / 桌面」里找比当前版本新的 macOS 便携包（PDFPrivacyMasker-<ver>-macos.zip）。"""
+    cur = _upd.ver_tuple(VERSION)
+    found = []
+    for d in _user_dirs():
+        try:
+            names = os.listdir(d)
+        except Exception:
+            continue
+        for name in names:
+            low = name.lower()
+            if not low.endswith(".zip") or "macos" not in low:
+                continue
+            if not low.startswith("pdfprivacymasker"):
+                continue
+            m = _EXE_VER_RE.search(name)
+            if not m:
+                continue
+            try:
+                if _upd.ver_tuple(m.group(1)) <= cur:
+                    continue
+            except Exception:
+                continue
+            path = os.path.join(d, name)
+            if not os.path.isfile(path):
+                continue
+            try:
+                st = os.stat(path)
+            except OSError:
+                continue
+            found.append({"path": path, "version": m.group(1),
+                          "size": st.st_size, "mtime": int(st.st_mtime)})
+    found.sort(key=lambda x: (_upd.ver_tuple(x["version"]), x["mtime"]), reverse=True)
+    return found
+
+
 def _local_newer_exes():
     """在「下载 / 桌面」里找比当前版本新的安装包（只认自家文件名）。"""
     cur = _upd.ver_tuple(VERSION)
@@ -5967,6 +6029,11 @@ def _local_newer_exes():
 
 def selfupdate_scan():
     """列出本机已下载、可用来替换的新版本。不做任何写入。"""
+    if sys.platform == "darwin":
+        bundle = _running_app_bundle()
+        return {"ok": True, "current": VERSION, "storeBuild": bool(IS_STORE_BUILD),
+                "canApply": bool(bundle) and not IS_STORE_BUILD,
+                "exe": bundle, "candidates": _local_newer_zips()[:5]}
     exe = _running_exe()
     return {"ok": True, "current": VERSION, "storeBuild": bool(IS_STORE_BUILD),
             "canApply": bool(exe) and os.name == "nt" and not IS_STORE_BUILD,
@@ -5994,11 +6061,84 @@ def _clean_stale_update_files():
 def _restart_self(exe):
     """稍等 2 秒再启动新进程，先让本进程退出、把端口让出来。"""
     try:
-        subprocess.Popen('cmd /c ping -n 3 127.0.0.1 >nul & start "" "%s"' % exe,
-                         shell=True, creationflags=0x08000000)
+        if sys.platform == "darwin":
+            # exe 传进来的是 .app 包路径
+            subprocess.Popen(["open", "-n", exe])
+        else:
+            subprocess.Popen('cmd /c ping -n 3 127.0.0.1 >nul & start "" "%s"' % exe,
+                             shell=True, creationflags=0x08000000)
     except Exception:
         pass
     threading.Timer(0.5, lambda: os._exit(0)).start()
+
+
+def _selfupdate_apply_macos(src):
+    """macOS：把下载好的便携 zip 解压，替换当前 .app 包，然后重启。"""
+    import zipfile
+    if IS_STORE_BUILD:
+        return {"ok": False, "error": "商店版由 Microsoft Store 更新，程序不自行替换"}
+    bundle = _running_app_bundle()
+    if not bundle:
+        return {"ok": False, "error": "当前不是以打包方式运行，无法替换程序本体"}
+    src = os.path.abspath((src or "").strip())
+    allowed = {os.path.normcase(c["path"]) for c in _local_newer_zips()}
+    if os.path.normcase(src) not in allowed:
+        return {"ok": False, "error": "这个文件不在「下载 / 桌面」的新版本列表里，已拒绝"}
+    parent = os.path.dirname(bundle)
+    tmp = tempfile.mkdtemp(prefix="pdfmask_upd_")
+    try:
+        try:
+            with zipfile.ZipFile(src) as zf:
+                zf.extractall(tmp)
+        except Exception as e:
+            return {"ok": False, "error": "解压新版本失败，未做替换：%s" % e}
+        new_app = ""
+        for root, dirs, _files in os.walk(tmp):
+            for dn in dirs:
+                if dn.endswith(".app"):
+                    new_app = os.path.join(root, dn)
+                    break
+            if new_app:
+                break
+        if not new_app:
+            return {"ok": False, "error": "压缩包里没有找到 .app 程序"}
+        # 1) 备份旧版
+        stem = os.path.splitext(os.path.basename(bundle))[0]
+        old_dir = os.path.join(parent, "_old")
+        try:
+            os.makedirs(old_dir, exist_ok=True)
+            backup = os.path.join(old_dir, "%s-%s.app" % (stem, VERSION))
+            n = 1
+            while os.path.exists(backup):
+                backup = os.path.join(old_dir, "%s-%s_%d.app" % (stem, VERSION, n))
+                n += 1
+            shutil.copytree(bundle, backup, symlinks=True)
+        except Exception as e:
+            return {"ok": False, "error": "备份旧版失败，未做替换：%s" % e}
+        # 2) 旧 -> .old-时间戳，新 -> 原位，失败回滚
+        moving = bundle + ".old-" + time.strftime("%Y%m%d%H%M%S")
+        try:
+            os.rename(bundle, moving)
+        except Exception as e:
+            return {"ok": False, "error": "移动旧程序失败（可能没有写权限）：%s" % e}
+        try:
+            shutil.move(new_app, bundle)
+        except Exception as e:
+            try:
+                os.rename(moving, bundle)
+            except OSError:
+                pass
+            return {"ok": False, "error": "放入新版本失败，已回滚：%s" % e}
+        try:
+            shutil.rmtree(moving, True)
+        except Exception:
+            pass
+        _restart_self(bundle)
+        m = _EXE_VER_RE.search(os.path.basename(src))
+        return {"ok": True, "restarting": True, "backup": backup,
+                "from": VERSION, "to": m.group(1) if m else ""}
+    finally:
+        shutil.rmtree(tmp, True)
 
 
 def selfupdate_apply(src):
@@ -6007,6 +6147,8 @@ def selfupdate_apply(src):
     顺序：复制旧版进 _old/ 备份 → 改名运行中的 exe（Windows 允许改名运行中的
     可执行文件，但不允许直接覆盖）→ 复制新版到原路径 → 失败立刻改名回滚。
     """
+    if sys.platform == "darwin":
+        return _selfupdate_apply_macos(src)
     if os.name != "nt":
         return {"ok": False, "error": "只有 Windows 版支持自动替换"}
     if IS_STORE_BUILD:
@@ -6312,13 +6454,27 @@ def _settings_payload(src_path=None):
 # ---------------------------------------------------------------------------
 
 def _pick_directory_posix(title, initial):
-    """Linux 上的文件夹选择：借 zenity / kdialog，两个都没有就交回界面让用户手填。
+    """Linux / macOS 上的文件夹选择：macOS 用 osascript，Linux 借 zenity / kdialog，
+    都没有就交回界面让用户手填。
 
     返回 (路径, 状态)，状态与 Windows 版一致："ok" / "cancel" / "error"。
     """
     import subprocess
     home = os.path.expanduser("~")
     start = initial or home
+    if sys.platform == "darwin":
+        script = ('POSIX path of (choose folder with prompt "%s" default location POSIX file "%s")'
+                  % (title.replace('"', ""), start.rstrip("/") + "/"))
+        try:
+            r = subprocess.run(["osascript", "-e", script], capture_output=True,
+                               text=True, timeout=600)
+        except Exception:
+            return "", "error"
+        if r.returncode == 0 and (r.stdout or "").strip():
+            return r.stdout.strip(), "ok"
+        if "User canceled" in (r.stderr or "") or r.returncode == 1:
+            return "", "cancel"
+        return "", "error"
     cmds = [
         ["zenity", "--file-selection", "--directory", "--title", title,
          "--filename", start.rstrip("/") + "/"],
@@ -7696,18 +7852,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 def _open_path(target):
-    """用系统默认程序打开文件或文件夹（Windows 用关联程序，Linux 用 xdg-open）。"""
+    """用系统默认程序打开文件或文件夹（Windows 用关联程序，macOS 用 open，Linux 用 xdg-open）。"""
     if os.name == "nt":
         os.startfile(target)  # noqa: S606  (Windows 本地打开)
         return
     import subprocess
-    for cmd in (["xdg-open", target], ["gio", "open", target]):
+    cmds = ([["open", target]] if sys.platform == "darwin" else []) + \
+        [["xdg-open", target], ["gio", "open", target]]
+    for cmd in cmds:
         try:
             subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return
         except Exception:
             continue
-    raise RuntimeError("找不到 xdg-open / gio，无法打开：%s" % target)
+    raise RuntimeError("找不到系统打开命令，无法打开：%s" % target)
 
 
 def _fatal(msg):
@@ -7834,6 +7992,16 @@ def show_about():
     """打印署名；打包成窗口程序后没有控制台，改用系统弹窗显示"""
     txt = about_text()
     if getattr(sys, "frozen", False):
+        if sys.platform == "darwin":
+            try:
+                import subprocess
+                s = txt.replace("\\", "\\\\").replace('"', '\\"')
+                subprocess.run(["osascript", "-e",
+                                'display dialog "%s" with title "%s v%s" buttons {"OK"} default button 1'
+                                % (s, APP_NAME, VERSION)], capture_output=True, timeout=600)
+                return
+            except Exception:
+                pass
         try:
             import ctypes
             ctypes.windll.user32.MessageBoxW(

@@ -1,0 +1,129 @@
+# 构建 macOS 便携包（.app 打成 zip，下载解压即用）并挂到 Release。
+#
+# 触发方式：
+#   - Release 发布后自动跑（构建该 tag 的代码）；
+#   - 也可以手动触发（workflow_dispatch），可填 tag 或分支（默认 main），
+#     手动触发且填的是分支时只上传 artifact，不往 Release 挂。
+#
+# 未签名 / 未公证：用户首次打开需右键 → 打开（README 有说明）。
+# 冒烟三件事：--about 能打印署名、--ocr-check 能读到模型、本地服务能返回 200。
+name: macos-build
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "要构建的 tag 或分支（留空 = main）"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-build-${{ github.event.release.tag_name || inputs.ref || 'main' }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
+jobs:
+  build:
+    name: ${{ matrix.runner }} / ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            arch: arm64
+          - runner: macos-13
+            arch: x64
+    steps:
+      - name: 解析 ref 与 tag
+        id: meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REF="${{ github.event.release.tag_name || inputs.ref || 'main' }}"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          if [[ "$REF" == v* ]]; then
+            echo "tag=$REF" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=" >> "$GITHUB_OUTPUT"
+          fi
+          echo "本次构建：$REF"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: 构建 .app
+        run: |
+          pyinstaller pdfmask-macos.spec --noconfirm --clean
+
+      - name: 冒烟（--about / --ocr-check / 本地服务 200）
+        run: |
+          APP="dist/PDF隐私打码工具.app"
+          ls -la "$APP/Contents/MacOS/"
+          "$APP/Contents/MacOS/PDFPrivacyMasker" --about | head -5
+          "$APP/Contents/MacOS/PDFPrivacyMasker" --ocr-check | tail -5
+          PDFMASK_NO_OPEN=1 "$APP/Contents/MacOS/PDFPrivacyMasker" > /tmp/pdfmask_run.log 2>&1 &
+          PID=$!
+          ok=0
+          for i in $(seq 1 30); do
+            URL=$(grep -o 'http://127.0.0.1:[0-9]*/?t=[a-zA-Z0-9]*' /tmp/pdfmask_run.log | head -1)
+            if [ -n "$URL" ]; then
+              CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || true)
+              echo "服务返回 $CODE"
+              if [ "$CODE" = "200" ]; then ok=1; fi
+              break
+            fi
+            sleep 1
+          done
+          kill $PID 2>/dev/null || true
+          if [ "$ok" != "1" ]; then cat /tmp/pdfmask_run.log; exit 1; fi
+
+      - name: 打包 zip
+        id: pack
+        run: |
+          VER=$(python -c "import re;print(re.search(r'^VERSION\s*=\s*\"([^\"]+)\"', open('pdfmask.py',encoding='utf-8').read(), re.M).group(1))")
+          NAME="PDFPrivacyMasker-${VER}-macos-${{ matrix.arch }}.zip"
+          (cd dist && zip -qry "../$NAME" "PDF隐私打码工具.app")
+          sha256sum "$NAME" > "$NAME.sha256"
+          cat "$NAME.sha256"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: 上传 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.name }}
+
+      - name: 挂到 Release（仅 tag 触发）
+        if: steps.meta.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          NAME="${{ steps.pack.outputs.name }}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -qx "$NAME"; then
+              echo "已存在同名附件，先删后传"
+              gh release delete-asset "$TAG" "$NAME" --repo "$GITHUB_REPOSITORY" -y
+            fi
+            gh release upload "$TAG" "$NAME" --repo "$GITHUB_REPOSITORY"
+          else
+            echo "没有 Release $TAG，跳过上传"
+          fi
