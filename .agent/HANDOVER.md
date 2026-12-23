@@ -20,6 +20,12 @@
 
 ---
 
+## 2026-12-23 · 清理仓库内的个人信息与本机路径（用户要求：私人文件只留本地）
+- 已做：`AGENTS.md` 第 19 条与 `1-用户要求与铁律.md` 1.9 去掉年龄字样，改为「涉及需成年身份的事只提醒需要家长协助」并补「个人情况、私人文件只留本地、不上传」；`8-交接与记录流程.md` 去掉本机日志/用户级记忆/旧平台交接副本的具体路径；`HANDOVER.md` 一处旧的本机绝对路径脱敏。
+- 改了哪些文件：`AGENTS.md`、`.agent/memory/1-用户要求与铁律.md`、`.agent/memory/8-交接与记录流程.md`、`.agent/HANDOVER.md`。
+- 怎么验证的：grep 复查 `14 岁` 与 `Users\YB` / `AgentHandover` / `workbuddy-ai` 均已无残留。
+- 本次未做，留待下次：上一提交 08f80c8（GitHub 768dd87）的历史里仍含年龄字样，未改写历史；如需彻底清除可 force push 重写四平台。
+
 ## 2026-12-23 · 记忆重构：总记忆 AGENTS.md + `.agent/memory/1~8` 细分
 - 已做：`AGENTS.md` 改为总记忆（第 2 节每次必守 21 条 + 第 3 节 8 个细分文件索引，每条一句话）；新建 `.agent/memory/1-用户要求与铁律.md` … `8-交接与记录流程.md`；原 `CONTEXT.md` 内容拆进 5/6/7/1 后删除；`CLAUDE.md`、`.github/copilot-instructions.md`、`dev/agent_state.py`、HANDOVER 头引用同步；`STATE.md` 已刷新。
 - 改了哪些文件：`AGENTS.md`、`CLAUDE.md`、`.github/copilot-instructions.md`、`dev/agent_state.py`、`.agent/HANDOVER.md`、`.agent/STATE.md`、删 `.agent/CONTEXT.md`、新增 `.agent/memory/1~8`。
@@ -99,7 +105,7 @@
 - 改了哪些文件：`AGENTS.md` 新增第 13 条「核查不下载文件回来」（只用 `ls-remote`/API/HEAD 元数据，不下载附件）；本 HANDOVER。
 - 根治（治标又治本，用户授权自行决定）：① `mirror-gitee.yml` 改为以树哈希为判据——main 树相同则跳过不报红，树不同才强制镜像；56 个 tag 一次性取回后逐个比树哈希，只同步内容不同/缺失的 tag（根除等价提交 SHA 分叉导致的必红）；② 工作区入口 AGENTS.md 改指现行仓库 `D:\PDF隐私打码工具-开源包`（旧 junction 检出已过期仅保留提醒）；③ 删除已从提交移除的残留 `.github/scripts/apply_main_seo_patch.py` 与 `.github/workflows/apply-main-seo-patch.yml`；④ `AGENTS.md` 新增第 18 条「既治标又治本」长期准则。
 - 验证：提交后四平台 main 树哈希一致、触发 `mirror-gitee` 运行结论见当日日志。
-- 本次未做，留待下次：无（旧路径 `C:\Users\YB\pdf-privacy-masker-temp` 旧检出未删，保留只读备份）。
+- 本次未做，留待下次：无（旧路径下的临时检出未删，保留只读备份）。
 
 ## 2026-12-21 · 1.4.12.18：新增 CNB/AtomGit 下载镜像（四源优先链）四平台同步
 - 用户要求：五端推很小版本，更新检查/安装包/模型权重都支持 CNB 与 AtomGit；顺序一般 Gitee → 这两个 → GitHub；HTML 官网也加这两个入口；并明确以后代码更新同步四平台（GitHub/Gitee/CNB/AtomGit）。
