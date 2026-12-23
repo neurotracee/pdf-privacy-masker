@@ -297,6 +297,30 @@ class UpdaterTest {
     }
 
     @Test
+    fun pending_count_follows_actual_version_list_not_arithmetic() {
+        // 仓库实际版本 1.4.12.10 / 12 / 13 / 15 / 16 / 17 / 18 / 19（缺 11、14）：
+        // 当前 1.4.12.10 → 实际落后 7 个版本，不能拿 19-10=9 来算。
+        val vers = listOf("1.4.12.19", "1.4.12.18", "1.4.12.17", "1.4.12.16",
+            "1.4.12.15", "1.4.12.13", "1.4.12.12", "1.4.12.10")
+        val json = vers.joinToString(",", "[", "]") { apkRel(it) }
+        val r = parseReleasesForTest(json, "1.4.12.10")
+        assertEquals("1.4.12.19", r.latest)
+        assertEquals(7, r.pending.size)
+        assertEquals(listOf("1.4.12.12", "1.4.12.13", "1.4.12.15", "1.4.12.16",
+            "1.4.12.17", "1.4.12.18", "1.4.12.19"), r.pending.map { it.ver })
+    }
+
+    @Test
+    fun pending_count_crosses_version_segment_by_list() {
+        // 跨段（1.4.11.9 → 1.4.12.0）同样按实际列表数
+        val vers = listOf("1.4.12.3", "1.4.12.2", "1.4.12.0", "1.4.11.9")
+        val json = vers.joinToString(",", "[", "]") { apkRel(it) }
+        val r = parseReleasesForTest(json, "1.4.11.9")
+        assertEquals(3, r.pending.size)
+        assertEquals(listOf("1.4.12.0", "1.4.12.2", "1.4.12.3"), r.pending.map { it.ver })
+    }
+
+    @Test
     fun pending_is_empty_when_already_latest() {
         val json = "[" + apkRel("1.4.6.4") + "]"
         val r = parseReleasesForTest(json, "1.4.6.4")

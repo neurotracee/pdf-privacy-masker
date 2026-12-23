@@ -1,3 +1,86 @@
+# 1.4.12.20（2026-12-23）
+
+**中文** | [English](#141220)
+
+更新级别：建议（更新说明窗口、版本差异统计、商店版提示与跨行打码修复，五端同步）
+
+> **一句话**：更新弹窗的说明区改为限高内部滚动、「立即更新」按钮常显；版本差异数量按实际版本列表逐一统计；微软商店版补充更新延迟说明与引导；修复行距极紧时灰块竖跨两行；关于窗口补充 CNB / AtomGit 镜像。
+
+> 装之前请看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)。
+
+## 1. 更新弹窗：说明再长也能直接看到「立即更新」（Windows + 安卓）
+
+- Windows：自动检查更新的弹窗改为固定尺寸，标题区与底部按钮固定，只有中间的更新说明区内部滚动。
+- 安卓：更新弹窗标题与底部「立即更新」区域固定，中间说明文字内部滚动，竖屏/横屏按钮都直接可见。
+- 只改弹窗布局与滚动，更新检查、接口自动切换与下载流程不变。
+
+## 2. 版本差异数量按实际版本列表逐一统计（Windows + 安卓）
+
+- 「落后 N 个版本」按仓库里实际存在的版本列表逐一统计，不再用版本号数字相减（如实际有 1.4.12.10/12/13/15/16/17/18/19，当前 1.4.12.10 为落后 7 个版本，不是 19−10=9）。
+- CNB / AtomGit 更新清单保留全部历史版本，不再因只留最近几个版本把数量算少。
+
+## 3. 微软商店版：更新延迟说明与引导
+
+- 商店版检查到云端有新版本时说明：这里只是比对云端版本号，不代表商店已上架新版；商店版更新由微软商店审核分发，可能延迟，以 Microsoft Store 页面为准。
+- 商店页有更新时直接前往 Microsoft Store 更新；暂时没有时提示等待 1～3 天大概率完成更新（微软需审核），并说明商店版可能积累多个版本后统一上传。
+- 程序不替商店版下载或安装，也不替用户判断商店是否已上架。
+
+## 4. 修复：行距极紧时打码块竖跨两行（扫描件）
+
+- 行距极紧、OCR 把相邻两行并成一个检测框时，横平的框按行拆开报行带，灰块不再竖跨两行；透视/歪斜的拍照件仍保留整框采信。
+
+## 5. 关于窗口补充 CNB / AtomGit 镜像
+
+- 桌面关于窗口与命令行 about 新增 CNB、AtomGit 镜像入口（条目多时折叠显示），安卓关于窗口同步。
+
+## 6. 说明：五渠道同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1220.0）、Linux AppImage、Android APK、WinGet 清单统一为 1.4.12.20。
+
+---
+
+<a id="141220"></a>
+## English
+
+**English** | [中文](#141220)
+
+Update level: recommended (update dialog, version gap counting, Store edition notice and cross-row masking fixes; all five channels)
+
+> **In one line**: The update dialog's notes area now scrolls inside a fixed-size window with the Update button always visible; the version gap is counted from the actual version list; the Microsoft Store edition explains update delays; a fixed cross-row mask block on tightly-spaced scans; About now lists the CNB / AtomGit mirrors.
+
+> Before installing, read [Before You Install](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md).
+
+## 1. Update dialog: the Update button is always visible (Windows + Android)
+
+- Windows: the auto-update dialog has a fixed size — title and bottom buttons stay put, only the notes area scrolls internally.
+- Android: the update dialog keeps the title and bottom Update area fixed while the notes scroll inside.
+- Layout and scrolling only; update checks, automatic source fallback and downloading are unchanged.
+
+## 2. Version gap counted from the actual version list (Windows + Android)
+
+- "N versions behind" counts the versions that actually exist in the repository instead of subtracting version numbers (with 1.4.12.10/12/13/15/16/17/18/19, being on 1.4.12.10 shows 7 versions behind, not 19−10=9).
+- The CNB / AtomGit update manifest keeps the full version history.
+
+## 3. Microsoft Store edition: update delay notice and guidance
+
+- The Store build explains that it only compares cloud version numbers, which does not mean the Store has published the update; Store updates are reviewed and distributed by Microsoft and may lag — the Microsoft Store page is what counts.
+- Update directly from the Store page when it shows an update; if not yet, wait 1–3 days (Microsoft review) — the Store build may batch several versions into one upload.
+- The app never downloads or installs for the Store edition and never claims to know whether the Store has published the update.
+
+## 4. Fixed: mask block spanning two rows on tightly-spaced scans
+
+- Level boxes merging two tightly-spaced lines are split per line so the mask covers only that line; perspective/skewed photos still keep the whole box.
+
+## 5. About window lists the CNB / AtomGit mirrors
+
+- Desktop About window and CLI about add CNB and AtomGit mirror entries (collapsed when many); Android About dialog matches.
+
+## 6. All five channels
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1220.0), Linux AppImage, Android APK and WinGet manifests are all 1.4.12.20.
+
+---
+
 # 1.4.12.19（2026-12-21）
 
 **中文** | [English](#141219)

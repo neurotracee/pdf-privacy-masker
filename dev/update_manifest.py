@@ -7,6 +7,7 @@ update-manifest.json，由 CNB/AtomGit 的公开 raw 地址读取；附件仍从
 
 用法：
     python dev/update_manifest.py v1.4.12.18   # 发版前生成/更新（请在提交与打 tag 前跑）
+    python dev/update_manifest.py --rebuild    # 用 release/*/RELEASE-NOTES.md 重建全部历史版本
     python dev/update_manifest.py --check      # 校验清单里的最新版本与 pdfmask.VERSION 一致
 """
 import io
@@ -18,7 +19,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MANIFEST = os.path.join(ROOT, "update-manifest.json")
-KEEP = 5
+# 2026-12-23：由 5 改为 200 —— 更新检查要按「实际存在的版本列表」统计落后几个版本，
+# 清单只留 5 个会让 CNB/AtomGit 通道把「落后 7 个版本」错算成 5 个。历史版本全部保留。
+KEEP = 200
 SUFFIXES = (".exe", ".msix", ".appimage", ".apk")
 
 
@@ -76,6 +79,36 @@ def build(tag):
     print("update-manifest.json 已更新：%s（共 %d 个版本，%d 个附件）" % (tag, len(items), len(assets)))
 
 
+def rebuild():
+    """用 release/* 下的 RELEASE-NOTES.md 重建全部历史版本（版本列表以实际存在的为准）。"""
+    rel = os.path.join(ROOT, "release")
+    items = []
+    for tag in os.listdir(rel):
+        d = os.path.join(rel, tag)
+        if not tag.startswith("v") or not os.path.isdir(d):
+            continue
+        assets = sorted(n for n in os.listdir(d) if n.lower().endswith(SUFFIXES))
+        if not assets:
+            continue
+        notes_p = os.path.join(d, "RELEASE-NOTES.md")
+        body = io.open(notes_p, encoding="utf-8").read() if os.path.isfile(notes_p) else ""
+        items.append({
+            "tag_name": tag,
+            "name": "%s 版本说明" % tag,
+            "body": body,
+            "draft": False,
+            "prerelease": False,
+            "assets": [{"name": n} for n in assets],
+        })
+    items.sort(key=lambda r: _ver(r.get("tag_name", "")), reverse=True)
+    items = items[:KEEP]
+    with io.open(MANIFEST, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(items, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    print("update-manifest.json 已重建：共 %d 个版本（最新 %s）" % (
+        len(items), items[0]["tag_name"] if items else "(空)"))
+
+
 def check():
     v = _version()
     if not os.path.isfile(MANIFEST):
@@ -113,6 +146,9 @@ def main():
         return 0
     if args[0] == "--check":
         return check()
+    if args[0] == "--rebuild":
+        rebuild()
+        return 0
     build(args[0])
     return 0
 

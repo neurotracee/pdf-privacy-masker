@@ -554,7 +554,16 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 
 /* ---------- 启动自动检查更新（v1.4.2） ---------- */
 #autoUpdMask{z-index:900}
-.auto-upd{position:relative;width:min(470px,100%)}
+/* 弹窗固定尺寸：标题区与底部按钮固定，只有中间说明区内部滚动，长说明也不会把「立即更新」顶出屏幕 */
+.auto-upd{position:relative;width:min(470px,100%);display:flex;flex-direction:column;
+  max-height:min(88vh,620px);overflow:hidden}
+.au-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;margin-right:-6px;padding-right:6px}
+.au-body::-webkit-scrollbar{width:8px}
+.au-body::-webkit-scrollbar-thumb{background:#d7dde7;border-radius:4px}
+.au-body::-webkit-scrollbar-track{background:transparent}
+.au-body .notes,.au-body .vp-body{max-height:none;overflow:visible}
+.au-acts{flex:0 0 auto}
 .auto-upd h3{padding-right:34px}
 .au-close{position:absolute;top:8px;right:10px;width:30px;height:30px;border:0;border-radius:8px;
   background:transparent;color:var(--ink3);font-size:19px;line-height:1;cursor:pointer}
@@ -575,7 +584,8 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .vp-h{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;align-items:baseline;
   padding:7px 11px;font-size:11.5px;color:var(--ink3);background:#f4f7fd;border-bottom:1px solid var(--line)}
 .vp-h b{color:var(--ink);font-weight:600}
-.vp-body{padding:11px 13px 3px;touch-action:pan-y;cursor:grab;min-height:64px}
+.vp-body{padding:11px 13px 3px;touch-action:pan-y;cursor:grab;min-height:64px;
+  max-height:260px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .vp-body.dragging{cursor:grabbing}
 .vp-body .brief{margin:0 0 8px}
 .vp-body .note{margin-top:8px}
@@ -966,6 +976,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 <div class="modal-mask" id="autoUpdMask" hidden>
   <div class="modal auto-upd">
     <button class="au-close" id="autoUpdClose" title="关闭">×</button>
+    <div class="au-body" id="autoUpdBody">
     <div class="au-badge" id="autoUpdBadge" hidden></div>
     <h3 id="autoUpdTitle">正在检查更新</h3>
     <p class="sub" id="autoUpdText"></p>
@@ -984,6 +995,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     <div class="more au-more" id="autoUpdMore" hidden><a id="autoUpdMoreLink"></a></div>
     <div class="au-spin" id="autoUpdSpin" hidden><i></i><span id="autoUpdSpinText"></span></div>
     <div class="au-url" id="autoUpdUrl" hidden></div>
+    </div>
     <div class="au-acts" id="autoUpdActs" hidden></div>
   </div>
 </div>
@@ -3474,6 +3486,18 @@ function renderStoreUpdate(r){
       + 'or replaces the installed version automatically.\n')
     + T('当前商店版：' + sv + '　·　Gitee 最新：' + gv + '　·　GitHub 最新：' + hv + '\n',
         'Current Store build: ' + sv + '  ·  Gitee latest: ' + gv + '  ·  GitHub latest: ' + hv + '\n')
+    + T('这里只是把云端仓库的版本号和你的商店版做了比对，不代表 Microsoft Store 已经上架了新版。'
+        + '商店版更新由微软商店审核分发，可能比 Release 页面晚一些，具体以 Microsoft Store 页面显示为准。\n',
+        'This only compares the version number in the cloud repository with your Store build; it does not '
+        + 'mean the new version is already live on Microsoft Store. Store updates are reviewed and '
+        + 'distributed by Microsoft, so they can lag behind the release page — what Microsoft Store '
+        + 'shows is what counts.\n')
+    + T('· 商店页面显示有更新：点下面的「前往 Microsoft Store 更新」直接更新即可。\n'
+        + '· 商店页面暂时没有更新：请等待 1～3 天，大概率会完成更新（微软需要审核）；'
+        + '商店版有时会积累多个版本后统一上传。\n',
+        '· Store page shows an update: tap “Open Microsoft Store to update” below to update.\n'
+        + '· Store page has no update yet: please wait 1–3 days — it will most likely be available by then '
+        + '(Microsoft has to review it); the Store build sometimes batches several versions into one upload.\n')
     + T('建议优先到 Microsoft Store 更新：商店版经过微软签名认证，更新由商店托管。'
         + '如果改从开源平台的 Release 页面自行下载安装，安装的是未经商店签名的普通版，'
         + '可能出现：不再接收商店托管更新、需自行手动更新、两类版本的保存目录不互通等风险。'
@@ -3807,6 +3831,18 @@ function autoUpdStoreNew(r){
       + 'This app never downloads a package or replaces the installed version.\n')
     + T('当前商店版：' + sv + '　·　Gitee 最新：' + gv + '　·　GitHub 最新：' + hv + '\n',
         'Current Store build: ' + sv + '  ·  Gitee latest: ' + gv + '  ·  GitHub latest: ' + hv + '\n')
+    + T('这里只是把云端仓库的版本号和你的商店版做了比对，不代表 Microsoft Store 已经上架了新版。'
+        + '商店版更新由微软商店审核分发，可能比 Release 页面晚一些，具体以 Microsoft Store 页面显示为准。\n',
+        'This only compares the version number in the cloud repository with your Store build; it does not '
+        + 'mean the new version is already live on Microsoft Store. Store updates are reviewed and '
+        + 'distributed by Microsoft, so they can lag behind the release page — what Microsoft Store '
+        + 'shows is what counts.\n')
+    + T('· 商店页面显示有更新：点下面的「前往 Microsoft Store」直接更新即可。\n'
+        + '· 商店页面暂时没有更新：请等待 1～3 天，大概率会完成更新（微软需要审核）；'
+        + '商店版有时会积累多个版本后统一上传。\n',
+        '· Store page shows an update: tap “Open Microsoft Store” below to update.\n'
+        + '· Store page has no update yet: please wait 1–3 days — it will most likely be available by then '
+        + '(Microsoft has to review it); the Store build sometimes batches several versions into one upload.\n')
     + T('建议优先在 Microsoft Store 更新：商店版经微软签名认证、由商店托管更新。'
         + '若改从开源平台 Release 自行安装普通版，安装包装未经商店签名，可能不再收到商店更新、'
         + '要手动更新、且两版保存目录不互通——是否更换由你决定，本程序不会替你下载。',

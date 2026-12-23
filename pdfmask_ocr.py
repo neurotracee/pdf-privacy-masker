@@ -747,6 +747,45 @@ def _extend_to_ink_edge(gray, x0, x1, y0, y1, bh, side):
         return min(X0, new_x0), X1
 
 
+def _rows_flat(gray, x0, x1, y0, y1, unit_h):
+    """框里的字是不是「横平」的：左右各段墨迹顶边的高度差不超过 0.35 字高。
+
+    手机拍的透视页面上，同一行字左右能差出十几像素；这种框横着一刀切，
+    切点一头压上一头压下，按段报行带会让灰块浮到上一行（宁可整框采信）。
+    横平的框切点就在真实行间缝上，可以放心按段报行带——灰块不再竖跨两行。
+    """
+    if unit_h is None or unit_h <= 1:
+        return False
+    H, W = gray.shape[:2]
+    cx0 = max(0, int(x0))
+    cx1 = min(W, int(x1))
+    cy0 = max(0, int(y0))
+    cy1 = min(H, int(y1))
+    if cx1 - cx0 < 8 or cy1 - cy0 < 4:
+        return False
+    sub = gray[cy0:cy1, cx0:cx1]
+    hist = np.bincount(sub.reshape(-1), minlength=256)
+    csum = np.cumsum(hist)
+    paper = max(0, min(255, int(np.searchsorted(csum, sub.size * 0.85))))
+    dark = min(232.0, max(48.0, paper * 0.60))
+    dm = sub < dark
+    nchunk = 4
+    cw = dm.shape[1] // nchunk
+    if cw < 2:
+        return False
+    tops = []
+    for k in range(nchunk):
+        part = dm[:, k * cw:(k + 1) * cw]
+        need_c = max(1, int(part.shape[1] * 0.03))
+        rows = np.flatnonzero(part.sum(axis=1) >= need_c)
+        if rows.size == 0:
+            continue
+        tops.append(float(rows[0]))
+    if len(tops) < 2:
+        return False
+    return (max(tops) - min(tops)) <= unit_h * 0.35
+
+
 def _split_rows(gray, x0, x1, y0, y1, unit_h, hint_top, hint_bottom):
     """一个检测框里压着两行字时，把它切成一段一行（与安卓端 splitRows 同构）。
 
@@ -1381,20 +1420,26 @@ class OcrEngine(object):
             # 同时字框也成了两行高，打码块会压到邻行。与安卓端 splitRows 同构。
             segs = _split_rows(gray_full, cx0, cx1, cy0, cy1, unit_h, ry0, ry1)
             if segs:
+                # 横平的框：切点就在真实行间缝上，按段报行带（灰块只盖这一行，
+                # 不再竖跨两行）；整框识别只在透视/歪斜的框上保留，用来补跨段文字。
+                flat = _rows_flat(gray_full, cx0, cx1, cy0, cy1, unit_h)
                 for sy0, sy1 in segs:
                     if sy1 - sy0 >= 6:
-                        # 识别用切出来的段（整条一起送进去会被压扁、漏字），
-                        # 报告出去的行带却用整个检测框：这份材料是手机拍的申请表，
-                        # 整页带透视，切点一头压上一头压下，按段报出去行带会比真实
-                        # 行整体高出一行——打码块浮到上一行，露出来的偏偏是姓名
-                        # 和住址。宁可整框采信（块偏大），也不能报半行。
-                        plans.append((sy0, sy1, cx0, cx1, ry0, ry1, True))
-                # 再把整框送进去识别一遍，两次结果互补：切段后每段文字清楚，
-                # 姓名、号码能认准；但这份材料整页带透视，切点常常落在行中间，
-                # 一句话会被拦腰截断（「某省某市住址」的尾巴掉进下一段）。整框
-                # 识别认得准跨段的住址、省市，认不准姓名——两条都报，矩形都是
-                # 同一个整框，重叠打码不碍事，漏盖才是事故。
-                plans.append((cy0, cy1, cx0, cx1, ry0, ry1, False))
+                        # 透视/歪斜的框：识别用切出来的段（整条一起送进去会被压扁、漏字），
+                        # 报告出去的行带却用整个检测框——按段报出去行带会比真实行整体
+                        # 高出一行，打码块浮到上一行，露出来的偏偏是姓名和住址。
+                        # 宁可整框采信（块偏大），也不能报半行。
+                        if flat:
+                            plans.append((sy0, sy1, cx0, cx1, sy0, sy1, True))
+                        else:
+                            plans.append((sy0, sy1, cx0, cx1, ry0, ry1, True))
+                if not flat:
+                    # 再把整框送进去识别一遍，两次结果互补：切段后每段文字清楚，
+                    # 姓名、号码能认准；但这份材料整页带透视，切点常常落在行中间，
+                    # 一句话会被拦腰截断（「某省某市住址」的尾巴掉进下一段）。整框
+                    # 识别认得准跨段的住址、省市，认不准姓名——两条都报，矩形都是
+                    # 同一个整框，重叠打码不碍事，漏盖才是事故。
+                    plans.append((cy0, cy1, cx0, cx1, ry0, ry1, False))
             else:
                 plans.append((cy0, cy1, cx0, cx1, ry0, ry1, False))
 
