@@ -7993,7 +7993,10 @@ def about_text():
 def show_about():
     """打印署名；打包成窗口程序后没有控制台，改用系统弹窗显示"""
     txt = about_text()
-    if getattr(sys, "frozen", False):
+    # 无人值守环境（CI 冒烟、自动化脚本）没有可点的弹窗，弹出来会一直挂着，
+    # 这时直接打印到控制台。
+    _headless = bool(os.environ.get("PDFMASK_NO_DIALOG") or os.environ.get("CI"))
+    if getattr(sys, "frozen", False) and not _headless:
         if sys.platform == "darwin":
             try:
                 import subprocess

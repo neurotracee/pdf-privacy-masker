@@ -81,8 +81,9 @@ jobs:
         run: |
           APP="dist/PDF隐私打码工具.app"
           ls -la "$APP/Contents/MacOS/"
-          "$APP/Contents/MacOS/PDFPrivacyMasker" --about | head -5
-          "$APP/Contents/MacOS/PDFPrivacyMasker" --ocr-check | tail -5
+          PDFMASK_NO_DIALOG=1 "$APP/Contents/MacOS/PDFPrivacyMasker" --about | head -5
+          PDFMASK_NO_DIALOG=1 "$APP/Contents/MacOS/PDFPrivacyMasker" --ocr-check | tee /tmp/ocr.log | tail -5
+          grep -q '^OK' /tmp/ocr.log
           PDFMASK_NO_OPEN=1 "$APP/Contents/MacOS/PDFPrivacyMasker" > /tmp/pdfmask_run.log 2>&1 &
           PID=$!
           ok=0
