@@ -13,11 +13,11 @@
 META = {
     "limits.html": {
         "title": "PDF redaction: detection rules and known limits — PDF Privacy Masker",
-        "desc": ("How PDF Privacy Masker recognises the 12 categories — phone numbers, ID numbers, "
+        "desc": ("How PDF Privacy Masker recognises the 15 categories — phone numbers, ID numbers, "
                  "bank cards, email addresses, landlines, addresses, postcodes, plate numbers, names, "
                  "dates of birth, gender and age; why surnames are kept, why scans are missed, why the "
                  "mosaic is irreversible, and eight known limits with manual workarounds."),
-        "og_desc": ("12 categories of private data, five name rules, eight known limits — and why "
+        "og_desc": ("15 categories of private data, five name rules, eight known limits — and why "
                     "manual redaction is just as irreversible."),
     },
     "faq.html": {
@@ -58,6 +58,18 @@ FAQ_LD = [
      "Yes, free and without asking. But you must keep the author's credit, show the original project URL in the program, mark modified versions as \"not released by the original author\", and publish your source under AGPL-3.0. Closed-source commercial use additionally requires a commercial licence from Artifex, the PyMuPDF copyright holder; for the project's original parts a separate licence from the Project Owner is also needed (see COPYRIGHT.md and NOTICE.md)."),
 ]
 
+# limits.html 页末 FAQ 段的英文问答（与页面可见文字逐字一致）
+LIMITS_FAQ = [
+    ('Can automatic detection miss private information?',
+     'Yes. Every automatic detector has misses: blurry scans below 200 dpi, tiny text, numbers split across lines, numbers written with Chinese digits, handwriting and stamps can all be missed. Page through the results when you finish and select missed regions manually — manual redaction is just as irreversible.'),
+    ('Why does a name keep its surname?',
+     'Lists and address books need to tell one person from another, so only the given name is masked and the surname is kept, compound surnames included. Uncertain names are listed as "possible" and not redacted by default; names ending in "town / garden / road / street / village / manor" are skipped rather than risk redacting ordinary text.'),
+    ('Why is a licence plate sometimes not redacted?',
+     'A plate on its own may just be a note someone jotted down, so it is not redacted by default. It is redacted only when nearby context such as vehicle, motor vehicle, driving licence, registration or owner links the plate to a specific person. The decision comes from the surrounding context, not the plate itself.'),
+    ('Can redacted content be restored?',
+     'No. Redaction resamples the region into a mosaic with random noise, deletes the corresponding text layer, and saves a new PDF with document properties cleared. The original glyph detail is discarded during resampling, and no "de-mosaic" tool can bring it back.'),
+]
+
 # 正文译文：键 = 中文页里的文本节点（去掉首尾空白），值 = 英文文本节点/片段。
 # 生成的英文页里不应再出现任何中文正文；build_en_pages.py --check 会逐条报告漏译。
 TEXTS = {
@@ -81,7 +93,7 @@ TEXTS = {
     # ---- limits.html ----
     "PDF 打码能识别什么、什么时候会漏": "What PDF redaction detects — and when it misses",
     "这一页讲清楚「它凭什么打、凭什么不打」。判断准不准、或者发现漏了某处，先对照这里。": "This page explains why certain data is redacted and why some is left alone. If a result looks wrong or something was missed, start here.",
-    "能识别的 12 类信息": "The 12 categories it detects",
+    "能识别的 15 类信息": "The 15 categories it detects",
     "类型": "Type",
     "覆盖的写法": "Formats covered",
     "打码后": "After redaction",
@@ -160,9 +172,9 @@ TEXTS = {
     "可以点进去填字的表单也会识别，字段值从文件里一并清除": "Fields you can click and type into are recognised too; their values are removed from the file as well",
     "扫描件 / 拍照件": "Scans / photographed pages",
     "没有文字层的页面先用本机 OCR（PP-OCRv4，离线运行）认出文字与每字坐标，再套用同一套规则；界面会标出哪几页用了 OCR": "Pages without a text layer are first processed with local OCR (PP-OCRv4, fully offline) to recover text and per-character coordinates, then the same rules apply; the UI marks which pages used OCR",
-    "以上是": "The list above covers the 12 categories detected ",
+    "以上是": "The list above covers the 15 categories detected ",
     "自动识别": "automatically",
-    "的 12 类。第 13 种办法是": " categories. The thirteenth method is ",
+    "的 15 类。第 16 种办法是": " categories. The sixteenth method is ",
     "手动框选": "manual box selection",
     "：自动认不出、或你不想依赖识别的地方，框一下就打码，效果与自动识别一致，同样不可还原——扫描件、手写体、印章这类场景最终都靠它兜底。": ": wherever detection misses something, or you would rather not rely on it, drag a box and that area is masked. The result is identical to automatic masking and equally irreversible \u2014 scanned pages, handwriting and stamps all end up relying on it.",
     "位置": "Location",
@@ -211,6 +223,16 @@ TEXTS = {
     "识别规则与已知限制（仓库版）": "Detection rules and known limits (repo version)",
     "测试脚本与样例": "Test scripts and samples",
     "本页与程序实际行为保持一致；页面上的数字来自项目自测记录，不代表真实材料的必然表现。": "This page matches the program's actual behaviour; the figures come from the project's own test records and are not a guarantee for every document.",
+
+    "常见问题（FAQ）": "FAQ",
+    "自动识别会不会漏掉隐私？": "Can automatic detection miss private information?",
+    "会。任何自动识别都有漏报：低于 200 dpi 的模糊扫描件、过小的字、被换行拆开的号码、用中文数字写的号码、手写体与印章都可能漏掉。处理完请翻一遍结果页，漏的地方直接手动框选补打，效果与自动识别一致，同样不可还原。": "Yes. Every automatic detector has misses: blurry scans below 200 dpi, tiny text, numbers split across lines, numbers written with Chinese digits, handwriting and stamps can all be missed. Page through the results when you finish and select missed regions manually — manual redaction is just as irreversible.",
+    "姓名为什么只遮名、保留姓？": "Why does a name keep its surname?",
+    "名单、通讯录类材料需要能分辨是哪一位，全遮反而没法核对，所以只把名字部分替换成掩码，复姓也同样保留姓氏。拿不准的姓名列为「疑似」默认不打码；以「镇 / 苑 / 道 / 路 / 街 / 村 / 庄」结尾的宁可漏掉，也不误打正文。": "Lists and address books need to tell one person from another, so only the given name is masked and the surname is kept, compound surnames included. Uncertain names are listed as \"possible\" and not redacted by default; names ending in \"town / garden / road / street / village / manor\" are skipped rather than risk redacting ordinary text.",
+    "车牌号为什么有时候不打码？": "Why is a licence plate sometimes not redacted?",
+    "单独出现的车牌可能只是随手记的编号，默认不打；只有附近出现「车辆 / 机动车 / 行驶证 / 行车本 / 车主 / 名下」这类归属语境时，车牌能定位到具体个人，才会打码。判断依据是上下文，不是车牌本身。": "A plate on its own may just be a note someone jotted down, so it is not redacted by default. It is redacted only when nearby context such as vehicle, motor vehicle, driving licence, registration or owner links the plate to a specific person. The decision comes from the surrounding context, not the plate itself.",
+    "打码后的内容还能还原吗？": "Can redacted content be restored?",
+    "不能。打码会把原文区域重采样成马赛克并叠加随机扰动，同时删除对应文本层，再另存为新的 PDF 并清空文档属性；原字形信息在重采样时已丢弃，用「反马赛克」工具也还原不回来。": "No. Redaction resamples the region into a mosaic with random noise, deletes the corresponding text layer, and saves a new PDF with document properties cleared. The original glyph detail is discarded during resampling, and no \"de-mosaic\" tool can bring it back.",
 
     # ---- faq.html ----
     "按真实提问的顺序排列：先装不上，再认不准，然后存哪、连不联网、能不能商用。问题之外的细节在": "Ordered as people actually ask: first install problems, then detection, then where files go, whether it connects to the internet, and whether commercial use is allowed. For anything beyond the questions, see ",

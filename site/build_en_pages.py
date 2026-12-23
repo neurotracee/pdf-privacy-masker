@@ -22,7 +22,7 @@ import sys
 from html.parser import HTMLParser
 
 from page_dates import date_for
-from en_texts import META, FAQ_LD, TEXTS
+from en_texts import META, FAQ_LD, LIMITS_FAQ, TEXTS
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BASE = "https://neurotracee.github.io/pdf-privacy-masker/"
@@ -67,6 +67,14 @@ def en_jsonld(page: str) -> str:
             "publisher": {"@type": "Organization", "name": "PDF Privacy Masker", "url": BASE + "en/"},
             "mainEntityOfPage": {"@type": "WebPage", "@id": BASE + "en/limits.html"},
             "about": {"@type": "SoftwareApplication", "name": "PDF Privacy Masker", "url": BASE + "en/"},
+        }, {
+            "@type": "FAQPage",
+            "inLanguage": "en",
+            "mainEntity": [
+                {"@type": "Question", "name": q,
+                 "acceptedAnswer": {"@type": "Answer", "text": a}}
+                for q, a in LIMITS_FAQ
+            ],
         }]
     else:
         graph = [{
