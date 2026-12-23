@@ -20,6 +20,9 @@ on:
       release_tag:
         description: "构建完挂到哪个 Release（留空 = 仅当 ref 是 v* 时挂到该 tag）"
         required: false
+      only_arch:
+        description: "只构建某个架构（arm64 或 x64，留空 = 两个都构建）"
+        required: false
 
 permissions:
   contents: write
@@ -35,6 +38,8 @@ env:
 jobs:
   build:
     name: ${{ matrix.runner }} / ${{ matrix.arch }}
+    # 手动触发时可只跑一个架构（arm64 队列排不上时单独重试，不用连带重跑 x64）
+    if: inputs.only_arch == '' || inputs.only_arch == matrix.arch
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
