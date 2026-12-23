@@ -117,6 +117,31 @@ class PendingNotesTest(unittest.TestCase):
         self.assertIn("四的改动", str(pages["1.4.6.4"]))
         self.assertIn("三的改动", str(pages["1.4.6.3"]))
 
+    def test_count_uses_actual_version_list_not_arithmetic(self):
+        """版本差异数量按「实际存在的版本列表」逐一统计，不能拿版本号做加减法。
+
+        例：仓库实际版本是 1.4.12.10 / 12 / 13 / 15 / 16 / 17 / 18 / 19（缺 11、14），
+        当前 1.4.12.10 → 实际落后 7 个版本，而不是 19-10=9。
+        """
+        vers = ["1.4.12.10", "1.4.12.12", "1.4.12.13", "1.4.12.15",
+                "1.4.12.16", "1.4.12.17", "1.4.12.18", "1.4.12.19"]
+        data = [both(v) for v in vers]
+        r = check(data, "1.4.12.10")
+        self.assertEqual(r["latest"], "1.4.12.19")
+        self.assertEqual(r["pendingCount"], 7)
+        self.assertEqual([p["ver"] for p in r["pending"]],
+                         ["1.4.12.12", "1.4.12.13", "1.4.12.15",
+                          "1.4.12.16", "1.4.12.17", "1.4.12.18", "1.4.12.19"])
+
+    def test_count_with_skipped_numbers_cross_segment(self):
+        """跨段（1.4.11.9 → 1.4.12.0）与跳号同样按实际列表数。"""
+        vers = ["1.4.11.9", "1.4.12.0", "1.4.12.2", "1.4.12.3"]
+        data = [both(v) for v in vers]
+        r = check(data, "1.4.11.9")
+        self.assertEqual(r["pendingCount"], 3)
+        self.assertEqual([p["ver"] for p in r["pending"]],
+                         ["1.4.12.0", "1.4.12.2", "1.4.12.3"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

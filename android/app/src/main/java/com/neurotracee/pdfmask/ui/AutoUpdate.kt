@@ -169,10 +169,11 @@ private fun AutoUpdateResult(
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
+            // 弹窗固定高度：标题和底部「立即更新」区域固定，只有中间的说明文字内部滚动，
+            // 这样说明再长也能一眼看到底部按钮，不用滚到底。
             Column(
                 Modifier
                     .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.8f).dp)
-                    .verticalScroll(rememberScrollState())
                     .padding(22.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -196,6 +197,11 @@ private fun AutoUpdateResult(
                     }
                 }
 
+                Column(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                ) {
                 if (!pleading) {
                     Spacer(Modifier.height(6.dp))
                     Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.12f)) {
@@ -264,6 +270,7 @@ private fun AutoUpdateResult(
                         accent = accent,
                         onOpenPage = onOpenPage
                     )
+                }
                 }
 
                 if (!pleading) {
