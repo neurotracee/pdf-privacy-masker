@@ -17,6 +17,9 @@ on:
       ref:
         description: "要构建的 tag 或分支（留空 = main）"
         required: false
+      release_tag:
+        description: "构建完挂到哪个 Release（留空 = 仅当 ref 是 v* 时挂到该 tag）"
+        required: false
 
 permissions:
   contents: write
@@ -52,13 +55,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           REF="${{ github.event.release.tag_name || inputs.ref || 'main' }}"
+          REL_TAG="${{ github.event.release.tag_name || inputs.release_tag || '' }}"
           echo "ref=$REF" >> "$GITHUB_OUTPUT"
-          if [[ "$REF" == v* ]]; then
+          if [ -n "$REL_TAG" ]; then
+            echo "tag=$REL_TAG" >> "$GITHUB_OUTPUT"
+          elif [[ "$REF" == v* ]]; then
             echo "tag=$REF" >> "$GITHUB_OUTPUT"
           else
             echo "tag=" >> "$GITHUB_OUTPUT"
           fi
-          echo "本次构建：$REF"
+          echo "本次构建：$REF（挂载 Release：${REL_TAG:-无}）"
 
       - uses: actions/checkout@v4
         with:
