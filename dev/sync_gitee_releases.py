@@ -477,7 +477,7 @@ KEEP_RECENT = 3
 # 我们**主动上传**的安装包后缀（Gitee 自带的源码 zip / tar.gz 不算，别删）。
 # 三端一起同步：Windows exe、安卓 apk、Linux AppImage。
 # 只要配额没满就都传——不按「哪个平台小就砍哪个」做减法，那是用户该决定的事。
-ASSET_SUFFIXES = (".exe", ".apk", ".appimage", ".msix")
+ASSET_SUFFIXES = (".exe", ".apk", ".appimage", ".msix", ".zip")  # .zip = macOS 便携包
 
 # AppImage 默认不在本脚本里传，原因只是保守：单独跑同步时，远端那份可能还没
 # 经过 SHA256 校验。正式发版走 dev/publish_all.py —— 它先用 fetch_appimage_accel.py

@@ -229,7 +229,7 @@ def ag_verify(tok, tag, names):
 def app_assets(tag):
     rel_dir = os.path.join(ROOT, "release", tag)
     names = sorted(n for n in os.listdir(rel_dir)
-                   if n.lower().endswith((".exe", ".msix", ".appimage", ".apk")))
+                   if n.lower().endswith((".exe", ".msix", ".appimage", ".apk", ".zip")))
     files = []
     for n in names:
         p = os.path.join(rel_dir, n)
