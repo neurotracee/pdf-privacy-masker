@@ -70,3 +70,22 @@ dev/.local_remotes.md
 AGENTS.md
 CLAUDE.md
 .github/copilot-instructions.md
+
+# ---- 本机发布/运维脚本（个人工具，不入库；副本在 D://AgentMemory//pdfmask//ops//）----
+dev/publish_all.py
+dev/publish_github_release.py
+dev/publish_mirrors.py
+dev/push_appimage_gitee.py
+dev/sync_gitee_releases.py
+dev/sync_repo_meta.py
+dev/sync_local_copy.py
+dev/update_release_notes.py
+dev/update_manifest.py
+dev/fetch_appimage_accel.py
+dev/release_stamp.py
+dev/release_gate.py
+dev/check_five_channels.py
+dev/verify_site_links.py
+dev/verify_apk_download.py
+dev/sign_adv_empty_apk.py
+.workflow/
