@@ -176,8 +176,10 @@ FORK_NOTICE = ("本程序基于 %s 修改（镜像：%s），非原作者发布�
 # ---- 用户设置（保存位置等）存到用户数据目录：Windows %APPDATA%\PDF隐私打码工具，
 #      macOS ~/Library/Application Support/PDF隐私打码工具，Linux ~/.pdfmask ----
 def _app_data_base():
-    if os.name == "nt":
-        return os.environ.get("APPDATA") or os.path.expanduser("~")
+    # APPDATA 显式设置时优先（测试用临时目录、Windows 都是它）；macOS 用 Application Support
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        return appdata
     if sys.platform == "darwin":
         return os.path.join(os.path.expanduser("~"), "Library", "Application Support")
     return os.path.expanduser("~")
