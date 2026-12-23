@@ -5,6 +5,7 @@
 > 每条 5 行以内，写结果不写过程；过程在 git log 里，这里不重复。
 > 只保留最近 8 条，更早的直接删掉——真正的历史看 `git log`，这里不是档案室。
 > 一次任务只做被要求的事。顺手发现但没做的，记 `- 本次未做，留待下次：xxx`，下次一起处理。
+> 长期有效的规则别写这里：每次必守的写 `AGENTS.md` 第 2 节，其余写 `.agent/memory/` 对应文件。
 > 写完记得 `python dev/agent_state.py` 刷新事实快照。
 
 ## 模板（复制这段改）
@@ -18,6 +19,12 @@
 ```
 
 ---
+
+## 2026-12-23 · 记忆重构：总记忆 AGENTS.md + `.agent/memory/1~8` 细分
+- 已做：`AGENTS.md` 改为总记忆（第 2 节每次必守 21 条 + 第 3 节 8 个细分文件索引，每条一句话）；新建 `.agent/memory/1-用户要求与铁律.md` … `8-交接与记录流程.md`；原 `CONTEXT.md` 内容拆进 5/6/7/1 后删除；`CLAUDE.md`、`.github/copilot-instructions.md`、`dev/agent_state.py`、HANDOVER 头引用同步；`STATE.md` 已刷新。
+- 改了哪些文件：`AGENTS.md`、`CLAUDE.md`、`.github/copilot-instructions.md`、`dev/agent_state.py`、`.agent/HANDOVER.md`、`.agent/STATE.md`、删 `.agent/CONTEXT.md`、新增 `.agent/memory/1~8`。
+- 怎么验证的：grep 无残留 `CONTEXT.md` 引用（仅 8 号文件迁移说明）；`python dev/agent_state.py` 刷新通过。
+- 本次未做，留待下次：官网 `site/*.html` 仍是三端/五端口径；macOS zip 未补传 Gitee/CNB/AtomGit；macOS 未实机验证。
 
 ## 2026-12-23 · macOS 适配代码与构建工作流（构建被 GitHub macOS runner 不可用卡住）
 - 已做：`pdfmask.py` 加 macOS 分支（`~/Library/Application Support` 数据目录、`open` 打开文件、osascript 选文件夹与 about 弹窗、macOS 自更新：扫描 `PDFPrivacyMasker-<ver>-macos-<arch>.zip` → 解压替换 `.app` 并重启、`UPDATE_ASSET_SUFFIX` 按架构取 `-macos-arm64.zip`/`-macos-x64.zip`）；`pdfmask_update.py` 的 `PLATFORM_SUFFIXES` 加 `.zip`、地理缓存目录加 macOS；`pdfmask_log.py` 数据目录加 macOS；新增 `pdfmask-macos.spec`（便携 .app + 无签名）与 `.github/workflows/macos-build.yml`（macos-14 arm64 + macos-13 x64，冒烟 --about/--ocr-check/本地服务 200，打 zip 并挂 Release）。
