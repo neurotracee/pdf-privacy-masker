@@ -64,3 +64,9 @@ dev/fixtures/
 
 # 本机镜像仓库与令牌（含凭据，绝不入库）
 dev/.local_remotes.md
+
+# ---- Agent 记忆 / 交接文件：只留本地，不入库（本机位置 D:\AgentMemory\pdfmask\）----
+.agent/
+AGENTS.md
+CLAUDE.md
+.github/copilot-instructions.md
