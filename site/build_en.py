@@ -44,8 +44,8 @@ BASE = "https://neurotracee.github.io/pdf-privacy-masker/"
 # 英文版头部文案（标题与描述同时用于 <title>、og、twitter）
 EN_TITLE = "PDF Privacy Masker — offline PDF redaction, nothing uploaded"
 EN_DESC = ("Redact PDFs offline: phone numbers, ID numbers, bank cards, emails, addresses and names "
-           "detected, covered with irreversible mosaic, text layer erased. Windows, Android and Linux, "
-           "open source AGPL-3.0.")
+           "detected, covered with irreversible mosaic, text layer erased. Windows, Android, Linux and "
+           "macOS, open source AGPL-3.0.")
 EN_OG_DESC = ("Drag a PDF in: sensitive fields are detected, covered with irreversible mosaic and the "
               "text layer erased. Everything runs on your own machine — the file never leaves it.")
 EN_IMG_ALT = ("PDF Privacy Masker: detected sensitive items listed on the left, the redacted PDF preview "
@@ -169,7 +169,7 @@ def english_jsonld(table: dict) -> list:
         "url": BASE + "en/",
         "description": strip_tags(EN_DESC),
         "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Windows, Android, Linux",
+        "operatingSystem": "Windows, Android, Linux, macOS",
         "softwareVersion": app_version(),
         "dateModified": date_for("en/index.html"),
         "downloadUrl": "https://gitee.com/bio234/pdf-privacy-masker/releases/latest",
@@ -186,7 +186,7 @@ def english_jsonld(table: dict) -> list:
                    "https://gitee.com/bio234/pdf-privacy-masker"],
     }
     items = []
-    for i in range(1, 11):
+    for i in range(1, 12):
         q, a = table.get("faq.q%d" % i), table.get("faq.a%d" % i)
         if not q or not a:
             continue

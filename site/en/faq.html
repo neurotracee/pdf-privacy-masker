@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PDF Redaction FAQ — install, detection, saving | PDF Privacy Masker</title>
-<meta name="description" content="Common questions about PDF Privacy Masker: Windows SmartScreen and Android unverified-developer warnings, slow or missed scans, where redacted files go, offline behaviour and update checks, and commercial or fork licensing.">
+<meta name="description" content="Common questions about PDF Privacy Masker: Windows SmartScreen, Android and macOS unverified-developer warnings, slow or missed scans, where redacted files go, offline behaviour and update checks, and commercial or fork licensing.">
 <meta name="theme-color" content="#f3f5f8">
 <link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/en/faq.html">
 <link rel="alternate" hreflang="zh-CN" href="https://neurotracee.github.io/pdf-privacy-masker/faq.html">
@@ -16,12 +16,12 @@
 <meta name="author" content="neurotracee">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PDF Redaction FAQ — install, detection, saving | PDF Privacy Masker">
-<meta name="twitter:description" content="20 questions in the order people ask them: install, detection, saving, networking and licensing.">
+<meta name="twitter:description" content="21 questions in the order people ask them: install, detection, saving, networking and licensing.">
 <meta name="twitter:image" content="https://neurotracee.github.io/pdf-privacy-masker/assets/og-cover-en.png">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="PDF Privacy Masker">
 <meta property="og:title" content="PDF Redaction FAQ — install, detection, saving | PDF Privacy Masker">
-<meta property="og:description" content="20 questions in the order people ask them: install, detection, saving, networking and licensing.">
+<meta property="og:description" content="21 questions in the order people ask them: install, detection, saving, networking and licensing.">
 <meta property="og:url" content="https://neurotracee.github.io/pdf-privacy-masker/en/faq.html">
 <meta property="og:image" content="https://neurotracee.github.io/pdf-privacy-masker/assets/og-cover-en.png">
 <meta property="og:locale" content="en_US">
@@ -77,7 +77,7 @@ footer p{margin:0 0 6px;color:var(--ink3)}
     {
       "@type": "FAQPage",
       "inLanguage": "en",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-23",
       "mainEntity": [
         {
           "@type": "Question",
@@ -101,6 +101,14 @@ footer p{margin:0 0 6px;color:var(--ink3)}
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee and GitHub and is not listed in Chinese app stores, so \"unverified\" is expected. A grey button almost always means the \"I am aware of the risks\" box above is unchecked — tick it and the button lights up, then tap \"Install anyway\"."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS says \"the developer cannot be verified\" or the app will not open?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The macOS build is an unsigned, unnotarized portable zip and requires macOS 11 or later. Unzip it, drag \"PDF隐私打码工具.app\" into Applications, then right-click (or Control-click) → Open → Open the first time; after that a normal double-click works. Choose arm64 for Apple Silicon (M series) and x64 for Intel. Updates go through Check for updates in the app: download the new zip and replace the old .app."
           }
         },
         {
@@ -231,6 +239,9 @@ footer p{margin:0 0 6px;color:var(--ink3)}
 <h3>Android warns "This app may collect your information"?</h3>
 <p>That is the stock installer's generic wording for any package from outside an app store. It has nothing to do with this program and cannot be changed from inside it. No third-party SDKs: no analytics, no telemetry, no ads, no crash reporting, no login.</p>
 
+<h3>macOS says "the developer cannot be verified" or the app will not open?</h3>
+<p>The macOS build is an unsigned, unnotarized portable zip and requires macOS 11 or later. Unzip it, drag "PDF隐私打码工具.app" into Applications, then right-click (or Control-click) → Open → Open the first time; after that a normal double-click works. Choose arm64 for Apple Silicon (M series) and x64 for Intel. Updates go through Check for updates in the app: download the new zip and replace the old .app.</p>
+
 <h2>2. Detection accuracy</h2>
 
 <h3>Nothing was detected on a scanned page?</h3>
@@ -294,7 +305,7 @@ footer p{margin:0 0 6px;color:var(--ink3)}
 </main>
 
 <footer>
-<p><strong>PDF Privacy Masker</strong>· local and offline · Windows / Android / Linux · AGPL-3.0</p>
+<p><strong>PDF Privacy Masker</strong>· local and offline · Windows / Android / Linux / macOS · AGPL-3.0</p>
 <p>This page matches the program's actual behaviour; for anything not covered, open an issue in the repository.</p>
 <p><a href="https://neurotracee.github.io/pdf-privacy-masker/en/">Back to home for the full introduction and download</a> · <a href="https://neurotracee.github.io/pdf-privacy-masker/en/#download">Download the latest version</a></p>
 </footer>

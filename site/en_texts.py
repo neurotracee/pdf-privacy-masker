@@ -22,10 +22,10 @@ META = {
     },
     "faq.html": {
         "title": "PDF Redaction FAQ — install, detection, saving | PDF Privacy Masker",
-        "desc": ("Common questions about PDF Privacy Masker: Windows SmartScreen and Android "
-                 "unverified-developer warnings, slow or missed scans, where redacted files go, "
-                 "offline behaviour and update checks, and commercial or fork licensing."),
-        "og_desc": ("20 questions in the order people ask them: install, detection, saving, "
+        "desc": ("Common questions about PDF Privacy Masker: Windows SmartScreen, Android and "
+                 "macOS unverified-developer warnings, slow or missed scans, where redacted "
+                 "files go, offline behaviour and update checks, and commercial or fork licensing."),
+        "og_desc": ("21 questions in the order people ask them: install, detection, saving, "
                     "networking and licensing."),
     },
 }
@@ -38,6 +38,8 @@ FAQ_LD = [
      "The interface opens in a browser rather than a separate window. Check your browser tabs in the taskbar; the address should start with 127.0.0.1. If the browser did not open, paste that address into a browser yourself. First launch takes 1–2 seconds because the single-file build must unpack into a temporary directory."),
     ("Android says \"Developer identity unverified\" and the Install button is grey?",
      "Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee and GitHub and is not listed in Chinese app stores, so \"unverified\" is expected. A grey button almost always means the \"I am aware of the risks\" box above is unchecked — tick it and the button lights up, then tap \"Install anyway\"."),
+    ("macOS says \"the developer cannot be verified\" or the app will not open?",
+     "The macOS build is an unsigned, unnotarized portable zip and requires macOS 11 or later. Unzip it, drag \"PDF隐私打码工具.app\" into Applications, then right-click (or Control-click) → Open → Open the first time; after that a normal double-click works. Choose arm64 for Apple Silicon (M series) and x64 for Intel. Updates go through Check for updates in the app: download the new zip and replace the old .app."),
     ("Nothing was detected on a scanned page?",
      "First check whether the page really has no text layer (scans, photos and full-page images do not). Such pages are automatically processed with local OCR first, and the UI marks \"OCR recognised\". If there is still nothing, the scan is usually too blurry, badly skewed, unevenly lit or too small — select the area manually. Manual redaction is just as irreversible."),
     ("Does OCR need an internet connection? Will my file be uploaded?",
@@ -85,7 +87,7 @@ TEXTS = {
     "下载（Gitee，国内更快）": "Download (Gitee — faster in China)",
     "返回首页": "Back to home",
     "PDF 隐私打码工具": "PDF Privacy Masker",
-    "（PDF Privacy Masker）· 本地离线 · Windows / Android / Linux · AGPL-3.0": "· local and offline · Windows / Android / Linux · AGPL-3.0",
+    "（PDF Privacy Masker）· 本地离线 · Windows / Android / Linux / macOS · AGPL-3.0": "· local and offline · Windows / Android / Linux / macOS · AGPL-3.0",
     "回到首页看完整介绍与下载": "Back to home for the full introduction and download",
     "直接下载最新版": "Download the latest version",
     "、": ", ",
@@ -218,7 +220,7 @@ TEXTS = {
     "认不出": "Not recognised",
     "任何自动识别都有漏报。处理完请翻一遍结果页；扫描件因为要先做 OCR，漏报概率更高。漏掉的地方直接框选补打，效果与自动识别一致，同样不可还原。": "Every automatic detector misses things. Page through the results when you finish; scans have a higher miss rate because of OCR. Select missed regions manually — manual redaction is just as irreversible.",
     "这些数字是怎么来的": "Where these numbers come from",
-    "6 份测试文档共 452 条隐私信息，Windows 端与安卓端的识别结果逐条一致，坐标最大偏差 0.55pt；不含隐私的正式公文 0 误报。扫描件专项用 8 页真实单据（简历、租房合同、门诊病历、银行对账单、快递面单等）整页渲染成图片、叠加 0.3–1.2 度倾斜与噪点，成品 PDF 没有一行文字层，只能靠 OCR：86 条真值全部通过（漏检 0 / 泄漏 0 / 误伤 0）。测试文档里的姓名、号码、地址全部是脚本随机生成的虚构数据。": "Six test documents with 452 private items produced identical results on Windows and Android, with a maximum coordinate difference of 0.55pt; official documents with no private data produced zero false positives. For scans, eight pages of real paperwork (CV, rental contract, outpatient record, bank statement, shipping label, etc.) were rendered as full-page images with 0.3–1.2 degree skew and noise added. The finished PDF has no text layer at all, so OCR is the only route: all 86 ground-truth items passed (0 missed / 0 leaked / 0 wrongly redacted). All names, numbers and addresses in the test documents were randomly generated fiction.",
+    "6 份测试文档共 452 条隐私信息，Windows 端与安卓端的识别结果逐条一致，坐标最大偏差 0.55pt；不含隐私的正式公文 0 误报。扫描件专项用 8 页真实单据（简历、租房合同、门诊病历、银行对账单、快递面单等）整页渲染成图片、叠加 0.3–1.2 度倾斜与噪点，成品 PDF 没有一行文字层，只能靠 OCR：86 条真值全部通过（漏检 0 / 泄漏 0 / 误伤 0）。测试文档里的姓名、号码、地址全部是脚本随机生成的虚构数据。Linux 与 macOS 版与 Windows 版同源，沿用同一套识别规则。": "Six test documents with 452 private items produced identical results on Windows and Android, with a maximum coordinate difference of 0.55pt; official documents with no private data produced zero false positives. For scans, eight pages of real paperwork (CV, rental contract, outpatient record, bank statement, shipping label, etc.) were rendered as full-page images with 0.3–1.2 degree skew and noise added. The finished PDF has no text layer at all, so OCR is the only route: all 86 ground-truth items passed (0 missed / 0 leaked / 0 wrongly redacted). All names, numbers and addresses in the test documents were randomly generated fiction. The Linux and macOS builds share the Windows codebase and use the same detection rules.",
     "原始说明与测试脚本在代码仓库：": "Original notes and test scripts are in the repository: ",
     "识别规则与已知限制（仓库版）": "Detection rules and known limits (repo version)",
     "测试脚本与样例": "Test scripts and samples",
@@ -247,6 +249,8 @@ TEXTS = {
     "安卓提示「开发者身份未验证」，仍然安装按钮是灰的？": "Android says \"Developer identity unverified\" and the Install button is grey?",
     "这是国内手机厂商自 2026 年 11 月起对侧载应用做的开发者实名校验，核对的是「开发者是否实名 + 包名是否登记 + 签名是否登记」，与安装包是否安全无关。项目从 Gitee 与 GitHub 直接分发、未在国内应用商店上架，因此必然是「未验证」。灰色按钮几乎总是因为上面的「已知悉应用风险」没勾——勾上，按钮就亮了，再点「仍然安装」；部分系统会再要一次锁屏密码或指纹，属正常二次确认。每次装新版本都会再提示一次。": "Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee and GitHub and is not listed in Chinese app stores, so \"unverified\" is expected. A grey button almost always means the \"I am aware of the risks\" box above is unchecked — tick it and the button lights up, then tap \"Install anyway\". Some systems ask for your lock-screen password or fingerprint once more; that is normal confirmation. You will see the prompt again on every new version.",
     "安卓安装时提示「应用可能收集您的信息」？": "Android warns \"This app may collect your information\"?",
+    "macOS 提示「无法验证开发者」或打不开？": "macOS says \"the developer cannot be verified\" or the app will not open?",
+    "macOS 版是未做 Apple 签名与公证的便携 zip，需要 macOS 11 及以上。解压后把「PDF隐私打码工具.app」拖进「应用程序」；首次打开请右键（或 Control 点按）→「打开」→ 再点「打开」，之后正常双击即可。Apple Silicon（M 系列）选 arm64，Intel 选 x64；更新走程序内「检查更新」，下载新 zip 替换旧 .app。": "The macOS build is an unsigned, unnotarized portable zip and requires macOS 11 or later. Unzip it, drag \"PDF隐私打码工具.app\" into Applications, then right-click (or Control-click) → Open → Open the first time; after that a normal double-click works. Choose arm64 for Apple Silicon (M series) and x64 for Intel. Updates go through Check for updates in the app: download the new zip and replace the old .app.",
     "这是手机自带安装器对所有非应用商店来源安装包的模板文案，与本程序无关，程序里也改不掉。本程序没有第三方 SDK：不统计、不埋点、不放广告、不做崩溃上报、不需要登录。": "That is the stock installer's generic wording for any package from outside an app store. It has nothing to do with this program and cannot be changed from inside it. No third-party SDKs: no analytics, no telemetry, no ads, no crash reporting, no login.",
     "二、识别准不准": "2. Detection accuracy",
     "扫描件一个字都没识别出来？": "Nothing was detected on a scanned page?",

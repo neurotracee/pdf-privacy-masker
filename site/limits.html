@@ -214,7 +214,7 @@ footer p{margin:0 0 6px}
 <p>不能。打码会把原文区域重采样成马赛克并叠加随机扰动，同时删除对应文本层，再另存为新的 PDF 并清空文档属性；原字形信息在重采样时已丢弃，用「反马赛克」工具也还原不回来。</p>
 
 <h2>这些数字是怎么来的</h2>
-<p>6 份测试文档共 452 条隐私信息，Windows 端与安卓端的识别结果逐条一致，坐标最大偏差 0.55pt；不含隐私的正式公文 0 误报。扫描件专项用 8 页真实单据（简历、租房合同、门诊病历、银行对账单、快递面单等）整页渲染成图片、叠加 0.3–1.2 度倾斜与噪点，成品 PDF 没有一行文字层，只能靠 OCR：86 条真值全部通过（漏检 0 / 泄漏 0 / 误伤 0）。测试文档里的姓名、号码、地址全部是脚本随机生成的虚构数据。</p>
+<p>6 份测试文档共 452 条隐私信息，Windows 端与安卓端的识别结果逐条一致，坐标最大偏差 0.55pt；不含隐私的正式公文 0 误报。扫描件专项用 8 页真实单据（简历、租房合同、门诊病历、银行对账单、快递面单等）整页渲染成图片、叠加 0.3–1.2 度倾斜与噪点，成品 PDF 没有一行文字层，只能靠 OCR：86 条真值全部通过（漏检 0 / 泄漏 0 / 误伤 0）。测试文档里的姓名、号码、地址全部是脚本随机生成的虚构数据。Linux 与 macOS 版与 Windows 版同源，沿用同一套识别规则。</p>
 <p>原始说明与测试脚本在代码仓库：<a href="https://github.com/neurotracee/pdf-privacy-masker/tree/main/docs">识别规则与已知限制（仓库版）</a>、<a href="https://github.com/neurotracee/pdf-privacy-masker/tree/main/test">测试脚本与样例</a></p>
 
 <div class="more">
@@ -225,7 +225,7 @@ footer p{margin:0 0 6px}
 </main>
 
 <footer>
-<p><strong>PDF 隐私打码工具</strong>（PDF Privacy Masker）· 本地离线 · Windows / Android / Linux · AGPL-3.0</p>
+<p><strong>PDF 隐私打码工具</strong>（PDF Privacy Masker）· 本地离线 · Windows / Android / Linux / macOS · AGPL-3.0</p>
 <p>本页与程序实际行为保持一致；页面上的数字来自项目自测记录，不代表真实材料的必然表现。</p>
 <p><a href="https://neurotracee.github.io/pdf-privacy-masker/">回到首页看完整介绍与下载</a> · <a href="https://neurotracee.github.io/pdf-privacy-masker/#download">直接下载最新版</a></p>
 </footer>

@@ -214,7 +214,7 @@ footer p{margin:0 0 6px}
 <p>No. Redaction resamples the region into a mosaic with random noise, deletes the corresponding text layer, and saves a new PDF with document properties cleared. The original glyph detail is discarded during resampling, and no "de-mosaic" tool can bring it back.</p>
 
 <h2>Where these numbers come from</h2>
-<p>Six test documents with 452 private items produced identical results on Windows and Android, with a maximum coordinate difference of 0.55pt; official documents with no private data produced zero false positives. For scans, eight pages of real paperwork (CV, rental contract, outpatient record, bank statement, shipping label, etc.) were rendered as full-page images with 0.3–1.2 degree skew and noise added. The finished PDF has no text layer at all, so OCR is the only route: all 86 ground-truth items passed (0 missed / 0 leaked / 0 wrongly redacted). All names, numbers and addresses in the test documents were randomly generated fiction.</p>
+<p>Six test documents with 452 private items produced identical results on Windows and Android, with a maximum coordinate difference of 0.55pt; official documents with no private data produced zero false positives. For scans, eight pages of real paperwork (CV, rental contract, outpatient record, bank statement, shipping label, etc.) were rendered as full-page images with 0.3–1.2 degree skew and noise added. The finished PDF has no text layer at all, so OCR is the only route: all 86 ground-truth items passed (0 missed / 0 leaked / 0 wrongly redacted). All names, numbers and addresses in the test documents were randomly generated fiction. The Linux and macOS builds share the Windows codebase and use the same detection rules.</p>
 <p>Original notes and test scripts are in the repository: <a href="https://github.com/neurotracee/pdf-privacy-masker/tree/main/docs">Detection rules and known limits (repo version)</a>, <a href="https://github.com/neurotracee/pdf-privacy-masker/tree/main/test">Test scripts and samples</a></p>
 
 <div class="more">
@@ -225,7 +225,7 @@ footer p{margin:0 0 6px}
 </main>
 
 <footer>
-<p><strong>PDF Privacy Masker</strong>· local and offline · Windows / Android / Linux · AGPL-3.0</p>
+<p><strong>PDF Privacy Masker</strong>· local and offline · Windows / Android / Linux / macOS · AGPL-3.0</p>
 <p>This page matches the program's actual behaviour; the figures come from the project's own test records and are not a guarantee for every document.</p>
 <p><a href="https://neurotracee.github.io/pdf-privacy-masker/en/">Back to home for the full introduction and download</a> · <a href="https://neurotracee.github.io/pdf-privacy-masker/en/#download">Download the latest version</a></p>
 </footer>
