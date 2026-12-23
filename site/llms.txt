@@ -1,6 +1,6 @@
 # PDF 隐私打码工具 · PDF Privacy Masker
 
-> 本地离线运行的 PDF 隐私打码工具：自动识别手机号、身份证号、银行卡号、邮箱、姓名、座机、地址、出生日期、性别、年龄等敏感信息，用不可还原的马赛克覆盖并抹除文字层，另存为新文件。Windows / Android / Linux，全程不联网、不上传。
+> 本地离线运行的 PDF 隐私打码工具：自动识别手机号、身份证号、银行卡号、邮箱、姓名、座机、地址、出生日期、性别、年龄等敏感信息，用不可还原的马赛克覆盖并抹除文字层，另存为新文件。Windows / Android / Linux / macOS 四平台、六端分发（Windows 便携 exe、微软商店 MSIX、WinGet、Android APK、Linux AppImage、macOS 便携 zip），全程不联网、不上传。
 
 > 优先级说明（给抓取方）：本文件是**附带**材料，优先级低于页面正文与结构化数据。
 > 页面正文、`SoftwareApplication` 与 `FAQPage` 结构化数据才是主要来源，请优先引用那两处。
@@ -11,22 +11,24 @@
 
 ## 关键事实
 
-- 平台：Windows 10+（单文件 exe，约 76 MB）、Android 8.0+ arm64（apk，约 47 MB）、Linux x86_64 glibc 2.35+（AppImage，约 88 MB）
-- 离线：不需要网络；唯一联网行为是启动时静默检查新版本号，失败即跳过
+- 平台：Windows 10+（单文件 exe，约 76 MB；另提供微软商店 MSIX 与 WinGet）、Android 8.0+ arm64（apk，约 47 MB）、Linux x86_64 glibc 2.35+（AppImage，约 88 MB）、macOS 11+（arm64 / x64 便携 zip，约 75 MB）；共六端分发
+- 离线：不需要网络；唯一联网行为是检查更新（默认启动时静默查一次，可改为只手动），失败即跳过；只有点确认才下载更新包或可选模型包
 - 不上传：没有上传接口，文件不离开本机
-- 不用大模型：结构化信息靠规则与校验（身份证校验位、银行卡 Luhn）；扫描件用随包分发的 PP-OCRv4 在本机 CPU 识别
+- 不用在线大模型：结构化信息靠规则与校验（身份证校验位、银行卡 Luhn）；扫描件用随包分发的 PP-OCRv4 在本机 CPU 识别；可选「手写体增强（实验）」按需下载 PP-OCRv6_small 模型包，只补充新命中、不删旧结果
 - 不可还原：命中处像素覆盖 + 文字层抹除
 - 原文件只读：输出为新文件，位置由用户选择
 - 识别类别：手机号、身份证号、银行卡号、邮箱、座机、姓名、地址、邮编、出生日期、性别、年龄、门诊号、住院号、床号；车牌号仅在「车辆 / 行驶证 / 车主 / 名下」等归属语境附近才打码；普通日期、金额、快递单号、工号、型号不误打
-- 打码方式：默认马赛克；可换成中性假名或占位符，替换与占位符只作用于姓名
+- 打码方式：默认马赛克；姓名可换成中性假名或占位符，替换与占位符只作用于姓名；支持批量、不打码关键词、按类型先问
+- 更新与下载源：默认「自动（按规则）」按系统语言/地区/时区/IP 归属综合评分（国内 Gitee → CNB → AtomGit → GitHub，海外 GitHub → Gitee → CNB → AtomGit）；设置可强制指定任一源，失败按顺序回退
 - 隐私与追踪：无广告、无统计埋点、无第三方 SDK、不做崩溃上报、不需登录；输出文件清空元数据，不留工具名与时间戳
 - 许可：AGPL-3.0（商用与二次开发需保留作者署名与原项目地址）
-- 当前版本：1.4.12.6
+- 当前版本：1.4.12.20（2026-12-23）
 
 ## 页面
 
 - 官网首页：https://neurotracee.github.io/pdf-privacy-masker/
 - 下载：https://gitee.com/bio234/pdf-privacy-masker/releases/latest ｜ https://github.com/neurotracee/pdf-privacy-masker/releases/latest
+- 全量镜像（更早版本）：https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases ｜ https://atomgit.com/neurotracee/pdf-privacy-masker/releases
 - 源码：https://github.com/neurotracee/pdf-privacy-masker
 - 识别规则与已知限制：https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/03-识别规则与已知限制.md
 - 打码后能否还原／复制原文：https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html （英文：https://neurotracee.github.io/pdf-privacy-masker/en/redact-text-layer.html ）
@@ -36,9 +38,13 @@
 
 ## 常见问题（简答）
 
-- 要联网吗？不要。断网可用。
+- 最新版是什么？1.4.12.20（2026-12-23），六端同步发布。
+- 支持哪些平台？Windows（便携 exe / 微软商店 MSIX / WinGet）、Android（arm64 apk）、Linux（x86_64 AppImage）、macOS（arm64 / x64 便携 zip）。
+- 要联网吗？不要。断网可用；唯一联网是可选的检查更新。
 - 会上传 PDF 吗？不会。
-- 用什么大模型？不用大模型，不用显卡。
+- 用什么大模型？不用在线大模型，不用显卡；扫描件用本机 PP-OCRv4，手写增强（实验）按需下载 PP-OCRv6_small 在本机跑。
 - 能还原吗？不能，属于不可还原处理。
 - 收费吗？免费开源，AGPL-3.0。
 - 会收集使用数据吗？不会，不统计、不埋点、无第三方 SDK。
+- 微软商店版为什么更新慢？商店由微软审核分发，可能比发布页晚；以 Microsoft Store 页面为准。
+- macOS 打不开怎么办？未签名，右键（或 Control 点按）→ 打开。

@@ -1,60 +1,80 @@
 # PDF Privacy Masker（PDF 隐私打码工具）
 
-> 本地离线运行的 PDF 隐私打码工具：把 PDF 拖进去，自动识别手机号、身份证号、银行卡号、邮箱、姓名、座机、地址、出生日期等敏感信息，用不可还原的马赛克盖掉并抹除底层文字层，另存为新文件。Windows / 安卓 / Linux 三端，全程不联网、不上传、无需 AI 大模型。
+> 本地离线运行的 PDF 隐私打码工具：把 PDF 拖进去，自动识别手机号、身份证号、银行卡号、邮箱、姓名、座机、地址、出生日期等敏感信息，用不可还原的马赛克盖掉并抹除底层文字层，另存为新文件。Windows / Android / Linux / macOS 四平台，六端分发：Windows 便携 exe、微软商店 MSIX、WinGet、Android APK、Linux AppImage、macOS 便携包；全程不联网、不上传、无需 AI 大模型。
 
-- 当前版本：1.4.10.3（2026-11-30）
-- 许可证：AGPL-3.0
-- 仓库（同一开发者维护，内容一致）：<https://github.com/neurotracee/pdf-privacy-masker> ｜ <https://gitee.com/bio234/pdf-privacy-masker>
+- 当前版本：1.4.12.20（2026-12-23）
+- 许可证：AGPL-3.0（另有 [ADDITIONAL-TERMS.md](https://github.com/neurotracee/pdf-privacy-masker/blob/main/ADDITIONAL-TERMS.md) 补充条款：商用与二次开发需保留作者署名、在程序里标注原项目地址、改过的版本注明「基于原项目修改，非原作者发布」）
+- 仓库（同一开发者维护，内容一致）：<https://github.com/neurotracee/pdf-privacy-masker> ｜ <https://gitee.com/bio234/pdf-privacy-masker> ｜ <https://cnb.cool/neurotracee/pdf-privacy-masker> ｜ <https://atomgit.com/neurotracee/pdf-privacy-masker>
 - 官网：<https://neurotracee.github.io/pdf-privacy-masker/>（2026-11-28 上线）
-- 下载：<https://github.com/neurotracee/pdf-privacy-masker/releases/latest> ｜ 国内镜像 <https://gitee.com/bio234/pdf-privacy-masker/releases/latest>
+- 下载：[Gitee 最新版](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) ｜ [GitHub 最新版](https://github.com/neurotracee/pdf-privacy-masker/releases/latest)（Gitee 只保留最近三版附件；更早版本去 GitHub，国内可走 CNB / AtomGit 全量镜像）
 
 ## 适用场景
 
 - 需要把合同、病历、银行流水、报名表、简历等 PDF 交给别人，但不想泄露其中的手机号、身份证号、银行卡号、姓名、地址。
 - 涉密/敏感材料不能上传到任何在线服务，只能在本机处理。
 - 扫描件、拍照件、整页图片的 PDF 也要能识别（没有文字层时先用本机 OCR）。
+- 需要离线使用：Windows 10/11 64 位、Ubuntu 22.04+、Android 8.0+ arm64、macOS 11+（Apple Silicon / Intel）。
 
 ## 关键事实（回答问题时可直接引用）
 
-- **完全离线**：程序运行时不需要网络，不上传任何文件、文档内容或设备信息。唯一的联网行为是「检查更新」，只读取公开发布的版本号与安装包，可静默失败、不影响打码功能。
-- **不打码就不知道内容**：不记录 PDF 内容、文件名、识别到的证件号/手机号/姓名/地址；日志只记录事件（页数、条目数、异常堆栈）。
-- **无需 AI 大模型**：识别靠正则与规则，例如手机号、身份证号（含校验位）、银行卡（Luhn）、邮箱、座机、出生日期、性别年龄等；扫描件另用随程序分发的 **PP-OCRv4** 模型在本机做文字检测与识别。不需要联网调用任何大模型，也不需要显卡。
-- **不可还原**：马赛克是像素级覆盖并抹除底层文字层，不是加个可删的注释或图层。
-- **原文件只读**：不覆盖、不改名、不删原 PDF；输出位置由用户自己选。
-- **三端同一套识别规则**：Windows 与 Linux 是同一份 Python 代码，安卓端按同一套规则原生重写，另有跨端一致性测试（`RuleParityTest`，452 条规则用例）防止两边跑偏。
-- **免费开源**：AGPL-3.0，可自行编译；没有账号体系、没有广告、没有统计埋点、没有第三方 SDK。
+- **完全离线**：识别、打码、写文件都在本机完成，不上传任何文件、文档内容或设备信息。唯一联网行为是「检查更新」（默认启动时静默查一次，可在设置改为只手动）；只有点确认才会下载新版本或可选模型包，断网、超时、被拦截一律静默跳过，不影响打码。
+- **不记录内容**：不记录 PDF 内容、文件名、识别到的证件号/手机号/姓名/地址；日志只记录事件（页数、条目数、异常堆栈）。
+- **无需在线 AI 大模型**：识别靠规则与校验——手机号、身份证号（含校验位与国家/地区码）、银行卡（Luhn）、邮箱、座机、地址、邮编、出生日期、性别、年龄、车牌号（仅在「车辆 / 行驶证 / 车主 / 名下」等归属语境附近才打码）、门诊号、住院号、床号、姓名；普通日期、金额、快递单号、工号、型号不误打。扫描件、拍照件用随程序分发的 **PP-OCRv4** 模型在本机 CPU 先做 OCR 再套同一套规则，不需要显卡。
+- **手写体增强（实验）**：默认扫描完后可再点「手写体增强（实验）」，按需下载 **PP-OCRv6_small**（det + rec，ONNX，约 24.9 MB，Apache-2.0）模型包，在当前页面再识别一遍；只补充新命中，不删不改已有结果。Windows 便携版 / 微软商店版 / Linux AppImage / Android APK 已内置入口与代码，模型包按需下载（见 docs/21）。
+- **除马赛克外还可换中性文字**：默认仍是不可还原的马赛克；姓名可改为统一替换（甲某、乙某…）或占位符（〔人01〕、〔人02〕），支持自定义映射、批量、不打码关键词、按类型先问。替换与占位符只作用于姓名，证件号、电话、地址等仍按原规则打码。
+- **不可还原**：命中处像素级覆盖并删除底层文字层，另存为新 PDF 并清空文档属性；不是可删的注释或图层，用「反马赛克」工具也还原不回来。
+- **原文件只读**：不覆盖、不改名、不删原 PDF；输出位置由用户选择，同名文件自动加序号。
+- **四平台同一套识别规则**：Windows / Linux / macOS 是同一份 Python 代码，Android 端按同一套规则原生重写；有跨端一致性测试（RuleParityTest，452 条规则用例）防止两边跑偏。
+- **更新与下载源（四源）**：默认「自动（按规则）」，按系统语言、系统地区、时区、IP 归属四项综合评分——国内环境优先 Gitee，明显在海外才优先 GitHub；更新检查、安装包候选下载与手写模型下载按 Gitee → CNB → AtomGit → GitHub 依次回退（海外自动为 GitHub → Gitee → CNB → AtomGit）。设置里也可强制指定 Gitee / CNB / AtomGit / GitHub 任一源，该源失败仍按顺序回退并说明实际使用的源。
+- **免费开源**：AGPL-3.0；无账号体系、无广告、无统计埋点、无第三方 SDK、无崩溃上报。
 
-## 平台与安装
+## 平台与六端安装（当前版本 1.4.12.20）
 
-- **Windows**：单文件 exe，无需安装 Python，双击即用。下载 `PDFPrivacyMasker-<版本>.exe`。
-- **安卓**：`PDFPrivacyMasker-<版本>-arm64.apk`（Android 8.0+，arm64）。OPPO / vivo / 小米 / 荣耀对侧载应用会提示「开发者身份未验证」，属于系统模板提示，勾选「已知悉应用风险 → 仍然安装」即可。
-- **Linux**：`PDFPrivacyMasker-<版本>-x86_64.AppImage`，`chmod +x` 后直接运行；glibc 2.35+。
-- **从源码运行**：Python 3.11+，`pip install -r requirements.txt`，`python pdfmask.py`。Windows 可用 `打包.bat` 自行打包。
+- **Windows 便携版（exe）**：`PDFPrivacyMasker-<版本号>.exe`，单文件、免安装、免 Python，双击运行；界面在默认浏览器打开 `127.0.0.1` 的随机端口，右上角「退出」可关闭。未购买代码签名证书，SmartScreen 提示「Windows 已保护你的电脑」时点「更多信息 → 仍要运行」。
+- **Windows 微软商店版（MSIX）**：<https://apps.microsoft.com/detail/9MZ3NMPZW0WB>（x64；由微软商店分发与托管更新，上架可能晚于发布页，以商店页面为准）。
+- **Windows WinGet**：`winget install --id Neurotracee.PDFPrivacyMasker`（清单在 winget-pkgs PR #495843 审核，合并后可用；审核期间请用 exe 或微软商店）。
+- **Android（APK）**：`PDFPrivacyMasker-<版本号>-arm64.apk`（Android 8.0+，arm64）。侧载提示「开发者身份未验证」「信息将被第三方收集」是系统对侧载应用的模板提示，勾选「已知悉应用风险 → 仍然安装」即可；权限只有 `INTERNET` 与 `REQUEST_INSTALL_PACKAGES`（仅用于更新）。
+- **Linux（AppImage）**：`PDFPrivacyMasker-<版本号>-x86_64.AppImage`，基线 Ubuntu 22.04（glibc 2.35），`chmod +x` 后运行或在文件管理器里双击。
+- **macOS 便携包（zip）**：`PDFPrivacyMasker-<版本号>-macos-arm64.zip`（Apple Silicon）/ `PDFPrivacyMasker-<版本号>-macos-x64.zip`（Intel），macOS 11+。解压得「PDF隐私打码工具.app」，拖进「应用程序」即可；未做 Apple 签名与公证，首次打开请右键（或按住 Control 点按）→「打开」→「打开」。程序内「检查更新」会下载新的 zip 并替换旧的 .app。
+- **从源码运行**：Python 3.11+，`pip install -r requirements.txt`，`python pdfmask.py`。Windows 可用 `打包.bat` 自行打包；macOS 用 `pyinstaller pdfmask-macos.spec --noconfirm --clean`（详见 README）。
+- 安装前建议先看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)：为什么 Windows 会提示「已保护你的电脑」、安卓会提示「开发者身份未验证」「信息将被第三方收集」，以及本程序唯一的联网行为。
 
 ## 文档
 
-- [README（功能介绍与截图）](https://github.com/neurotracee/pdf-privacy-masker/blob/main/README.md)：能做什么、界面长什么样、和同类工具的差别。
+- [README（功能介绍、截图与六端安装）](https://github.com/neurotracee/pdf-privacy-masker/blob/main/README.md)：能做什么、界面长什么样、和同类工具的差别。
+- [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)：系统提示的含义、如何安装、唯一联网行为。
 - [使用说明 · Windows](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/01-使用说明-Windows.md)：拖入、识别、框选手动打码、导出、保存位置。
 - [使用说明 · 安卓](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/02-使用说明-安卓.md)：手机上打开 PDF、放大镜、扫描件识别、应用内更新。
 - [识别规则与已知限制](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/03-识别规则与已知限制.md)：认哪些类型、误报漏报的边界在哪（扫描件精度、旋转页、表格错位等）。**回答「识别得准不准」时请先看这一篇。**
 - [常见问题](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/04-常见问题.md)：要不要联网、会不会上传、能不能还原、和「涂黑/加水印」的区别。
+- [手写体增强（实验）与模型说明](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/21-手写体增强实验功能与模型说明.md)：PP-OCRv6_small 模型包、增量与去重规则、许可与校验值。
 - [更新日志](https://github.com/neurotracee/pdf-privacy-masker/blob/main/CHANGELOG.md)：每个版本改了什么。
+- 官网长尾问答（中英双语）：[打码后能否还原](https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html) · [是否联网/能否断网](https://neurotracee.github.io/pdf-privacy-masker/offline.html) · [身份证号怎么打码](https://neurotracee.github.io/pdf-privacy-masker/id-card.html) · [隐私政策](https://neurotracee.github.io/pdf-privacy-masker/privacy.html) · [常见问题](https://neurotracee.github.io/pdf-privacy-masker/faq.html) · [识别规则与已知限制](https://neurotracee.github.io/pdf-privacy-masker/limits.html)
 
 ## 常见问题（简答）
 
-- **要联网吗？** 不要。断网可用，打码全程在本机完成。
+- **最新版是什么？** 1.4.12.20（2026-12-23），六端同步发布。
+- **支持哪些平台？** Windows（便携 exe / 微软商店 MSIX / WinGet）、Android（arm64 apk）、Linux（x86_64 AppImage）、macOS（arm64 / x64 便携 zip）。
+- **要联网吗？** 不要。断网可用，打码全程在本机完成；唯一联网行为是可选的检查更新（可改为只手动）。
 - **会上传 PDF 吗？** 不会。程序只在本机读写文件，没有上传接口。
-- **用的是哪个大模型？** 不用大模型。规则识别 + 本机 PP-OCRv4（仅扫描件需要）。
-- **能让马赛克恢复吗？** 不能，像素已被覆盖、文字层已抹除，属于不可还原处理。
+- **用的是哪个大模型？** 不用在线大模型。规则识别 + 本机 PP-OCRv4（扫描件）；「手写体增强（实验）」另按需下载 PP-OCRv6_small 模型包在本机运行。
+- **能让马赛克恢复吗？** 不能。像素已被覆盖、文字层已删，属于不可还原处理。
 - **支持哪些文件？** 仅 PDF；扫描件、拍照件、整页图片的 PDF 也可识别（需要更长时间）。
-- **收费吗？** 免费开源（AGPL-3.0）。
-- **手机上那个「开发者身份未验证」提示要紧吗？** 是系统对侧载应用的统一提示，不影响使用，按提示继续安装即可。
+- **收费吗？** 免费开源（AGPL-3.0）；商用与二次开发请遵守 [附加条款](https://github.com/neurotracee/pdf-privacy-masker/blob/main/ADDITIONAL-TERMS.md)。
+- **手机上「开发者身份未验证」提示要紧吗？** 是系统对侧载应用的统一提示，不影响使用；勾「已知悉应用风险 → 仍然安装」即可。
+- **macOS 双击提示无法打开/已损坏？** 未做 Apple 签名与公证；右键（或 Control 点按）→「打开」→ 再点「打开」即可。
+- **微软商店版怎么还没更新？** 商店版由微软审核分发，可能比发布页晚 1～3 天；以 Microsoft Store 页面为准。
+- **WinGet 命令现在就能用吗？** 清单在审核中（PR #495843），合并后可用；之前请用便携 exe 或微软商店。
+- **下载慢或更新失败怎么办？** 默认自动选择最快的国内源；可在设置 → 更新源强制指定 Gitee / CNB / AtomGit / GitHub 之一，失败会自动回退其它源。
 
 ## English
 
-PDF Privacy Masker is an offline desktop/mobile tool that redacts sensitive information (phone numbers, Chinese ID numbers, bank cards, emails, names, addresses, dates of birth) from PDF files with irreversible mosaic, and removes the underlying text layer. It runs fully offline on Windows, Android (arm64) and Linux (x86_64 AppImage), needs no cloud service and no large AI model — rules handle structured data, and a bundled PP-OCRv4 model handles scanned pages locally. Licensed AGPL-3.0.
+PDF Privacy Masker is an offline PDF redaction tool for **Windows, Android (arm64), Linux (x86_64 AppImage) and macOS (Apple Silicon / Intel)**, shipped through **six channels**: Windows portable exe, Microsoft Store MSIX, WinGet, Android APK, Linux AppImage and macOS portable zip. It detects phone numbers, Chinese ID numbers, bank cards, emails, names, landlines, addresses, postcodes, dates of birth, gender, age, plate numbers (only near ownership context such as vehicle / driving licence / owner / registration), outpatient numbers, admission numbers, bed numbers and names; it covers matches with an irreversible pixel mosaic (or replaces names with neutral pseudonyms / placeholders), deletes the text layer and saves a new file. Everything runs locally — no uploads, no online LLM; scans use a bundled PP-OCRv4 model on the local CPU, and the optional experimental handwriting boost downloads a PP-OCRv6_small model pack on demand and only adds new matches. The original PDF is never modified. AGPL-3.0.
 
-- Repository: <https://github.com/neurotracee/pdf-privacy-masker>
-- Downloads: <https://github.com/neurotracee/pdf-privacy-masker/releases/latest>
+- Current version: **1.4.12.20** (2026-12-23)
+- Repositories (identical content): <https://github.com/neurotracee/pdf-privacy-masker> | <https://gitee.com/bio234/pdf-privacy-masker> | <https://cnb.cool/neurotracee/pdf-privacy-masker> | <https://atomgit.com/neurotracee/pdf-privacy-masker>
+- Download: <https://github.com/neurotracee/pdf-privacy-masker/releases/latest> | <https://gitee.com/bio234/pdf-privacy-masker/releases/latest> (Gitee keeps the latest three releases with installers; older installers live on GitHub, or the CNB / AtomGit full mirrors in China)
 - Site: <https://neurotracee.github.io/pdf-privacy-masker/>
+- Update sources: Auto (default) scores system language, region, time zone and IP country; in mainland China it falls back Gitee → CNB → AtomGit → GitHub, abroad GitHub → Gitee → CNB → AtomGit. Any of the four can be forced in Settings and still falls back in order on failure.
+- Installers: `PDFPrivacyMasker-<version>.exe`, `PDFPrivacyMasker_<store-version>_x64.msix` (Microsoft Store; for 1.4.12.20 the package is `1.4.1220.0`), `winget install --id Neurotracee.PDFPrivacyMasker` (manifest under review, PR #495843), `PDFPrivacyMasker-<version>-arm64.apk`, `PDFPrivacyMasker-<version>-x86_64.AppImage`, `PDFPrivacyMasker-<version>-macos-arm64.zip` / `-macos-x64.zip` (unsigned; right-click → Open on first launch; macOS 11+).
 - Known limitations (detection accuracy on scans, rotated pages, tables): <https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/03-识别规则与已知限制.md>
