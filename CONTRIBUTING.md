@@ -33,9 +33,9 @@
 | `android/` | 安卓工程（Kotlin + Compose，Gradle 工程完整可构建） |
 | `dev/` | 开发与回归测试脚本，**不参与打包** |
 | `test/` | 测试用 PDF 样本与规则金标准（`rules_golden.json`） |
-| `docs/` | 详细说明，按编号读；`DOCS.md` 是索引 |
+| `docs/` | 面向用户的使用说明与规则边界 |
 
-文档地图在 [DOCS.md](DOCS.md)，功能说明在 [README.md](README.md)，改了什么在 [CHANGELOG.md](CHANGELOG.md)。
+功能说明在 [README.md](README.md)，改了什么在 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
@@ -53,7 +53,7 @@ python pdfmask.py --cli 输入.pdf 输出.pdf    # 命令行批处理
 
 依赖在 `requirements.txt` 里：`PyMuPDF`（读写 PDF、拿文字坐标）、`Pillow`（拼图与马赛克）、`numpy` 与 `onnxruntime`（仅本地 OCR 用，缺了程序会自动退回手动框选）。`PyInstaller` 只在打包 exe 时需要，`打包.bat` 会自己装，没写进 `requirements.txt`。
 
-打包成单文件 exe 用 `打包.bat`（PyInstaller），细节见 [docs/05-构建与发布.md](docs/05-构建与发布.md)。
+打包成单文件 exe 用 `打包.bat`（PyInstaller）。
 
 ### 安卓端
 

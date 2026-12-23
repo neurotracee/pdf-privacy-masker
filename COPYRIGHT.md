@@ -77,8 +77,6 @@
   `Copyright (C) 2026 PDF Privacy Masker Project Owner. See COPYRIGHT.md.`
 - 程序「关于」窗口保留 `ADDITIONAL-TERMS.md` 规定的两句署名和原项目地址；
   那是署名要求，不是把版权分给署名者。
-- 五端应用（Windows exe、商店 MSIX、Linux AppImage、安卓 APK、WinGet）内的版权声明、
-  贡献说明与 Issue 链接，按 `docs/13-识别不准反馈-五端补齐待办.md` 清单在后续发版时统一补齐。
 - 本轮**不修改任何程序代码、打包配置与版本号**，不重打包、不发版。
 
 ## 6. 生效与持续性
@@ -103,7 +101,6 @@
 - **Default licence and dual licensing.** The default licence is AGPL-3.0-or-later plus the additional terms. The Project Owner expressly reserves the right to license the **original portions** of the project under other terms, including commercial and dual-licensing offers. This does not extend to third-party components: PyMuPDF/MuPDF, for example, still requires a separate commercial licence from Artifex for closed-source use (`NOTICE.md`). Contributors never obtain joint ownership, a share of commercial licensing, or a veto over future licensing. This reservation adds no obligations on downstream AGPL licensees.
 - **External PRs.** No CLA and no copyright assignment are required. PRs that do not tick the confirmation are not merged; code snippets posted only in Issues, chat or email are not contributions and are not incorporated. Only small patches that cannot create joint ownership are accepted as PRs: typo/link/doc fixes, translations, tests and fixtures, one- or two-line obvious bug fixes, and minor build/config fixes. New detection rules, core algorithm rewrites, architecture/interface changes, large new modules, bulk refactors and dependency changes are not merged as PRs — fork them, or discuss in an Issue first.
 - **Grant by submitting.** By ticking the copyright confirmation in the PR template, the contributor grants the Project Owner and its successors a worldwide, perpetual, irrevocable, royalty-free, sublicensable and re-licensable licence — including commercial re-licensing — to use and distribute the contribution as part of this project, and confirms they do not become a co-copyright owner of the project.
-- **No change to the software.** This round changes repository-level notices, rules, templates and docs only. App-side notices are tracked in `docs/13-识别不准反馈-五端补齐待办.md` for a later release.
 
 Canonical project URLs: <https://github.com/neurotracee/pdf-privacy-masker> · <https://gitee.com/bio234/pdf-privacy-masker>
 

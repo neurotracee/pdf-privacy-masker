@@ -439,7 +439,7 @@ pyinstaller pdfmask.spec --noconfirm --clean
 产物在 `dist/PDF隐私打码工具.exe`，约 73 MB，单文件、免安装（其中约 30 MB 是本地 OCR 的模型与推理库）。
 `version_info.txt` 里是 exe 的文件属性（版权、产品名），可以按需修改。
 
-安卓 apk：JDK 17 + Android SDK 34 + Gradle 8.7，用 Android Studio 打开 `android/` 目录即可；发布附件按 `PDFPrivacyMasker-<版本>-arm64.apk` 命名。完整步骤见 [docs/05-构建与发布.md](docs/05-构建与发布.md)。
+安卓 apk：JDK 17 + Android SDK 34 + Gradle 8.7，用 Android Studio 打开 `android/` 目录即可；发布附件按 `PDFPrivacyMasker-<版本>-arm64.apk` 命名。
 
 macOS 便携包（.app）：需在 macOS 上执行 `pip install -r requirements.txt pyinstaller` 后 `pyinstaller pdfmask-macos.spec --noconfirm --clean`，产物为 `dist/PDF隐私打码工具.app`，打成 zip 后按 `PDFPrivacyMasker-<版本>-macos-arm64.zip` / `-macos-x64.zip` 命名。仓库自带 GitHub Actions 工作流 `.github/workflows/macos-build.yml`，发布 Release 或手动触发即自动构建并挂到 Release（macOS 机器由 GitHub 托管，本地不必有 Mac）。
 
@@ -536,13 +536,10 @@ by the Free Software Foundation, either version 3 of the License, or
 | 想看什么 | 去哪 |
 | --- | --- |
 | 这一版更新了什么、修了什么 | [CHANGELOG.md](CHANGELOG.md) |
-| 文档地图：哪个文件在哪、怎么找 | [DOCS.md](DOCS.md) |
 | 版权归谁、外部 PR 怎么算、双授权如何保留 | [COPYRIGHT.md](COPYRIGHT.md) |
 | Windows / 安卓 完整操作说明 | [docs/01](docs/01-使用说明-Windows.md) · [docs/02](docs/02-使用说明-安卓.md) |
 | 识别规则与已知限制 | [docs/03](docs/03-识别规则与已知限制.md) |
 | 常见问题 | [docs/04](docs/04-常见问题.md) |
-| 打包、测试、发版 | [docs/05](docs/05-构建与发布.md) |
-| 怎么发 Release（网页一步步点） | [docs/06](docs/06-发布Release操作指南.md) |
 | 想参与改进、提缺陷、加规则 | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 安卓端没有单独的 README：两端的能力、许可、署名共用一套说法，写两份必然一头改了一头忘。
@@ -966,7 +963,7 @@ pyinstaller pdfmask.spec --noconfirm --clean
 Output is `dist/PDF隐私打码工具.exe`, about 73 MB, single-file, no install needed (roughly 30 MB of that is the local OCR models and runtime).
 `version_info.txt` contains the exe's file properties (copyright, product name), adjust as needed.
 
-Android apk: JDK 17 + Android SDK 34 + Gradle 8.7, open the `android/` directory. Name release assets `PDFPrivacyMasker-<version>-arm64.apk` — the updater reads the version from the file name. Full steps in [docs/05-构建与发布.md](docs/05-构建与发布.md).
+Android apk: JDK 17 + Android SDK 34 + Gradle 8.7, open the `android/` directory. Name release assets `PDFPrivacyMasker-<version>-arm64.apk` — the updater reads the version from the file name.
 
 macOS zip (.app): run `pip install -r requirements.txt pyinstaller` then `pyinstaller pdfmask-macos.spec --noconfirm --clean` on macOS; the output is `dist/PDF隐私打码工具.app`, zip it as `PDFPrivacyMasker-<version>-macos-arm64.zip` / `-macos-x64.zip`. The repository ships `.github/workflows/macos-build.yml`, which builds and attaches the zips on every published release (or on manual dispatch) on GitHub-hosted macOS runners — no local Mac required.
 
@@ -1059,13 +1056,10 @@ by the Free Software Foundation, either version 3 of the License, or
 | What | Where |
 | --- | --- |
 | What changed in this version, what got fixed | [CHANGELOG.md](CHANGELOG.md) |
-| Doc map — where every file is, how to find things | [DOCS.md](DOCS.md) |
 | Who owns the copyright, how external PRs work, how dual licensing is preserved | [COPYRIGHT.md](COPYRIGHT.md) |
 | Windows / Android user guides | [docs/01](docs/01-使用说明-Windows.md) · [docs/02](docs/02-使用说明-安卓.md) |
 | Detection rules & limitations | [docs/03](docs/03-识别规则与已知限制.md) |
 | FAQ | [docs/04](docs/04-常见问题.md) |
-| Build, test, release | [docs/05](docs/05-构建与发布.md) |
-| How to publish a release (web UI, step by step) | [docs/06](docs/06-发布Release操作指南.md) |
 | Contribute, report bugs, add rules | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 The Android app has no separate README on purpose: both platforms share one set of capabilities, licence and attribution, and two copies always drift apart.

@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import pdfmask  # noqa: E402
 
-DOCS = ["README.md", "CHANGELOG.md", "DOCS.md", "NOTICE.md", "ADDITIONAL-TERMS.md",
+DOCS = ["README.md", "CHANGELOG.md", "NOTICE.md", "ADDITIONAL-TERMS.md",
         "使用说明.txt", "version_info.txt"]
 DOCS += sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "docs", "*.md")))
 
