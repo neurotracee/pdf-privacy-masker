@@ -50,10 +50,13 @@ _HOME = os.path.expanduser("~")
 
 
 def _platform_base():
-    """和设置文件同源的根目录：Windows 用 %APPDATA%\\<App>，其他用家目录下同名目录。"""
+    """和设置文件同源的根目录：Windows 用 %APPDATA%\\<App>，macOS 用
+    ~/Library/Application Support/<App>，其他用家目录下同名目录。"""
     appdata = os.environ.get("APPDATA")
     if appdata:
         return os.path.join(appdata, "PDF隐私打码工具")
+    if sys.platform == "darwin":
+        return os.path.join(_HOME, "Library", "Application Support", "PDF隐私打码工具")
     return os.path.join(_HOME, ".pdfmask")
 
 
