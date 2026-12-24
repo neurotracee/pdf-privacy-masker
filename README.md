@@ -21,13 +21,15 @@
   <sub><b>快速导航：</b>
   <a href="#这个项目是谁做的">谁做的</a> ·
   <a href="#能识别什么">能识别什么</a> ·
-  <a href="#怎么用">怎么用 / 下载安装</a> ·
+  <a href="#下载与安装">下载与安装</a> ·
   <a href="#windows-下载">Windows 下载</a> ·
   <a href="#处理效果打码前后">效果对比</a> ·
   <a href="#已知限制">已知限制</a></sub>
 </p>
 
-> **30 秒看完**：本地离线 PDF 打码工具。**谁做的**：初中生指导、腾讯 WorkBuddy × DeepSeek-V4.1-Flash 开发，AGPL-3.0 开源。**怎么做**：本地规则识别 + 本机 PP-OCRv4，全程不联网、不上传。**怎么用**：Windows 点「Windows 下载」可选 exe（Gitee / GitHub）或微软商店，安卓下 apk，Linux 下 AppImage，把 PDF 拖进去点「生成」——详见 [怎么用](#怎么用)。
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
+> **30 秒看完**：本地离线 PDF 打码工具。**谁做的**：初中生指导、腾讯 WorkBuddy × DeepSeek-V4.1-Flash 开发，AGPL-3.0 开源。**怎么做**：本地规则识别 + 本机 PP-OCRv4，全程不联网、不上传。**下载与安装**：Windows 点「Windows 下载」可选 exe（Gitee / GitHub / CNB / AtomGit）或微软商店 / WinGet，安卓下 apk，Linux 下 AppImage，macOS 下便携包，把 PDF 拖进去点「生成」——详见 [下载与安装](#下载与安装)。
 
 <p align="center">
   <picture>
@@ -36,7 +38,11 @@
   </picture>
 </p>
 
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
 <h3 align="center">全程离线 · 不联网 · 不上传</h3>
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 <p align="center">
   <b>核心特色：完全离线运行。</b> 从打开 PDF 到生成打码文件，每一步都在你自己的电脑上完成——文件不联网、不上传、不经过任何在线服务，断网也能正常工作。<br>
@@ -75,13 +81,34 @@
 
 全程在你自己的电脑上跑，不上传任何内容，原文件不动。打码后的文件存到哪个文件夹由你决定，不硬塞进某个固定位置。
 
-目前有 **Windows 版**（单文件 exe）、**安卓版**（arm64 apk）、**Linux 版**（x86_64 AppImage）和 **macOS 便携包**（zip，Apple Silicon / Intel 各一份），都用同一套识别规则：Windows、Linux 与 macOS 是同一份代码，安卓端按同一套规则原生重写，并有跨端一致性测试守着两边不许跑偏。**版本号各自独立**。Windows 版另有**微软商店**与 **WinGet** 两种安装方式，macOS 版是未签名的便携包（首次打开需右键 →「打开」），见下方「[怎么用](#怎么用)」。
+目前有 **Windows 版**（单文件 exe）、**安卓版**（arm64 apk）、**Linux 版**（x86_64 AppImage）和 **macOS 便携包**（zip，Apple Silicon / Intel 各一份），都用同一套识别规则：Windows、Linux 与 macOS 是同一份代码，安卓端按同一套规则原生重写，并有跨端一致性测试守着两边不许跑偏。**版本号各自独立**。Windows 版另有**微软商店**与 **WinGet** 两种安装方式，macOS 版是未签名的便携包（首次打开需右键 →「打开」），见下方「[下载与安装](#下载与安装)」。
 
 ---
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 <h3 align="center">拖进去，自动标出每一处</h3>
 
 <p align="center">打开 PDF 就地分析：左边逐条列出识别到的敏感信息，右边预览里已经盖好马赛克，不想涂的取消勾选就行；底部还能只导出选中的几页。</p>
+
+<p align="center">
+  <b>拖入后逐条标注的每一处内容（每项单独一行）：</b><br>
+  ① 手机号：支持 <code>138****</code>、<code>+86 138</code> 等写法 —— 整段覆盖<br>
+  ② 身份证号：18 位与 15 位，含校验位与国家/地区码校验 —— 整段覆盖<br>
+  ③ 银行卡号：16–19 位，做过 Luhn 校验，避免把普通编号当卡号 —— 整段覆盖<br>
+  ④ 邮箱：常见邮箱格式 —— 整段覆盖<br>
+  ⑤ 座机号：<code>区号-号码</code>、<code>区号 号码</code> —— 整段覆盖<br>
+  ⑥ 地址：省市区 + 街道门牌，含「XX路XX号XX室」—— 整段覆盖<br>
+  ⑦ 邮编：只认「邮编 / 邮政编码」标签后的 6 位数字 —— 整段覆盖<br>
+  ⑧ 出生日期：只有带「出生 / 生日 / 生于」语义的日期才打码 —— 整段覆盖<br>
+  ⑨ 性别：<code>性别：女</code>、<code>，女，</code>、<code>李四，男，1990 年…</code> —— 覆盖<br>
+  ⑩ 年龄：<code>年龄：30 岁</code>、<code>今年 30 岁</code>、<code>30 周岁</code> —— 覆盖<br>
+  ⑪ 车牌号：需附近有「车辆 / 行驶证 / 车主 / 名下」语境才打码 —— 整段覆盖<br>
+  ⑫ 门诊号：门诊号 / 就诊号 / 挂号号，整段数字，不写死位数 —— 整段覆盖<br>
+  ⑬ 住院号：住院号 / 病案号 / 病历号，整段数字 —— 整段覆盖<br>
+  ⑭ 床号：「床号 / 床位号」后面那一段（1～6 位，可带区号或字母）—— 整段覆盖<br>
+  ⑮ 姓名：默认保留姓氏，只遮名字：<code>张某某</code> → <code>张██</code>；勾「姓氏也打码」后 <code>张某某</code> → <code>██</code>
+</p>
 
 <p align="center">
   <picture>
@@ -92,6 +119,8 @@
 
 
 
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 <h3 align="center">安卓端，该有的都有</h3>
 
@@ -107,6 +136,8 @@
 
 
 
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
 <h3 align="center">设置是勾选框，不是配置文件</h3>
 
 <p align="center">保存位置、更新检查方式、界面语言都在同一个面板里，勾完立即生效，不用记命令、不用改 JSON。</p>
@@ -120,6 +151,8 @@
 
 
 
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 <h3 align="center">中文，也说 English</h3>
 
@@ -149,6 +182,8 @@
 
 <a id="处理效果打码前后"></a>
 
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
 <h3 align="center">处理效果，打码前后</h3>
 
 <p align="center">同一条竖线从左推到右，推过的地方就是打完码的样子；下面那张静态对比图可以放大看细节。</p>
@@ -165,7 +200,11 @@
 
 ---
 
+<p align="center"><a href="#下载与安装" title="点击可跳转：下载与安装"><b>嗯</b></a></p>
+
 ## 这个项目是谁做的
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 - **指导作者**：项目创作时为初中生，需求、识别规则与验收测试由本人完成。
 - **开发**：腾讯 WorkBuddy × DeepSeek-V4.1-Flash（绝大多数功能的核心骨架；偶尔用 GLM 5.3 Flash、Hy4 Flash）。
@@ -179,9 +218,13 @@
 
 </details>
 
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
 ## 主要功能一览
 
 挑三处最常用的功能给你看（演示截图见上方）：
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 - **打开就能用**：选好 PDF 即可开始，原件只读、不会被改动；扫描件、拍照件也直接丢进来。
 - **自动打码，逐条核对**：左边列出识别结果，右边预览马赛克；不想涂的取消勾选，漏掉的手动框选。
@@ -189,7 +232,11 @@
 
 Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演示图里的界面是程序真实运行画面，外侧手机外壳为展示用合成，详见图片下方的说明。
 
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
 ## 能识别什么
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 | 类型      | 说明                            | 打码后  |
 | ------- | ----------------------------- | ---- |
@@ -213,9 +260,15 @@ Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演�
 
 **正文之外也处理**：命中处同时删除文字层（复制、搜索、提取都拿不到原文）；同名在全文其它位置再次出现也打码；表单域、注释/批注、书签（Windows）、文档属性一并清理。表格只有表头时按列对齐判断；号码折行先拼接再校验；普通日期、金额、快递单号、工号、型号等不误打（车牌仅在「车辆/行驶证/车主/名下」等归属语境附近才打）。
 
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
 ## 三大特色：离线优先 · 轻量部署 · 低配置可跑
 
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
 > **离线是第一原则。** 识别、打码、写文件都在本机完成，退出即清理；唯一联网的是**可选的更新检查**，断网静默跳过，不影响任何打码功能。无第三方 SDK，不统计、不埋点、不上传文档。
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 | 特色 | 对你的意义 | 适用场景 |
 | --- | --- | --- |
@@ -225,9 +278,13 @@ Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演�
 
 > 一句话：**把敏感文件交给自己电脑，而不是上传到别人的服务器。** 重视隐私、需要离线处理、希望开箱即用的人，就是这个工具的目标用户。
 
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
 ## 除了马赛克，还能换成中性文字
 
 马赛克是最彻底的做法，但对外发的证明、要给别人看的材料，大块马赛克会影响阅读。另有两种替代方式，手动选择，默认仍是马赛克。
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 | 方式 | 效果 | 适合 |
 | --- | --- | --- |
@@ -237,13 +294,21 @@ Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演�
 
 可自定义映射（优先级高于预设）；范围可选仅本文档或全局；替换与占位符只作用于姓名，证件号、电话、地址等仍按原规则打码。
 
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
 ## 一次处理多份，两个省事的开关
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 - **批量**：多选或直接拖入多份 PDF，逐份处理并汇总结果；多份共用同一张替换映射（同一个人在不同文件里得到同一个假名）。
 - **不打码关键词**：单位名、公开机构名填进去就不打码，范围可选本文档 / 仅当页 / 全局。
 - **按类型询问**：把某一类（如姓名、住址）设成「先问我」，识别后先不勾选，等你确认。
 
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
 ## 自动之外，还能手动
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 - **框选打码**：工具栏「框选手动打码」，拉框松手即成（安卓端手指上方浮出 2.8 倍放大镜）。
 - **双击取消**：双击任意方框（自动/手画都算）取消该处，变灰；再双击恢复。
@@ -251,52 +316,31 @@ Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演�
 - **保存位置**：生成时先问存哪里，可勾「下次默认此路径」「不再询问」；设置里也能改。
 - **原文件零改动**：只读原 PDF，另存新文件，同名自动加序号。
 
-## 怎么用
+## 下载与安装
+
+> **下载渠道一览**：**Gitee**（国内推荐）· **GitHub**（权威源，附件最全）· **CNB**（国内全量镜像）· **AtomGit**（国内全量镜像）· **微软商店**（Windows MSIX）· **WinGet**（Windows 命令行）。下面先说明各平台保留哪些版本，再按平台给出安装步骤。
 
 ### 下载与版本保留（先看这一段）
 
-| 情况 | Gitee（国内推荐） | GitHub |
-| --- | --- | --- |
-| **最新版**（四件安装包） | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest)：exe、MSIX、apk、AppImage、`SHA256SUMS.txt` 都在 | 同一版本，附件齐全 |
-| **最近三版**（最新版 + 前两版） | 同样保留四件安装包，从 [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) 找对应 tag | 同一版本，附件齐全 |
-| **更早版本** | 只有更新说明，无安装包 | [全部历史版本](https://github.com/neurotracee/pdf-privacy-masker/releases)；指定 tag：`https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<版本号>`；国内也可到 [CNB 镜像](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) 或 [AtomGit 镜像](https://atomgit.com/neurotracee/pdf-privacy-masker/releases) 下载 |
+| 情况 | Gitee（国内推荐） | GitHub（权威源） | CNB（国内全量镜像） | AtomGit（国内全量镜像） |
+| --- | --- | --- | --- | --- |
+| **最新版**（四件安装包 + macOS 两包） | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest)：exe、MSIX、apk、AppImage、macOS 两包、`SHA256SUMS.txt` 都在 | [releases/latest](https://github.com/neurotracee/pdf-privacy-masker/releases/latest)：同一版本，附件齐全 | [releases/latest](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/latest)：同一版本，附件齐全 | [releases/latest](https://atomgit.com/neurotracee/pdf-privacy-masker/releases/latest)：同一版本，附件齐全 |
+| **最近三版**（最新版 + 前两版） | 同样保留全部安装包，从 [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) 找对应 tag | 同一版本，附件齐全 | 全部历史版本附件齐全 | 全部历史版本附件齐全 |
+| **更早版本** | 只有更新说明，无安装包 | [全部历史版本](https://github.com/neurotracee/pdf-privacy-masker/releases)；指定 tag：`https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<版本号>` | [全部历史版本](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) | [全部历史版本](https://atomgit.com/neurotracee/pdf-privacy-masker/releases) |
 
 > Gitee 的 Release 附件总额度只有 1 GB（所有历史版本累计），所以只保留**最近三版**（最新版 + 前两版，约 780 MB）的全部安装包；更早的安装包去 GitHub 取（国内可走 [CNB 全量镜像](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) 或 [AtomGit 全量镜像](https://atomgit.com/neurotracee/pdf-privacy-masker/releases)），更新说明都保留。**最新版四件安装包都在 Gitee，没有哪个平台被挪走。**
 
 <a id="windows-下载"></a>
 
-### 方式一：Windows（exe / 微软商店 / WinGet）
+### 之一：Windows（exe / 微软商店 / WinGet）
 
 **① 发布页下载 exe（推荐，免安装）**
 
-1. 从 [Gitee 最新版](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) 或 [GitHub 最新版](https://github.com/neurotracee/pdf-privacy-masker/releases/latest) 下载 `PDFPrivacyMasker-<版本号>.exe`（文件名里的版本号就是当前最新版）。
+1. 从任一发布页下载 `PDFPrivacyMasker-<版本号>.exe`（文件名里的版本号就是当前最新版）：[Gitee 最新版](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub 最新版](https://github.com/neurotracee/pdf-privacy-masker/releases/latest) · [CNB 最新版](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/latest) · [AtomGit 最新版](https://atomgit.com/neurotracee/pdf-privacy-masker/releases/latest)。
 2. 双击运行，无需安装 Python，也不用联网；首次启动慢 1–2 秒（自解压到临时目录）属正常。
 3. 若提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」——程序未购买数字签名证书，不影响功能。
 
 界面会在默认浏览器打开 `127.0.0.1` 的随机端口，关闭程序点右上角「退出」。
-
-### 方式一之二：安卓 apk
-
-1. 下载 `PDFPrivacyMasker-<版本号>-arm64.apk`（Android 8.0 及以上，arm64）。
-2. 点开安装；系统提示「未知来源」时，允许当前文件管理器安装即可。
-3. 打开后选 PDF、确认勾选、点「生成打码 PDF」再选保存目录。
-
-> 安装时弹「开发者身份未验证」「信息将被第三方收集」属正常，原因与装法见 👉 [安装前须知](docs/before-install.md)（勾选「已知悉应用风险」→「仍然安装」）。
-
-权限只有两个，都只服务于更新：`INTERNET` 与 `REQUEST_INSTALL_PACKAGES`；没有存储权限，选文件走系统选择器，打码全程本地完成。
-
-### 方式一之三：Linux AppImage
-
-1. 下载 `PDFPrivacyMasker-<版本号>-x86_64.AppImage`（约 88 MB）。
-2. `chmod +x` 后运行，或在文件管理器里双击；程序在 `127.0.0.1` 起本地服务并打开默认浏览器（`Ctrl+C` 或关掉页面即可）。
-3. 基线 Ubuntu 22.04（glibc 2.35），更新的发行版没问题，更老的（如 Ubuntu 20.04）可能跑不起来。
-
-### 方式一之四：macOS 便携包（zip）
-
-1. 下载对应芯片的包：Apple Silicon（M 系列）选 `PDFPrivacyMasker-<版本号>-macos-arm64.zip`，Intel 选 `PDFPrivacyMasker-<版本号>-macos-x64.zip`（约 75 MB）。
-2. 解压得到「PDF隐私打码工具.app」，拖进「应用程序」即可，无需安装、无需 Python。
-3. **首次打开**：包没有 Apple 开发者签名与公证，直接双击会被系统拦下——请右键（或按住 Control 点按）→「打开」→ 再点「打开」，之后就能正常双击启动。
-4. 系统要求 macOS 11 及以上；更新走程序内「检查更新」，会下载新的 zip 并替换旧的 .app。
 
 **② 微软商店（MSIX，由商店托管更新）**
 
@@ -312,6 +356,46 @@ winget install --id Neurotracee.PDFPrivacyMasker
 
 清单正在 [winget-pkgs PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843) 审核，**合并后才可用**；审核期间请用 ① 或 ②。
 
+### 之二：安卓 apk
+
+1. 从任一发布页下载 `PDFPrivacyMasker-<版本号>-arm64.apk`（Android 8.0 及以上，arm64）：[Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases/latest) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/latest) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/releases/latest)。
+2. 点开安装；系统提示「未知来源」时，允许当前文件管理器安装即可。
+3. 打开后选 PDF、确认勾选、点「生成打码 PDF」再选保存目录。
+
+> 安装时弹「开发者身份未验证」「信息将被第三方收集」属正常，原因与装法见 👉 [安装前须知](docs/before-install.md)（勾选「已知悉应用风险」→「仍然安装」）。
+
+权限只有两个，都只服务于更新：`INTERNET` 与 `REQUEST_INSTALL_PACKAGES`；没有存储权限，选文件走系统选择器，打码全程本地完成。
+
+### 之三：Linux AppImage
+
+1. 从任一发布页下载 `PDFPrivacyMasker-<版本号>-x86_64.AppImage`（约 88 MB）：[Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases/latest) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/latest) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/releases/latest)。
+2. `chmod +x` 后运行，或在文件管理器里双击；程序在 `127.0.0.1` 起本地服务并打开默认浏览器（`Ctrl+C` 或关掉页面即可）。
+3. 基线 Ubuntu 22.04（glibc 2.35），更新的发行版没问题，更老的（如 Ubuntu 20.04）可能跑不起来。
+
+### 之四：macOS 便携包（zip）
+
+1. 从任一发布页下载对应芯片的包：Apple Silicon（M 系列）选 `PDFPrivacyMasker-<版本号>-macos-arm64.zip`，Intel 选 `PDFPrivacyMasker-<版本号>-macos-x64.zip`（约 75 MB）。发布页：[Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases/latest) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/latest) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/releases/latest)。
+2. 解压得到「PDF隐私打码工具.app」，拖进「应用程序」即可，无需安装、无需 Python。
+3. **首次打开**：包没有 Apple 开发者签名与公证，直接双击会被系统拦下——请右键（或按住 Control 点按）→「打开」→ 再点「打开」，之后就能正常双击启动。
+4. 系统要求 macOS 11 及以上；更新走程序内「检查更新」，会下载新的 zip 并替换旧的 .app。
+
+### 之五：从源码运行
+
+```bash
+pip install -r requirements.txt
+python pdfmask.py
+```
+
+需要 Python 3.11 以上。
+
+### 之六：命令行批量处理
+
+```bash
+python pdfmask.py --cli 输入.pdf 输出.pdf
+```
+
+会打印一份 JSON，列出每处识别结果所在的页与坐标。
+
 ### 打码后的文件存在哪
 
 第一次点「生成打码 PDF」，程序会弹一个窗问你存到哪个文件夹，选好点「确定」。窗口里有两个勾选：
@@ -325,26 +409,9 @@ winget install --id Neurotracee.PDFPrivacyMasker
 
 ### 设置面板里的几个开关
 
-- **检查更新**：打开时静默查一次，有新版本才提示；设置里也可以改成只手动查。断网就跳过，不影响打码。安卓端在应用内下载安装包并交给系统安装器。设置 → 更新源默认「自动（按规则）」，可强制指定 Gitee / CNB / AtomGit / GitHub 任一源。更新内容的详细说明都写在发布页：[Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases)。
+- **检查更新**：打开时静默查一次，有新版本才提示；设置里也可以改成只手动查。断网就跳过，不影响打码。安卓端在应用内下载安装包并交给系统安装器。设置 → 更新源默认「自动（按规则）」，可强制指定 Gitee / CNB / AtomGit / GitHub 任一源。更新内容的详细说明都写在发布页：[Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/releases)。
 - **界面语言**：中英文一键切换，立即生效不用重启，选择存在 `settings.json` 里，下次打开还是这个语言。
 - **按返回 / 左右滑手势（v1.4.5 起，安卓）**：工作区里还开着文件时，返回键和全面屏手势会先问一句——**继续编辑** / **保存后离开** / **直接离开**。直接离开是回主页，不是关应用；在主页再按返回才是退出。
-
-### 方式二：从源码运行
-
-```bash
-pip install -r requirements.txt
-python pdfmask.py
-```
-
-需要 Python 3.11 以上。
-
-### 方式三：命令行批量处理
-
-```bash
-python pdfmask.py --cli 输入.pdf 输出.pdf
-```
-
-会打印一份 JSON，列出每处识别结果所在的页与坐标。
 
 ---
 
@@ -590,12 +657,14 @@ by the Free Software Foundation, either version 3 of the License, or
   <sub><b>Quick links:</b>
   <a href="#who-made-this">Who made it</a> ·
   <a href="#what-it-can-detect">What it detects</a> ·
-  <a href="#how-to-use">How to use</a> ·
+  <a href="#download--install">Download &amp; install</a> ·
   <a href="#windows-download">Windows download</a> ·
   <a href="#known-limitations">Known limitations</a></sub>
 </p>
 
-> **30-second version**: an offline PDF redaction tool. **Who**: guided by a junior high school student, built with Tencent WorkBuddy × DeepSeek-V4.1-Flash, AGPL-3.0. **How**: local rules + on-device PP-OCRv4, nothing uploaded. **How to use**: on Windows click "Windows download" to pick the exe (Gitee / GitHub) or Microsoft Store, on Android the apk, on Linux the AppImage — drop a PDF in and click Generate; see [How to use](#how-to-use) below.
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
+> **30-second version**: an offline PDF redaction tool. **Who**: guided by a junior high school student, built with Tencent WorkBuddy × DeepSeek-V4.1-Flash, AGPL-3.0. **How**: local rules + on-device PP-OCRv4, nothing uploaded. **Download & install**: on Windows click "Windows download" to pick the exe (Gitee / GitHub / CNB / AtomGit), Microsoft Store or WinGet; on Android the apk; on Linux the AppImage; on macOS the portable zip — drop a PDF in and click Generate; see [Download & install](#download--install) below.
 
 <p align="center">
   <picture>
@@ -604,7 +673,11 @@ by the Free Software Foundation, either version 3 of the License, or
   </picture>
 </p>
 
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
 <h3 align="center">Fully offline · no network · no upload</h3>
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 <p align="center">
   <b>Core feature: it runs completely offline.</b> From opening the PDF to saving the redacted file, every step happens on your own computer — no network, no upload, no online service, and it works with the internet unplugged.<br>
@@ -642,13 +715,34 @@ Parts it can't auto-detect can be manually boxed and redacted, also pixel-level 
 
 Runs entirely on your own machine. No network, no upload, original file untouched. You choose where the redacted file is saved.
 
-Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** (x86_64 AppImage) and **macOS** (zip, Apple Silicon and Intel). All of them apply the same detection rules: Windows, Linux and macOS run the same code, while Android is a native rewrite of those rules, kept in step by a cross-platform parity test. **Each platform still has its own version number.** On Windows you can also install from **Microsoft Store** or **WinGet**; the macOS build is an unsigned portable zip (right-click → Open on first launch) — see [How to use](#how-to-use) below.
+Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** (x86_64 AppImage) and **macOS** (zip, Apple Silicon and Intel). All of them apply the same detection rules: Windows, Linux and macOS run the same code, while Android is a native rewrite of those rules, kept in step by a cross-platform parity test. **Each platform still has its own version number.** On Windows you can also install from **Microsoft Store** or **WinGet**; the macOS build is an unsigned portable zip (right-click → Open on first launch) — see [Download &amp; install](#download--install) below.
 
 ---
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 <h3 align="center">Drop it in, every match is marked</h3>
 
 <p align="center">The PDF is analyzed in place: detected items are listed one by one on the left, the preview on the right already shows the mosaic, and anything you'd rather keep is one checkbox away. You can also export only the pages you pick.</p>
+
+<p align="center">
+  <b>Every item detected after dropping a PDF in (one item per line):</b><br>
+  ① Phone numbers: <code>138****</code>, <code>+86 138</code> and similar — full coverage<br>
+  ② ID card numbers: 18-digit and 15-digit, with checksum and region-code validation — full coverage<br>
+  ③ Bank card numbers: 16–19 digits, Luhn-checked so ordinary numbers are not redacted — full coverage<br>
+  ④ Emails: common email formats — full coverage<br>
+  ⑤ Landline numbers: <code>area-code-number</code>, <code>area-code number</code> — full coverage<br>
+  ⑥ Addresses: province/city/district + street, including "XX Road XX No. XX Room" — full coverage<br>
+  ⑦ Postcodes: 6-digit code after a "postcode / postal code" label — full coverage<br>
+  ⑧ Birth dates: only dates with "born / birthday / born on" context — full coverage<br>
+  ⑨ Gender: <code>Gender: female</code>, <code>, female,</code> and similar — covered<br>
+  ⑩ Age: <code>Age: 30</code>, <code>30 years old</code> and similar — covered<br>
+  ⑪ License plates: only with nearby "vehicle / registration / owner / under the name of" context — full coverage<br>
+  ⑫ Outpatient numbers: outpatient / visit / registration numbers, whole number run — full coverage<br>
+  ⑬ Inpatient numbers: inpatient / medical-record numbers, whole number run — full coverage<br>
+  ⑭ Bed numbers: the segment after "bed / bed no." (1–6 characters) — full coverage<br>
+  ⑮ Names: surname kept by default, given name masked: <code>张某某</code> → <code>张██</code>; tick "mask surname too" for full masking
+</p>
 
 <p align="center">
   <picture>
@@ -658,6 +752,8 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** 
 </p>
 
 <br>
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 <h3 align="center">On Android, everything is there</h3>
 
@@ -672,6 +768,8 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** 
 
 <br>
 
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
 <h3 align="center">Settings are checkboxes, not config files</h3>
 
 <p align="center">Save folder, update checking and UI language all live in one panel. Tick it and it takes effect — no commands, no JSON editing.</p>
@@ -684,6 +782,8 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** 
 </p>
 
 <br>
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 <h3 align="center">Chinese, and English too</h3>
 
@@ -706,6 +806,8 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** 
 
 ---
 
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
 <h3 align="center">The result: before and after</h3>
 
 <p align="center">The same divider sweeping left to right — wherever it has passed, you are looking at the redacted page. The static comparison below is the one to zoom into.</p>
@@ -720,7 +822,11 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** 
 
 ---
 
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
 ## Who made this
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 - **Lead author**: was a junior high school student when this project was created. Requirements, detection rule design and acceptance testing were all completed by the author.
 - **Development**: Tencent WorkBuddy × DeepSeek-V4.1-Flash (the core backbone for most scenarios; GLM 5.3 Flash and Hy4 Flash are used occasionally).
@@ -734,9 +840,13 @@ Before 14 December 2026, build 1017 can be fairly confidently confirmed as the D
 
 </details>
 
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
 ## Main features at a glance
 
 Three of the most-used features (see the screenshots above):
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 - **Open and go**: pick a PDF to start — the original stays read-only and untouched. Scans and photos work too.
 - **Auto-redact, review each hit**: hits listed on the left, mosaic preview on the right. Uncheck anything to keep, or draw a box over what was missed.
@@ -744,7 +854,11 @@ Three of the most-used features (see the screenshots above):
 
 All three platforms share the same rules and version number. In the phone screenshot above, everything inside the screen is the app actually running; only the outer phone shell is composited for display, as noted under the image.
 
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
 ## What it can detect
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 | Type | Description | Redaction |
 | --- | --- | --- |
@@ -761,9 +875,15 @@ All three platforms share the same rules and version number. In the phone screen
 
 **Ordinary dates (meetings, contracts, signing), amounts, license plates, tracking numbers, employee IDs, model numbers are NOT redacted.** Number types are validated, so noise info is preserved. Detection, OCR and redaction all run **fully offline** — your document is never sent to any server.
 
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
 ## Three strengths: offline first · lightweight · low-spec
 
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
 > **Offline is the first principle of this project.** The app is offline by default: detection, redaction and file generation all happen in local memory and a temporary folder, cleaned up on exit. The only network access is an **optional update check** (one silent read of a public version number at launch, switchable to manual-only in Settings); with no connection it is silently skipped and **redaction never depends on the network**. No third-party SDKs — no analytics, no tracking, no document uploads.
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 | Strength | What it means for you | Best for |
 | --- | --- | --- |
@@ -773,7 +893,11 @@ All three platforms share the same rules and version number. In the phone screen
 
 > In short: **hand your sensitive files to your own computer, not to someone else's server.** If you care about privacy, need offline processing, and want something that just works out of the box, this tool is for you.
 
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
 ## Beyond auto-detection, manual tools
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 - **Box redaction**: click "Box redaction" in the toolbar, drag a box and release. On Android a **2.8× loupe** follows your fingertip while you draw.
 - **Double-click to cancel**: double-click (double-tap on Android) any box — auto or hand-drawn — to mute that redaction; double-click again to restore.
@@ -781,15 +905,19 @@ All three platforms share the same rules and version number. In the phone screen
 - **Save location**: "Generate" asks where to save first; optionally tick "default to this path" / "don't ask again", changeable in Settings.
 - **Original untouched**: reads the original PDF only and writes a new file; auto-numbers on name clashes.
 
-## How to use
+<a id="download--install"></a>
+
+## Download &amp; install
+
+> **Where to download**: **Gitee** (China, recommended) · **GitHub** (canonical source, most complete) · **CNB** (full mirror in China) · **AtomGit** (full mirror in China) · **Microsoft Store** (Windows MSIX) · **WinGet** (Windows command line). This section first explains which versions each platform keeps, then gives install steps per platform.
 
 ### Where to download, and what is kept where (read this first)
 
-| Case | Gitee (China, recommended) | GitHub |
-| --- | --- | --- |
-| **Latest release** (all four) | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest): exe, MSIX, apk, AppImage and `SHA256SUMS.txt` are all there | Same release, all assets |
-| **Latest three releases** (latest + previous two) | All four installers kept too; open [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) and pick its tag | Same release, all assets |
-| **Older releases** | Release notes only, no installers | [All releases](https://github.com/neurotracee/pdf-privacy-masker/releases); specific tag: `https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<version>`; in China you can also use the [CNB mirror](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) or the [AtomGit mirror](https://atomgit.com/neurotracee/pdf-privacy-masker/releases) |
+| Case | Gitee (China, recommended) | GitHub (canonical) | CNB (full mirror in China) | AtomGit (full mirror in China) |
+| --- | --- | --- | --- | --- |
+| **Latest release** (all four + two macOS zips) | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest): exe, MSIX, apk, AppImage, two macOS zips and `SHA256SUMS.txt` are all there | [releases/latest](https://github.com/neurotracee/pdf-privacy-masker/releases/latest): same release, all assets | [releases/latest](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/latest): same release, all assets | [releases/latest](https://atomgit.com/neurotracee/pdf-privacy-masker/releases/latest): same release, all assets |
+| **Latest three releases** (latest + previous two) | All installers kept too; open [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) and pick its tag | Same release, all assets | All historical releases, all assets | All historical releases, all assets |
+| **Older releases** | Release notes only, no installers | [All releases](https://github.com/neurotracee/pdf-privacy-masker/releases); specific tag: `https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<version>` | [All releases](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) | [All releases](https://atomgit.com/neurotracee/pdf-privacy-masker/releases) |
 
 > Gitee allows only **1 GB of release attachments per repository** across all versions, so it keeps installers for the **latest three releases** (latest + previous two, about 780 MB); older installers live on GitHub (or the [CNB full mirror](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) / [AtomGit full mirror](https://atomgit.com/neurotracee/pdf-privacy-masker/releases) in China) and all release notes are kept. **Every installer of the latest release is on Gitee; no platform is GitHub-only.**
 
@@ -799,27 +927,11 @@ All three platforms share the same rules and version number. In the phone screen
 
 **1) Download the exe from a release page (recommended, no install)**
 
-1. Download `PDFPrivacyMasker-<version>.exe` from [Gitee releases](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) or [GitHub releases](https://github.com/neurotracee/pdf-privacy-masker/releases/latest). Both publish the same build.
+1. Download `PDFPrivacyMasker-<version>.exe` from any release page: [Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases/latest) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/latest) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/releases/latest). All publish the same build.
 2. Double-click to run — no Python install, no network needed. First launch takes 1–2 seconds (self-extract to a temp dir), that is normal.
 3. If Windows shows "Windows protected your PC", click "More info → Run anyway" (the app has no code-signing certificate; it still works).
 
 The UI opens in your default browser at a random `127.0.0.1` port; click "Exit" in the top-right to close the app.
-
-### Option 1b: Install the apk (Android)
-
-1. Download `PDFPrivacyMasker-<version>-arm64.apk` (Android 8.0+, arm64) from a release page.
-2. Tap to install; allow "unknown sources" for your file manager if asked.
-3. Pick a PDF, confirm the detections, tap "Mask PDF" and choose a folder.
-
-> An **"unverified developer"** or **"information may be collected by third parties"** warning is expected. What it means, how to install (**tick "I understand the risk"**, then **"Install anyway"**), and the app's only network access are in 👉 [Before You Install](docs/before-install.md).
-
-Two permissions, both for updates only: `INTERNET` and `REQUEST_INSTALL_PACKAGES`. No storage permission — files go through the system picker; masking stays on device.
-
-### Option 1c: Linux (AppImage, no installation)
-
-1. Download `PDFPrivacyMasker-<version>-x86_64.AppImage` (about 88 MB).
-2. `chmod +x` and run it, or double-click it in your file manager. It starts a local server on `127.0.0.1` and opens your browser; press `Ctrl+C` or close the page when done.
-3. Baseline is Ubuntu 22.04 (glibc 2.35); newer distros are fine, older ones (e.g. Ubuntu 20.04) may not run.
 
 **2) Microsoft Store (MSIX, updates managed by the Store)**
 
@@ -835,12 +947,45 @@ winget install --id Neurotracee.PDFPrivacyMasker
 
 The manifest is under review in [winget-pkgs PR #495843](https://github.com/microsoft/winget-pkgs/pull/495843) — **the command works once merged**; until then use 1) or 2).
 
-### Option 1d: macOS (portable zip, no installation)
+### Option 2: Install the apk (Android)
 
-1. Download the zip for your chip: Apple Silicon (M series) → `PDFPrivacyMasker-<version>-macos-arm64.zip`; Intel → `PDFPrivacyMasker-<version>-macos-x64.zip` (about 75 MB).
+1. Download `PDFPrivacyMasker-<version>-arm64.apk` (Android 8.0+, arm64) from any release page: [Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases/latest) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/latest) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/releases/latest).
+2. Tap to install; allow "unknown sources" for your file manager if asked.
+3. Pick a PDF, confirm the detections, tap "Mask PDF" and choose a folder.
+
+> An **"unverified developer"** or **"information may be collected by third parties"** warning is expected. What it means, how to install (**tick "I understand the risk"**, then **"Install anyway"**), and the app's only network access are in 👉 [Before You Install](docs/before-install.md).
+
+Two permissions, both for updates only: `INTERNET` and `REQUEST_INSTALL_PACKAGES`. No storage permission — files go through the system picker; masking stays on device.
+
+### Option 3: Linux (AppImage, no installation)
+
+1. Download `PDFPrivacyMasker-<version>-x86_64.AppImage` (about 88 MB) from any release page: [Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases/latest) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/latest) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/releases/latest).
+2. `chmod +x` and run it, or double-click it in your file manager. It starts a local server on `127.0.0.1` and opens your browser; press `Ctrl+C` or close the page when done.
+3. Baseline is Ubuntu 22.04 (glibc 2.35); newer distros are fine, older ones (e.g. Ubuntu 20.04) may not run.
+
+### Option 4: macOS (portable zip, no installation)
+
+1. Download the zip for your chip from any release page: Apple Silicon (M series) → `PDFPrivacyMasker-<version>-macos-arm64.zip`; Intel → `PDFPrivacyMasker-<version>-macos-x64.zip` (about 75 MB): [Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases/latest) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases/latest) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/latest) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/releases/latest).
 2. Unzip it to get "PDF隐私打码工具.app" and drag it into Applications — no installer, no Python needed.
 3. **First launch**: the build is not signed or notarized with an Apple Developer ID, so a plain double-click will be blocked. Right-click (or Control-click) → Open → Open again; after that it launches normally.
 4. Requires macOS 11 or later. In-app "Check for updates" downloads a new zip and replaces the old .app.
+
+### Option 5: Run from source
+
+```bash
+pip install -r requirements.txt
+python pdfmask.py
+```
+
+Requires Python 3.11+.
+
+### Option 6: CLI batch mode
+
+```bash
+python pdfmask.py --cli input.pdf output.pdf
+```
+
+Prints a JSON listing every detection result's page and coordinates.
 
 ### Where are the redacted files saved
 
@@ -855,26 +1000,9 @@ The picker is the native Windows folder dialog; you can also paste a path direct
 
 ### The switches in Settings
 
-- **Check for updates**: one silent check at launch, offering an update only when a newer build exists; Settings can switch it to manual only. Offline, it is skipped silently and the app stays fully usable. On Android the installer is downloaded inside the app and handed to the system installer. Settings → Update source defaults to Auto (by rules) and can force Gitee, CNB, AtomGit or GitHub. Detailed notes for each version live on the release pages: [Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases).
+- **Check for updates**: one silent check at launch, offering an update only when a newer build exists; Settings can switch it to manual only. Offline, it is skipped silently and the app stays fully usable. On Android the installer is downloaded inside the app and handed to the system installer. Settings → Update source defaults to Auto (by rules) and can force Gitee, CNB, AtomGit or GitHub. Detailed notes for each version live on the release pages: [Gitee](https://gitee.com/bio234/pdf-privacy-masker/releases) · [GitHub](https://github.com/neurotracee/pdf-privacy-masker/releases) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/releases).
 - **Language** switches the whole interface between Chinese and English instantly, no restart. The choice is remembered in `settings.json`.
 - **Back button / edge swipe (Android, since v1.4.5)**: while a file is open, both the back button and the full-screen gestures are caught and a small dialog offers **Keep editing** / **Save, then leave** (only once a result exists) / **Leave anyway**. Leaving returns to the app's home screen, not out of the app. Back from the home screen is what exits.
-
-### Option 2: Run from source
-
-```bash
-pip install -r requirements.txt
-python pdfmask.py
-```
-
-Requires Python 3.11+.
-
-### Option 3: CLI batch mode
-
-```bash
-python pdfmask.py --cli input.pdf output.pdf
-```
-
-Prints a JSON listing every detection result's page and coordinates.
 
 ---
 
