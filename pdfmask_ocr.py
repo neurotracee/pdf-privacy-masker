@@ -1302,7 +1302,8 @@ class OcrEngine(object):
         return results
 
     # -- 对外接口 -----------------------------------------------------------
-    def page_lines(self, page, zoom: float = None, min_conf: float = 0.0, on_stage=None, clip=None):
+    def page_lines(self, page, zoom: float = None, min_conf: float = 0.0, on_stage=None, clip=None,
+                   quarter: int = 0):
         """把一页渲染出来做 OCR，返回 [(text, entries)]
 
         entries 与 `pdfmask._visual_lines()` 同构：(字, Rect) 或 (" ", None)，
@@ -1322,7 +1323,12 @@ class OcrEngine(object):
         ox = float(clip.x0) if clip is not None else 0.0
         oy = float(clip.y0) if clip is not None else 0.0
         pix = render_page(page, z, clip=clip, alpha=False, colorspace=CS_RGB)
+        W0, H0 = pix.width, pix.height
         full = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
+        quarter = int(quarter or 0) % 4
+        if quarter:
+            # 横拍/倒置扫描页：先把渲染图转正再送检测识别（坐标最后再旋回原页）
+            full = np.ascontiguousarray(np.rot90(full, quarter))
         stage(0.15)
 
         # 先摆正再检测：扫描件 / 拍照件几乎都带零点几度的歪，
@@ -1549,6 +1555,23 @@ class OcrEngine(object):
         stage(0.95)
         out = _group_lines(items)
         out = [_latin_respace(t, e) for (t, e) in out]
+        if quarter:
+            # 把旋转后图上的坐标映射回原页（顺时针/逆时针 90°、180° 均按像素角点反算）
+            def _map_rect(r):
+                rx0, ry0 = (r.x0 - ox) * z, (r.y0 - oy) * z
+                rx1, ry1 = (r.x1 - ox) * z, (r.y1 - oy) * z
+                if quarter == 1:      # np.rot90(...,1) 逆时针 90°
+                    xo0, xo1 = W0 - ry1, W0 - ry0
+                    yo0, yo1 = rx0, rx1
+                elif quarter == 2:
+                    xo0, xo1 = W0 - rx1, W0 - rx0
+                    yo0, yo1 = H0 - ry1, H0 - ry0
+                else:                 # quarter == 3 逆时针 270°（顺时针 90°）
+                    xo0, xo1 = ry0, ry1
+                    yo0, yo1 = H0 - rx1, H0 - rx0
+                return Rect(xo0 / z + ox, yo0 / z + oy, xo1 / z + ox, yo1 / z + oy)
+            out = [(t, [(c, _map_rect(r) if r is not None else None) for c, r in e])
+                   for t, e in out]
         stage(1.0)
         return out
 

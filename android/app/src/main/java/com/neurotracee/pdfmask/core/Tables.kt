@@ -100,6 +100,7 @@ val LABEL_WORDS: List<String> = listOf(
     "账号", "身份证件号", "身份证号", "身份证号码", "通讯地址", "邮寄地址",
     "邮政编码", "邮箱", "邮编", "部门", "配偶", "金额",
     "银行卡号",
+    "工号", "学号", "不动产单元号", "不动产单元代码", "宗地号", "房产证号",
 )
 
 /** 表头姓名列 */
@@ -208,12 +209,12 @@ val NAME_RIGHT_BAD: Set<Char> = "/／|｜\\～~".toSet()
 
 /** 手机号 */
 val RE_MOBILE = Regex(
-    """(?<![0-9])1[3-9][0-9]{9}(?![0-9])"""
+    """(?<![0-9])(?:\+?86[\s\-]?)?1[3-9][0-9]{9}(?![0-9])"""
 )
 
 /** 带分隔的手机号 */
 val RE_MOBILE_SEP = Regex(
-    """(?<![0-9])1[3-9][0-9][\s\-][0-9]{4}[\s\-][0-9]{4}(?![0-9])"""
+    """(?<![0-9])(?:\+?86[\s\-]?)?1[3-9][0-9][\s\-][0-9]{4}[\s\-][0-9]{4}(?![0-9])"""
 )
 
 /** 座机 */
@@ -228,7 +229,7 @@ val RE_TEL_LABEL = Regex(
 
 /** 扫描件里域名可能被认丢一个点，TLD 校验会整条丢掉；有「邮箱」标签就整段打 */
 val RE_EMAIL_LABEL = Regex(
-    """(?:电子邮箱|邮箱地址|邮箱|E-?mail|邮\s*件)\s*(?:是|为)?\s*[:：]?\s*([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+)"""
+    """(?:电子邮箱|邮箱地址|邮箱|E-?mail|邮\s*件)\s*(?:是|为)?\s*[:：]?\s*([A-Za-z0-9._%+\-\u00a0]+(?:\s+[A-Za-z0-9._%+\-\u00a0]+)?@[A-Za-z0-9.\-]+)"""
 )
 
 /** 号码前的标签：识别把末位读丢时靠它兜底 */
@@ -260,7 +261,7 @@ val RE_BED_LABEL = Regex(
 /** 邮箱（与 Windows 端 pdfmask.RE_EMAIL 同构：左右边界 + 本地部分 ≤64 + TLD 白名单/两字母国家码）
  *  没有右边界会把「by email to a@b.com within…」整句当成邮箱地址（复核包 R-12.15-03）。 */
 val RE_EMAIL = Regex(
-    """(?<![A-Za-z0-9._%+\-])(?![.\-])[A-Za-z0-9._%+\-]{1,64}@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+(?:website|online|design|museum|travel|cloud|store|email|space|group|press|asia|coop|mobi|info|name|aero|site|tech|link|work|wang|club|live|host|inc|ltd|top|vip|art|biz|com|net|org|edu|gov|mil|int|pro|fun|icu|xyz|cn|[A-Za-z]{2})(?![A-Za-z0-9\-])""",
+    """(?<![A-Za-z0-9._%+\-\u00a0])(?![.\-])[A-Za-z0-9._%+\-\u00a0]{1,64}@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+(?:website|online|design|museum|travel|cloud|store|email|space|group|press|asia|coop|mobi|info|name|aero|site|tech|link|work|wang|club|live|host|inc|ltd|top|vip|art|biz|com|net|org|edu|gov|mil|int|pro|fun|icu|xyz|cn|[A-Za-z]{2})(?![A-Za-z0-9\-])""",
     RegexOption.IGNORE_CASE
 )
 
@@ -339,7 +340,7 @@ val RE_BANK_LABEL_FB = Regex(
 
 /** 标签式姓名 */
 val RE_NAME_LABEL = Regex(
-    """(?:姓\s*名|名\s*字|申请人|联系人|客户姓名|被保险人|投保人|持卡人|户\s*名|开户名|收件人|签收人|员工姓名|本人姓名|签字人|经办人|授权人|委托人|代理人|核验人|审核人|证明人|见证人|收款人|配偶|父亲|母亲|寄件人|派件人|派件员|快递员|投递员|接收人|材料接收人|受益人|监护人|接送人|学生姓名|学员姓名|家属|紧急联系人|证人|仲裁员|审判员|书记员|记录员|记录人|法定代表人|委托代理人|法定代理人|旁听人|翻译人|出席人)\s*[:：,，、]?\s*([\u4e00-\u9fa5·]{2,8})"""
+    """(?:姓\s*名(?:\s*/\s*(?i:Name))?|名\s*字|申请人|联系人|客户姓名|被保险人|投保人|持卡人|户\s*名|开户名|收件人|签收人|员工姓名|本人姓名|签字人|经办人|授权人|委托人|代理人|核验人|审核人|证明人|见证人|收款人|配偶|父亲|母亲|寄件人|派件人|派件员|快递员|投递员|接收人|材料接收人|受益人|监护人|接送人|学生姓名|学员姓名|家属|紧急联系人|证人|仲裁员|审判员|书记员|记录员|记录人|法定代表人|委托代理人|法定代理人|旁听人|翻译人|出席人|患者|病人|就诊人|病员)\s*[:：,，、]?\s*([\u4e00-\u9fa5·]{2,16})"""
 )
 
 /** 残缺标签：装订边把行首切掉一两个字（「申请人：」→「请人：」，「仲裁员：」→「裁 员：」）。
@@ -354,7 +355,7 @@ val RE_NAME_LABEL_CUT = Regex(
  *  右边界允许标点、空白、行尾或常见虚词（正文里名字后面常直接跟「与/买/到」）。
  */
 val RE_NAME_ROLE = Regex(
-    """(?:原告|被告|第三人|上诉人|被上诉人|申请执行人|被执行人|申请人|被申请人|借款人|出借人|担保人|保证人|出租人|承租人|出租方|承租方|出售方|购买方|委托方|受托方|出卖人|买受人|收货人|发货人|投保人|被保险人|受益人|监护人|委托人|受托人|代理人|见证人|经办人|举报人|被举报人|投诉人|被投诉人|报案人|报警人|控告人|举报者|举报人员|受害人|被害人|申诉人|信访人|来访人|当事人|相对人|行政相对人|甲方|乙方|丙方|丁方|申方|内方|审判员|执行员|书记员|法官|仲裁员|检察员|公证员|承办律师|主办律师|委托律师|代理律师|律师|鉴定人|检验人|勘验人|记录人|记录员|翻译人|证人|旁听人|出席人|法定代表人|法定代理人|委托代理人|工作人员|负责人|承办人|主办人|协办人|职工|人员|受让人|转让人|受让方|转让方|出让方)\s*(?:[（(][^）)]{0,12}[）)])?\s*[:：,，、]?\s*(?:为|是)?\s*([\u4e00-\u9fa5·]{2,4}?)(?=[，,。、；;：:）)】\s]|\z|（|\(|与|和|及|向|到|在|系|为|是|已|未|将|应|于|称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不|至|负|各|二|三|四|五|六|七|八|九|十|出|[甲乙丙丁申内]方)"""
+    """(?:原告|被告|第三人|上诉人|被上诉人|申请执行人|被执行人|申请人|被申请人|借款人|出借人|担保人|保证人|出租人|承租人|出租方|承租方|出售方|购买方|委托方|受托方|出卖人|买受人|收货人|发货人|投保人|被保险人|受益人|监护人|委托人|受托人|代理人|见证人|经办人|举报人|被举报人|投诉人|被投诉人|报案人|报警人|控告人|举报者|举报人员|受害人|被害人|申诉人|信访人|来访人|当事人|相对人|行政相对人|甲方|乙方|丙方|丁方|申方|内方|审判员|执行员|书记员|法官|仲裁员|检察员|公证员|承办律师|主办律师|委托律师|代理律师|律师|鉴定人|检验人|勘验人|记录人|记录员|翻译人|证人|旁听人|出席人|法定代表人|法定代理人|委托代理人|工作人员|负责人|承办人|主办人|协办人|职工|人员|受让人|转让人|受让方|转让方|出让方|患者|病人|就诊人|病员|伤者)\s*(?:[（(][^）)]{0,12}[）)])?\s*[:：,，、]?\s*(?:为|是)?\s*([\u4e00-\u9fa5·]{2,4}?)(?=[，,。、；;：:）)】\s]|\z|（|\(|与|和|及|向|到|在|系|为|是|已|未|将|应|于|称|说|表示|签|的|上|买|卖|按|依|等|以|均|也|就|还|不|至|负|各|二|三|四|五|六|七|八|九|十|出|[甲乙丙丁申内]方)"""
 )
 
 /** 「被告某某为某公司法定代表人」：角色词 + 两字姓名 + 为/系/担任（强人物槽位） */
@@ -445,7 +446,7 @@ val RE_NAME_BARE = Regex(
 
 /** 出生日期（标签在前） */
 val RE_BIRTH_LABEL = Regex(
-    """(?:出生日期|出生年月日|出生年月|出生地|生\s*日|出\s*生|生于|DOB|Date\s*of\s*Birth)\s*(?:是|为|于)?\s*[:：]?\s*([0-9]{4}\s*[年\-/\.]\s*[0-9]{1,2}\s*[月\-/\.]\s*[0-9]{1,2}\s*日?|[0-9]{8})""", RegexOption.IGNORE_CASE
+    """(?:出生[日口目〇囗]?\s*期|出生年月日|出生年月|出生地|生\s*日|出\s*生|生于|DOB|Date\s*of\s*Birth)(?:\s*[（(][^）)]{0,10}[）)])?\s*(?:是|为|于)?\s*[:：,，、]?\s*((?:[0-9]{1,2}\s*[/\-]\s*[0-9]{1,2}\s*[/\-]\s*[0-9]{4}|[0-9]{2,4}\s*[年\-/\.]\s*[0-9]{1,2}\s*[月\-/\.]\s*[0-9]{1,2}\s*日?|[0-9]{4}\s*年\s*[0-9]{1,2}\s*月(?:\s*[0-9]{1,2}\s*日?)?|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s*[0-9]{1,2}(?:st|nd|rd|th)?,?\s*[0-9]{4}|[0-9]{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?,?\s*[0-9]{4}|[0-9]{8}))""", RegexOption.IGNORE_CASE
 )
 
 /** 出生日期（出生在后） */
@@ -490,7 +491,7 @@ val RE_AGE_3 = Regex(
 
 /** 地址（标签） */
 val RE_ADDR_LABEL = Regex(
-    """(?:家庭住址|现住址|通讯地址|联系地址|单位地址|邮寄地址|收货地址|户籍地址|注册地址|办公地址|居住地址|住\s*址|地\s*址|居住地|坐落)\s*(?:/\s*(?:Address|Addr\.?|地址|住址))?\s*[:：]?\s*([^\s]{4,80})"""
+    """(?:家庭住址|现住址|通讯地址|联系地址|单位地址|邮寄地址|收货地址|户籍地址|注册地址|办公地址|居住地址|住所地|住\s*所|住\s*址|地\s*址|居住地|坐落(?=\s*[:：]))\s*址?\s*(?i:/\s*(?:Address|Addr\.?|地址|住址))?\s*[:：]?\s*([^\s]{4,80})"""
 )
 
 /** 邮编：只认「邮编/邮政编码」后面的 6 位数字（单独 6 位数不乱打） */
@@ -504,8 +505,11 @@ val RE_POSTCODE_LABEL = Regex(
  * 正好在 30 字处被切断，最后「1室」原样留在页面上 → 放到 60 字，
  * 再由 RE_ANY_LABEL 截断收口。与 Windows 端 pdfmask.RE_ADDR_FREE 对齐。
  */
+private const val ADDR_STREET =
+    "(?:[\\u4e00-\\u9fa5A-Za-z0-9]{1,20}(?:路|街|道|巷|胡同|大道|大街)[\\u4e00-\\u9fa5A-Za-z0-9]{0,12}" +
+        "|[\\u4e00-\\u9fa5]{1,10}(?:乡|镇|村|屯|组|嘎查|苏木)[\\u4e00-\\u9fa5A-Za-z0-9]{0,10})"
 val RE_ADDR_FREE = Regex(
-    """(?:[\u4e00-\u9fa5]{2,8}(?:省|自治区|特别行政区))?[\u4e00-\u9fa5]{2,8}(?:市|自治州|地区)[\u4e00-\u9fa5]{1,8}(?:区|县|市|旗)[\u4e00-\u9fa5A-Za-z0-9]{1,20}(?:路|街|道|巷|胡同|大道|大街)[\u4e00-\u9fa5A-Za-z0-9]{0,12}\s*[0-9]{1,5}\s*(?:号|弄)(?:[\u4e00-\u9fa5A-Za-z0-9\-\s]{0,60})?"""
+    """(?:[\u4e00-\u9fa5]{2,8}(?:省|自治区|特别行政区))?\s*[\u4e00-\u9fa5]{2,8}(?:市|自治州|地区)\s*[\u4e00-\u9fa5]{1,8}(?:区|县|市|旗)\s*$ADDR_STREET\s*[0-9]{1,5}\s*(?:号|弄)(?:[\u4e00-\u9fa5A-Za-z0-9\-\s（）()]{0,60})?"""
 )
 
 /** 地址前半截：走到行尾还没出现门牌号（「…某道路前半段」「…河北大街西段98」）
@@ -515,7 +519,7 @@ val RE_ADDR_FREE = Regex(
  * 四段俱全时认，误伤概率很低。与 Windows 端 RE_ADDR_HEAD 对齐。
  */
 val RE_ADDR_HEAD = Regex(
-    """(?:[\u4e00-\u9fa5]{2,8}(?:省|自治区|特别行政区))[\u4e00-\u9fa5]{2,8}(?:市|自治州|地区)[\u4e00-\u9fa5]{1,8}(?:区|县|市|旗)[\u4e00-\u9fa5A-Za-z0-9]{1,20}(?:路|街|道|巷|胡同|大道|大街)[\u4e00-\u9fa50-9A-Za-z\-]{0,16}"""
+    """(?:[\u4e00-\u9fa5]{2,8}(?:省|自治区|特别行政区))\s*[\u4e00-\u9fa5]{2,8}(?:市|自治州|地区)\s*[\u4e00-\u9fa5]{1,8}(?:区|县|市|旗)\s*$ADDR_STREET[\u4e00-\u9fa50-9A-Za-z\-]{0,16}"""
 )
 
 /** 只有「路名 + 门牌号」的地址（「新开北路429-2-4-11」）
@@ -544,11 +548,17 @@ val ADDR_REGION_HINT = Regex("""[省市区县镇乡村旗]|住|地址""")
  * 与桌面端 pdfmask.RE_ADDR_PROV_CITY 同构。
  */
 val RE_ADDR_PROV_CITY = Regex(
-    """[\u4e00-\u9fa5]{2,6}(?:省|自治区)[\u4e00-\u9fa5]{1,6}(?:市|自治州|地区|盟)"""
+    """[\u4e00-\u9fa5]{2,6}(?:省|自治区)\s*[\u4e00-\u9fa5]{1,6}(?:市|自治州|地区|盟)"""
+)
+
+/** 缺省市级、直接「区/县 + 街道/路 + 门牌」的地址（低清扫描表格里的地址列）：
+ *  云冈区新胜街道12号院 / 平城区御河东路88号东 / 新荣区花园屯乡花园屯村 */
+val RE_ADDR_DISTRICT = Regex(
+    """[\u4e00-\u9fa5]{2,6}(?:区|县)\s*[\u4e00-\u9fa5]{1,8}(?:街道|路|街|大道|巷)\s*[0-9]{1,5}\s*号(?:院)?|[\u4e00-\u9fa5]{2,6}(?:区|县)\s*[\u4e00-\u9fa5]{1,6}(?:乡|镇)\s*[\u4e00-\u9fa5]{1,8}村"""
 )
 
 /** 「省+市」兜底必须伴着的住址语境词 */
-val ADDR_LIVE_HINT = Regex("""住|地址|现住|户籍|籍贯|迁往|居住""")
+val ADDR_LIVE_HINT = Regex("""住|地址|现住|户籍|迁往|居住""")
 
 /** 地址值必须像地址：「联系地址与联系方式均真实有效」这类句子要挡掉 */
 val ADDR_VALUE_HINT = Regex(
@@ -667,10 +677,13 @@ val EN_DOC_WORDS: Set<String> = setOf(
     "issue", "expiry", "mrz", "issuing", "authority", "signature", "stamp", "leasing", "property",
     "director", "executive", "chief", "officer", "managing", "referees", "available", "request",
     "availableuponrequest", "professionalsummary",
-    "invoice", "invoices", "billing", "subtotal", "price", "prices", "amount", "amounts",
+    "invoice", "invoices", "billing", "subtotal", "amount", "amounts",
     "quantity", "qty", "tax", "discount", "total", "balance", "currency", "description",
     "item", "items", "pharmacy", "preferred", "drugstore", "chemist", "prescription",
-    "business", "analytics", "analysis", "economics"
+    "business", "analytics", "analysis", "economics",
+    "dob", "spouse", "tel", "fax", "no", "ref", "applied", "mathematics", "statistics",
+    "physics", "chemistry", "biology", "subject", "subjects", "course", "courses",
+    "occupational", "history"
 )
 
 val EN_ORG_SUFFIX: Set<String> = setOf(
@@ -692,7 +705,7 @@ private const val EN_U = "A-ZÀ-ÖØ-ÞĀ-ſƀ-ɏḀ-ỿ"
 private const val EN_L = "a-zà-öø-ÿā-ſƀ-ɏḁ-ỿ"
 private const val EN_WORD = "(?:(?:O['’]|D['’]|Mc|Mac|Al-|El-)?[${EN_U}][${EN_L}]+(?:-[${EN_U}][${EN_L}]+)*)"
 private const val EN_INIT = "[A-Z]\\."
-private const val EN_CAPS = "[${EN_U}]{2,}(?:['’\\-][${EN_U}]+)*"
+private const val EN_CAPS = "(?:[${EN_U}]{2,}|[${EN_U}]['’][${EN_U}]+)(?:['’\\-][${EN_U}]+)*"
 
 val RE_EN_RUN = Regex(
     """(?<![${EN_U}${EN_L}'’\-])(?:$EN_INIT|$EN_WORD)(?:\s+(?:$EN_INIT|$EN_WORD))+(?![${EN_U}${EN_L}\-])"""
@@ -704,7 +717,23 @@ val RE_EN_TITLE_CAPS = Regex(
     """(?<![${EN_U}${EN_L}'’\-])(?:(?:MR|MRS|MS|DR|PROF|HON|SEN|GOV|LT|COL|REV|SGT|CAPT|GEN|MAJ|MISS)\.\s+)+((?:${EN_CAPS}\s+){0,2}${EN_CAPS}(?:\s+${EN_CAPS}){0,3})"""
 )
 val RE_EN_CAPS_SINGLE = Regex(
-    """(?i:(?:applicant\s+names?|employee\s+names?|full\s+names?|family\s+names?|patient\s+names?|customer\s+names?|given\s+names?|Mr\.|Mrs\.|Ms\.|Dr\.|tenant|landlord|applicant|employee|witness|name|surname|signed\s+by|contact|supervisor|superior|manager|director|officer|guardian|spouse|parent|referee|reference|emergency\s+contact))\s*[:：]?\s*([${EN_U}]{4,20})(?![${EN_U}A-Za-z])"""
+    """(?i:(?:applicant\s+names?|employee\s+names?|full\s+names?|family\s+names?|patient\s+names?|customer\s+names?|given\s+names?|Mr\.|Mrs\.|Ms\.|Dr\.|tenant|landlord|applicant|employee|witness|name|surname|signed\s+by|contact|supervisor|superior|manager|director|officer|guardian|spouse|parent|referee|reference|emergency\s+contact))\s*[:：]?\s*([${EN_U}]{2,20}(?:['’\-][${EN_U}]+)*)(?![${EN_U}A-Za-z])"""
+)
+private const val EN_LABEL_PREFIX =
+    "(?i:\\b(?:收件人(?:\\s*/\\s*TO)?|TO|Bill(?:ed)?\\s+To|Ship\\s+To|Sold\\s+To|" +
+        "Patient\\s+Name|Applicant\\s+Name|Name|Contact|Tenant|Buyer|Seller|Recipient|" +
+        "Addressee|Signer|Witness))\\s*[:：]+\\s*"
+/** OCR 把首字母读成小写：收件人/TO: olivia Grant */
+val RE_EN_LABEL_LOWER_FIRST = Regex(
+    EN_LABEL_PREFIX + "([a-z][a-z'’\\-]{1,20})\\s+([A-Z][a-z'’\\-]{1,20}(?:\\s+[A-Z][a-z'’\\-]{1,20})?)"
+)
+/** OCR 把名字拆成两段：Bill To: Na than Cole */
+val RE_EN_LABEL_SPLIT_WORD = Regex(
+    EN_LABEL_PREFIX + "([A-Z][a-z]{1,4})\\s+([a-z]{2,5})\\s+([A-Z][a-z'’\\-]{1,20})"
+)
+/** 低清 OCR 把全大写姓名读成大小写混合（Applicant Name: JoHNSONSMiTH） */
+val RE_EN_LABEL_MIXED = Regex(
+    EN_LABEL_PREFIX + "([A-Za-z]{3,24}(?:['’\\-][A-Za-z]+)*)(?![A-Za-z])"
 )
 val RE_EN_TITLE = Regex(
     """(?<![${EN_U}${EN_L}'’\-])(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof|Hon|Sen|Gov|Lt|Col|Rev|Sgt|Capt|Gen|Maj|Fr)\.\s+)+((?:(?:$EN_PARTICLE)\s+){0,2}$EN_WORD(?:\s+$EN_WORD){0,3})"""
@@ -755,6 +784,15 @@ val RE_EN_DL_LABEL = Regex(
 )
 val RE_EN_PASSPORT = Regex(
     """(?i:\b(?:Passport\s*(?:No\.?|Number)?|PASSPORT\s*NO))\s*[:：]?\s*((?=[A-Z0-9]*[0-9])[A-Z0-9]{6,9})(?![A-Za-z0-9])"""
+)
+/** 中文护照标签：护照号码：E48271935 / 护照号 / Passport: E73462915 */
+val RE_PASSPORT_CN = Regex(
+    """(?:护照号码|护照号|护\s*照)\s*(?:/\s*(?:Passport|PASSPORT)\s*(?:No\.?|Number)?)?\s*[:：]?\s*([A-Za-z][A-Za-z0-9]{5,11})(?![A-Za-z0-9])""",
+    RegexOption.IGNORE_CASE
+)
+/** 不动产单元号 / 宗地号 / 工号 / 学号 这类编号字段不是地址/手机号/证件号 */
+val RE_EXCLUDE_VAL = Regex(
+    """(?:不动产单元号|不动产单元代码|不动产单元|宗地号|不动产权证号|不动产证号|房产证号|权证号|工号|学号)\s*[:：]?\s*([0-9A-Za-z][0-9A-Za-z\-]{2,40})"""
 )
 val RE_EN_MRZ = Regex("""^\s*P<[A-Z0-9<]{8,}\s*$""")
 val RE_EN_BANK_LABEL = Regex(

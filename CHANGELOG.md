@@ -1,3 +1,124 @@
+# 1.4.12.22（2026-12-24）
+
+**中文** | [English](#141222)
+
+更新级别：建议（低清扫描表格、旋转扫描件与跨行标签识别修复，多类误伤降噪与六端同步）
+
+> **一句话**：修复低清扫描表格地址折行与长姓名漏遮、英文全大写姓名被读成大小写混合漏检、倒置/横置扫描页方向识别与竖排混排误拼假号码；修复标签独占一行时下一行地址/编号漏遮；OCR 遮罩余量按相邻字符夹紧，不再吃掉标签冒号、姓氏右缘和右列文字；六端同步发布。
+
+> 装之前请看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)：为什么安卓会提示「开发者身份未验证」、为什么提示「信息将被第三方收集」、Windows 为什么会提示「已保护你的电脑」，以及本程序唯一的联网行为。
+
+## 1. 修复低清扫描表格的地址与长姓名漏遮（Windows + 安卓）
+
+- 扫描表格里地址单元格折成两行、被 OCR 拆到相邻行时，现在按同一列把上下两段拼成整条地址一起遮；补「区/县 + 街道/路 + 门牌」「区/县 + 乡镇 + 村」这类不带省市名的地址识别。
+- 表头被网格线压糊、行首姓名格后面紧跟身份证号或手机号时，按表格行结构识别行首姓名；被折到上一行的少数民族长姓名前半截一并打码。
+
+## 2. 修复低清英文扫描件姓名与英文月份出生日期漏检（Windows + 安卓）
+
+- 打印的全大写英文姓名被 OCR 读成大小写混合时，在「姓名 / Applicant Name」等字段标签后也能整段识别并打码；同时避免把单据参考号里的字母编号误当姓名。
+- 出生日期支持英文月份写法（月份全称/缩写在前或在后）以及带括注的日期标签；出生日期列单元格年份必须完整匹配四位年份，避免从正文会议日期里切出半截误判。
+
+## 3. 修复倒置、横置与旋转混排扫描件识别（Windows + 安卓）
+
+- 扫描页 OCR 会先按原方向识别，文字质量偏低时自动尝试 90°、180°、270° 三个方向，取中文词与字段命中得分最高的一向，再把坐标映射回原页。
+- 竖排（270° 旋转）文字单独成行处理，不再与横排正文拼出跨页假手机号、画出横跨页面的巨型灰块；180° 旋转行的姓名边界按反向行取框。
+
+## 4. 修复标签独占一行、值在下一行的漏遮（Windows + 安卓）
+
+- 「住址」「地址」标签独占一行时，下一行的整条中文/英文地址（含多行地址尾段）现在会续接打码；住院号、门诊号标签行尾的下一行编号同样补齐。
+- 「Date of Birth」等英文标签、标签后括注（如公历说明），以及日期值自身跨行（上一行「年+月」、下一行「日」）均能完整遮住。
+
+## 5. 修复 OCR 遮罩侵入标签与相邻列、窄列跨行与编号误认（Windows + 安卓）
+
+- 扫描件号码/地址遮罩余量改为按相邻非空字符动态夹紧：左扩不越过标签冒号、右扩不越过右侧列注；身份证号不再在扫描前额外外扩一整字宽，避免吃掉「身份证号：」标签。
+- 地址右边界截断规则同样作用于标签后地址值，OCR 把表格横线读成「一一/——」时不再把右侧列注（如「存档」）吞进地址灰块。
+- OCR 字框互相压盖时，姓名起点按真实字距判断是否需要纠偏，正常排版的姓名不再被啃掉姓氏右缘（默认只遮名字时姓氏完整保留）。
+
+## 6. 修复编号粘连、编号字段与多类误伤降噪（Windows + 安卓）
+
+- 表格相邻单元格无分隔粘成「日期 + 手机号」「长数字串」时，按「先 18 位身份证（含校验位异常）→ 再银行卡 Luhn → 最后手机号」顺序拆分；新增「日期直接粘连 11 位手机号」的拆分。
+- 不动产单元号/代码、宗地号、房权证号、工号、学号后的值不再被当成地址、手机号或证件号认领；中国护照标签（护照号码/护照号/护照及中英混写）识别的护照号归入证件号打码。
+- 手机号支持带 +86 国家码前缀；不换行空格或空格夹在邮箱本地部分中间时按整段邮箱打码（标签兜底先于裸邮箱匹配，避免只遮后半截）。
+- 用间隔号连接的公文短语、单据标题不再被误判为间隔号人名；英文机构名（药房/诊所/公司名等）语境过滤，非隐私学科与课程词组不再被当成英文姓名。
+- 新增少数民族带间隔号的多段长姓名、「姓名 / Name」混写标签、患者/就诊人/伤者等人称角色标签与跨行值识别；姓名遮罩右边界仍只取姓名自身字框。
+
+## 7. 说明：六端同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1222.0）、Linux AppImage、Android APK、WinGet 清单与 macOS 便携包统一为 1.4.12.22。
+
+## 安装包与校验
+
+- Windows 便携版：`PDFPrivacyMasker-1.4.12.22.exe`
+- Windows 商店包：`PDFPrivacyMasker_1.4.1222.0_x64.msix`
+- Linux：`PDFPrivacyMasker-1.4.12.22-x86_64.AppImage`
+- Android：`PDFPrivacyMasker-1.4.12.22-arm64.apk`
+- macOS（Apple Silicon）：`PDFPrivacyMasker-1.4.12.22-macos-arm64.zip`
+- macOS（Intel）：`PDFPrivacyMasker-1.4.12.22-macos-x64.zip`
+- 校验值：`SHA256SUMS.txt`（Linux 另有 `SHA256SUMS-linux.txt`）
+
+---
+
+<a id="141222"></a>
+## English
+
+**English** | [中文](#141222)
+
+Update level: recommended (low-resolution table, rotated-scan and cross-line label fixes, false-positive cleanup across all six platforms)
+
+> **In one line**: Fixes missing wrapped address cells and long names on low-resolution scanned tables, mixed-case all-caps names and English-month birth dates on English scans, orientation detection on upside-down/sideways scans and false cross-direction phone numbers; fixes values on the line below label-only lines; clamps OCR mask margins to neighboring characters so label colons, surnames and right-column notes stay clean. Shipped across all six platforms.
+
+> Before installing, read [Before You Install](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md).
+
+## 1. Fixed missing addresses and long names on low-resolution scanned tables (Windows / Linux / macOS / Android)
+
+- When an address cell wraps onto two lines that OCR splits across adjacent lines, the upper and lower segments in the same column are now joined and masked as one full address; added address patterns for district/county + street or road + number and district/county + township + village without a city prefix.
+- When the table header is blurred by grid lines, a name cell at the start of a row (followed by an ID number or phone number) is recognized from row structure; long names wrapped across two rows are masked together.
+
+## 2. Fixed missing names and English-month birth dates on low-resolution English scans (Windows / Linux / macOS / Android)
+
+- Printed all-caps English names misread by OCR as mixed case are now recognized as a whole after name labels (such as Applicant Name); letter prefixes of reference numbers are no longer mistaken for names.
+- Birth dates now support English month names (month-first or day-first) and parenthesized notes after birth labels; birth-date columns require a full four-digit year so partial slices of ordinary meeting dates are not misdetected.
+
+## 3. Fixed upside-down, sideways and mixed-rotation scans (Windows / Linux / macOS / Android)
+
+- OCR first reads a page at its original orientation and, when text quality scores low, tries 90, 180 and 270 degrees, keeping the orientation with the best word/field score and mapping coordinates back to the original page.
+- Vertically rotated (270 degree) text is kept on separate lines so it no longer combines with horizontal text into giant cross-page fake phone numbers; name boundaries on 180-degree rows follow the reversed direction.
+
+## 4. Fixed missing values when labels sit alone on their own line (Windows / Linux / macOS / Android)
+
+- When an address label occupies a line by itself, the Chinese or English address on the next line (including wrapped tails) is now masked; inpatient/outpatient numbers under their labels are also covered.
+- English labels such as Date of Birth, parenthesized notes after birth labels, and date values split across lines (year-month above, day below) are all masked completely.
+
+## 5. Fixed masks intruding into labels or adjacent columns, and narrow-column wrapping (Windows / Linux / macOS / Android)
+
+- OCR margins for numbers and addresses now clamp to neighboring non-whitespace characters: left expansion never crosses the label colon and right expansion never crosses right-hand column notes; ID numbers no longer get an extra character-width expansion before clamping.
+- Address tail trimming now applies to label-led addresses too, so table rules misread as repeated dashes by OCR no longer pull right-hand notes such as archive labels into the address mask.
+- When OCR character boxes overlap, name starts are checked against the true character pitch before pitch correction, so surnames on normal layouts are no longer clipped when only given names are masked.
+
+## 6. Fixed concatenated number fields and multi-type false-positive cleanup (Windows / Linux / macOS / Android)
+
+- When adjacent table cells merge into date-plus-phone or long digit runs, splitting now prefers 18-digit ID numbers (including bad checksums) over bank-card Luhn matches and phone numbers; a dedicated date-plus-11-digit-phone pattern is included.
+- Values after real-estate unit codes, parcel numbers, property certificate numbers, employee IDs and student IDs are no longer claimed as addresses, phones or ID numbers; Chinese passport labels are recognized as ID numbers.
+- Mobile numbers with a +86 country-code prefix are supported; non-breaking spaces or regular spaces inside the local part of an email are masked as one whole email (label fallback runs before bare email matching).
+- Phrases joined by an interpunct and document titles are no longer misclassified as interpunct names; organization contexts (pharmacy, clinic, company names) are filtered out and non-private subject/course terms are not treated as English names.
+- Added multi-part long ethnic names with interpuncts, bilingual name labels, and patient/visitor/injured-person role labels with cross-line values; name masks still use the name's own character boxes.
+
+## 7. Six platforms in sync
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1222.0), Linux AppImage, Android APK, WinGet manifests and macOS portable zips are all version 1.4.12.22.
+
+## Packages and checksums
+
+- Windows portable: `PDFPrivacyMasker-1.4.12.22.exe`
+- Microsoft Store package: `PDFPrivacyMasker_1.4.1222.0_x64.msix`
+- Linux: `PDFPrivacyMasker-1.4.12.22-x86_64.AppImage`
+- Android: `PDFPrivacyMasker-1.4.12.22-arm64.apk`
+- macOS (Apple Silicon): `PDFPrivacyMasker-1.4.12.22-macos-arm64.zip`
+- macOS (Intel): `PDFPrivacyMasker-1.4.12.22-macos-x64.zip`
+- Checksums: `SHA256SUMS.txt` (Linux also has `SHA256SUMS-linux.txt`)
+
+---
+
 # 1.4.12.21（2026-12-24）
 
 **中文** | [English](#141221)
