@@ -30,7 +30,13 @@
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
-> **30 秒看完**：第一重点是 **自动识别隐私敏感（免配规则）**，同时支持 **离线** 与 **自动批量**。**自动识别**：手机号、身份证、银行卡、姓名、地址等十几类识别规则与校验已经内置好，拖进去就自动认出并打码——无需你手动编写规则、配正则或一条条添加关键词（「不打码关键词」白名单和手动框选只是可选补充）。**离线**：识别、本机 OCR、打码、保存全程在本机完成，不联网、不上传，断网照常打码。**自动批量**：多份 PDF 一次多选或直接拖入，自动逐份识别、打码并导出，最后给出汇总面板，还能逐份点回复核。**谁做的**：初中生指导、腾讯 WorkBuddy × DeepSeek-V4.1-Flash 开发，AGPL-3.0 开源。**怎么做**：本地规则识别 + 本机 PP-OCRv4，全程不联网、不上传。**下载与安装**：Windows 点「Windows 下载」可选 exe（Gitee / GitHub / CNB / AtomGit）或微软商店 / WinGet，安卓下 apk，Linux 下 AppImage，macOS 下便携包，把 PDF 拖进去点「生成」——详见 [下载与安装](#下载与安装)。
+> **30 秒看完**：核心是**自动识别隐私敏感**，免配规则；同时**离线**运行、支持**自动批量**。
+>
+> - **自动识别**：十几类规则已内置，拖入即打码，不用写规则或录关键词。
+> - **离线**：全程本机完成，断网可用、不上传。
+> - **自动批量**：多份 PDF 一次拖入，自动识别打码并导出，可逐份复核。
+>
+> 初中生指导、腾讯 WorkBuddy × DeepSeek-V4.1-Flash 开发 · AGPL-3.0 · 详见 [下载与安装](#下载与安装)。
 
 <p align="center">
   <picture>
@@ -41,16 +47,15 @@
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
-<h3 align="center">第一核心：自动识别隐私敏感（免配规则） · 离线 · 自动批量</h3>
+<h3 align="center">自动识别隐私敏感 · 离线 · 自动批量</h3>
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 <p align="center">
-  <b>核心特色一：自动识别隐私敏感，无需手动配规则或关键词。</b> 手机号、证件号、银行卡、邮箱、姓名、地址、出生日期等十几类识别规则与校验已经内置，扫描件由本机 OCR 认字后走同一套规则——拖进 PDF 就自动认出该遮的位置并盖好马赛克，不用你先写规则、配正则或一条条录关键词。<br>
-  <b>核心特色二：离线运行。</b> 从打开 PDF 到生成打码文件，每一步都在你自己的电脑上完成——文件不联网、不上传、不经过任何在线服务，断网也能正常工作。<br>
-  <b>核心特色三：自动批量。</b> 一次多选或拖入多份 PDF，程序自动逐份识别、自动打码并导出到保存目录，不用一份份点「生成」；完成后弹出汇总面板，点任意一行就能切回复核。<br>
-  <b>轻量、不挑配置。</b> Windows 单文件 exe、Linux AppImage、安卓 apk、macOS 便携包（zip），下载即用，免安装、不装 Python、不用显卡；普通办公电脑就能跑。
-</p>
+  <b>自动识别隐私敏感</b>：十几类规则与校验内置，拖入即打码，免写规则、免录关键词。<br>
+  <b>离线运行</b>：识别、OCR、打码、保存都在本机，断网可用、不上传。<br>
+  <b>自动批量</b>：多份 PDF 一次拖入，自动逐份打码导出，可点回复核。<br>
+  <b>轻量免安装</b>：Windows exe、Linux AppImage、安卓 apk、macOS zip，下载即用。</p>
 
 <p align="center">
   把 PDF 拖进去（或一次拖入多份自动批量处理），不用配规则就自动认出手机号、身份证号、银行卡、姓名并打码，用不可还原的马赛克盖掉；全程离线、不联网、不上传。
@@ -706,7 +711,13 @@ by the Free Software Foundation, either version 3 of the License, or
 
 <p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
-> **30-second version**: the top priority is **automatic detection of privacy-sensitive data with zero manual rules or keywords** — built-in rules and validators for phone numbers, IDs, bank cards, names and addresses find items as soon as a PDF is dropped in — plus **offline** processing and **automatic batch** export. **Offline**: detection, on-device OCR, redaction and saving all run on your own machine — no network, no upload, works unplugged. **Automatic batch**: multi-select or drop many PDFs at once to auto-detect, redact and export them one by one, with a summary panel to review any file afterwards. **Who**: guided by a junior high school student, built with Tencent WorkBuddy × DeepSeek-V4.1-Flash, AGPL-3.0. **How**: local rules + on-device PP-OCRv4, nothing uploaded. **Download & install**: on Windows click "Windows download" to pick the exe (Gitee / GitHub / CNB / AtomGit), Microsoft Store or WinGet; on Android the apk; on Linux the AppImage; on macOS the portable zip — drop a PDF in and click Generate; see [Download & install](#download--install) below.
+> **30-second version**: built around **auto-detecting private data** with zero rule setup — **offline** and **auto batch**.
+>
+> - **Auto-detect**: a dozen+ built-in rules — drop a PDF and items are redacted. No rules or keywords to write.
+> - **Offline**: runs on your device, works unplugged, nothing uploaded.
+> - **Auto batch**: drop many PDFs at once to auto-detect, redact and export.
+>
+> Guided by a junior high school student, built with Tencent WorkBuddy × DeepSeek-V4.1-Flash · AGPL-3.0 · See [Download &amp; install](#download--install).
 
 <p align="center">
   <picture>
@@ -717,16 +728,15 @@ by the Free Software Foundation, either version 3 of the License, or
 
 <p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
-<h3 align="center">Top priority: auto-detect privacy-sensitive data (zero rule setup) · offline · auto batch</h3>
+<h3 align="center">Auto-detect private data · offline · auto batch</h3>
 
 <p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 <p align="center">
-  <b>Core strength 1 — Auto-detect privacy-sensitive data, zero rules or keywords to add:</b> rules and validators for phone numbers, IDs, bank cards, emails, names, addresses, birth dates and more are built in, and scans are read by on-device OCR — drop a PDF in and items are detected and covered automatically, without you writing rules or typing keyword lists.<br>
-  <b>Core strength 2 — Offline:</b> from opening the PDF to saving the redacted file, every step happens on your own computer — no network, no upload, no online service, and it works with the internet unplugged.<br>
-  <b>Core strength 3 — Automatic batch:</b> multi-select or drop many PDFs in one go. The tool automatically detects, redacts and exports each file to your save folder without clicking "Generate" per file, then shows a summary panel — click any row to jump back in and review.<br>
-  <b>Lightweight and undemanding.</b> A single-file Windows exe, a Linux AppImage, an Android apk and a macOS zip — download and run, with no installation, no Python setup and no GPU required. An ordinary office PC is enough.
-</p>
+  <b>Auto-detect private data</b>: built-in rules and validators find items as soon as you drop a PDF in — no rules or keywords to write.<br>
+  <b>Offline</b>: detection, OCR and saving run on your device; works unplugged, nothing uploaded.<br>
+  <b>Auto batch</b>: drop many PDFs in one go to auto-redact and export each, then review any row.<br>
+  <b>Lightweight</b>: Windows exe, Linux AppImage, Android apk, macOS zip — ready to run, no setup.</p>
 
 <p align="center">
   Drop a PDF in and it detects phone numbers, ID numbers, bank cards, names and more, covering them with irreversible mosaic. Drop one PDF or a whole batch — everything runs offline with consistent detection rules across desktop and mobile, and nothing is ever uploaded.
