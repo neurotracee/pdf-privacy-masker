@@ -20,7 +20,6 @@
 <p align="center">
   <sub><b>快速导航：</b>
   <a href="#core-offline-batch"><b>自动识别隐私敏感 · 离线 · 自动批量</b></a> ·
-  <a href="#这个项目是谁做的">谁做的</a> ·
   <a href="#能识别什么">能识别什么</a> ·
   <a href="#下载与安装">下载与安装</a> ·
   <a href="#windows-下载">Windows 下载</a> ·
@@ -36,7 +35,7 @@
 > - **离线**：全程本机完成，断网可用、不上传。
 > - **自动批量**：多份 PDF 一次拖入，自动识别打码并导出，可逐份复核。
 >
-> 初中生指导、腾讯 WorkBuddy × DeepSeek-V4.1-Flash 开发 · AGPL-3.0 · 详见 [下载与安装](#下载与安装)。
+> 个人开源项目 · AI 编程助手辅助开发 · AGPL-3.0 · 详见 [下载与安装](#下载与安装)。
 
 <p align="center">
   <picture>
@@ -74,9 +73,6 @@
   <a href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest"><img alt="Gitee 发布页" src="https://img.shields.io/badge/Gitee-%E5%8F%91%E5%B8%83%E9%A1%B5-C71D23?style=flat-square\&labelColor=1E293B"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml"><img alt="selfcheck" src="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml/badge.svg"></a>
 </p>
-
-
-
 
 > **本项目先在 GitHub 发布，后于 2026/11/7 首次同步至国内开源平台 Gitee（<https://gitee.com/bio234/pdf-privacy-masker>）。**
 >
@@ -128,9 +124,6 @@
   </picture>
 </p>
 
-
-
-
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 <h3 align="center">安卓端，该有的都有</h3>
@@ -144,9 +137,6 @@
   </picture>
 </p>
 
-
-
-
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 <h3 align="center">设置是勾选框，不是配置文件</h3>
@@ -159,9 +149,6 @@
     <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-settings-zh-light.webp" width="100%" alt="设置面板：保存位置、界面语言、更新检查方式，版本号 1.4.11.5">
   </picture>
 </p>
-
-
-
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
@@ -177,9 +164,6 @@
     <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/lang-zh-light.webp" width="100%" alt="同一份文件的中文界面与英文界面，底部均有按页导出按钮">
   </picture>
 </p>
-
-
-
 
 <p align="center">
   <sub>截图取自程序真实渲染，非示意图。桌面端外面那层是<strong>浏览器窗口</strong>：程序在本机起一个服务，再用系统默认浏览器（Edge / Chrome 等）打开 <code>127.0.0.1</code> 的本地页面，不是独立安装的桌面窗口程序。安卓端的放大镜、扫描件识别、应用内更新实拍图见 <a href="docs/02-使用说明-安卓.md">使用说明 · 安卓</a>。</sub>
@@ -206,30 +190,6 @@
 ![打码前后对比](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison.png)
 
 > 左侧是原始扫描件，右侧是打码后的结果。原图 2064×1432，网页里会被缩小显示——**[点这里打开原图放大看细节](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison.png)**（Gitee / GitHub 页面里也可以直接点上面的图放大）。
-
-
-
----
-
-<p align="center"><a href="#下载与安装" title="点击可跳转：下载与安装"><b>嗯</b></a></p>
-
-## 这个项目是谁做的
-
-<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
-
-- **指导作者**：项目创作时为初中生，需求、识别规则与验收测试由本人完成。
-- **开发**：腾讯 WorkBuddy × DeepSeek-V4.1-Flash（绝大多数功能的核心骨架；偶尔用 GLM 5.3 Flash、Hy4 Flash）。
-- **许可**：GNU AGPL-3.0-or-later，见 [LICENSE](LICENSE) 与 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md)。
-- **维护**：个人业余时间维护，代码全公开，欢迎 fork；节奏与反馈见文末「[维护节奏与反馈](#维护节奏与反馈)」。
-
-<details>
-<summary>模型版本说明</summary>
-
-2026 年 12 月 14 日以前可较明确确认使用 DeepSeek V4.1 Flash 1017 版；自 2026 年 12 月 15 日起随官方更新切换为 1214 版。
-
-</details>
-
-<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 <a id="core-offline-batch"></a>
 
@@ -460,6 +420,26 @@ for f in in/*.pdf; do python pdfmask.py --cli "$f" "out/$(basename "$f")"; done
 - **按返回 / 左右滑手势（v1.4.5 起，安卓）**：工作区里还开着文件时，返回键和全面屏手势会先问一句——**继续编辑** / **保存后离开** / **直接离开**。直接离开是回主页，不是关应用；在主页再按返回才是退出。
 
 ---
+
+<p align="center"><a href="#下载与安装" title="点击可跳转：下载与安装"><b>嗯</b></a></p>
+
+## 这个项目是谁做的
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
+- **指导作者**：项目创作时为初中生，需求、识别规则与验收测试由本人完成。
+- **开发**：由腾讯 WorkBuddy × DeepSeek-V4.1-Flash 等 AI 编程助手辅助实现（核心骨架主要用 DeepSeek-V4.1-Flash，偶尔用 GLM 5.3 Flash、Hy4 Flash）；本人负责需求把关、验收测试与发布决策。
+- **许可**：GNU AGPL-3.0-or-later，见 [LICENSE](LICENSE) 与 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md)。
+- **维护**：个人业余时间维护，代码全公开，欢迎 fork；节奏与反馈见文末「[维护节奏与反馈](#维护节奏与反馈)」。
+
+<details>
+<summary>模型版本说明</summary>
+
+2026 年 12 月 14 日以前可较明确确认使用 DeepSeek V4.1 Flash 1017 版；自 2026 年 12 月 15 日起随官方更新切换为 1214 版。
+
+</details>
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 ## 关于署名（二次开发或商用前请先看这一段）
 
@@ -702,7 +682,6 @@ by the Free Software Foundation, either version 3 of the License, or
 <p align="center">
   <sub><b>Quick links:</b>
   <a href="#core-offline-batch-en"><b>Auto-detect private data · Offline · Auto batch</b></a> ·
-  <a href="#who-made-this">Who made it</a> ·
   <a href="#what-it-can-detect">What it detects</a> ·
   <a href="#download--install">Download &amp; install</a> ·
   <a href="#windows-download">Windows download</a> ·
@@ -717,7 +696,7 @@ by the Free Software Foundation, either version 3 of the License, or
 > - **Offline**: runs on your device, works unplugged, nothing uploaded.
 > - **Auto batch**: drop many PDFs at once to auto-detect, redact and export.
 >
-> Guided by a junior high school student, built with Tencent WorkBuddy × DeepSeek-V4.1-Flash · AGPL-3.0 · See [Download &amp; install](#download--install).
+> Personal open-source project · Assisted by AI coding tools · AGPL-3.0 · See [Download &amp; install](#download--install).
 
 <p align="center">
   <picture>
@@ -878,24 +857,6 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** 
 > Left is the original form, right is the redacted result. Full size is 2064x1432; pages shrink it to fit — **[open the full-size image](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison-en.png)** to zoom into details (on Gitee/GitHub you can also click the image above). Phone numbers, emails and bank cards are masked; dates, job titles, addresses and other ordinary info stay readable.
 
 ---
-
-<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
-
-## Who made this
-
-<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
-
-- **Lead author**: was a junior high school student when this project was created. Requirements, detection rule design and acceptance testing were all completed by the author.
-- **Development**: Tencent WorkBuddy × DeepSeek-V4.1-Flash (the core backbone for most scenarios; GLM 5.3 Flash and Hy4 Flash are used occasionally).
-- **License**: GNU AGPL-3.0-or-later — see [LICENSE](LICENSE) and [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
-- **Maintained** in spare time by one person; code is fully open, fork freely. See [Maintenance & feedback](#maintenance--feedback) at the end.
-
-<details>
-<summary>Model version note</summary>
-
-Before 14 December 2026, build 1017 can be fairly confidently confirmed as the DeepSeek V4.1 Flash version in use; from 15 December 2026 it was switched to build 1214 following the official update.
-
-</details>
 
 <p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
@@ -1096,6 +1057,24 @@ The picker is the native Windows folder dialog; you can also paste a path direct
 
 ---
 
+## Who made this
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
+- **Lead author**: was a junior high school student when this project was created. Requirements, detection rule design and acceptance testing were all completed by the author.
+- **Development**: assisted by AI coding tools such as Tencent WorkBuddy × DeepSeek-V4.1-Flash (mainly DeepSeek-V4.1-Flash, occasionally GLM 5.3 Flash and Hy4 Flash); I own requirements, acceptance testing and release decisions.
+- **License**: GNU AGPL-3.0-or-later — see [LICENSE](LICENSE) and [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
+- **Maintained** in spare time by one person; code is fully open, fork freely. See [Maintenance & feedback](#maintenance--feedback) at the end.
+
+<details>
+<summary>Model version note</summary>
+
+Before 14 December 2026, build 1017 can be fairly confidently confirmed as the DeepSeek V4.1 Flash version in use; from 15 December 2026 it was switched to build 1214 following the official update.
+
+</details>
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
 ## About attribution (read this before forking or commercial use)
 
 This project **allows commercial use and forks**, no payment, no application, no approval needed (the author checks the project roughly once every 1–2 months, so responses may be slow).
@@ -1224,7 +1203,6 @@ Many detection rules were written against Chinese documents and simply fail when
 ## Before you install
 
 > Android may say "unverified developer" or warn that information may be collected by third parties; Windows may say "Windows protected your PC". **All three are normal and none of them means malware.** How to get past them, why they appear, and the only network access this app performs are in 👉 **[Before You Install](docs/before-install.md)** — two minutes, and it applies to every future version.
-
 
 ## Dependencies & License
 
