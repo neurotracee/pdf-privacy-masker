@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PDF Privacy Masker — offline PDF redaction, nothing uploaded</title>
 <meta name="description" content="Redact PDFs offline: phone numbers, ID numbers, bank cards, emails, addresses and names detected, covered with irreversible mosaic, text layer erased. Windows, Android, Linux and macOS, open source AGPL-3.0.">
-<meta name="keywords" content="PDF隐私打码工具,PDF自动打码工具,PDF敏感信息打码,PDF打码工具,离线PDF打码,本地PDF打码,PDF打马赛克">
+<meta name="keywords" content="PDF隐私打码工具,PDF自动打码工具,PDF批量打码,自动批量PDF打码,批量PDF打码工具,PDF敏感信息打码,离线PDF打码,离线批量打码,本地PDF打码">
 <meta name="theme-color" content="#f3f5f8">
 <meta property="og:type" content="website">
 <meta property="og:title" content="PDF Privacy Masker — offline PDF redaction, nothing uploaded">
@@ -242,16 +242,17 @@
   <div class="wrap">
     <section class="hero">
       <div class="hero-copy">
-        <span class="eyebrow"><i class="dot"></i><span data-i18n="hero.badge">An offline PDF redaction tool: it detects phone numbers, ID numbers, bank cards, names and addresses, covers them with irreversible mosaic and erases the text layer.</span></span>
-        <h1 data-i18n="hero.h1">PDF Privacy Masker: detect and redact sensitive data,<br><span class="grad">nothing ever uploaded.</span></h1>
-        <p class="lead" data-i18n="hero.lead">Drop a PDF in. Phone numbers, ID numbers, bank cards, names and addresses are detected automatically, covered with <b>irreversible mosaic</b>, and the text layer underneath is erased. Everything runs on your own machine — the original file is never touched.</p>
+        <span class="eyebrow"><i class="dot"></i><span data-i18n="hero.badge">Built-in rules, ready out of the box: offline PDF redaction with automatic batch.</span></span>
+        <h1 data-i18n="hero.h1"><span class="h1-k">Auto-detect private data</span><br><span class="grad">Offline &amp; auto batch</span></h1>
+        <p class="lead" data-i18n="hero.lead">Drop a PDF in and phone numbers, IDs, bank cards, names and addresses are found and masked, with text layer erased — <b>no manual rules or keywords to add</b>. Runs <b>offline</b> with nothing uploaded, plus <b>auto batch</b> for many files.</p>
         <div class="offline-band" role="note">
-          <p class="ob-t" data-i18n="ob.title"><b>Fully offline</b> — your file never leaves your computer</p>
-          <p class="ob-s" data-i18n="ob.desc">Open, detect, redact and save all happen locally. Works with the internet unplugged — sensitive documents never need to be uploaded to an online site or an AI service.</p>
+          <p class="ob-t" data-i18n="ob.title"><b>Zero rules</b> · <b>Offline</b> no upload · <b>Auto batch</b></p>
+          <p class="ob-s" data-i18n="ob.desc">Built-in rules detect and redact right away — nothing to configure first. Detection, OCR and saving all run offline on your device; drop many PDFs in to auto-export them and review any one afterwards.</p>
           <div class="ob-tags">
-            <span class="ob-tag" data-i18n="ob.t1">No network · no upload</span>
-            <span class="ob-tag" data-i18n="ob.t2">Lightweight, no install</span>
-            <span class="ob-tag" data-i18n="ob.t3">Runs on low specs</span>
+            <span class="ob-tag" data-i18n="ob.t1">No rules · no keywords to add</span>
+            <span class="ob-tag" data-i18n="ob.t2">Offline · no upload</span>
+            <span class="ob-tag" data-i18n="ob.t3">Auto batch · drop & go</span>
+            <span class="ob-tag" data-i18n="ob.t4">Lightweight · low-spec friendly</span>
           </div>
         </div>
                 <div class="cta">
@@ -397,7 +398,7 @@
           <span class="n">01</span>
           <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v9"/><path d="M8.5 8.5L12 12l3.5-3.5"/><path d="M4 15v4.5h16V15"/></svg></span>
           <h3 data-i18n="steps.s1t">Drop it in</h3>
-          <p data-i18n="steps.s1d">Drag in or double-click a PDF — processed fully offline. Scans and photos work too — no need to convert them to text first.</p>
+          <p data-i18n="steps.s1d">Drag in or double-click a PDF (or several at once for auto batch). Built-in rules detect right away; scans and photos work too.</p>
         </div>
         <div class="step">
           <span class="n">02</span>
@@ -561,6 +562,37 @@
       </div>
       <p class="pnote" data-i18n="platforms.linux">Linux: single-file AppImage (Ubuntu 22.04+, x86_64), download it from the Linux button above; exactly the same detection rules as the other three platforms.</p>
       <p class="pnote" data-i18n="platforms.mac">macOS: portable zip (macOS 11+; separate Apple Silicon and Intel builds, ~75 MB each). Unzip and drag "PDF隐私打码工具.app" into Applications. It is not signed or notarized with an Apple Developer ID: on first launch, right-click (or Control-click) → Open → Open again; after that it launches with a normal double-click. Updates go through Check for updates in the app, which downloads a new zip and replaces the old .app.</p>
+    </section>
+  </div>
+
+  <!-- 核心亮点：自动识别 / 离线 / 自动批量 -->
+  <div class="wrap">
+    <section class="sec rv" id="core">
+      <div class="sec-head">
+        <span class="kicker" data-i18n="core.kicker">AUTO DETECT · OFFLINE · AUTO BATCH</span>
+        <h2 data-i18n="core.h2">Auto-detect private data · offline · automatic batch</h2>
+        <p data-i18n="core.lead">Top priority is auto-detecting private data without writing rules or keywords first; files also stay on your device (offline) and many run in one pass (auto batch).</p>
+      </div>
+      <div class="edge-grid">
+        <div class="mcard primary">
+          <span class="lead-tag" data-i18n="core.c1tag">Top priority · AUTO DETECT</span>
+          <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/><path d="M8.5 11l1.8 1.8 3.4-3.8"/></svg></span>
+          <h3 data-i18n="core.c1t">Auto-detect privacy-sensitive data: zero rules to add</h3>
+          <p data-i18n="core.c1d">Built-in rules and validators for phone numbers, IDs (with checksum), bank cards (Luhn), emails, names, addresses, birth dates and a dozen+ types — plus local OCR on scans running the same rules. Drop a file and items are listed automatically, with no regex, rule editing or keyword entry required. Optional whitelist keywords and manual box redaction are just extras.</p>
+        </div>
+        <div class="mcard primary">
+          <span class="lead-tag" data-i18n="core.c2tag">Offline · OFFLINE</span>
+          <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3l8 3.5v5c0 5-3.4 8.2-8 9.5-4.6-1.3-8-4.5-8-9.5v-5L12 3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <h3 data-i18n="core.c2t">Offline: works unplugged, files stay on your device</h3>
+          <p data-i18n="core.c2d">Opening, rule detection, local PP-OCRv4, redaction and saving all run on your own device. The only network call is an optional version check, silently skipped offline. Contracts, court rulings, medical records and intranet files never go to an online site or cloud AI.</p>
+        </div>
+        <div class="mcard primary">
+          <span class="lead-tag" data-i18n="core.c3tag">Auto batch · AUTO BATCH</span>
+          <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="8" y="8" width="13" height="12" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h11"/><path d="M12 14l2 2 4-4"/></svg></span>
+          <h3 data-i18n="core.c3t">Auto batch: drop many PDFs, auto-detect and export</h3>
+          <p data-i18n="core.c3d">Multi-select or drag in multiple PDFs to have each detected, redacted and exported to your save folder — no clicking Generate per file. A summary panel reports succeeded/failed counts and total hits, and clicking any row switches back to review or re-redact. Files share one replacement ledger, and --cli with a shell loop can batch-process a whole folder.</p>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -1195,6 +1227,6 @@
 </footer>
 
 
-<script src="../assets/site.js?v=07346dbf"></script>
+<script src="../assets/site.js?v=cf4a77f1"></script>
 <script src="../assets/dl.js"></script></body>
 </html>

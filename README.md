@@ -19,6 +19,7 @@
 
 <p align="center">
   <sub><b>快速导航：</b>
+  <a href="#core-offline-batch"><b>自动识别隐私敏感 · 离线 · 自动批量</b></a> ·
   <a href="#这个项目是谁做的">谁做的</a> ·
   <a href="#能识别什么">能识别什么</a> ·
   <a href="#下载与安装">下载与安装</a> ·
@@ -29,7 +30,7 @@
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
-> **30 秒看完**：本地离线 PDF 打码工具。**谁做的**：初中生指导、腾讯 WorkBuddy × DeepSeek-V4.1-Flash 开发，AGPL-3.0 开源。**怎么做**：本地规则识别 + 本机 PP-OCRv4，全程不联网、不上传。**下载与安装**：Windows 点「Windows 下载」可选 exe（Gitee / GitHub / CNB / AtomGit）或微软商店 / WinGet，安卓下 apk，Linux 下 AppImage，macOS 下便携包，把 PDF 拖进去点「生成」——详见 [下载与安装](#下载与安装)。
+> **30 秒看完**：第一重点是 **自动识别隐私敏感（免配规则）**，同时支持 **离线** 与 **自动批量**。**自动识别**：手机号、身份证、银行卡、姓名、地址等十几类识别规则与校验已经内置好，拖进去就自动认出并打码——无需你手动编写规则、配正则或一条条添加关键词（「不打码关键词」白名单和手动框选只是可选补充）。**离线**：识别、本机 OCR、打码、保存全程在本机完成，不联网、不上传，断网照常打码。**自动批量**：多份 PDF 一次多选或直接拖入，自动逐份识别、打码并导出，最后给出汇总面板，还能逐份点回复核。**谁做的**：初中生指导、腾讯 WorkBuddy × DeepSeek-V4.1-Flash 开发，AGPL-3.0 开源。**怎么做**：本地规则识别 + 本机 PP-OCRv4，全程不联网、不上传。**下载与安装**：Windows 点「Windows 下载」可选 exe（Gitee / GitHub / CNB / AtomGit）或微软商店 / WinGet，安卓下 apk，Linux 下 AppImage，macOS 下便携包，把 PDF 拖进去点「生成」——详见 [下载与安装](#下载与安装)。
 
 <p align="center">
   <picture>
@@ -40,20 +41,25 @@
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
-<h3 align="center">全程离线 · 不联网 · 不上传</h3>
+<h3 align="center">第一核心：自动识别隐私敏感（免配规则） · 离线 · 自动批量</h3>
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 <p align="center">
-  <b>核心特色：完全离线运行。</b> 从打开 PDF 到生成打码文件，每一步都在你自己的电脑上完成——文件不联网、不上传、不经过任何在线服务，断网也能正常工作。<br>
+  <b>核心特色一：自动识别隐私敏感，无需手动配规则或关键词。</b> 手机号、证件号、银行卡、邮箱、姓名、地址、出生日期等十几类识别规则与校验已经内置，扫描件由本机 OCR 认字后走同一套规则——拖进 PDF 就自动认出该遮的位置并盖好马赛克，不用你先写规则、配正则或一条条录关键词。<br>
+  <b>核心特色二：离线运行。</b> 从打开 PDF 到生成打码文件，每一步都在你自己的电脑上完成——文件不联网、不上传、不经过任何在线服务，断网也能正常工作。<br>
+  <b>核心特色三：自动批量。</b> 一次多选或拖入多份 PDF，程序自动逐份识别、自动打码并导出到保存目录，不用一份份点「生成」；完成后弹出汇总面板，点任意一行就能切回复核。<br>
   <b>轻量、不挑配置。</b> Windows 单文件 exe、Linux AppImage、安卓 apk、macOS 便携包（zip），下载即用，免安装、不装 Python、不用显卡；普通办公电脑就能跑。
 </p>
 
 <p align="center">
-  把 PDF 拖进去，自动认出手机号、身份证号、银行卡、姓名等敏感信息，用不可还原的马赛克盖掉；三端用同一套识别规则，全程不联网、不上传。
+  把 PDF 拖进去（或一次拖入多份自动批量处理），不用配规则就自动认出手机号、身份证号、银行卡、姓名并打码，用不可还原的马赛克盖掉；全程离线、不联网、不上传。
 </p>
 
 <p align="center">
+  <a href="#core-offline-batch"><img alt="核心：自动识别隐私敏感" src="https://img.shields.io/badge/%E6%A0%B8%E5%BF%83-%E8%87%AA%E5%8A%A8%E8%AF%86%E5%88%AB%E9%9A%90%E7%A7%81%E6%95%8F%E6%84%9F-6A4CFF?style=flat-square"></a>
+  <a href="#core-offline-batch"><img alt="核心：离线运行" src="https://img.shields.io/badge/%E6%A0%B8%E5%BF%83-%E7%A6%BB%E7%BA%BF%E8%BF%90%E8%A1%8C-0B7A4D?style=flat-square"></a>
+  <a href="#core-offline-batch"><img alt="核心：自动批量" src="https://img.shields.io/badge/%E6%A0%B8%E5%BF%83-%E8%87%AA%E5%8A%A8%E6%89%B9%E9%87%8F-2563EB?style=flat-square"></a>
   <a href="https://neurotracee.github.io/pdf-privacy-masker/" title="官网，2026/11/28 正式启用"><img alt="官方网站" src="https://img.shields.io/badge/%E5%AE%98%E6%96%B9%E7%BD%91%E7%AB%99-pdf--privacy--masker-2563EB?style=flat-square&labelColor=1E293B"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/blob/main/LICENSE"><img alt="许可证 AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-2563EB?style=flat-square\&labelColor=1E293B"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/neurotracee/pdf-privacy-masker?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC\&color=2563EB\&labelColor=1E293B\&style=flat-square"></a>
@@ -220,9 +226,28 @@
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
+<a id="core-offline-batch"></a>
+
+## 核心亮点：自动识别隐私敏感 · 离线 · 自动批量
+
+<p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
+
+最省心的一点是**自动识别隐私敏感、不用你配规则**：手机号、身份证、银行卡、姓名等识别规则和校验内置好了，开箱拖入就能自动认出。再加上**离线**（不传文件）和**自动批量**（多份一次跑完），普通用户不用先学规则语法、不用一条条录关键词就能直接用：
+
+| 核心 | 做到了什么 | 适合什么时候 |
+| --- | --- | --- |
+| **自动识别隐私敏感（第一核心）** | **内置十几类识别规则与校验**（身份证校验位、银行卡 Luhn 校验、姓名语境判断等）+ 本机 PP-OCRv4 识别扫描件，拖入即自动列出该打码的位置；**无需手动编写规则、配正则或逐条添加关键词**；「不打码关键词」白名单和手动框选只是可选补充 | 不想学规则语法、不想先配模板关键词，希望装上就能直接用的所有人 |
+| **离线** | 打开、规则识别、本机 PP-OCRv4（扫描件 OCR）、打码、保存**全部在本机完成**，不联网、不上传，**断网照常可用**；唯一联网行为只是可选的版本号检查，断网静默跳过 | 合同、判决书、病历、身份证件等敏感材料；单位内网、保密机房、飞行途中等无网环境 |
+| **自动批量** | **多选或直接拖入多份 PDF**，程序自动逐份识别、自动打码（或替换/占位符）并导出到保存目录，不用逐份点「生成」；结束弹出**批量汇总面板**（成功几份、失败几份、共多少处），点任意一行即可切回该份复核、取消勾选或补框重导；命令行 `--cli` 配合循环脚本可对整文件夹无人值守批量处理 | 一次要处理几份到几十份材料、成批判决书/合同/表单，希望先自动跑完再抽查 |
+
+两个省心的细节：
+
+- **跨文件替换一致**：批量处理时多份文件共用同一张替换账本——选「统一替换」或「占位符」时，同一个人名在所有文件里都会换成同一个假名，不会出现第一份叫「甲某」、第二份叫「乙某」。
+- **先自动跑，再逐份核**：自动批量结束后最后一份留在工作区，其余点汇总条一行就能切回（不会重新识别），不想遮的取消勾选再导出即可。
+
 ## 主要功能一览
 
-挑三处最常用的功能给你看（演示截图见上方）：
+内置规则开箱即自动识别隐私敏感（不用手动配规则或录关键词），挑三处最常用的界面给你看（演示截图见上方）：
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
@@ -230,7 +255,7 @@
 - **自动打码，逐条核对**：左边列出识别结果，右边预览马赛克；不想涂的取消勾选，漏掉的手动框选。
 - **按页导出 / 自定义导出页面**：两列大缩略图选页，点选顺序即输出顺序；可合并 PDF、每页 PDF 或每页图片，只导出你要的几页。
 
-Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演示图里的界面是程序真实运行画面，外侧手机外壳为展示用合成，详见图片下方的说明。
+Windows、Linux 与 macOS 共用同一份代码与识别规则，安卓按同一套规则原生实现，四平台版本号同步更新；上面那张手机演示图里的界面是程序真实运行画面，外侧手机外壳为展示用合成，详见图片下方的说明。
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
@@ -300,7 +325,7 @@ Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演�
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
-- **批量**：多选或直接拖入多份 PDF，逐份处理并汇总结果；多份共用同一张替换映射（同一个人在不同文件里得到同一个假名）。
+- **自动批量**：多选或直接拖入多份 PDF，程序自动逐份识别、自动打码并导出到保存目录（非疑似、非白名单命中与单份默认勾选一致），完成后给出汇总面板（成功/失败份数与总处数），点任意一行可切回该份复核或重新导出；多份共用同一张替换映射（同一个人在不同文件里得到同一个假名）。整个过程**离线**完成。
 - **不打码关键词**：单位名、公开机构名填进去就不打码，范围可选本文档 / 仅当页 / 全局。
 - **按类型询问**：把某一类（如姓名、住址）设成「先问我」，识别后先不勾选，等你确认。
 
@@ -390,11 +415,27 @@ python pdfmask.py
 
 ### 之六：命令行批量处理
 
+`--cli` 不启动界面，直接在本地**离线**完成识别、打码并保存（处理单文件，自动打非疑似命中项），同时向屏幕打印一份 JSON，列出每处识别结果所在的页与坐标。单文件用法：
+
 ```bash
 python pdfmask.py --cli 输入.pdf 输出.pdf
 ```
 
-会打印一份 JSON，列出每处识别结果所在的页与坐标。
+要对**整个文件夹自动批量处理**，在外面套一层循环即可（下面分别给出系统终端示例，先把 `in/` 里的 PDF 放好，结果输出到 `out/`）：
+
+```powershell
+# # Windows PowerShell
+New-Item -ItemType Directory -Force out | Out-Null
+Get-ChildItem "in/*.pdf" | ForEach-Object { python pdfmask.py --cli $_.FullName ("out/" + $_.Name) }
+```
+
+```bash
+# Linux / macOS
+mkdir -p out
+for f in in/*.pdf; do python pdfmask.py --cli "$f" "out/$(basename "$f")"; done
+```
+
+命令行模式追求无人值守、直接落盘，重要文件建议之后用界面打开抽查核对。
 
 ### 打码后的文件存在哪
 
@@ -631,7 +672,7 @@ by the Free Software Foundation, either version 3 of the License, or
 
 > **所有反馈都不要出现真实姓名**：统一写「某先生 / 某女士」或用占位符；证件号、手机号、住址一律换成假的或遮掉。这一步不分平台：[GitHub Issues](https://github.com/neurotracee/pdf-privacy-masker/issues/new/choose) 与 [Gitee Issues](https://gitee.com/bio234/pdf-privacy-masker/issues) 都开着，选「识别不准反馈」模板按三行提示填写即可，两边内容都会看，不必重复提。
 
-> 放心：这只是反馈说明与跳转链接，**程序里没有表单、没有上传按钮、不会发送你的文件**，识别与打码始终在本机完成，「全程本地、不上传」的口径不变。五端应用内补齐这段说明与链接已排入待办，随下次发版一并处理。
+> 放心：这只是反馈说明与跳转链接，**程序里没有表单、没有上传按钮、不会发送你的文件**，识别与打码始终在本机完成，「全程本地、不上传」的口径不变。程序内的「识别不准？欢迎反馈」说明也已同步包含同样的提示。
 
 ---
 ---
@@ -655,6 +696,7 @@ by the Free Software Foundation, either version 3 of the License, or
 
 <p align="center">
   <sub><b>Quick links:</b>
+  <a href="#core-offline-batch-en"><b>Auto-detect private data · Offline · Auto batch</b></a> ·
   <a href="#who-made-this">Who made it</a> ·
   <a href="#what-it-can-detect">What it detects</a> ·
   <a href="#download--install">Download &amp; install</a> ·
@@ -664,7 +706,7 @@ by the Free Software Foundation, either version 3 of the License, or
 
 <p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
-> **30-second version**: an offline PDF redaction tool. **Who**: guided by a junior high school student, built with Tencent WorkBuddy × DeepSeek-V4.1-Flash, AGPL-3.0. **How**: local rules + on-device PP-OCRv4, nothing uploaded. **Download & install**: on Windows click "Windows download" to pick the exe (Gitee / GitHub / CNB / AtomGit), Microsoft Store or WinGet; on Android the apk; on Linux the AppImage; on macOS the portable zip — drop a PDF in and click Generate; see [Download & install](#download--install) below.
+> **30-second version**: the top priority is **automatic detection of privacy-sensitive data with zero manual rules or keywords** — built-in rules and validators for phone numbers, IDs, bank cards, names and addresses find items as soon as a PDF is dropped in — plus **offline** processing and **automatic batch** export. **Offline**: detection, on-device OCR, redaction and saving all run on your own machine — no network, no upload, works unplugged. **Automatic batch**: multi-select or drop many PDFs at once to auto-detect, redact and export them one by one, with a summary panel to review any file afterwards. **Who**: guided by a junior high school student, built with Tencent WorkBuddy × DeepSeek-V4.1-Flash, AGPL-3.0. **How**: local rules + on-device PP-OCRv4, nothing uploaded. **Download & install**: on Windows click "Windows download" to pick the exe (Gitee / GitHub / CNB / AtomGit), Microsoft Store or WinGet; on Android the apk; on Linux the AppImage; on macOS the portable zip — drop a PDF in and click Generate; see [Download & install](#download--install) below.
 
 <p align="center">
   <picture>
@@ -675,20 +717,25 @@ by the Free Software Foundation, either version 3 of the License, or
 
 <p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
-<h3 align="center">Fully offline · no network · no upload</h3>
+<h3 align="center">Top priority: auto-detect privacy-sensitive data (zero rule setup) · offline · auto batch</h3>
 
 <p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 <p align="center">
-  <b>Core feature: it runs completely offline.</b> From opening the PDF to saving the redacted file, every step happens on your own computer — no network, no upload, no online service, and it works with the internet unplugged.<br>
+  <b>Core strength 1 — Auto-detect privacy-sensitive data, zero rules or keywords to add:</b> rules and validators for phone numbers, IDs, bank cards, emails, names, addresses, birth dates and more are built in, and scans are read by on-device OCR — drop a PDF in and items are detected and covered automatically, without you writing rules or typing keyword lists.<br>
+  <b>Core strength 2 — Offline:</b> from opening the PDF to saving the redacted file, every step happens on your own computer — no network, no upload, no online service, and it works with the internet unplugged.<br>
+  <b>Core strength 3 — Automatic batch:</b> multi-select or drop many PDFs in one go. The tool automatically detects, redacts and exports each file to your save folder without clicking "Generate" per file, then shows a summary panel — click any row to jump back in and review.<br>
   <b>Lightweight and undemanding.</b> A single-file Windows exe, a Linux AppImage, an Android apk and a macOS zip — download and run, with no installation, no Python setup and no GPU required. An ordinary office PC is enough.
 </p>
 
 <p align="center">
-  Drop a PDF in and it detects phone numbers, ID numbers, bank cards, names and more, covering them with irreversible mosaic. All three platforms apply the same detection rules — nothing is uploaded, ever.
+  Drop a PDF in and it detects phone numbers, ID numbers, bank cards, names and more, covering them with irreversible mosaic. Drop one PDF or a whole batch — everything runs offline with consistent detection rules across desktop and mobile, and nothing is ever uploaded.
 </p>
 
 <p align="center">
+  <a href="#core-offline-batch-en"><img alt="Core: Auto-detect, zero setup" src="https://img.shields.io/badge/core-auto--detect%2C%20zero%20setup-6A4CFF?style=flat-square"></a>
+  <a href="#core-offline-batch-en"><img alt="Core: Offline" src="https://img.shields.io/badge/core-offline-0B7A4D?style=flat-square"></a>
+  <a href="#core-offline-batch-en"><img alt="Core: Auto batch" src="https://img.shields.io/badge/core-auto%20batch-2563EB?style=flat-square"></a>
   <a href="https://neurotracee.github.io/pdf-privacy-masker/" title="Official site, launched 2026/11/28"><img alt="Official site" src="https://img.shields.io/badge/Official%20site-pdf--privacy--masker-2563EB?style=flat-square&labelColor=1E293B"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/blob/main/LICENSE"><img alt="License AGPL-3.0" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL--3.0-2563EB?style=flat-square&labelColor=1E293B"></a>
   <a href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/neurotracee/pdf-privacy-masker?label=latest&color=2563EB&labelColor=1E293B&style=flat-square"></a>
@@ -842,6 +889,23 @@ Before 14 December 2026, build 1017 can be fairly confidently confirmed as the D
 
 <p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
+<a id="core-offline-batch-en"></a>
+
+## Core highlights: auto-detect privacy-sensitive data · offline · automatic batch
+
+<p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
+
+Best of all, **it detects on its own with built-in rules** — no regex to write and no keyword list to build first. Add **offline** processing (files never leave your device) and **automatic batch** export (many files in one pass), and it works out of the box:
+
+| Core | What it does | Best for |
+| --- | --- | --- |
+| **Auto-detect privacy-sensitive data (top priority)** | **Built-in rules and validators for a dozen+ data types** (ID checksum, bank card Luhn, contextual name checks) plus local PP-OCRv4 for scans — drop a file and items to mask are listed automatically. **No writing rules, regexes or adding keywords one by one**; optional whitelist keywords and manual boxes are just extras | Anyone who wants detection that works out of the box without configuring templates |
+| **Offline** | Opening, rule detection, on-device PP-OCRv4 (scans), redaction and saving all happen on your own machine — no network, no upload, **works offline**. The only network call is an optional version-number check, silently skipped when offline | Contracts, court rulings, medical records, IDs; corporate intranets, air-gapped rooms, flights |
+| **Automatic batch** | **Multi-select or drag in multiple PDFs**: each file is automatically detected, redacted (or replaced/placeheld) and exported to your save folder without clicking Generate per file. A **batch summary panel** reports succeeded/failed files and total hits — click any row to switch back, review and re-export. CLI `--cli` with a shell loop can process a whole folder unattended | Dozens of rulings, contracts or forms to process in one go, then spot-check |
+
+- **Consistent replacement across files**: in batch mode all files share one replacement ledger — with "unified replacement" or placeholders, the same person's name maps to the same pseudonym in every file.
+- **Auto first, review after**: batch export finishes with the last file open in the workspace; clicking a row in the summary switches to any other file instantly (already scanned) so you can uncheck or box-redact and re-export.
+
 ## Main features at a glance
 
 Three of the most-used features (see the screenshots above):
@@ -852,7 +916,7 @@ Three of the most-used features (see the screenshots above):
 - **Auto-redact, review each hit**: hits listed on the left, mosaic preview on the right. Uncheck anything to keep, or draw a box over what was missed.
 - **Page-by-page / custom page export**: pick pages in a two-column thumbnail grid; click order defines output order. Merge into one PDF, one PDF per page, or one image per page — only the pages you choose.
 
-All three platforms share the same rules and version number. In the phone screenshot above, everything inside the screen is the app actually running; only the outer phone shell is composited for display, as noted under the image.
+Windows, Linux and macOS share the same codebase and rules, Android follows the same rule set natively, and all four platforms update their version numbers together. In the phone screenshot above, everything inside the screen is the app actually running; only the outer phone shell is composited for display, as noted under the image.
 
 <p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
@@ -981,11 +1045,27 @@ Requires Python 3.11+.
 
 ### Option 6: CLI batch mode
 
+`--cli` runs without opening the UI, redacts **offline** on your machine and saves the file (single-file input; redacts non-suspect auto detections), then prints a JSON summary of pages and coordinates:
+
 ```bash
 python pdfmask.py --cli input.pdf output.pdf
 ```
 
-Prints a JSON listing every detection result's page and coordinates.
+To **batch-process a whole folder automatically**, wrap it in a simple loop (put source PDFs in `in/`; results go to `out/`):
+
+```powershell
+# # Windows PowerShell
+New-Item -ItemType Directory -Force out | Out-Null
+Get-ChildItem "in/*.pdf" | ForEach-Object { python pdfmask.py --cli $_.FullName ("out/" + $_.Name) }
+```
+
+```bash
+# Linux / macOS
+mkdir -p out
+for f in in/*.pdf; do python pdfmask.py --cli "$f" "out/$(basename "$f")"; done
+```
+
+CLI mode writes results straight to disk for unattended runs; spot-check important files in the UI afterwards.
 
 ### Where are the redacted files saved
 
@@ -1212,5 +1292,5 @@ Automatic detection will always miss something. A real document from your own ha
 
 > **Never use real names in feedback**: write "Mr. Somebody / Ms. Somebody" or a placeholder; replace ID numbers, phone numbers and addresses with fake values or mask them. Same on both hosts: [GitHub Issues](https://github.com/neurotracee/pdf-privacy-masker/issues/new/choose) and [Gitee Issues](https://gitee.com/bio234/pdf-privacy-masker/issues) are both open — pick the "Detection feedback" template and fill in the three lines. I read both, so no need to post twice.
 
-> Rest assured: this is only a feedback note plus links. **There is no form, no upload button, and the app never sends your file** — detection and redaction always run locally, so the "nothing uploaded" promise is unchanged. Adding this note and the links inside all five app builds is on the to-do list, to be done with the next release.
+> Rest assured: this is only a feedback note plus links. **There is no form, no upload button, and the app never sends your file** — detection and redaction always run locally, so the "nothing uploaded" promise is unchanged. The same feedback note and links are already shown inside the app.
 

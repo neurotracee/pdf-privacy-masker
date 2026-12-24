@@ -36,7 +36,7 @@
       "description": "Nothing is uploaded and every redaction feature works offline; the only network call is a silent version check that is skipped on failure.",
       "inLanguage": "en",
       "datePublished": "2026-12-09",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-24",
       "author": {"@type": "Person", "name": "neurotracee", "url": "https://github.com/neurotracee"},
       "publisher": {"@type": "Organization", "name": "PDF Privacy Masker", "url": "https://neurotracee.github.io/pdf-privacy-masker/en/"},
       "mainEntityOfPage": {"@type": "WebPage", "@id": "https://neurotracee.github.io/pdf-privacy-masker/en/offline.html"}
@@ -85,6 +85,11 @@
 <h2>The one network call: a silent version check</h2>
 <p>At startup the program fetches a public repository page and reads a single version string, only to decide whether a newer release exists. Nothing else is requested: no analytics, no tracking, no advertising, no crash reporting, no login, and no upload endpoint.</p>
 <p>When that check fails — offline, timed out, blocked by a firewall — it is <strong>skipped silently</strong>. No dialog, no error, no retry; the program goes straight to the main window.</p>
+
+<h2>Offline + automatic batch: process many files with no network</h2>
+<p><strong>Offline</strong> does not only protect a single file — the entire <strong>automatic batch</strong> workflow works without internet too. Multi-select or drag several PDFs into the window at once: the app detects (using text layer or local OCR), redacts and exports them one by one on your own device, all with the network switched off.</p>
+<p>When batch export finishes, a summary panel shows how many files succeeded, how many failed and how many hits were redacted in total. Click any row in the summary to switch back to that file for review (its detections are already loaded locally, nothing is re-scanned); uncheck items or draw extra boxes and export again. All files in a batch share one replacement ledger, so the same name maps to the same pseudonym across files.</p>
+<div class="note">To process a whole folder unattended, you can also run the command-line <code>--cli</code> inside a system shell loop — again completely offline, with nothing ever sent out of your computer.</div>
 
 <h2>FAQ</h2>
 <h3>Will my PDF be uploaded to a server?</h3>

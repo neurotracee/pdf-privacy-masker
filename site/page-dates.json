@@ -1,10 +1,10 @@
 {
   "index.html": {
-    "fingerprint": "86f2bc11d50deb07",
+    "fingerprint": "ce811579c6f5102c",
     "date": "2026-12-24"
   },
   "en/index.html": {
-    "fingerprint": "d63f1d38f383b957",
+    "fingerprint": "bf6670506be50286",
     "date": "2026-12-24"
   },
   "limits.html": {
@@ -28,8 +28,8 @@
     "date": "2026-12-23"
   },
   "offline.html": {
-    "fingerprint": "5fdfeddd7ed32f01",
-    "date": "2026-12-23"
+    "fingerprint": "7cedd38df234a305",
+    "date": "2026-12-24"
   },
   "id-card.html": {
     "fingerprint": "2dbf7bc6ac9176c2",
@@ -40,8 +40,8 @@
     "date": "2026-12-23"
   },
   "en/offline.html": {
-    "fingerprint": "d4ea1aec8dd15ce6",
-    "date": "2026-12-23"
+    "fingerprint": "fc5ebd0e019bbdab",
+    "date": "2026-12-24"
   },
   "en/id-card.html": {
     "fingerprint": "9fb7ea5d96e439f2",
