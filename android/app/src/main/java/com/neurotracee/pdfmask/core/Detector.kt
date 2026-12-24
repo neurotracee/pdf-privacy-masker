@@ -128,6 +128,8 @@ object Detector {
         if (w.any { it in '0'..'9' }) return false
         if (w.any { !isHan(it) && it != '·' }) return false
         if (w in T.NAME_STOP || w in T.COMMON_WORD_STOP) return false
+        // 「于 / 按 + 时间/普通词」（于每月、于当月、按月…）不是人名
+        if (w[0] in "于按" && w.substring(1) in T.NAME_FALSE) return false
         if (w.last() in T.NAME_TAIL_HARD || w.last() in T.NAME_TAIL_BAD) return false
         if (w.length >= 3 && w.last() in T.NAME_TAIL_ROLE) return false
         // 占位姓名：「某」不是名用字，但整串「某」本身就是姓名占位写法
@@ -617,11 +619,12 @@ object Detector {
     // ① 下一行以字段/角色标签 + 冒号开头（「申请人：张伟」），行首是标签不是名字；
     // ② 上一行行尾已经是一条完整「标签 + 姓名」（「患者姓名：李方」），末字已是姓名尾字。
     private val crossLabelHead = Regex(
-        """^[\s\u3000]*(?:姓\s*名|患者姓名|学生姓名|员工姓名|申请人|被申请人|联系人|承办人|""" +
+        """^[\s\u3000]*(?:姓\s*名|患者姓名|学生姓名|员工姓名|申请人|申请单号|申请单|被申请人|联系人|承办人|""" +
             """出租方|承租方|出租人|承租人|借款人|出借人|原告|被告|第三人|证人|委托代理人|""" +
             """法定代理人|法定代表人|负责人|被保险人|投保人|持卡人|户\s*名|开户名|""" +
             """收件人|签收人|客户姓名|经办人|代理人|委托人)\s*[:：]"""
     )
+    private val crossApplyHead = Regex("""^[\s\u3000]*申请""")
     private val nameTailDone = Regex(
         """(?:姓\s*名|患者姓名|学生姓名|员工姓名|申请人|被申请人|联系人|承办人|""" +
             """出租方|承租方|出租人|承租人|借款人|出借人|原告|被告|第三人|证人|""" +
@@ -634,6 +637,7 @@ object Detector {
         val nt = nxt.text
         if (stripped.isEmpty() || nt.isEmpty()) return null
         if (crossLabelHead.containsMatchIn(nt)) return null
+        if (crossApplyHead.containsMatchIn(nt)) return null
         val endsCompound = T.COMPOUND_SURNAME.any { stripped.endsWith(it) }
         if (nameTailDone.containsMatchIn(stripped) && !endsCompound) return null
         // ③ 复姓折行（与桌面端 _name_across_lines 同构）：「原告：欧阳」+「志强，男…」
@@ -667,6 +671,7 @@ object Detector {
             }
         }
         val li = stripped.length - 1
+        if (stripped.endsWith("单") && li >= 1 && stripped[li - 1] in "请清账名") return null
         val tail = stripped[li]
         if (!isHan(tail)) return null
         val m = Regex("^[\\s\\u3000]*([\\u4e00-\\u9fa5]{1,2})").find(nt) ?: return null
@@ -1833,6 +1838,8 @@ object Detector {
         val out = mutableListOf<Finding>()
         val reHead = Regex("""^\s*([0-9]{1,2}\s*日?\s*(?:出生|生(?!\s*效|产|育|成|还|活)))""")
         val reTailDate = Regex("""((?:19|20)?[0-9]{2}\s*[年\-/\.]\s*[0-9]{1,2}\s*[月\-/\.]?)$""")
+        val reLabelEnd = Regex("""(?:出生日期|出生年月日|出生年月|生日|生\s*日|出\s*生\s*日\s*期|DOB)\s*[:：]?\s*$""", RegexOption.IGNORE_CASE)
+        val reWholeDate = Regex("""^\s*($DATE_BODY)\s*$""")
         for (i in 0 until page.lines.size - 1) {
             val line1 = page.lines[i]
             val line2 = page.lines[i + 1]
@@ -1840,6 +1847,20 @@ object Detector {
             val t2raw = line2.text
             val t2 = t2raw.trimStart()
             val body = t1.trimEnd()
+            // 标签在上一行末尾（「出生日期：」），下一行整行是日期值
+            if (reLabelEnd.containsMatchIn(body)) {
+                val m0 = reWholeDate.find(t2raw)
+                if (m0 != null) {
+                    val g0 = m0.groups[1]
+                    if (g0 != null) {
+                        val rr = spanRect(line2.chars, g0.range.first, g0.range.last + 1)
+                        if (rr != null) {
+                            out.add(Finding(page.index, Kind.BIRTH, g0.value, rr, "跨行:标签值分行"))
+                            continue
+                        }
+                    }
+                }
+            }
             // 第一种：日期完整、出生词被换行拆开（「…日」+「出生，」）
             if (t2.startsWith("生") || t2.startsWith("出生")) {
                 val m = RE_BIRTH_ACROSS.find(body)

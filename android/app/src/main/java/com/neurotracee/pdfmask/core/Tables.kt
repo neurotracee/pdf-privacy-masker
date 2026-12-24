@@ -50,6 +50,7 @@ val NAME_FALSE: Set<String> = setOf(
     "上月", "下月", "本月", "次月", "当月", "每月", "该月", "逐月", "本周", "上周", "下周", "该周", "逐周",
     "本年", "次年", "当年", "每年", "该年", "逐日", "全日", "半日",
     "法庭", "文书", "卷宗", "案卷", "款项", "条款",
+    "于每月", "于当月", "于每年", "于上月", "于下月", "于本周", "于下周",
 )
 
 /** 不是人名的常见词 */
@@ -489,7 +490,7 @@ val RE_AGE_3 = Regex(
 
 /** 地址（标签） */
 val RE_ADDR_LABEL = Regex(
-    """(?:家庭住址|现住址|通讯地址|联系地址|单位地址|邮寄地址|收货地址|户籍地址|注册地址|办公地址|居住地址|住\s*址|地\s*址|居住地)\s*[:：]?\s*([^\s]{4,80})"""
+    """(?:家庭住址|现住址|通讯地址|联系地址|单位地址|邮寄地址|收货地址|户籍地址|注册地址|办公地址|居住地址|住\s*址|地\s*址|居住地|坐落)\s*(?:/\s*(?:Address|Addr\.?|地址|住址))?\s*[:：]?\s*([^\s]{4,80})"""
 )
 
 /** 邮编：只认「邮编/邮政编码」后面的 6 位数字（单独 6 位数不乱打） */
@@ -504,7 +505,7 @@ val RE_POSTCODE_LABEL = Regex(
  * 再由 RE_ANY_LABEL 截断收口。与 Windows 端 pdfmask.RE_ADDR_FREE 对齐。
  */
 val RE_ADDR_FREE = Regex(
-    """(?:[\u4e00-\u9fa5]{2,8}(?:省|自治区|特别行政区))?[\u4e00-\u9fa5]{2,8}(?:市|自治州|地区)[\u4e00-\u9fa5]{1,8}(?:区|县|市|旗)[\u4e00-\u9fa5A-Za-z0-9]{1,20}(?:路|街|道|巷|胡同|大道|大街)[\u4e00-\u9fa5A-Za-z0-9]{0,12}[0-9]{1,5}\s*(?:号|弄)(?:[\u4e00-\u9fa5A-Za-z0-9\-]{0,60})?"""
+    """(?:[\u4e00-\u9fa5]{2,8}(?:省|自治区|特别行政区))?[\u4e00-\u9fa5]{2,8}(?:市|自治州|地区)[\u4e00-\u9fa5]{1,8}(?:区|县|市|旗)[\u4e00-\u9fa5A-Za-z0-9]{1,20}(?:路|街|道|巷|胡同|大道|大街)[\u4e00-\u9fa5A-Za-z0-9]{0,12}\s*[0-9]{1,5}\s*(?:号|弄)(?:[\u4e00-\u9fa5A-Za-z0-9\-\s]{0,60})?"""
 )
 
 /** 地址前半截：走到行尾还没出现门牌号（「…某道路前半段」「…河北大街西段98」）
@@ -665,7 +666,11 @@ val EN_DOC_WORDS: Set<String> = setOf(
     "six", "years", "experience", "given", "names", "surname", "nationality", "passport", "sex", "dateof",
     "issue", "expiry", "mrz", "issuing", "authority", "signature", "stamp", "leasing", "property",
     "director", "executive", "chief", "officer", "managing", "referees", "available", "request",
-    "availableuponrequest", "professionalsummary"
+    "availableuponrequest", "professionalsummary",
+    "invoice", "invoices", "billing", "subtotal", "price", "prices", "amount", "amounts",
+    "quantity", "qty", "tax", "discount", "total", "balance", "currency", "description",
+    "item", "items", "pharmacy", "preferred", "drugstore", "chemist", "prescription",
+    "business", "analytics", "analysis", "economics"
 )
 
 val EN_ORG_SUFFIX: Set<String> = setOf(
@@ -699,7 +704,7 @@ val RE_EN_TITLE_CAPS = Regex(
     """(?<![${EN_U}${EN_L}'’\-])(?:(?:MR|MRS|MS|DR|PROF|HON|SEN|GOV|LT|COL|REV|SGT|CAPT|GEN|MAJ|MISS)\.\s+)+((?:${EN_CAPS}\s+){0,2}${EN_CAPS}(?:\s+${EN_CAPS}){0,3})"""
 )
 val RE_EN_CAPS_SINGLE = Regex(
-    """(?i:(?:Mr\.|Mrs\.|Ms\.|Dr\.|tenant|landlord|applicant|employee|witness|name|surname|given\s+names?|signed\s+by|contact|supervisor|superior|manager|director|officer|guardian|spouse|parent|referee|reference|emergency\s+contact))\s*[:：]?\s*([${EN_U}]{4,20})(?![${EN_U}A-Za-z])"""
+    """(?i:(?:applicant\s+names?|employee\s+names?|full\s+names?|family\s+names?|patient\s+names?|customer\s+names?|given\s+names?|Mr\.|Mrs\.|Ms\.|Dr\.|tenant|landlord|applicant|employee|witness|name|surname|signed\s+by|contact|supervisor|superior|manager|director|officer|guardian|spouse|parent|referee|reference|emergency\s+contact))\s*[:：]?\s*([${EN_U}]{4,20})(?![${EN_U}A-Za-z])"""
 )
 val RE_EN_TITLE = Regex(
     """(?<![${EN_U}${EN_L}'’\-])(?:(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof|Hon|Sen|Gov|Lt|Col|Rev|Sgt|Capt|Gen|Maj|Fr)\.\s+)+((?:(?:$EN_PARTICLE)\s+){0,2}$EN_WORD(?:\s+$EN_WORD){0,3})"""
@@ -746,7 +751,7 @@ val RE_EN_SSN_LABEL = Regex(
 )
 val RE_EN_DL = Regex("""(?<![A-Za-z0-9])[A-Z]{2}-[A-Z]\d{7}(?![A-Za-z0-9])""")
 val RE_EN_DL_LABEL = Regex(
-    """(?i:\bDriver'?s?\s+Licen[cs]e(?:\s*(?:No\.?|Number))?)\s*[:：]?\s*([A-Z0-9][A-Z0-9\-]{5,17})"""
+    """(?i:\bDriver'?s?\s+Licen[cs]e(?:\s*(?:No\.?|Number))?)\s*[:：]?\s*(?:[-–—]\s*)?([A-Z0-9][A-Z0-9\-]{5,17})"""
 )
 val RE_EN_PASSPORT = Regex(
     """(?i:\b(?:Passport\s*(?:No\.?|Number)?|PASSPORT\s*NO))\s*[:：]?\s*((?=[A-Z0-9]*[0-9])[A-Z0-9]{6,9})(?![A-Za-z0-9])"""

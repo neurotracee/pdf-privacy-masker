@@ -325,10 +325,10 @@ Windows、安卓、Linux 三端规则与版本号相同；上面那张手机演�
 | 情况 | Gitee（国内推荐） | GitHub（权威源） | CNB（国内全量镜像） | AtomGit（国内全量镜像） |
 | --- | --- | --- | --- | --- |
 | **最新版**（四件安装包 + macOS 两包） | [releases/latest](https://gitee.com/bio234/pdf-privacy-masker/releases/latest)：exe、MSIX、apk、AppImage、macOS 两包、`SHA256SUMS.txt` 都在 | [releases/latest](https://github.com/neurotracee/pdf-privacy-masker/releases/latest)：同一版本，附件齐全 | [releases/latest](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases/latest)：同一版本，附件齐全 | [releases/latest](https://atomgit.com/neurotracee/pdf-privacy-masker/releases/latest)：同一版本，附件齐全 |
-| **最近三版**（最新版 + 前两版） | 同样保留全部安装包，从 [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) 找对应 tag | 同一版本，附件齐全 | 全部历史版本附件齐全 | 全部历史版本附件齐全 |
+| **最近两版**（最新版 + 前一版） | 同样保留全部安装包，从 [releases](https://gitee.com/bio234/pdf-privacy-masker/releases) 找对应 tag | 同一版本，附件齐全 | 全部历史版本附件齐全 | 全部历史版本附件齐全 |
 | **更早版本** | 只有更新说明，无安装包 | [全部历史版本](https://github.com/neurotracee/pdf-privacy-masker/releases)；指定 tag：`https://github.com/neurotracee/pdf-privacy-masker/releases/tag/v<版本号>` | [全部历史版本](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) | [全部历史版本](https://atomgit.com/neurotracee/pdf-privacy-masker/releases) |
 
-> Gitee 的 Release 附件总额度只有 1 GB（所有历史版本累计），所以只保留**最近三版**（最新版 + 前两版，约 780 MB）的全部安装包；更早的安装包去 GitHub 取（国内可走 [CNB 全量镜像](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) 或 [AtomGit 全量镜像](https://atomgit.com/neurotracee/pdf-privacy-masker/releases)），更新说明都保留。**最新版四件安装包都在 Gitee，没有哪个平台被挪走。**
+> Gitee 的 Release 附件总额度只有 1 GB（所有历史版本累计），所以只保留**最近两版**（最新版 + 前一版，约 870 MB）的全部安装包；更早的安装包去 GitHub 取（国内可走 [CNB 全量镜像](https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases) 或 [AtomGit 全量镜像](https://atomgit.com/neurotracee/pdf-privacy-masker/releases)），更新说明都保留。**最新版的全部安装包（含 macOS 两包）都在 Gitee，没有哪个平台被挪走。**
 
 <a id="windows-下载"></a>
 

@@ -1,3 +1,110 @@
+# 1.4.12.21（2026-12-24）
+
+**中文** | [English](#141221)
+
+更新级别：建议（地址与跨行字段识别修复、英文单据误伤降噪与六端同步）
+
+> **一句话**：修复中文地址在「街道」后提前截断、门牌楼栋尾段残留；修复出生日期标签与日期值跨行时漏检；补全低清扫描件英文全大写姓名与驾照号识别；减少英文发票/药房/学科词和中文「于每月」类词组误当姓名；六端同步发布。
+
+> 装之前请看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)。
+
+## 1. 修复：中文地址「街道 + 门牌号」之间带空格时提前截断（Windows / Linux / macOS / 安卓）
+
+- 地址里「街道」与门牌数字之间、以及号院/单元/楼栋之间带空格（例如「××街道 55 号院 4 单元」这类排版）时，以前只遮到「街道」，后面的门牌、单元、室号残留在明文里。
+- 现在整条地址连续遮罩到底；同时支持「住址 / Address」这类中英双语标签和「坐落」类合同字段标签后的整段地址识别。
+
+## 2. 修复：出生日期标签与值跨行时漏检（Windows / Linux / macOS / 安卓）
+
+- 「出生日期」标签排在上一行行末、完整日期值独占下一行时，现在会跨行续接，把下一行的日期值整体打码（文字层与扫描件 OCR 行都支持）。
+
+## 3. 修复：低清扫描件英文全大写姓名与驾照号漏检（Windows / Linux / macOS / 安卓）
+
+- OCR 把英文姓名两个大写单词之间的空格吞掉、连成一个全大写长词时，在「姓名」类字段标签（含 Applicant Name 等复合标签）后也能整段识别并打码。
+- 驾照号标签与号码之间被 OCR 多识别出一个短横时，现在能正确捕获号码主体并打码。
+
+## 4. 修复：单据标题、药房词与学科词误当英文姓名（Windows / Linux / macOS / 安卓）
+
+- 英文发票的标题、发票号前缀、表头价格列，患者表单里的「Preferred Pharmacy」类标签与药房名中的药房词，以及简历副标题里的学科分析类词组，不再被当成英文人名打码；真实英文姓名仍正常识别。
+
+## 5. 修复：介词时间组合与单据表头跨行误拼中文姓名（Windows / Linux / macOS / 安卓）
+
+- 合同正文里「于每月 / 于当月」这类介词加时间词的组合，不再被当成中文姓名遮掉。
+- 上一行末尾是单据词「单」、下一行以「申请」或「申请单号」类表头开头时，不再跨行拼出假姓名去误遮表头首字。
+
+## 6. 修复：宽字距扫描件英文地址末尾字符残留（Windows / Linux / macOS / 安卓）
+
+- 扫描件字母间距拉得很宽时，OCR 容易漏掉或挤偏行尾最后一个字符；地址灰块右侧的余量相应加大，确保末尾门牌/单元号数字完整盖住，不再留半个字在框外。
+
+## 7. 说明：六端同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1221.0）、Linux AppImage、Android APK、WinGet 清单与 macOS 便携包统一为 1.4.12.21。
+
+## 安装包与校验
+
+- Windows 便携版：`PDFPrivacyMasker-1.4.12.21.exe`
+- Windows 商店包：`PDFPrivacyMasker_1.4.1221.0_x64.msix`
+- Linux：`PDFPrivacyMasker-1.4.12.21-x86_64.AppImage`
+- Android：`PDFPrivacyMasker-1.4.12.21-arm64.apk`
+- macOS（Apple Silicon）：`PDFPrivacyMasker-1.4.12.21-macos-arm64.zip`
+- macOS（Intel）：`PDFPrivacyMasker-1.4.12.21-macos-x64.zip`
+- 校验值：`SHA256SUMS.txt`（Linux 另有 `SHA256SUMS-linux.txt`）
+
+---
+
+<a id="141221"></a>
+## English
+
+**English** | [中文](#141221)
+
+Update level: recommended (address and cross-line field fixes, English form word false-positive cleanup; all six platforms)
+
+> **In one line**: Fixes Chinese addresses being cut off right after the street word, cross-line birth dates being missed, all-caps English names and driver's license numbers on low-resolution scans, and false name matches on invoice/pharmacy/subject words and certain Chinese time phrases; shipped together across all six platforms.
+
+> Before installing, read [Before You Install](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md).
+
+## 1. Fixed: Chinese address cut off after the street word when spaces follow (Windows / Linux / macOS / Android)
+
+- When a space separates the street word from the house number, or separates the compound/unit/building numbers (e.g. "…Street 55, Compound 4, Unit 701" in Chinese spacing), redaction used to stop at the street word and leave the numbers visible.
+- The full address is now masked continuously, and bilingual labels ("住址 / Address") plus contract wording ("坐落") are recognized as whole address segments.
+
+## 2. Fixed: birth date missed when label and value wrap onto two lines (Windows / Linux / macOS / Android)
+
+- When the birth-date label sits at the end of one line and the complete date value occupies the next line alone, the date on the next line is now masked as a whole (both text-layer PDFs and OCR lines on scans).
+
+## 3. Fixed: all-caps English name and driver's license number missed on low-dpi scans (Windows / Linux / macOS / Android)
+
+- When OCR drops the space inside an all-caps English name and merges it into one long token, it is now recognized after name labels (including compound labels like "Applicant Name") and redacted.
+- A stray dash misread by OCR between a driver's license label and its number is now skipped so the license number itself is captured.
+
+## 4. Fixed: invoice headers, pharmacy words and subject phrases misread as English names (Windows / Linux / macOS / Android)
+
+- Invoice titles, invoice-number prefixes and price column headers, "Preferred Pharmacy" style labels and pharmacy names on patient forms, and academic subject phrases in resume subtitles are no longer masked as personal names; real English names are still detected.
+
+## 5. Fixed: Chinese preposition-time phrases and cross-line form headers misread as names (Windows / Linux / macOS / Android)
+
+- Time phrases such as "at the beginning of every month" patterns with Chinese prepositions are no longer masked as personal names.
+- A form-header ending in the Chinese character for "form" on one line no longer combines across the line break with the leading character of a following "application number" label to create a false name over the header.
+
+## 6. Fixed: trailing character of wide-tracked scanned address left uncovered (Windows / Linux / macOS / Android)
+
+- On scans with wide letter spacing, OCR can drop or misplace the last glyph of an address. The right margin of the address mask is widened so a trailing unit/street number (such as the digit after "Suite") is fully covered.
+
+## 7. Six platforms in sync
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1221.0), Linux AppImage, Android APK, WinGet manifests and macOS portable zips are all version 1.4.12.21.
+
+## Packages and checksums
+
+- Windows portable: `PDFPrivacyMasker-1.4.12.21.exe`
+- Microsoft Store package: `PDFPrivacyMasker_1.4.1221.0_x64.msix`
+- Linux: `PDFPrivacyMasker-1.4.12.21-x86_64.AppImage`
+- Android: `PDFPrivacyMasker-1.4.12.21-arm64.apk`
+- macOS (Apple Silicon): `PDFPrivacyMasker-1.4.12.21-macos-arm64.zip`
+- macOS (Intel): `PDFPrivacyMasker-1.4.12.21-macos-x64.zip`
+- Checksums: `SHA256SUMS.txt` (Linux also has `SHA256SUMS-linux.txt`)
+
+---
+
 # 1.4.12.20（2026-12-23）
 
 **中文** | [English](#141220)

@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.20"
+VERSION = "1.4.12.21"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -320,6 +320,7 @@ NAME_FALSE |= set("""
 上月 下月 本月 次月 当月 每月 该月 逐月 本周 上周 下周 该周 逐周
 本年 次年 当年 每年 该年 逐日 全日 半日
 法庭 文书 卷宗 案卷 款项 条款
+于每月 于当月 于每年 于上月 于下月 于本周 于下周
 """.split())
 NAME_STOP |= NAME_FALSE
 
@@ -907,7 +908,8 @@ RE_AGE_3 = re.compile(r"(?<![0-9])([0-9]{1,3})\s*岁(?![数])")
 
 RE_ADDR_LABEL = re.compile(
     r"(?:家庭住址|现住址|通讯地址|联系地址|单位地址|邮寄地址|收货地址|户籍地址|注册地址|办公地址|"
-    r"居住地址|住\s*址|地\s*址|居住地)\s*[:：]?\s*([^\s]{4,80})"
+    r"居住地址|住\s*址|地\s*址|居住地|坐落)"
+    r"\s*(?:/\s*(?:Address|Addr\.?|地址|住址))?\s*[:：]?\s*([^\s]{4,80})"
 )
 # 邮编：只认字段名后面的 6 位数字。单独一个 6 位数字可能是金额、编号、
 # 日期片段，不能满页乱打；有「邮编/邮政编码」标签才动手。
@@ -928,11 +930,12 @@ RE_ADDR_FREE = re.compile(
     r"(?:[\u4e00-\u9fa5]{2,8}(?:省|自治区|特别行政区))?[\u4e00-\u9fa5]{2,8}(?:市|自治州|地区)"
     r"[\u4e00-\u9fa5]{1,8}(?:区|县|市|旗)"
     + _ADDR_STREET +
-    r"[0-9]{1,5}\s*(?:号|弄)"
+    r"\s*[0-9]{1,5}\s*(?:号|弄)"
     # 尾段原来只吃 30 字，「朱雀大街南段56号紫郡长安小区9号楼2单元1301室」
     # 正好在 30 字处被切断，最后「1室」原样留在页面上。放到 60 字，
-    # 再由 _clip_value 式的标签截断收口。
-    r"(?:[\u4e00-\u9fa5A-Za-z0-9\-]{0,60})?"
+    # 再由 _addr_tail（「的」/字段标签/句末标点）收口。门牌与楼栋号之间常有
+    # 空格（「街道 55 号院 4 单元 701」），尾段同样允许空格，避免只遮到「街道」。
+    r"(?:[\u4e00-\u9fa5A-Za-z0-9\-\s]{0,60})?"
 )
 # 走到行尾还没出现门牌号（「…某道路前半段」「…河北大街西段98」）：扫描件折行
 # 极常见，号码在下一行开头。这种没有号的前半截单靠 RE_ADDR_FREE 匹配不上，
@@ -1129,6 +1132,9 @@ def _name_ok(word, ctx="weak", allow_ocr=True):
     if not all(_is_han(c) for c in w):
         return False
     if w in NAME_STOP or w in COMMON_WORD_STOP:
+        return False
+    # 「于 / 按 + 时间/普通词」（于每月、于当月、按月…）不是人名
+    if w[0] in "于按" and w[1:] in NAME_FALSE:
         return False
     if w[-1] in NAME_TAIL_HARD or w[-1] in NAME_TAIL_BAD:
         return False
@@ -1464,6 +1470,9 @@ infrastructure programming development application web mobile engineer six years
 given names surname nationality passport sex dateof issue expiry mrz issuing authority
 signature stamp leasing property management director executive chief officer managing
 references referees available request availableuponrequest
+invoice invoices billing subtotal price prices amount amounts quantity qty tax discount total
+balance currency description item items pharmacy preferred drugstore chemist prescription
+business analytics analysis economics
 """.split())
 
 EN_ORG_SUFFIX = set("""
@@ -1501,8 +1510,12 @@ RE_EN_TITLE_CAPS = re.compile(
 )
 # 标签/称谓后的全大写单串（OCR 把 JOHNSMITH 连写的场景）
 RE_EN_CAPS_SINGLE = re.compile(
-    r"(?i:(?:Mr\.|Mrs\.|Ms\.|Dr\.|tenant|landlord|applicant|employee|witness|name|"
-    r"surname|given\s+names?|signed\s+by|contact|supervisor|superior|manager|director|"
+    # 复合标签必须排在 applicant / name 等裸标签之前：否则 APPLICANT NAME: XXX
+    # 会先被裸 applicant 吃掉、误把 NAME 当值（NAME 又在词表里被拒），导致真值漏检。
+    r"(?i:(?:applicant\s+names?|employee\s+names?|full\s+names?|family\s+names?|"
+    r"patient\s+names?|customer\s+names?|given\s+names?|"
+    r"Mr\.|Mrs\.|Ms\.|Dr\.|tenant|landlord|applicant|employee|witness|name|"
+    r"surname|signed\s+by|contact|supervisor|superior|manager|director|"
     r"officer|guardian|spouse|parent|referee|reference|emergency\s+contact))"
     r"\s*[:：]?\s*([%s]{4,20})(?![%sA-Za-z])" % (_EN_U, _EN_U)
 )
@@ -1584,7 +1597,8 @@ RE_EN_SSN_LABEL = re.compile(
 RE_EN_DL = re.compile(r"(?<![A-Za-z0-9])[A-Z]{2}-[A-Z]\d{7}(?![A-Za-z0-9])")
 # 驾照标签兜底：Driver License: D1234567 / Driver's License: NY-123-45-6789
 RE_EN_DL_LABEL = re.compile(
-    r"(?i:\bDriver'?s?\s+Licen[cs]e(?:\s*(?:No\.?|Number))?)\s*[:：]?\s*([A-Z0-9][A-Z0-9\-]{5,17})"
+    # OCR 常在值前多识一个短横（「LICENSE NO: -M1234567」），短横放在捕获组外
+    r"(?i:\bDriver'?s?\s+Licen[cs]e(?:\s*(?:No\.?|Number))?)\s*[:：]?\s*(?:[-–—]\s*)?([A-Z0-9][A-Z0-9\-]{5,17})"
 )
 # 护照号：Passport No: E12345678 / C01X00T47；MRZ 行 P<SCHMITZ<<ANNA...
 RE_EN_PASSPORT = re.compile(
@@ -2222,7 +2236,7 @@ def _addr_wrap_findings(text, entries, nxt_text, nxt_entries, pno):
 # ② 上一行行尾已经是一条完整「标签 + 姓名」（「患者姓名：李方」），末字已是姓名尾字，
 #    再拿它跟下一行首字拼「方申」就会误打正文。
 _CROSS_LABEL_HEAD = re.compile(
-    r"^[\s\u3000]*(?:姓\s*名|患者姓名|学生姓名|员工姓名|申请人|被申请人|联系人|承办人|"
+    r"^[\s\u3000]*(?:姓\s*名|患者姓名|学生姓名|员工姓名|申请人|申请单号|申请单|被申请人|联系人|承办人|"
     r"出租方|承租方|出租人|承租人|借款人|出借人|原告|被告|第三人|证人|委托代理人|"
     r"法定代理人|法定代表人|负责人|被保险人|投保人|持卡人|户\s*名|开户名|"
     r"收件人|签收人|客户姓名|经办人|代理人|委托人)\s*[:：]"
@@ -2285,6 +2299,9 @@ def _name_across_lines(text, entries, nxt_text, nxt_entries):
     if not nxt_text or not nxt_entries:
         return None
     if _CROSS_LABEL_HEAD.match(nxt_text or ""):
+        return None
+    # 下一行以「申请」开头（如「申请单号:…」）是单据表头，行首「申」不是名字
+    if re.match(r"^[\s\u3000]*申请", nxt_text or ""):
         return None
     _st_now = (text or "").rstrip()
     if _NAME_TAIL_DONE.search(_st_now) and not any(
@@ -2360,6 +2377,9 @@ def _name_across_lines(text, entries, nxt_text, nxt_entries):
                     "_suppress_name": _cs}
     # ② 普通跨行姓名：本行最后一个汉字是姓氏（或复姓末字），下一行开头是 1~2 个名用字
     li = len(stripped) - 1
+    # 表头「…申请单 / 清单 / 账单」末尾的「单」是单据词，不是姓氏
+    if stripped.endswith("单") and li >= 1 and stripped[li - 1] in "请清账名":
+        return None
     tail = stripped[li]
     if not _is_han(tail) or li >= len(entries):
         return None
@@ -3657,10 +3677,11 @@ def _spread_confirmed_names(doc, findings, ocr_lines=None):
     return findings + extra
 
 
-def _scan_birth_across_lines(lines, pno):
+def _scan_birth_across_lines(lines, pno, ocr=False):
     """「1996年3月24日出 / 生，女」——「出生」被换行拆开时，逐行扫描会整条漏掉。
 
     这里检查相邻两行：上一行以日期结尾、下一行以「生」开头，就按出生日期处理。
+    另收「出生日期：」独占行尾、完整日期值独占下一行开头的跨行排版。
     """
     out = []
     for i in range(len(lines) - 1):
@@ -3668,6 +3689,19 @@ def _scan_birth_across_lines(lines, pno):
         t2raw, e2 = lines[i + 1]
         t2 = t2raw.lstrip()
         body = t1.rstrip()
+        # 标签在上一行末尾（「出生日期：」），下一行整行是日期值
+        if re.search(r"(?:出生日期|出生年月日|出生年月|生日|生\s*日|出\s*生\s*日\s*期|DOB)\s*[:：]?\s*$",
+                     body, re.I):
+            md0 = re.fullmatch(r"\s*(%s)\s*" % DATE_BODY, t2raw)
+            if md0:
+                rr = _span_rect(e2, md0.start(1), md0.end(1))
+                if rr is not None:
+                    f0 = {"type": "birth", "text": md0.group(1), "rect": rr, "page": pno,
+                          "note": "跨行:标签值分行"}
+                    if ocr:
+                        f0["src"] = "ocr"
+                    out.append(f0)
+                    continue
         # 第一种：日期完整、出生词被换行拆开（「…日」+「出生，」/「…日出」+「生，」）
         if t2.startswith("生") or t2.startswith("出生"):
             m = re.search(r"(%s)\s*出?$" % DATE_BODY, body)
@@ -4207,6 +4241,8 @@ def detect(doc, only_pages=None, use_ocr=True, job=None, engine=None, force_ocr=
         for f in _scan_birth_across_lines(text_lines, pno):
             f["rect"] = _to_page_rect(f["rect"], page)
             findings.append(f)
+        for f in _scan_birth_across_lines(lines[ocr_from:], pno, ocr=True):
+            findings.append(f)
         for f in _scan_name_columns(text_lines, pno):
             f["rect"] = _to_page_rect(f["rect"], page)
             findings.append(f)
@@ -4229,12 +4265,12 @@ def detect(doc, only_pages=None, use_ocr=True, job=None, engine=None, force_ocr=
             h = max(1.0, float(r.height))
             f["rect"] = Rect(r.x0 - h * 45 / 100, r.y0, r.x1 + h * 82 / 100, r.y1)
         elif f.get("type") == "address" and f.get("src") == "ocr":
-            # 住址的最后一个字（「号/室/栋」）常被检测框裁掉半个字身、露在框外
-            # （第三轮 R06 聊天截图、R20 身份证复印图里那个「号」）。住址右侧
-            # 通常接着空白或行尾，往右补 0.62 字高最多少盖一截空白或标点。
+            # 住址的最后一个字（「号/室/栋」或宽字距末尾门牌「Suite 4」的「4」）
+            # 常被检测框裁掉/丢掉一整个字身、露在框外。住址右侧通常接着空白
+            # 或行尾，往右补约 1.4 字高（含 OCR 末字框偏窄 + 大字母间距余量）。
             r = f["rect"]
             h = max(1.0, float(r.height))
-            f["rect"] = Rect(r.x0 - h * 0.08, r.y0, r.x1 + h * 62 / 100, r.y1)
+            f["rect"] = Rect(r.x0 - h * 0.08, r.y0, r.x1 + h * 1.4, r.y1)
     findings = _dedupe(findings)
     findings = _dedupe(_spread_confirmed_names(doc, findings, ocr_lines))
     # 疑似人名：证据不足、默认不打码，但列出来让用户一眼确认
