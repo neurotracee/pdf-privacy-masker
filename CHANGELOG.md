@@ -30,9 +30,10 @@
 - 补全 macOS .app 图标（多尺寸 ICNS），应用在访达/启动台中显示自己的图标。
 - 全项目统一「macOS」写法。
 
-## 4. 桌面端 PDF 内核升级至 PyMuPDF 2.3（Windows / Linux / macOS）
+## 4. 桌面端 PDF 内核升级至 PyMuPDF 2.3（Windows / Linux / macOS Apple Silicon）
 
 - 升级 PyMuPDF 1.28.2 → 2.3，修复文字层处理与渲染相关问题；打包时继续剔除用不到的版面分析模型，安装包体积保持精简。
+- macOS Intel（x86_64）特别说明：PyMuPDF 官方从 2.0 起只发布 macOS arm64 预编译包、不再提供 x86_64 预编译包，**Intel 官方支持的最高版本为 1.28.2**，因此 Intel 包已使用官方支持的最高内核 1.28.2（识别规则与各端一致）。
 - 桌面端检查更新、IP 归属查询与模型下载统一使用带 CA 证书的 SSL 上下文。
 
 ## 5. 第三方许可与版权声明补齐
@@ -90,9 +91,10 @@ Update level: recommended (batch-6 bilingual edge-case fixes, redesigned update 
 - Added the macOS .app icon (multi-size ICNS) so Finder and Launchpad show the app's own icon.
 - Unified "macOS" spelling throughout the project.
 
-## 4. Desktop PDF engine upgraded to PyMuPDF 2.3 (Windows / Linux / macOS)
+## 4. Desktop PDF engine upgraded to PyMuPDF 2.3 (Windows / Linux / macOS Apple Silicon)
 
 - Upgraded PyMuPDF 1.28.2 → 2.3 with text-layer and rendering fixes; unused layout-analysis models remain excluded from packages to keep installers small.
+- Note for macOS Intel (x86_64): PyMuPDF only ships macOS arm64 prebuilt wheels starting from 2.0 and no longer publishes x86_64 wheels; **1.28.2 is the highest officially supported version on Intel**, so the Intel package uses 1.28.2 (recognition rules are identical across platforms).
 - Update checks, IP-region lookup and model downloads now share an SSL context with CA certificates.
 
 ## 5. Third-party licenses and copyright notices completed

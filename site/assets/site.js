@@ -120,6 +120,7 @@ const I18N = {
     "platforms.ad":"打开应用的主界面、打码实际效果与按页导出，三屏一次看全。输出为图片型 PDF，文字层彻底不可恢复。",
     "platforms.linux":"Linux：AppImage 单文件（Ubuntu 22.04 及以上，x86_64），点上方「Linux 下载」即可，识别规则与另外三个平台完全一致。",
     "platforms.mac":"macOS：便携 zip（macOS 11 及以上；Apple Silicon 与 Intel 各一份，各约 75 MB），解压后把「PDF隐私打码工具.app」拖进「应用程序」。未做 Apple 开发者签名与公证，首次打开请右键（或 Control 点按）→「打开」→ 再点「打开」，之后正常双击即可；更新走程序内「检查更新」，下载新 zip 替换旧 .app。",
+    "platforms.macEngine": "Intel 版（macOS x86_64）说明：PyMuPDF 官方从 2.0 起只提供 macOS Apple Silicon（arm64）预编译包，不再提供 Intel（x86_64）预编译包，Intel 官方支持的最高版本为 1.28.2。因此 Intel 包已使用官方支持的最高内核 1.28.2（Apple Silicon 包为 2.3），识别规则、界面功能与其余各端完全一致。",
 
     "shots.c1":"左：原始文档。右：打码后。普通日期、金额、车牌（无归属语境时）原样保留。",
     "shots.c2":"保存位置、更新源、界面语言都在设置里，勾选即可。",
@@ -364,6 +365,7 @@ const I18N = {
     "platforms.ad":"Home screen, actual masking result, and page-by-page export — all three screens at a glance. Output is image-based PDF, so the text layer cannot be recovered.",
     "platforms.linux":"Linux: single-file AppImage (Ubuntu 22.04+, x86_64), download it from the Linux button above; exactly the same detection rules as the other three platforms.",
     "platforms.mac":"macOS: portable zip (macOS 11+; separate Apple Silicon and Intel builds, ~75 MB each). Unzip and drag \"PDF隐私打码工具.app\" into Applications. It is not signed or notarized with an Apple Developer ID: on first launch, right-click (or Control-click) → Open → Open again; after that it launches with a normal double-click. Updates go through Check for updates in the app, which downloads a new zip and replaces the old .app.",
+    "platforms.macEngine": "Intel Mac note (PDF engine): PyMuPDF officially ships prebuilt wheels for macOS x86_64 only up to 1.28.2; versions 2.0–2.3 ship Apple Silicon (arm64) wheels only. So the Intel build uses PyMuPDF 1.28.2 — the highest officially supported version on Intel — while the Apple Silicon build uses 2.3. Recognition rules and UI features are identical across platforms.",
 
     "shots.c1":"Left: original. Right: redacted. Ordinary dates, amounts and plates without owner context stay as they are.",
     "shots.c2":"Save path, update source and language live in Settings — just check a box.",

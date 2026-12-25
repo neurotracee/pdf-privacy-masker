@@ -562,6 +562,7 @@
       </div>
       <p class="pnote" data-i18n="platforms.linux">Linux: single-file AppImage (Ubuntu 22.04+, x86_64), download it from the Linux button above; exactly the same detection rules as the other three platforms.</p>
       <p class="pnote" data-i18n="platforms.mac">macOS: portable zip (macOS 11+; separate Apple Silicon and Intel builds, ~75 MB each). Unzip and drag "PDF隐私打码工具.app" into Applications. It is not signed or notarized with an Apple Developer ID: on first launch, right-click (or Control-click) → Open → Open again; after that it launches with a normal double-click. Updates go through Check for updates in the app, which downloads a new zip and replaces the old .app.</p>
+      <p class="pnote" data-i18n="platforms.macEngine">Intel Mac note (PDF engine): PyMuPDF officially ships prebuilt wheels for macOS x86_64 only up to 1.28.2; versions 2.0–2.3 ship Apple Silicon (arm64) wheels only. So the Intel build uses PyMuPDF 1.28.2 — the highest officially supported version on Intel — while the Apple Silicon build uses 2.3. Recognition rules and UI features are identical across platforms.</p>
     </section>
   </div>
 
@@ -1227,6 +1228,6 @@
 </footer>
 
 
-<script src="../assets/site.js?v=328e8d3c"></script>
+<script src="../assets/site.js?v=98bab8c4"></script>
 <script src="../assets/dl.js"></script></body>
 </html>

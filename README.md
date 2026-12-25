@@ -368,6 +368,7 @@ winget install --id Neurotracee.PDFPrivacyMasker
 2. 解压得到「PDF隐私打码工具.app」，拖进「应用程序」即可，无需安装、无需 Python。
 3. **首次打开**：包没有 Apple 开发者签名与公证，直接双击会被系统拦下——请右键（或按住 Control 点按）→「打开」→ 再点「打开」，之后就能正常双击启动。
 4. 系统要求 macOS 11 及以上；更新走程序内「检查更新」，会下载新的 zip 并替换旧的 .app。
+5. **PDF 内核说明（Intel 版）**：PyMuPDF 官方从 2.0 起只提供 macOS Apple Silicon（arm64）预编译包，不再提供 Intel（x86_64）预编译包，Intel 官方支持的最高版本为 1.28.2。因此 Intel 包已使用官方支持的最高内核 1.28.2（Apple Silicon 包为 2.3），识别规则、界面功能与其余各端完全一致。
 
 ### 之五：从源码运行
 
@@ -584,7 +585,7 @@ macOS 便携包（.app）：需在 macOS 上执行 `pip install -r requirements.
 
 | 依赖                                                 | 版本     | 许可                          |
 | -------------------------------------------------- | ------ | --------------------------- |
-| [PyMuPDF](https://pymupdf.readthedocs.io/) / MuPDF | 2.3.x | **AGPL-3.0** 或 Artifex 商业许可 |
+| [PyMuPDF](https://pymupdf.readthedocs.io/) / MuPDF | 2.3.x（macOS Intel 版为官方支持的最高版 1.28.2） | **AGPL-3.0** 或 Artifex 商业许可 |
 | [Pillow](https://python-pillow.org/)               | 13.x   | HPND（类似 MIT）                |
 | [PyInstaller](https://pyinstaller.org/)            | 6.x    | GPL-2.0-or-later，含打包例外条款    |
 | [ONNX Runtime](https://onnxruntime.ai/)（仅本地 OCR 用） | 1.31.x | MIT                        |
@@ -1009,6 +1010,7 @@ Two permissions, both for updates only: `INTERNET` and `REQUEST_INSTALL_PACKAGES
 2. Unzip it to get "PDF隐私打码工具.app" and drag it into Applications — no installer, no Python needed.
 3. **First launch**: the build is not signed or notarized with an Apple Developer ID, so a plain double-click will be blocked. Right-click (or Control-click) → Open → Open again; after that it launches normally.
 4. Requires macOS 11 or later. In-app "Check for updates" downloads a new zip and replaces the old .app.
+5. **PDF engine note (Intel build)**: PyMuPDF officially ships prebuilt wheels for macOS x86_64 only up to 1.28.2; versions 2.0–2.3 ship Apple Silicon (arm64) wheels only. So the Intel build uses PyMuPDF 1.28.2 — the highest officially supported version on Intel — while the Apple Silicon build uses 2.3. Recognition rules and UI features are identical across platforms.
 
 ### Option 5: Run from source
 
@@ -1217,7 +1219,7 @@ Many detection rules were written against Chinese documents and simply fail when
 
 | Dependency | Version | License |
 | --- | --- | --- |
-| [PyMuPDF](https://pymupdf.readthedocs.io/) / MuPDF | 2.3.x | **AGPL-3.0** or Artifex commercial license |
+| [PyMuPDF](https://pymupdf.readthedocs.io/) / MuPDF | 2.3.x (macOS Intel uses latest officially supported 1.28.2) | **AGPL-3.0** or Artifex commercial license |
 | [Pillow](https://python-pillow.org/) | 13.x | HPND (similar to MIT) |
 | [PyInstaller](https://pyinstaller.org/) | 6.x | GPL-2.0-or-later with packaging exception |
 | [ONNX Runtime](https://onnxruntime.ai/) (local OCR only) | 1.31.x | MIT |
