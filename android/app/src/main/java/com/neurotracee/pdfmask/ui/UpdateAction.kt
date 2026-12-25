@@ -1,6 +1,7 @@
 package com.neurotracee.pdfmask.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -156,49 +159,47 @@ internal fun UpdateActionBlock(
     }
 
     Column(Modifier.fillMaxWidth()) {
-        // ---- 状态说明 ----
-        Text(
-            when {
-                downloading -> T(
-                    "正在下载 v" + r.latest + "… " + percent + "%（不用离开这个页面，下完直接弹出安装）",
-                    "Downloading v" + r.latest + "… " + percent + "% — stay here, the installer opens by itself"
-                )
-                needPerm -> T(
-                    "安装包已经下好了，但系统还没允许本应用「安装应用」。点「继续安装」会带你去开那个开关，" +
-                        "开完回到这里再点一次就好。",
-                    "The file is downloaded, but Android has not allowed this app to install apps yet. " +
-                        "“Continue” takes you to that switch; turn it on and tap again when you come back."
-                )
-                started -> T(
-                    "已经打开系统安装界面。装完覆盖旧版即可，不用先卸载。",
-                    "The system installer is open. Install over the old version — no need to uninstall first."
-                )
-                error.isNotBlank() -> error
-                else -> T(
-                    "点「立即更新」直接在这里下载并安装，不用经过浏览器，也不用自己去文件夹里找文件。",
-                    "Tap “Update now” and the app downloads and installs it here — no browser, no hunting for the file."
-                )
-            },
-            fontSize = 11.5.sp,
-            lineHeight = 18.sp,
-            color = if (error.isNotBlank() && !downloading) Color(0xFFE5484D)
-            else MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        // ---- 状态说明（只在下载中 / 需要权限 / 已拉起安装 / 出错时显示） ----
+        if (downloading || needPerm || started || error.isNotBlank()) {
+            Text(
+                when {
+                    downloading -> T(
+                        "正在下载 v" + r.latest + "… " + percent + "%（不用离开这个页面，下完直接弹出安装）",
+                        "Downloading v" + r.latest + "… " + percent + "% — stay here, the installer opens by itself"
+                    )
+                    needPerm -> T(
+                        "安装包已经下好了，但系统还没允许本应用「安装应用」。点「继续安装」会带你去开那个开关，" +
+                            "开完回到这里再点一次就好。",
+                        "The file is downloaded, but Android has not allowed this app to install apps yet. " +
+                            "“Continue” takes you to that switch; turn it on and tap again when you come back."
+                    )
+                    started -> T(
+                        "已经打开系统安装界面。装完覆盖旧版即可，不用先卸载。",
+                        "The system installer is open. Install over the old version — no need to uninstall first."
+                    )
+                    else -> error
+                },
+                fontSize = 11.5.sp,
+                lineHeight = 18.sp,
+                color = if (error.isNotBlank() && !downloading) Color(0xFFE5484D)
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+        }
 
         if (downloading) {
-            Spacer(Modifier.height(8.dp))
             LinearProgressIndicator(
                 progress = { percent / 100f },
                 modifier = Modifier.fillMaxWidth(),
                 color = accent
             )
+            Spacer(Modifier.height(8.dp))
         }
 
-        // ---- 按钮 ----
-        Spacer(Modifier.height(6.dp))
+        // ---- 底部并排两个大按钮：左「立即更新」，右「或去浏览器下载」 ----
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Button(
                 enabled = !downloading,
@@ -218,8 +219,9 @@ internal fun UpdateActionBlock(
                         else -> begin()
                     }
                 },
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accent)
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = accent),
+                modifier = Modifier.weight(1f).height(44.dp)
             ) {
                 Text(
                     when {
@@ -227,18 +229,41 @@ internal fun UpdateActionBlock(
                         needPerm -> T("继续安装", "Continue")
                         apk != null -> T("继续安装", "Continue")
                         error.isNotBlank() -> T("重试", "Retry")
-                        // 按钮上写明要装的版本：用户可能刚在说明区翻到旧版本那一页，
-                        // 「立即更新到 v1.4.6.4」能直接打消「会不会装成 1.4.6.3」的疑虑
-                        else -> T("立即更新到 v" + r.latest, "Update to v" + r.latest)
+                        else -> T("立即更新", "Update now")
                     },
-                    fontSize = 12.5.sp
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
-            TextButton(enabled = !downloading, onClick = onOpenBrowser) {
-                Text(T("用浏览器下载", "Browser"), fontSize = 12.sp)
+            OutlinedButton(
+                enabled = !downloading,
+                onClick = onOpenBrowser,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.2.dp, accent.copy(alpha = 0.55f)),
+                modifier = Modifier.weight(1f).height(44.dp)
+            ) {
+                Text(
+                    T("或去浏览器下载", "Or use a browser"),
+                    fontSize = 13.sp,
+                    color = accent
+                )
             }
+        }
+
+        // ---- 小字行：下载目标 + 复制链接 ----
+        Spacer(Modifier.height(2.dp))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                T("下载目标：最新版 v" + r.latest, "Target: v" + r.latest),
+                fontSize = 10.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+            )
             TextButton(onClick = onCopyLink) {
-                Text(T("复制链接", "Copy link"), fontSize = 12.sp)
+                Text(T("复制链接", "Copy link"), fontSize = 11.sp)
             }
         }
 
@@ -254,7 +279,7 @@ internal fun UpdateActionBlock(
                 lineHeight = 15.sp,
                 fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
     }

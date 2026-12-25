@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -169,30 +170,29 @@ private fun AutoUpdateResult(
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
-            // 弹窗固定高度：标题和底部「立即更新」区域固定，只有中间的说明文字内部滚动，
-            // 这样说明再长也能一眼看到底部按钮，不用滚到底。
             Column(
                 Modifier
-                    .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.8f).dp)
-                    .padding(22.dp)
+                    .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.86f).dp)
+                    .padding(20.dp)
             ) {
+                // 顶部：左侧蓝色粗体标题 + 右上角「以后再说」
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         when {
                             pleading && strong -> T("再看一眼，好吗？", "One more look?")
                             pleading -> T("确定先不更新吗？", "Skip this update?")
-                            strong -> T("强烈建议更新到 v" + r.latest, "Strongly suggested: v" + r.latest)
                             else -> T("发现新版本 v" + r.latest, "New version v" + r.latest)
                         },
-                        fontSize = 17.sp,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (pleading) MaterialTheme.colorScheme.onSurface else accent,
+                        color = if (pleading) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = tryClose) {
                         Text(
                             if (pleading) T("关闭", "Close") else T("以后再说", "Later"),
-                            fontSize = 12.5.sp
+                            fontSize = 13.sp
                         )
                     }
                 }
@@ -202,112 +202,102 @@ private fun AutoUpdateResult(
                         .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState())
                 ) {
-                if (!pleading) {
-                    Spacer(Modifier.height(6.dp))
-                    Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.12f)) {
-                        Text(
-                            if (strong) T("强烈建议更新", "Strongly suggested")
-                            else T("建议更新", "Suggested"),
-                            Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                            fontSize = 11.sp,
-                            color = accent
+                    if (!pleading) {
+                        // 建议更新胶囊 + 来源行
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.12f)) {
+                                Text(
+                                    if (strong) T("强烈建议更新", "Strongly suggested")
+                                    else T("建议更新", "Suggested"),
+                                    Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                    fontSize = 11.sp,
+                                    color = accent
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Box(Modifier.weight(1f)) { SourceNote(r) }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+
+                    Text(
+                        when {
+                            pleading && strong -> T(
+                                "这个版本修的是一上手就会碰到的问题——旧版里那些反复出错、只能一遍遍重来的地方，" +
+                                    "新版已经处理好了。花一分钟换上，往后能省下不少时间。\n\n" +
+                                    "当然，换不换还是你说了算：点「我还是要用旧版」就能继续用，" +
+                                    "下次打开只会再提醒你一次而已。",
+                                "This release fixes the things you run into as soon as you start using it — the " +
+                                    "repeated failures and retries are gone. One minute to install saves you a lot " +
+                                    "of hassle later.\n\nIt is still your call: tap “I'll stay on the old version” " +
+                                    "to keep using it. You will just be reminded once next time."
+                            )
+                            pleading -> T(
+                                "不更新也能照常用，只是新版顺手修了几个小毛病，用起来更稳。\n\n" +
+                                    "下次打开还会再提醒一次，到时候想换也来得及。",
+                                "The app works fine without it — the new build just tidies up a few rough edges " +
+                                    "and is steadier.\n\nYou will be reminded once more next time, so you can " +
+                                    "always switch later."
+                            )
+                            hasDigest -> T(
+                                "当前是 v" + r.current + "。这一版的关键改动就是下面这几条，" +
+                                    "完整说明在 Release 页面。",
+                                "You are on v" + r.current + ". The key changes are listed below; " +
+                                    "the full notes are on the release page."
+                            )
+                            strong -> T(
+                                "当前是 v" + r.current + "。这一版修了一直在影响使用的问题，强烈建议尽快换上——" +
+                                    "更新只要一分钟，原来的功能都在，文件也始终留在你的手机里。",
+                                "You are on v" + r.current + ". This build fixes problems that keep getting in the " +
+                                    "way, so updating is strongly suggested — it takes a minute, everything keeps " +
+                                    "working, and your files never leave your phone."
+                            )
+                            else -> T(
+                                "当前是 v" + r.current + "。新版修了几个已知问题，也让你少踩点坑——" +
+                                    "不更新也能继续用，但新版更稳。",
+                                "You are on v" + r.current + ". The new build fixes a few known problems and is more " +
+                                    "reliable — you can keep using this version, but updating is worth it."
+                            )
+                        },
+                        fontSize = 12.5.sp,
+                        lineHeight = 20.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    if (!pleading) {
+                        Spacer(Modifier.height(10.dp))
+                        // 浅蓝版本差异卡 + 带边框说明框（顶部版本号小徽标、左右圆形箭头）
+                        UpdateNotesBlock(
+                            r = r,
+                            accent = accent,
+                            onOpenPage = onOpenPage
                         )
                     }
                 }
 
-                Spacer(Modifier.height(9.dp))
-                SourceNote(r)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    when {
-                        pleading && strong -> T(
-                            "这个版本修的是一上手就会碰到的问题——旧版里那些反复出错、只能一遍遍重来的地方，" +
-                                "新版已经处理好了。花一分钟换上，往后能省下不少时间。\n\n" +
-                                "当然，换不换还是你说了算：点「我还是要用旧版」就能继续用，" +
-                                "下次打开只会再提醒你一次而已。",
-                            "This release fixes the things you run into as soon as you start using it — the " +
-                                "repeated failures and retries are gone. One minute to install saves you a lot " +
-                                "of hassle later.\n\nIt is still your call: tap “I'll stay on the old version” " +
-                                "to keep using it. You will just be reminded once next time."
-                        )
-                        pleading -> T(
-                            "不更新也能照常用，只是新版顺手修了几个小毛病，用起来更稳。\n\n" +
-                                "下次打开还会再提醒一次，到时候想换也来得及。",
-                            "The app works fine without it — the new build just tidies up a few rough edges " +
-                                "and is steadier.\n\nYou will be reminded once more next time, so you can " +
-                                "always switch later."
-                        )
-                        hasDigest -> T(
-                            "当前是 v" + r.current + "。这一版的关键改动就是下面这几条，" +
-                                "完整说明在 Release 页面。",
-                            "You are on v" + r.current + ". The key changes are listed below; " +
-                                "the full notes are on the release page."
-                        )
-                        strong -> T(
-                            "当前是 v" + r.current + "。这一版修了一直在影响使用的问题，强烈建议尽快换上——" +
-                                "更新只要一分钟，原来的功能都在，文件也始终留在你的手机里。",
-                            "You are on v" + r.current + ". This build fixes problems that keep getting in the " +
-                                "way, so updating is strongly suggested — it takes a minute, everything keeps " +
-                                "working, and your files never leave your phone."
-                        )
-                        else -> T(
-                            "当前是 v" + r.current + "。新版修了几个已知问题，也让你少踩点坑——" +
-                                "不更新也能继续用，但新版更稳。",
-                            "You are on v" + r.current + ". The new build fixes a few known problems and is more " +
-                                "reliable — you can keep using this version, but updating is worth it."
-                        )
-                    },
-                    fontSize = 12.5.sp,
-                    lineHeight = 20.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
                 if (!pleading) {
-                    Spacer(Modifier.height(10.dp))
-                    // 发布正文里有摘要/条目时，这里就是这一版到底改了什么
-                    UpdateNotesBlock(
+                    // 底部并排两个大按钮：左「立即更新」，右「或去浏览器下载」
+                    Spacer(Modifier.height(12.dp))
+                    UpdateActionBlock(
                         r = r,
                         accent = accent,
-                        onOpenPage = onOpenPage
+                        onOpenBrowser = onOpenBrowser,
+                        onCopyLink = onCopyLink
                     )
-                }
-                }
-
-                if (!pleading) {
+                } else {
                     Spacer(Modifier.height(12.dp))
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = accent.copy(alpha = 0.08f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(Modifier.padding(12.dp)) {
-                            UpdateActionBlock(
-                                r = r,
-                                accent = accent,
-                                onOpenBrowser = onOpenBrowser,
-                                onCopyLink = onCopyLink
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onClose) {
+                            Text(
+                                if (strong) T("我还是要用旧版", "I'll stay on the old version")
+                                else T("先这样，下次再说", "Skip for now"),
+                                fontSize = 13.sp
                             )
                         }
-                    }
-                }
-
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = if (pleading) onClose else tryClose) {
-                        Text(
-                            when {
-                                pleading && strong -> T("我还是要用旧版", "I'll stay on the old version")
-                                pleading -> T("先这样，下次再说", "Skip for now")
-                                else -> T("暂不更新", "Not now")
-                            },
-                            fontSize = 13.sp
-                        )
-                    }
-                    if (pleading) {
                         Spacer(Modifier.width(6.dp))
                         Button(
                             onClick = { pleading = false },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = accent)
                         ) {
                             Text(T("好，现在更新", "Okay, update now"), fontSize = 13.sp)

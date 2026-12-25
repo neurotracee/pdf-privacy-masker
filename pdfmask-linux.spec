@@ -10,6 +10,7 @@
 pdfmask.spec 里，这里不重复。
 """
 import os
+import certifi
 
 # ---------------------------------------------------------------------------
 # OCR 模型随包分发（离线、不联网），路径必须与 pdfmask_ocr.model_dir() 一致：
@@ -21,18 +22,20 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[
+        ('THIRD-PARTY-LICENSES.txt', '.'),
+        (certifi.where(), 'certifi'),
         ('assets/ocr/ch_PP-OCRv4_det_infer.onnx', 'assets/ocr'),
         ('assets/ocr/ch_PP-OCRv4_rec_infer.onnx', 'assets/ocr'),
         ('assets/ocr/ppocr_keys_v1.txt', 'assets/ocr'),
         ('assets/ocr/LICENSE-APACHE-2.0.txt', 'assets/ocr'),
         ('assets/ocr/README.md', 'assets/ocr'),
     ],
-    hiddenimports=['onnxruntime.capi._pybind_state'],
+    hiddenimports=['onnxruntime.capi._pybind_state', 'certifi'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
     # numpy 与 onnxruntime 是 OCR 的运行时依赖，不能排除
-    excludes=['pymupdf4llm', 'pymupdf_layout', 'tabulate', 'pandas',
+    excludes=['pymupdf4llm', 'pymupdf.layout', 'pymupdf_layout', 'tabulate', 'pandas',
               'PyQt5', 'PySide6', 'matplotlib', 'tkinter'],
     noarchive=False,
     optimize=0,

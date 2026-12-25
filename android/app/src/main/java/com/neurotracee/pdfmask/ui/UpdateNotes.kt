@@ -1,6 +1,8 @@
 package com.neurotracee.pdfmask.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,9 +11,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -55,16 +62,12 @@ internal fun UpdateNotesBlock(
     initialPage: Int = -1,
     onOpenPage: () -> Unit
 ) {
-    val pages = r.pending
-    if (pages.size > 1) {
-        VersionPages(r, pages, accent, onOpenPage, initialPage)
-        return
-    }
-
-    val hasNotes = hasNotes(r.digest)
-    NotesBody(r.digest, accent)
-    InstallHint()
-    if (hasNotes) MoreLink(onOpenPage)
+    // 只有一个未更新版本时 pending 可能为空：同样合成一页，保证弹窗里始终有
+    // 版本差异卡 + 带边框的说明框 + 左右圆形箭头
+    val pages = if (r.pending.isNotEmpty()) r.pending else listOf(
+        Updater.PendingNote(ver = r.latest, digest = r.digest, strong = r.strong, page = r.page)
+    )
+    VersionPages(r, pages, accent, onOpenPage, initialPage)
 }
 
 /**
@@ -89,52 +92,131 @@ private fun VersionPages(
     val idx = pager.currentPage.coerceIn(0, pages.lastIndex)
     val cur = pages[idx]
 
-    // ① 先告诉用户「你落后了几个版本」
+    // ① 浅蓝版本差异卡：共 N 个版本未更新 + 正在看第几页
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = accent.copy(alpha = 0.08f),
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFFEEF4FF),
+        border = BorderStroke(1.dp, Color(0xFFD9E6FF)),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
             Text(
                 tr(
                     "共 ${pages.size} 个版本未更新（当前 v${r.current} → 最新 v${r.latest}）",
-                    "${pages.size} versions behind (v${r.current} → v${r.latest})"
+                    "${pages.size} version${if (pages.size > 1) "s" else ""} behind (v${r.current} → v${r.latest})"
                 ),
-                fontSize = 12.sp,
+                fontSize = 12.5.sp,
                 lineHeight = 17.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = Color(0xFF1F3F8F)
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 tr(
-                    "下面一页一版，正在看 v${cur.ver}（第 ${idx + 1} / ${pages.size} 页）· " +
-                        "向右滑看更早的版本，向左滑看更新的版本",
-                    "One version per page — viewing v${cur.ver} (${idx + 1} / ${pages.size}) · " +
+                    "正在看 v${cur.ver}（第 ${idx + 1} / ${pages.size} 页）· " +
+                        "向右滑看更早版本，向左滑看更新版本",
+                    "Viewing v${cur.ver} (${idx + 1} / ${pages.size}) · " +
                         "swipe right for older, left for newer"
                 ),
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = Color(0xFF4A6494)
             )
         }
     }
 
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(10.dp))
 
-    // ② 可左右滑的说明页
-    HorizontalPager(
-        state = pager,
-        modifier = Modifier.fillMaxWidth(),
-        pageSpacing = 12.dp
-    ) { page ->
-        Column(Modifier.fillMaxWidth()) {
-            NotesBody(pages[page].digest, accent)
+    // ② 带边框的说明框：顶部居中版本号小徽标 + 左右两侧圆形描边箭头 + 内部可滚动说明
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+        ) {
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 34.dp, end = 34.dp, top = 20.dp, bottom = 10.dp),
+                pageSpacing = 10.dp
+            ) { page ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 240.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    val dg = pages[page].digest
+                    val picked = dg?.pick(AppPrefs.isEn)
+                    if (picked != null && (picked.brief.isNotBlank() || picked.items.isNotEmpty())) {
+                        NotesBody(dg, accent)
+                    } else {
+                        Text(
+                            tr("这一版没有写更新说明。", "No notes were written for this version."),
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+        // 框内顶部居中的版本号小方框，随翻页变化
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.5.dp, Color(0xFFC9D6F5)),
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
+            Text(
+                tr("正在看 v${cur.ver}", "Viewing v${cur.ver}"),
+                Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF2B5BD0)
+            )
+        }
+        // 左箭头：更早版本（到头禁用）
+        ArrowCircle("‹", enabled = idx > 0, modifier = Modifier.align(Alignment.CenterStart)) {
+            scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) }
+        }
+        // 右箭头：更新版本（到头禁用）
+        ArrowCircle("›", enabled = idx < pages.lastIndex, modifier = Modifier.align(Alignment.CenterEnd)) {
+            scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(pages.lastIndex)) }
         }
     }
 
-    // ③ 页码 + 箭头（方向与手势一致：左边=更早，右边=更新）
+    Spacer(Modifier.height(8.dp))
+
+    // ③ 下载目标固定为最新版（精简一行）
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = Color(0xFFF2FBF4),
+        border = BorderStroke(1.dp, Color(0xFFCFE8D6)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            tr(
+                "下载目标固定为 最新版 v${r.latest} —— 翻页只换说明，点更新装的仍是最新版。",
+                "Download target is always v${r.latest} — paging only changes the notes."
+            ),
+            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            fontSize = 11.5.sp,
+            lineHeight = 16.sp,
+            color = Color(0xFF1F5B2E)
+        )
+    }
+
+    Spacer(Modifier.height(4.dp))
+    InstallHint()
     Row(
         Modifier
             .fillMaxWidth()
@@ -142,65 +224,38 @@ private fun VersionPages(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TextButton(
-            onClick = {
-                scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) }
-            },
-            enabled = pager.currentPage > 0
-        ) {
-            Text(tr("‹ 更早版本", "‹ Older"), fontSize = 11.5.sp)
-        }
-        Text(
-            "${idx + 1} / ${pages.size}",
-            fontSize = 11.5.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        TextButton(
-            onClick = {
-                scope.launch {
-                    pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(pages.lastIndex))
-                }
-            },
-            enabled = pager.currentPage < pages.lastIndex
-        ) {
-            Text(tr("更新版本 ›", "Newer ›"), fontSize = 11.5.sp)
+        TextButton(onClick = onOpenPage) {
+            Text(tr("具体详见 Release 页面 →", "Full notes on the release page →"), fontSize = 11.5.sp)
         }
     }
+}
 
-    // ④ 固定写明下载目标：翻到旧版本也不会改变
+@Composable
+private fun ArrowCircle(
+    symbol: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = Color(0xFFF2FBF4),
-        modifier = Modifier.fillMaxWidth()
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.5.dp,
+            if (enabled) Color(0xFFB9C6DC) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        ),
+        modifier = modifier.size(32.dp).clickable(enabled = enabled) { onClick() }
     ) {
-        Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
+        Box(contentAlignment = Alignment.Center) {
             Text(
-                tr(
-                    "下载目标始终是：最新版 v${r.latest}",
-                    "Download target is always v${r.latest}, the newest"
-                ),
-                fontSize = 11.5.sp,
-                lineHeight = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF14501F)
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                tr(
-                    "左右滑动只是换着看说明，不会改变要装的版本；翻到 v${cur.ver} 这一页点下载，" +
-                        "装上的仍然是 v${r.latest}。",
-                    "Swipe only changes which notes you read. Tapping download while viewing v${cur.ver} " +
-                        "still installs v${r.latest}."
-                ),
-                fontSize = 10.5.sp,
-                lineHeight = 15.sp,
-                color = Color(0xFF2C6B3B)
+                symbol,
+                fontSize = 20.sp,
+                lineHeight = 20.sp,
+                color = if (enabled) Color(0xFF2B5BD0)
+                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
             )
         }
     }
-
-    InstallHint()
-    MoreLink(onOpenPage)
 }
 
 /** 一版说明的正文：摘要 + 按平台归类的条目。没有内容时什么也不渲染。 */

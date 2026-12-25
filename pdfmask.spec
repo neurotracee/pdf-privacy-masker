@@ -1,5 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
+import certifi
 
 # ---------------------------------------------------------------------------
 # VC 运行库：PyInstaller 会从 Python 安装目录里捞 msvcp140.dll（常见是 14.2x），
@@ -35,18 +36,20 @@ a = Analysis(
     binaries=[],
     # OCR 模型随包分发（离线、不联网），路径必须与 pdfmask_ocr.model_dir() 一致
     datas=[
+        ('THIRD-PARTY-LICENSES.txt', '.'),
+        (certifi.where(), 'certifi'),
         ('assets/ocr/ch_PP-OCRv4_det_infer.onnx', 'assets/ocr'),
         ('assets/ocr/ch_PP-OCRv4_rec_infer.onnx', 'assets/ocr'),
         ('assets/ocr/ppocr_keys_v1.txt', 'assets/ocr'),
         ('assets/ocr/LICENSE-APACHE-2.0.txt', 'assets/ocr'),
         ('assets/ocr/README.md', 'assets/ocr'),
     ],
-    hiddenimports=['onnxruntime.capi._pybind_state'],
+    hiddenimports=['onnxruntime.capi._pybind_state', 'certifi'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
     # 注意：numpy 与 onnxruntime 是 OCR 的运行时依赖，不能排除
-    excludes=['pymupdf4llm', 'pymupdf_layout', 'tabulate', 'pandas', 'PyQt5', 'PySide6', 'matplotlib'],
+    excludes=['pymupdf4llm', 'pymupdf.layout', 'pymupdf_layout', 'tabulate', 'pandas', 'PyQt5', 'PySide6', 'matplotlib'],
     noarchive=False,
     optimize=0,
 )

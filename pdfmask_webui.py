@@ -53,6 +53,9 @@ header{height:66px;flex:0 0 66px;display:flex;align-items:center;justify-content
 .about-box dl{margin:16px 0 0;display:grid;grid-template-columns:88px 1fr;gap:9px 12px;font-size:12.5px}
 .about-box dt{color:var(--ink3)}
 .about-box dd{margin:0;color:var(--ink);word-break:break-word}
+.lic-box{max-height:56vh;overflow:auto;white-space:pre-wrap;word-break:break-word;
+  font:11px/1.65 ui-monospace,Consolas,monospace;background:#f7f8fa;border:1px solid var(--line);
+  border-radius:10px;padding:12px 14px;color:#2b3340;margin:0}
 .about-box details.about-model{margin-top:7px;font-size:11.5px;color:var(--ink3);line-height:1.7}
 .about-box details.about-model summary{cursor:pointer;display:inline-block;color:var(--ink3);
   border-bottom:1px dashed var(--line);list-style:none;user-select:none}
@@ -280,17 +283,21 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .page-float button:disabled{opacity:.32;cursor:default;background:transparent}
 .page-float .pgnum{font-size:11.5px;color:var(--ink2);min-width:46px;text-align:center}
 .toolbar{height:48px;flex:0 0 48px;background:#fff;border-bottom:1px solid var(--line);
-  display:flex;align-items:center;gap:8px;padding:0 16px}
+  display:flex;align-items:center;gap:8px;padding:0 16px;
+  overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none}
+.toolbar::-webkit-scrollbar{display:none}
+.toolbar > *{flex:0 0 auto}
 .tb-group{display:flex;align-items:center;gap:4px;background:#f4f6f9;border:1px solid var(--line);
   border-radius:9px;padding:2px}
-.tb-btn{border:0;background:transparent;color:#3d4655;padding:5px 9px;border-radius:7px;cursor:pointer;font-size:12.5px}
+.tb-btn{border:0;background:transparent;color:#3d4655;padding:5px 9px;border-radius:7px;cursor:pointer;font-size:12.5px;
+  white-space:nowrap;flex:0 0 auto}
 .tb-btn:hover{background:#fff;color:var(--ink)}
 .tb-btn:disabled{opacity:.35;cursor:default;background:transparent}
 .tb-btn.active{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .pgnum{font-size:12.5px;color:var(--ink2);min-width:64px;text-align:center}
 .spacer{flex:1}
 .switch{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink2);cursor:pointer;
-  user-select:none}
+  user-select:none;white-space:nowrap;flex:0 0 auto}
 .switch input{display:none}
 .track{width:34px;height:19px;border-radius:99px;background:#d5d9e0;position:relative;transition:.18s}
 .track::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;
@@ -555,8 +562,39 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 /* ---------- 启动自动检查更新（v1.4.2） ---------- */
 #autoUpdMask{z-index:900}
 /* 弹窗固定尺寸：标题区与底部按钮固定，只有中间说明区内部滚动，长说明也不会把「立即更新」顶出屏幕 */
-.auto-upd{position:relative;width:min(470px,100%);display:flex;flex-direction:column;
-  max-height:min(88vh,620px);overflow:hidden}
+.auto-upd{position:relative;width:min(560px,100%);display:flex;flex-direction:column;
+  max-height:min(90vh,680px);overflow:hidden;padding:20px 22px 18px}
+.au-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;flex:0 0 auto}
+.au-head h3{margin:0;font-size:19px;font-weight:700;color:var(--accent);letter-spacing:.2px}
+.au-later{border:0;background:transparent;color:var(--ink3);font-size:13px;cursor:pointer;
+  padding:4px 2px;white-space:nowrap;font-family:inherit}
+.au-later:hover{color:var(--ink)}
+.au-topline{display:flex;align-items:center;gap:8px;margin:0 0 8px;flex-wrap:wrap}
+.au-src{font-size:11.5px;color:var(--ink3)}
+.au-diff{background:#eef4ff;border:1px solid #d9e6ff;border-radius:12px;padding:9px 12px;margin:9px 0 0}
+.au-diff-l1{font-size:12.5px;font-weight:600;color:#1f3f8f;line-height:1.5}
+.au-diff-l2{font-size:11.5px;color:#4a6494;margin-top:3px;line-height:1.55}
+.au-frame{position:relative;border:1.5px solid #d7dde8;border-radius:14px;background:#fff;
+  padding:20px 38px 12px;margin:14px 16px 0}
+.au-ver-badge{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#fff;
+  border:1.5px solid #c9d6f5;color:#2b5bd0;border-radius:8px;padding:2px 10px;font-size:11.5px;
+  font-weight:600;white-space:nowrap;box-shadow:0 2px 6px rgba(20,40,90,.08);line-height:1.5}
+.au-frame-body{max-height:min(40vh,280px);overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;touch-action:pan-y;cursor:grab;min-height:72px}
+.au-frame-body.dragging{cursor:grabbing}
+.au-arrow{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;
+  border:1.5px solid #b9c6dc;background:#fff;color:#2b5bd0;font-size:19px;line-height:1;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:inherit;
+  box-shadow:0 2px 6px rgba(20,40,90,.08)}
+.au-arrow.left{left:-15px}
+.au-arrow.right{right:-15px}
+.au-arrow:hover:not(:disabled){border-color:var(--accent);background:#f4f8ff}
+.au-arrow:disabled{opacity:.32;cursor:default}
+.au-goal{margin-top:8px;font-size:11.5px;line-height:1.55;color:#1f5b2e;background:#f2fbf4;
+  border:1px dashed #cfe8d6;border-radius:8px;padding:6px 10px}
+.au-mini{display:flex;align-items:center;gap:14px;margin-top:8px;font-size:11.5px;color:var(--ink3)}
+.au-mini a{color:var(--accent);text-decoration:none;cursor:pointer}
+.au-mini a:hover{text-decoration:underline}
 .au-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
   scrollbar-width:thin;margin-right:-6px;padding-right:6px}
 .au-body::-webkit-scrollbar{width:8px}
@@ -564,10 +602,6 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .au-body::-webkit-scrollbar-track{background:transparent}
 .au-body .notes,.au-body .vp-body{max-height:none;overflow:visible}
 .au-acts{flex:0 0 auto}
-.auto-upd h3{padding-right:34px}
-.au-close{position:absolute;top:8px;right:10px;width:30px;height:30px;border:0;border-radius:8px;
-  background:transparent;color:var(--ink3);font-size:19px;line-height:1;cursor:pointer}
-.au-close:hover{background:#f1f3f7;color:var(--ink)}
 .au-badge{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;margin-bottom:7px}
 .au-badge.sug{background:#eef4ff;color:#2b5bd0}
 .au-badge.strong{background:#fff0ea;color:#b3401a}
@@ -576,7 +610,9 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .au-spin i{width:13px;height:13px;border:2px solid #e0e5ee;border-top-color:var(--accent);
   border-radius:50%;display:inline-block;animation:au-rot .9s linear infinite}
 @keyframes au-rot{to{transform:rotate(360deg)}}
-.au-acts{display:flex;gap:9px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.au-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;flex:0 0 auto}
+.au-acts .btn{width:100%;padding:11px 12px;font-size:14px;font-weight:600;border-radius:12px;justify-content:center;text-align:center}
+.au-acts .btn.primary{box-shadow:0 6px 16px -8px rgba(47,107,255,.6)}
 /* ---------- 跨版本说明翻页（v1.4.6.5） ----------
    当前版本落后好几个版本时，弹窗里能逐页翻看每一版的说明；
    但翻页只改说明，下载目标永远是最后一页（最新版）。 */
@@ -817,11 +853,8 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     <div class="ver">版本 __VERSION__ · <span id="verNote">本地处理 · 不上传文件</span></div>
     <dl>
       <dt>指导作者</dt><dd>__AUTHOR__。<br>需求、识别规则的设计、验收测试全部由本人完成。</dd>
-      <dt>开发</dt><dd>__DEVELOPER__<br><span data-en-html='Note: DeepSeek-V4.1-Flash is the model we usually and mainly rely on - the core backbone for most scenarios and maintenance; other models such as GLM 5.3 Flash and Hy4 Flash are used occasionally.'>说明：常用、惯用、主要是 DeepSeek-V4.1-Flash——大多数场景和功能维护升级都由它作核心骨架；偶尔也会用其他模型，如 GLM 5.3 Flash、Hy4 Flash。</span>
-        <details class="about-model">
-          <summary>模型版本说明</summary>
-          <div data-en-html='<b>Before 14 December 2026:</b> confirmed as DeepSeek-V4.1-Flash build 1017.<br><b>From 15 December 2026:</b> switched to DeepSeek-V4.1-Flash build 1214 following the official update.'><b>2026 年 12 月 14 日以前：</b>可较明确确认使用 DeepSeek-V4.1-Flash 1017 版。<br><b>2026 年 12 月 15 日起：</b>随官方更新，已切换为 DeepSeek-V4.1-Flash 1214 版。</div>
-        </details></dd>
+      <dt>开发</dt><dd>__DEVELOPER__<br><span data-en-html='Note: All code of this application is written by AI using Tencent WorkBuddy; model usage and change history are documented in AI-MODELS.md.'>说明：本应用代码全程由 AI 编写，具体使用腾讯 WorkBuddy；模型使用与变更记录见 AI-MODELS.md。</span><br>
+        <button class="btn" id="aboutModelLink" style="margin-top:6px" type="button">查看模型使用与变更记录</button></dd>
       <dt>开源协议</dt><dd>__LICENSE__</dd>
       <dt data-en-html='Copyright &amp; contributions'>版权与贡献</dt><dd data-en-html='Copyright is held solely by the project owner. Default license AGPL-3.0-or-later. External contributions are accepted only as small patches that do not involve copyright assignment (submitting grants a license, not co-authorship). See COPYRIGHT.md / CONTRIBUTING.md in the repository.'>版权归项目所有者单独所有；默认 AGPL-3.0-or-later；外部贡献只接受不涉及版权转让的小补丁（提交即授权、不成为共同版权人），详见仓库 COPYRIGHT.md / CONTRIBUTING.md。</dd>
       <dt>原项目地址</dt><dd class="url" id="aboutUrl" data-url="__URL__" title="点击复制">__URL__</dd>
@@ -874,8 +907,21 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
       <div class="thanks-save-row"><button class="btn" id="thanksSave">保存赞赏码</button></div>
     </div>
     <div class="about-actions">
+      <button class="btn" id="aboutLicBtn">第三方开源组件与许可</button>
       <button class="btn" id="aboutLogBtn">查看运行日志</button>
       <button class="btn primary" id="aboutOk">知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- 第三方开源组件与许可全文（随包携带 THIRD-PARTY-LICENSES.txt） -->
+<div class="modal-mask" id="licMask" hidden>
+  <div class="modal" style="width:min(760px,100%)">
+    <h3>第三方开源组件与许可</h3>
+    <p class="sub">本软件使用了下列开源组件，以下为随安装包一并分发的完整许可与版权声明（THIRD-PARTY-LICENSES.txt）。</p>
+    <pre class="lic-box" id="licText">读取中…</pre>
+    <div class="modal-actions">
+      <button class="btn primary" id="licOk">关闭</button>
     </div>
   </div>
 </div>
@@ -975,24 +1021,30 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 
 <div class="modal-mask" id="autoUpdMask" hidden>
   <div class="modal auto-upd">
-    <button class="au-close" id="autoUpdClose" title="关闭">×</button>
-    <div class="au-body" id="autoUpdBody">
-    <div class="au-badge" id="autoUpdBadge" hidden></div>
-    <h3 id="autoUpdTitle">正在检查更新</h3>
-    <p class="sub" id="autoUpdText"></p>
-    <div class="vp" id="autoUpdVp" hidden>
-      <div class="vp-h"><span id="autoUpdVpMeta"></span><span id="autoUpdVpTip"></span></div>
-      <div class="vp-body" id="autoUpdVpBody"></div>
-      <div class="vp-nav">
-        <button type="button" id="autoUpdVpPrev"></button>
-        <span class="vp-pos" id="autoUpdVpPos"></span>
-        <button type="button" id="autoUpdVpNext"></button>
-      </div>
-      <div class="vp-goal" id="autoUpdVpGoal"></div>
+    <div class="au-head">
+      <h3 id="autoUpdTitle">正在检查更新</h3>
+      <button class="au-later" id="autoUpdClose" type="button">以后再说</button>
     </div>
-    <div class="brief au-brief" id="autoUpdBrief" hidden></div>
-    <div class="notes au-notes" id="autoUpdNotes" hidden></div>
-    <div class="more au-more" id="autoUpdMore" hidden><a id="autoUpdMoreLink"></a></div>
+    <div class="au-body" id="autoUpdBody">
+    <div class="au-topline" id="autoUpdTopline" hidden>
+      <span class="au-badge" id="autoUpdBadge" hidden></span>
+      <span class="au-src" id="autoUpdSrc"></span>
+    </div>
+    <p class="sub" id="autoUpdText"></p>
+    <div class="au-diff" id="autoUpdVp" hidden>
+      <div class="au-diff-l1" id="autoUpdVpMeta"></div>
+      <div class="au-diff-l2" id="autoUpdVpTip"></div>
+    </div>
+    <div class="au-frame" id="autoUpdVpBox" hidden>
+      <div class="au-ver-badge" id="autoUpdVpBadge"></div>
+      <button type="button" class="au-arrow left" id="autoUpdVpPrev" aria-label="更早版本">‹</button>
+      <div class="au-frame-body" id="autoUpdVpBody"></div>
+      <button type="button" class="au-arrow right" id="autoUpdVpNext" aria-label="更新版本">›</button>
+    </div>
+    <div class="au-goal" id="autoUpdVpGoal" hidden></div>
+    <div class="au-mini" id="autoUpdMini" hidden>
+      <a href="javascript:void(0)" id="autoUpdCopy">复制链接</a>
+    </div>
     <div class="au-spin" id="autoUpdSpin" hidden><i></i><span id="autoUpdSpinText"></span></div>
     <div class="au-url" id="autoUpdUrl" hidden></div>
     </div>
@@ -1116,13 +1168,13 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     </div>
 
     <div class="set-sec">
-      <label class="field-label">姓名打码范围 / Name masking</label>
+      <label class="field-label">姓名打码范围</label>
       <label class="chk"><input type="checkbox" id="setSurname"><span><b>姓氏也一起打码</b>　默认只遮名字、保留姓氏；勾上后连姓氏一起遮，下次打开新文件仍按这个来</span></label>
       <div class="modal-note" style="margin-top:6px">工作区工具栏上也有同一个开关，改哪边都会同步到当前文档和以后打开的文件。</div>
     </div>
 
     <div class="set-sec">
-      <label class="field-label">界面语言 / Language</label>
+      <label class="field-label">界面语言</label>
       <div class="seg" id="langSeg">
         <button class="seg-btn" data-lang="zh">中文</button>
         <button class="seg-btn" data-lang="en">English</button>
@@ -1130,20 +1182,20 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     </div>
 
     <div class="set-sec">
-      <label class="field-label">哪些类型要先问我 / Ask before masking</label>
+      <label class="field-label">哪些类型要先问我</label>
       <div class="modal-note" style="margin-top:0">勾上的类型，识别后默认<b>不打码</b>，由你在结果里确认后再打码。年龄、性别排在最前。</div>
       <div class="askchips" id="askTypeChips"></div>
     </div>
 
     <div class="set-sec">
-      <label class="field-label">更新检查方式 / Update checking</label>
+      <label class="field-label">更新检查方式</label>
       <div class="seg" id="updModeSeg">
         <button class="seg-btn" data-updmode="auto">自动检查（启动时）</button>
         <button class="seg-btn" data-updmode="manual">手动检查</button>
       </div>
       <div class="modal-note" style="margin-top:8px">自动：每次启动在后台静默查一次，没有网络就不响。手动：只有你点下面的「检查更新」才联网。</div>
 
-      <label class="field-label" style="margin-top:14px">更新源 / Update source</label>
+      <label class="field-label" style="margin-top:14px">更新源</label>
       <div class="seg" id="updSrcSeg">
         <button class="seg-btn" data-updsrc="auto">自动（按规则）</button>
         <button class="seg-btn" data-updsrc="gitee">Gitee</button>
@@ -1190,7 +1242,7 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
     </div>
 
     <div class="set-sec">
-      <label class="field-label">运行日志 / Logs</label>
+      <label class="field-label">运行日志</label>
       <div class="ver-row">
         <span class="ver-cur">保留最近 <b>365</b> 天 · 当前占用 <b id="logSize">—</b></span>
         <button class="btn" id="setLogBtn">查看日志</button>
@@ -1280,9 +1332,14 @@ const DICT = {
   '处理中…':'Working…',
   '指导作者':'Advisor', '开发':'Built by', '开源协议':'License', '原项目地址':'Upstream',
   '模型版本说明':'Model version note',
+  '查看模型使用与变更记录':'Model usage & change log',
+  '第三方开源组件与许可':'Third-party open-source licenses',
+  '本软件使用了下列开源组件，以下为随安装包一并分发的完整许可与版权声明（THIRD-PARTY-LICENSES.txt）。':
+    'This software uses the open-source components below. The complete license and copyright notices distributed with the installer (THIRD-PARTY-LICENSES.txt) follow.',
+  '关闭':'Close','读取中…':'Loading…','许可文件读取失败：':'Failed to read license file: ',
   'Gitee 镜像':'Gitee mirror',
   '本地处理 · 不上传文件':'runs locally · no file uploads',
-  '腾讯 WorkBuddy × DeepSeek-V4.1-Flash':'Tencent WorkBuddy × DeepSeek-V4.1-Flash',
+  '腾讯 WorkBuddy':'Tencent WorkBuddy',
   '需求、识别规则的设计、验收测试全部由本人完成。':
     'Requirements, detection rule design and acceptance testing were all done by the author.',
   '如果这个工具帮到了你':'If this tool helped you',
@@ -1321,11 +1378,12 @@ const DICT = {
   '恢复默认':'Reset', '保存':'Save',
   '版本与更新':'Version & updates', '当前版本':'Current', '仓库最新':'latest',
   '检查更新':'Check for updates',
-  '更新检查方式 / Update checking':'Update checking',
+  '更新检查方式':'Update checking',
+  '姓名打码范围':'Name masking', '界面语言':'Language', '哪些类型要先问我':'Ask before masking', '运行日志':'Logs',
   '自动检查（启动时）':'Automatic (at launch)', '手动检查':'Manual only',
   '自动：每次启动在后台静默查一次，没有网络就不响。手动：只有你点下面的「检查更新」才联网。':
     'Automatic: one silent check at every launch, skipped when offline. Manual: only connects when you tap “Check for updates” below.',
-  '更新源 / Update source':'Update source',
+  '更新源':'Update source',
   '自动（按规则）':'Auto',
   '默认「自动」：按系统语言、地区、时区、IP 归属四项综合评分（国内优先 Gitee，明显在海外才优先 GitHub），更新检查与下载按 Gitee → CNB → AtomGit → GitHub（海外自动为 GitHub → Gitee → CNB → AtomGit）依次回退。也可以点上面按钮强制先用某个源；该源连不上时仍按顺序再试其它源，并在结果里写明实际用的是哪个源。点一下立即生效。':
     'Default “Auto”: four signals — system language, region, time zone and IP country — are scored together (Gitee first in mainland China, GitHub only when clearly abroad). Updates and downloads fall back in the order Gitee → CNB → AtomGit → GitHub (or GitHub → Gitee → CNB → AtomGit when Auto picks GitHub abroad). You can also force one source first with the buttons above; if it is unreachable the remaining sources are tried in order and the result says which source was actually used. Click to apply immediately.',
@@ -3319,7 +3377,13 @@ function clearDigest(prefix){
 const VP = {};
 
 function vpPages(r){
-  return ((r && r.pending) || []).map(p => ({
+  let list = ((r && r.pending) || []).slice();
+  // 只有一个未更新版本时后端也可能返回空列表：仍合成一页，保证弹窗里同样有版本卡片与说明框
+  if(!list.length && r && r.hasUpdate){
+    list = [{ver: r.latest, digest: r.digest || null, strong: !!r.strong,
+             page: r.releasesUrl || r.url || ''}];
+  }
+  return list.map(p => ({
     ver: p.ver,
     digest: p.digest || null,
     strong: !!p.strong,
@@ -3330,6 +3394,10 @@ function vpPages(r){
 function vpHide(prefix){
   const box = $(prefix + 'Vp');
   if(box) box.hidden = true;
+  const frame = $(prefix + 'VpBox');
+  if(frame) frame.hidden = true;
+  const goal = $(prefix + 'VpGoal');
+  if(goal) goal.hidden = true;
   delete VP[prefix];
 }
 
@@ -3355,23 +3423,30 @@ function vpRender(prefix){
                        n + ' version' + (n > 1 ? 's' : '') + ' behind (v' + st.curVer + ' → v' + st.latestVer + ')');
   }
   if(tip){
-    tip.innerHTML = T('正在看 <b>v' + it.ver + '</b> · 右滑看更早，左滑看更新',
-                      'Viewing <b>v' + it.ver + '</b> · swipe right for older, left for newer');
+    tip.innerHTML = T('正在看 <b>v' + it.ver + '</b>（第 ' + (i + 1) + ' / ' + n + ' 页）· 向右滑看更早，向左滑看更新',
+                      'Viewing <b>v' + it.ver + '</b> (' + (i + 1) + ' / ' + n + ') · swipe right for older, left for newer');
+  }
+  const vbadge = $(prefix + 'VpBadge');
+  if(vbadge){
+    vbadge.textContent = T('正在看 v' + it.ver, 'Viewing v' + it.ver);
   }
   const pos = $(prefix + 'VpPos');
   if(pos) pos.textContent = (i + 1) + ' / ' + n;
   const prev = $(prefix + 'VpPrev'), next = $(prefix + 'VpNext');
   if(prev){
-    prev.textContent = T('‹ 更早版本', '‹ Older');
+    prev.textContent = prev.classList.contains('au-arrow') ? '‹' : T('‹ 更早版本', '‹ Older');
     prev.disabled = (i <= 0);
+    prev.title = T('更早版本', 'Older version');
   }
   if(next){
-    next.textContent = T('更新版本 ›', 'Newer ›');
+    next.textContent = next.classList.contains('au-arrow') ? '›' : T('更新版本 ›', 'Newer ›');
     next.disabled = (i >= n - 1);
+    next.title = T('更新版本', 'Newer version');
   }
   const goal = $(prefix + 'VpGoal');
   if(goal){
-    goal.innerHTML = T('下载目标固定为 <b>最新版 v' + st.latestVer + '</b> —— 翻页只换说明，翻到哪一页点下载装的都是最新版。',
+    goal.hidden = false;
+    goal.innerHTML = T('下载目标固定为 <b>最新版 v' + st.latestVer + '</b> —— 翻页只换说明，点更新装的仍是最新版。',
                        'Download target is always <b>v' + st.latestVer + '</b> — paging only changes the notes.');
   }
 }
@@ -3418,10 +3493,10 @@ function vpWire(prefix){
   if(next) next.onclick = ()=> vpStep(prefix, 1);
 }
 
-/* 有多个未更新版本就用翻页，只有一个（或没有）就保持原来的单页渲染 */
-function fillUpdateNotes(prefix, r){
+/* 有多个未更新版本（或 forcePager）就用翻页说明框；设置页只有一个版本时保持原来的单页渲染 */
+function fillUpdateNotes(prefix, r, forcePager){
   const pages = vpPages(r);
-  if(pages.length <= 1){
+  if(pages.length <= 1 && !forcePager){
     vpHide(prefix);
     fillDigest(prefix, r);
     return false;
@@ -3431,8 +3506,10 @@ function fillUpdateNotes(prefix, r){
     if(el) el.hidden = true;
   });
   const box = $(prefix + 'Vp');
-  if(!box){ fillDigest(prefix, r); return false; }
+  if(!box || !pages.length){ fillDigest(prefix, r); return false; }
   box.hidden = false;
+  const frame = $(prefix + 'VpBox');
+  if(frame) frame.hidden = false;
   VP[prefix] = {pages: pages, idx: pages.length - 1,
                 latestVer: r.latest, curVer: r.current};
   vpWire(prefix);
@@ -3757,6 +3834,9 @@ function autoUpdOpen(){
   AUTO.shown = true;
   $('autoUpdBadge').hidden = true;
   $('autoUpdBadge').className = 'au-badge';
+  $('autoUpdTopline').hidden = true;
+  $('autoUpdSrc').textContent = '';
+  $('autoUpdMini').hidden = true;
   $('autoUpdSpin').hidden = true;
   vpHide('autoUpd');
   $('autoUpdUrl').hidden = true;
@@ -3764,6 +3844,7 @@ function autoUpdOpen(){
   $('autoUpdActs').innerHTML = '';
   $('autoUpdActs').hidden = true;
   $('autoUpdClose').hidden = false;
+  $('autoUpdClose').textContent = T('以后再说', 'Later');
   clearDigest('autoUpd');
   return true;
 }
@@ -3784,6 +3865,7 @@ function autoUpdChecking(){
   AUTO.state = 'check';
   // 同上：说实际要连的那个源，别把 GitHub / Gitee 写死
   const src = (CFG && CFG.resolvedSource === 'github') ? 'GitHub' : 'Gitee';
+  $('autoUpdClose').textContent = T('关闭', 'Close');
   $('autoUpdTitle').textContent = T('正在检查更新', 'Checking for updates');
   $('autoUpdText').textContent = T(
     '正在向 ' + src + ' 读一次版本号，不传任何文件。网络慢的话可以直接关掉，不影响使用。',
@@ -3801,6 +3883,7 @@ function autoUpdStuck(){
   if (!autoUpdOpen()) return;
   AUTO.state = 'stuck';
   AUTO.skipped = true;
+  $('autoUpdClose').textContent = T('关闭', 'Close');
   $('autoUpdTitle').textContent = T('检查更新没有回应', 'Update check timed out');
   $('autoUpdText').textContent = T(
     '网络似乎不通，这次检查已经跳过，可以直接使用。想再试一次：设置 → 版本与更新 → 检查更新。',
@@ -3816,6 +3899,8 @@ function autoUpdStoreNew(r){
   if (!autoUpdOpen()) return;
   AUTO.state = 'new';
   const badge = $('autoUpdBadge');
+  $('autoUpdTopline').hidden = false;
+  $('autoUpdSrc').textContent = '';
   badge.hidden = false;
   badge.className = 'au-badge sug';
   badge.textContent = T('商店特供版', 'Store edition');
@@ -3861,7 +3946,7 @@ function autoUpdStoreNew(r){
   autoUpdBtn(T('知道了', 'Got it'), false, autoUpdHide);
 }
 
-/* 有新版：两档都只是建议，关闭按钮永远在 */
+/* 有新版：两档都只是建议，右上角「以后再说」永远在 */
 function autoUpdNew(r, opened){
   AUTO.r = r;
   AUTO.strong = !!r.strong;
@@ -3875,8 +3960,19 @@ function autoUpdNew(r, opened){
   badge.textContent = strong
     ? T('强烈建议更新', 'Strongly suggested')
     : T('建议更新', 'Suggested');
-  $('autoUpdTitle').textContent = (strong ? T('强烈建议更新到 ', 'Strongly suggested: ') : T('发现新版本 ', 'New version ')) + 'v' + r.latest;
-  // 发布页写了「一句话」就用它当正文，不再堆模板话术；没写就退回原来的通用说明
+  $('autoUpdTopline').hidden = false;
+  const srcEl = $('autoUpdSrc');
+  if(srcEl){
+    if(r.channel){
+      srcEl.textContent = r.fallbackFrom
+        ? T('本次从 ' + r.channel + ' 读取（' + r.fallbackFrom + ' 没连上，已自动切换）',
+            'Read from ' + r.channel + ' (' + r.fallbackFrom + ' unreachable, switched automatically)')
+        : T('本次从 ' + r.channel + ' 读取', 'Read from ' + r.channel);
+    }else{
+      srcEl.textContent = '';
+    }
+  }
+  $('autoUpdTitle').textContent = T('发现新版本 v' + r.latest, 'New version v' + r.latest);
   const dig = digestOf(r);
   const hasDigest = !!(dig && (dig.brief || dig.notes));
   $('autoUpdText').textContent = hasDigest
@@ -3887,37 +3983,33 @@ function autoUpdNew(r, opened){
           'You are on v' + r.current + '. This build fixes problems that keep getting in the way, so updating is strongly suggested — it takes a minute, everything keeps working, and your files never leave your computer.')
       : T('你当前是 v' + r.current + '。新版修了几个已知问题，也更稳——不更新也能继续用，但建议尽快换上。',
           'You are on v' + r.current + '. The new build fixes a few known problems and is more reliable — you can keep using this version, but updating is worth it.'));
-  const pend2 = r.pending || [];
-  if(pend2.length > 1){
-    $('autoUpdText').textContent += T(
-      ' 另外你还有 ' + pend2.length + ' 个版本没更新（v' + pend2[0].ver + ' 等），下面可以左右滑动逐页看每一版的说明。',
-      ' You are ' + pend2.length + ' versions behind (v' + pend2[0].ver + ' and others) — swipe below to read each one.');
-  }
-  fillUpdateNotes('autoUpd', r);
-  $('autoUpdUrl').hidden = false;
-  $('autoUpdUrl').textContent = r.url || r.releasesUrl || '';
-  autoUpdBtn(T('暂不更新', 'Not now'), false, autoUpdAskLater);
-  autoUpdBtn(T('复制链接', 'Copy link'), false, ()=>{
+  fillUpdateNotes('autoUpd', r, true);
+  $('autoUpdMini').hidden = false;
+  $('autoUpdCopy').onclick = ()=>{
     const url = r.url || r.releasesUrl || '';
     if (url) copyText(url, T('已复制下载链接：', 'Download link copied: '));
-  });
-  autoUpdBtn(T('用浏览器下载最新版 v' + r.latest, 'Download v' + r.latest + ' in browser'), true, async ()=>{
-    const go = confirm(T('要用浏览器打开下载页吗？\n\n程序不会自己下载，也不会自动安装；下载完还需要你自己替换。',
-                         'Open the download page in your browser?\n\nNothing is downloaded or installed automatically — you still replace the app yourself.'));
-    if (!go) return;
+  };
+  $('autoUpdUrl').hidden = true;
+  $('autoUpdUrl').textContent = '';
+  // 底部并排两个大按钮：左「立即更新」，右「或去浏览器下载」
+  autoUpdBtn(T('立即更新', 'Update now'), true, async ()=>{
+    if (LOCALNEW && LOCALNEW.canApply && LOCALNEW.candidates && LOCALNEW.candidates.length){
+      replaceWithLocal(LOCALNEW.candidates[0]);
+      return;
+    }
     const ok = await openUpdateUrl(r.url || r.releasesUrl);
     if (!ok){
       toast(T('打不开默认浏览器，可以复制链接自己粘到浏览器里。',
               'Could not launch a browser — copy the link and paste it yourself.'), true);
     }
   });
-  // 下载目录里已经有新版：直接给「替换并重启」，省掉手动找文件
-  if (LOCALNEW && LOCALNEW.canApply && LOCALNEW.candidates && LOCALNEW.candidates.length){
-    const c = LOCALNEW.candidates[0];
-    autoUpdBtn(T('用已下载的 v' + c.version + ' 替换并重启', 'Replace with downloaded v' + c.version + ' and restart'), false, ()=>{
-      replaceWithLocal(c);
-    });
-  }
+  autoUpdBtn(T('或去浏览器下载', 'Or download in browser'), false, async ()=>{
+    const ok = await openUpdateUrl(r.releasesUrl || r.url);
+    if (!ok){
+      toast(T('打不开默认浏览器，可以复制链接自己粘到浏览器里。',
+              'Could not launch a browser — copy the link and paste it yourself.'), true);
+    }
+  });
 }
 
 /* 点「暂不更新」或右上角 ×：先劝一次挽留；已经劝过就真的放行，不再纠缠 */
@@ -3932,6 +4024,8 @@ function autoUpdAskLater(){
   AUTO.state = 'plea';
   const strong = AUTO.strong;
   clearDigest('autoUpd');
+  $('autoUpdTopline').hidden = true;
+  $('autoUpdMini').hidden = true;
   $('autoUpdTitle').textContent = strong
     ? T('再看一眼，好吗？', 'One more look?')
     : T('确定先不更新吗？', 'Skip this update?');
@@ -4053,6 +4147,25 @@ if (aboutStarBtn) aboutStarBtn.onclick = async ()=>{
   if (!url) return;
   if (!await openUpdateUrl(url)) copyText(url, T('已复制仓库地址：', 'Repository URL copied: '));
 };
+
+const aboutModelBtn = $('aboutModelLink');
+if (aboutModelBtn) aboutModelBtn.onclick = async ()=>{
+  const u = 'https://neurotracee.github.io/pdf-privacy-masker/models.html';
+  if (!await openUpdateUrl(u)) copyText(u, T('已复制模型记录链接：', 'Model record link copied: '));
+};
+
+const aboutLicBtn = $('aboutLicBtn');
+if (aboutLicBtn) aboutLicBtn.onclick = async ()=>{
+  $('aboutMask').hidden = true;
+  $('licMask').hidden = false;
+  $('licText').textContent = T('读取中…', 'Loading…');
+  try{
+    const r = await api('/api/licenses');
+    $('licText').textContent = r.text || '';
+  }catch(e){ $('licText').textContent = T('许可文件读取失败：', 'Failed to read license file: ') + e.message; }
+};
+if ($('licOk')) $('licOk').onclick = ()=> $('licMask').hidden = true;
+if ($('licMask')) $('licMask').addEventListener('click', e=>{ if(e.target === $('licMask')) $('licMask').hidden = true; });
 /* 项目地址：点一下就复制，方便二次开发者把来源留在自己版本里 */
 /* 官网：点击直接开浏览器；开不了就退回复制 */
 ['aboutSite', 'footSite'].forEach(id=>{

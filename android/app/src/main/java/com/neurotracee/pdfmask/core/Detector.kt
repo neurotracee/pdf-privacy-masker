@@ -370,10 +370,17 @@ object Detector {
 
     private fun clipValue(text: String, valueStart: Int): Pair<Int, Int> {
         var s = valueStart.coerceIn(0, text.length)
-        while (s < text.length && text[s] in " :：·") s++
+        while (s < text.length && text[s] in " :：·/／") s++
+        // 「工作地址 / Office Address:」这类中文标签后紧跟英文同义标签再冒号：值从英文冒号后取
+        val me = Regex("""^\s*(?i:[a-z. ]*?add(?:ress|r)\b)\s*[:：]\s*""").find(text.substring(s, minOf(s + 50, text.length)))
+        if (me != null) s += me.range.last + 1
         val seg = text.substring(s)
-        val m = T.RE_ANY_LABEL.find(seg)
-        var end = s + (m?.range?.first ?: seg.length)
+        var end = s + seg.length
+        // 英文标签冒号同样是右边界（防左栏中文地址把右栏 Address: ... 包进同一框）
+        val mcEn = Regex("""(?i)\b(?:mailing\s+address|office\s+address|home\s+address|address|addr\.?|phone|mobile|tel\.?|email|dob|name|passport)\s*[:：]""").find(seg)
+        if (mcEn != null && mcEn.range.first > 0) end = s + mcEn.range.first
+        val m = T.RE_ANY_LABEL.find(seg.substring(0, end - s))
+        if (m != null) end = s + m.range.first
         for (stop in charArrayOf('。', '；', ';')) {
             val i = text.indexOf(stop, s)
             if (i > s && i < end) {
@@ -398,6 +405,12 @@ object Detector {
 
     private fun trimAddrPrefix(text: String, s0: Int, e: Int): Int {
         var s = s0
+        while (s < e && text[s] in " :：·，,、/／") s++
+        val me = Regex("""(?i:[a-z. ]*?add(?:ress|r)\b)\s*[:：]\s*""").find(text.substring(s, minOf(s + 50, e)))
+        if (me != null) {
+            s += me.range.last + 1
+            while (s < e && text[s] in " :：·") s++
+        }
         val seg = text.substring(s, e)
         for (pre in ADDR_TRIM_PREFIX) {
             if (seg.startsWith(pre) && (e - s) - pre.length >= 4) return s + pre.length
@@ -420,6 +433,17 @@ object Detector {
             val lw = w.lowercase().trimEnd('.', ',')
             if (lw in T.EN_STOP || lw in T.EN_DOC_WORDS || lw in T.EN_ORG_SUFFIX) return false
             if (w.trimEnd('.').length < 2) return false
+        }
+        return true
+    }
+
+    /** 标签锚定的英文姓名词校验：允许全大写拼音 SAN / NA，其余仍拒停用词与文档词 */
+    private fun enNameToksOk(toks: List<String>): Boolean {
+        if (toks.isEmpty() || toks.size > 4) return false
+        for (w in toks) {
+            val lw = w.lowercase().trimEnd('.', ',')
+            if ((lw == "san" || lw == "na") && w.all { it.isUpperCase() || !it.isLetter() }) continue
+            if (lw in T.EN_STOP || lw in T.EN_DOC_WORDS || lw in T.EN_ORG_SUFFIX || lw.length < 2) return false
         }
         return true
     }
@@ -551,6 +575,17 @@ object Detector {
             if (!enPartsOk(listOf(a.value, b.value))) continue
             out.add(Triple(a.range.first, b.range.last + 1, "英文姓名·倒序"))
         }
+        for (m in T.RE_EN_REVERSE2.findAll(text)) {
+            val a = m.groups[1] ?: continue
+            val b = m.groups[2] ?: continue
+            if (!enNameToksOk(listOf(a.value) + b.value.split(Regex("""\s+""")))) continue
+            out.add(Triple(a.range.first, b.range.last + 1, "英文姓名·标签倒装"))
+        }
+        for (m in T.RE_EN_LABEL_CAPS2_BILING.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            if (!enNameToksOk(g.value.split(Regex("""\s+""")))) continue
+            out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·标签全大写"))
+        }
         val trimmed = text.trim()
         if (trimmed.isNotEmpty()) {
             val m = T.RE_EN_REVERSE_STANDALONE.matchEntire(trimmed)
@@ -599,13 +634,17 @@ object Detector {
             if (g.value.lowercase() in (T.EN_STOP + T.EN_DOC_WORDS)) continue
             out.add(Triple(g.range.first, g.range.last + 1, "英文姓名·单姓"))
         }
+        // 偏好/显示名称（Preferred Name: ...）不作为法定实名自动打码
+        val prefRe = Regex("""(?i)\b(?:preferred|display|screen|nickname)\s*name\s*[:：]\s*$""")
+        val filtered = out.filter { !prefRe.containsMatchIn(text.substring(0, it.first)) }
         // 去重叠：保留覆盖范围最长的
         val finalList = mutableListOf<Triple<Int, Int, String>>()
-        for (x in out.sortedWith(compareBy<Triple<Int, Int, String>>({ it.first }, { -(it.second - it.first) }))) {
+        for (x in filtered.sortedWith(compareBy<Triple<Int, Int, String>>({ it.first }, { -(it.second - it.first) }))) {
             if (finalList.any { x.first >= it.first && x.second <= it.second }) continue
             finalList.removeAll { x.first <= it.first && x.second >= it.second }
             finalList.add(x)
         }
+        finalList.sortWith(compareBy<Triple<Int, Int, String>>({ it.first }, { -(it.second - it.first) }))
         return finalList
     }
 
@@ -1203,6 +1242,16 @@ object Detector {
         for (m in T.RE_BIRTH_LABEL.findAll(text)) {
             val g = m.groups[1] ?: continue
             if (g.value.isNotEmpty()) add(Kind.BIRTH, g.range.first, g.range.last + 1, g.value.trim(), "标签:出生")
+            // 同一出生值内的第二种日期格式（如「1991年6月15日 / 15 June 1991」斜杠后半段）
+            val msl = Regex("""^\s*[/／]\s*""").find(text.substring(g.range.last + 1, minOf(g.range.last + 9, text.length)))
+            if (msl != null && g.value.isNotEmpty()) {
+                val b2 = g.range.last + 1 + msl.range.last + 1
+                val m2 = Regex(
+                    """(?:[0-9]{1,2}\s*[/\-]\s*[0-9]{1,2}\s*[/\-]\s*[0-9]{4}|[0-9]{2,4}\s*[年\-/.]\s*[0-9]{1,2}\s*[月\-/.]\s*[0-9]{1,2}\s*日?|[0-9]{4}\s*年\s*[0-9]{1,2}\s*月(?:\s*[0-9]{1,2}\s*日?)?|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s*[0-9]{1,2}(?:st|nd|rd|th)?,?\s*[0-9]{4}|[0-9]{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?,?\s*[0-9]{4})""",
+                    RegexOption.IGNORE_CASE
+                ).find(text.substring(b2, minOf(b2 + 42, text.length)))
+                if (m2 != null) add(Kind.BIRTH, b2 + m2.range.first, b2 + m2.range.last + 1, m2.value.trim(), "标签:出生·双格式")
+            }
         }
         for (m in T.RE_BIRTH_SUFFIX.findAll(text)) {
             val g = m.groups[1] ?: continue
@@ -1547,6 +1596,10 @@ object Detector {
             val g = m.groups[1] ?: continue
             add(Kind.IDCARD, g.range.first, g.range.last + 1, g.value, "标签:护照号")
         }
+        for (m in T.RE_PERMIT_LABEL.findAll(text)) {
+            val g = m.groups[1] ?: continue
+            add(Kind.IDCARD, g.range.first, g.range.last + 1, g.value, "标签:港澳通行证")
+        }
         for (m in T.RE_EN_MRZ.findAll(text)) {
             add(Kind.IDCARD, m.range.first, m.range.last + 1, m.value, "护照机读码MRZ")
         }
@@ -1557,6 +1610,8 @@ object Detector {
         for (m in T.RE_EN_ADDR_LABEL.findAll(text)) {
             val g = m.groups[1] ?: continue
             val seg = g.value.trimEnd('，', ',', '.', ';', '；', ' ')
+            // 公司收件/货运地址（Ship to: Example Company Ltd., ...）是公司地址而非住宅个人地址，跳过
+            if (Regex("""(?i)\b(?:ltd\.?|limited|company|inc\.?|llc|corp\.?|corporation)\b""").containsMatchIn(seg)) continue
             if (seg.replace(Regex("""\s"""), "").length >= 6 && seg.any { it.isDigit() }) {
                 add(Kind.ADDRESS, g.range.first, g.range.first + seg.length, seg, "英文地址")
             }
@@ -1565,6 +1620,8 @@ object Detector {
             add(Kind.ADDRESS, m.range.first, m.range.last + 1, m.value, "英文邮政信箱")
         }
         for (m in T.RE_EN_ADDR.findAll(text)) {
+            val pre = text.substring(maxOf(0, m.range.first - 50), m.range.first)
+            if (Regex("""(?i)(?:ltd\.?|limited|company|inc\.?|llc|corp\.?|corporation|pharmacy)\b[^.;:]{0,30},\s*$""").containsMatchIn(pre)) continue
             add(Kind.ADDRESS, m.range.first, m.range.last + 1, m.value, "英文地址")
         }
         for (m in T.RE_EN_ORG.findAll(text)) {

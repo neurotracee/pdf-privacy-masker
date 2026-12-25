@@ -147,32 +147,62 @@ fun AboutPanel(
                     "Requirements, detection rule design, and acceptance testing were all completed by the author."
             )
         )
-        InfoRow(T("开发", "Built by"), "腾讯 WorkBuddy × DeepSeek-V4.1-Flash")
+        InfoRow(T("开发", "Built by"), T("腾讯 WorkBuddy（代码全程由 AI 编写）", "Tencent WorkBuddy (all code written by AI)"))
         InfoRow(
-            T("模型说明", "Model note"),
-            T("注：常用、惯用、主要是 DeepSeek-V4.1-Flash（核心骨架）；偶尔 GLM 5.3 Flash / Hy4 Flash。", "Note: usually/mainly DeepSeek-V4.1-Flash (core); occasionally GLM 5.3 Flash / Hy4 Flash.")
+            T("模型记录", "Model record"),
+            T("查看模型使用与变更记录（自动选可访问仓库）→", "Model usage & change log (auto mirror) →"),
+            onClick = {
+                openUrlInBrowser(
+                    ctx,
+                    "https://neurotracee.github.io/pdf-privacy-masker/models.html"
+                )
+            }
         )
-        var showModelVersion by remember { mutableStateOf(false) }
-        InfoRow(
-            "",
-            (if (showModelVersion) "▾ " else "▸ ") + T("模型版本说明", "Model version note"),
-            onClick = { showModelVersion = !showModelVersion }
-        )
-        if (showModelVersion) {
-            Text(
-                T(
-                    "2026 年 12 月 14 日以前：可较明确确认使用 DeepSeek-V4.1-Flash 1017 版。\n" +
-                        "2026 年 12 月 15 日起：随官方更新，已切换为 DeepSeek-V4.1-Flash 1214 版。",
-                    "Before 14 December 2026: confirmed as DeepSeek-V4.1-Flash build 1017.\n" +
-                        "From 15 December 2026: switched to DeepSeek-V4.1-Flash build 1214 following the official update."
-                ),
-                fontSize = 11.5.sp,
-                lineHeight = 17.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 82.dp, bottom = 6.dp)
-            )
-        }
         InfoRow(T("开源协议", "License"), "AGPL-3.0-or-later")
+        var showLicenses by remember { mutableStateOf(false) }
+        InfoRow(
+            T("第三方许可", "Third-party licenses"),
+            T("查看第三方开源组件与许可全文 →", "View third-party open-source licenses →"),
+            onClick = { showLicenses = true }
+        )
+        if (showLicenses) {
+            val licText = remember {
+                runCatching {
+                    ctx.assets.open("THIRD-PARTY-LICENSES.txt").bufferedReader().use { it.readText() }
+                }.getOrElse { "读取失败：" + it.message }
+            }
+            Dialog(onDismissRequest = { showLicenses = false }) {
+                Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.heightIn(max = 580.dp).padding(20.dp)) {
+                        Text(
+                            T("第三方开源组件与许可", "Third-party open-source licenses"),
+                            fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            T(
+                                "以下为随安装包一并分发的完整许可与版权声明（THIRD-PARTY-LICENSES.txt）。",
+                                "Complete license and copyright notices distributed with the app (THIRD-PARTY-LICENSES.txt)."
+                            ),
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            licText,
+                            fontSize = 11.sp, lineHeight = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Button(
+                            onClick = { showLicenses = false },
+                            modifier = Modifier.align(Alignment.End)
+                        ) { Text(T("关闭", "Close")) }
+                    }
+                }
+            }
+        }
         InfoRow(
             T("原项目地址", "Upstream"),
             "github.com/neurotracee/pdf-privacy-masker",

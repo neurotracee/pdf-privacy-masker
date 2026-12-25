@@ -14,7 +14,7 @@ val keystoreProps = Properties().apply {
 // 版本号统一四段：主.次.修订.小版本（与 Windows 端完全一致，见 CONTRIBUTING.md）。
 // versionCode 由 versionName 直接算出来，只改这一个字符串，不会再出现两处对不上。
 // 映射：主*1000000 + 次*10000 + 修订*100 + 小版本（例：1.4.6.1 → 1040601）。
-val appVersionName = "1.4.12.22"
+val appVersionName = "1.4.12.23"
 val appVersionCode = appVersionName
     .split(".")
     .map { it.trim().toInt() }
@@ -107,14 +107,17 @@ android {
 
     packaging {
         resources {
-            excludes += setOf(
+            // 许可/声明文件不能一刀切排除：重复的合并保留，保证 APK 内能看到依赖的版权声明
+            merges += setOf(
                 "META-INF/AL2.0",
                 "META-INF/LGPL2.1",
-                "META-INF/DEPENDENCIES",
                 "META-INF/LICENSE",
                 "META-INF/LICENSE.txt",
                 "META-INF/NOTICE",
-                "META-INF/NOTICE.txt",
+                "META-INF/NOTICE.txt"
+            )
+            excludes += setOf(
+                "META-INF/DEPENDENCIES",
                 "META-INF/*.kotlin_module"
             )
         }

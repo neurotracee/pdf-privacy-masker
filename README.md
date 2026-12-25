@@ -428,14 +428,18 @@ for f in in/*.pdf; do python pdfmask.py --cli "$f" "out/$(basename "$f")"; done
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 - **指导作者**：项目创作时为初中生，需求、识别规则与验收测试由本人完成。
-- **开发**：由腾讯 WorkBuddy × DeepSeek-V4.1-Flash 等 AI 编程助手辅助实现（核心骨架主要用 DeepSeek-V4.1-Flash，偶尔用 GLM 5.3 Flash、Hy4 Flash）；本人负责需求把关、验收测试与发布决策。
+- **开发**：代码**全程由 AI 编写**，具体使用 **腾讯 WorkBuddy**；本人负责需求把关、识别规则设计、验收测试与发布决策。模型使用与淘汰变更明细见 [AI-MODELS.md](AI-MODELS.md)（[点我按地区与网络自动选平台查看](https://neurotracee.github.io/pdf-privacy-masker/models.html)）。
 - **许可**：GNU AGPL-3.0-or-later，见 [LICENSE](LICENSE) 与 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md)。
 - **维护**：个人业余时间维护，代码全公开，欢迎 fork；节奏与反馈见文末「[维护节奏与反馈](#维护节奏与反馈)」。
 
 <details>
-<summary>模型版本说明</summary>
+<summary>AI 模型使用与变更记录（点击按地区与网络自动选平台查看）</summary>
 
-2026 年 12 月 14 日以前可较明确确认使用 DeepSeek V4.1 Flash 1017 版；自 2026 年 12 月 15 日起随官方更新切换为 1214 版。
+具体模型名单不在 README 展开，统一记录在仓库的 [AI-MODELS.md](AI-MODELS.md) 中。点击下面自动选源链接，会根据你的网络与地区情况从四个平台中挑一个可访问的跳转过去：
+
+**[👉 查看 AI 模型使用与变更记录（自动选择可访问平台）](https://neurotracee.github.io/pdf-privacy-masker/models.html)**
+
+如自动选源页未打开，也可任选下面一个平台直达仓库文件：[GitHub](https://github.com/neurotracee/pdf-privacy-masker/blob/main/AI-MODELS.md) · [Gitee](https://gitee.com/bio234/pdf-privacy-masker/blob/main/AI-MODELS.md) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/blob/main/AI-MODELS.md) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/-/blob/main/AI-MODELS.md)
 
 </details>
 
@@ -455,11 +459,11 @@ for f in in/*.pdf; do python pdfmask.py --cli "$f" "out/$(basename "$f")"; done
 
 ```
 指导作者：项目创作时为初中生
-由 腾讯 WorkBuddy × DeepSeek-V4.1-Flash 开发
+由 腾讯 WorkBuddy 开发
 
-说明：常用、惯用、主要是 DeepSeek-V4.1-Flash——大多数场景和功能维护升级都由它作核心骨架；偶尔也会用其他模型，如 GLM 5.3 Flash、Hy4 Flash。
+说明：本应用代码全程由 AI 编写，具体使用腾讯 WorkBuddy；模型使用与变更记录见 AI-MODELS.md。
 
-Note: DeepSeek-V4.1-Flash is the model we usually and mainly rely on - the core backbone for most scenarios and maintenance; other models such as GLM 5.3 Flash and Hy4 Flash are used occasionally.
+Note: All code of this application is written by AI using Tencent WorkBuddy; model usage and change history are documented in AI-MODELS.md.
 ```
 
 依据 AGPL-3.0 第 5 条（保留版权声明）；第 7 条 (b) 项明确允许版权方要求保留作者署名。
@@ -580,7 +584,7 @@ macOS 便携包（.app）：需在 macOS 上执行 `pip install -r requirements.
 
 | 依赖                                                 | 版本     | 许可                          |
 | -------------------------------------------------- | ------ | --------------------------- |
-| [PyMuPDF](https://pymupdf.readthedocs.io/) / MuPDF | 1.28.x | **AGPL-3.0** 或 Artifex 商业许可 |
+| [PyMuPDF](https://pymupdf.readthedocs.io/) / MuPDF | 2.3.x | **AGPL-3.0** 或 Artifex 商业许可 |
 | [Pillow](https://python-pillow.org/)               | 13.x   | HPND（类似 MIT）                |
 | [PyInstaller](https://pyinstaller.org/)            | 6.x    | GPL-2.0-or-later，含打包例外条款    |
 | [ONNX Runtime](https://onnxruntime.ai/)（仅本地 OCR 用） | 1.31.x | MIT                        |
@@ -588,8 +592,9 @@ macOS 便携包（.app）：需在 macOS 上执行 `pip install -r requirements.
 | PP-OCRv4 检测 / 识别模型（仅本地 OCR 用）              | mobile | Apache-2.0                  |
 | [PDFBox-Android](https://github.com/TomRoush/PdfBox-Android)（仅安卓端） | 2.0.27.0 | Apache-2.0 |
 | [ONNX Runtime Android](https://onnxruntime.ai/)（仅安卓端 OCR 用） | 1.20.0 | MIT                     |
+| [certifi](https://github.com/certifi/python-certifi)（桌面端 HTTPS 证书） | 2026.x | MPL-2.0 |
 
-本项目选择 AGPL-3.0，正是因为核心 PDF 处理库 PyMuPDF 采用 AGPL-3.0 双授权：**分发打包后的程序，就必须以 AGPL-3.0 开源整个应用**。详见 [NOTICE.md](NOTICE.md)。
+本项目选择 AGPL-3.0，正是因为核心 PDF 处理库 PyMuPDF 采用 AGPL-3.0 双授权：**分发打包后的程序，就必须以 AGPL-3.0 开源整个应用**。详见 [NOTICE.md](NOTICE.md)。第三方组件的完整许可原文见 [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt)，随安装包分发并可在软件「关于」中查看。
 
 ## 隐私说明
 
@@ -1062,14 +1067,18 @@ The picker is the native Windows folder dialog; you can also paste a path direct
 <p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 - **Lead author**: was a junior high school student when this project was created. Requirements, detection rule design and acceptance testing were all completed by the author.
-- **Development**: assisted by AI coding tools such as Tencent WorkBuddy × DeepSeek-V4.1-Flash (mainly DeepSeek-V4.1-Flash, occasionally GLM 5.3 Flash and Hy4 Flash); I own requirements, acceptance testing and release decisions.
+- **Development**: all code of this application is written by AI, using **Tencent WorkBuddy**; I own requirements, rule design, acceptance testing and release decisions. For the model list and change history, see [AI-MODELS.md](AI-MODELS.md) ([auto-pick an accessible mirror](https://neurotracee.github.io/pdf-privacy-masker/models.html)).
 - **License**: GNU AGPL-3.0-or-later — see [LICENSE](LICENSE) and [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
 - **Maintained** in spare time by one person; code is fully open, fork freely. See [Maintenance & feedback](#maintenance--feedback) at the end.
 
 <details>
-<summary>Model version note</summary>
+<summary>AI model usage &amp; change log (auto-picks an accessible mirror by network/region)</summary>
 
-Before 14 December 2026, build 1017 can be fairly confidently confirmed as the DeepSeek V4.1 Flash version in use; from 15 December 2026 it was switched to build 1214 following the official update.
+Model names are kept out of the README and recorded in [AI-MODELS.md](AI-MODELS.md). Click below to jump to whichever of the four repository hosts is reachable from your network and region:
+
+**[👉 View AI model usage &amp; change log (auto mirror selection)](https://neurotracee.github.io/pdf-privacy-masker/models.html)**
+
+Direct links if the selector page cannot be opened: [GitHub](https://github.com/neurotracee/pdf-privacy-masker/blob/main/AI-MODELS.md) · [Gitee](https://gitee.com/bio234/pdf-privacy-masker/blob/main/AI-MODELS.md) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/blob/main/AI-MODELS.md) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/-/blob/main/AI-MODELS.md)
 
 </details>
 
@@ -1087,9 +1096,9 @@ Keep these two lines verbatim, don't replace with someone else's name:
 
 ```
 Lead author: was a junior high school student when this project was created
-Developed by Tencent WorkBuddy × DeepSeek-V4.1-Flash
+Developed by Tencent WorkBuddy
 
-Note: DeepSeek-V4.1-Flash is the model we usually and mainly rely on - the core backbone for most scenarios and maintenance; other models such as GLM 5.3 Flash and Hy4 Flash are used occasionally.
+Note: All code of this application is written by AI using Tencent WorkBuddy; model usage and change history are documented in AI-MODELS.md.
 ```
 
 This is based on AGPL-3.0 Section 5 (preserve copyright notices); Section 7(b) explicitly allows the copyright holder to require attribution.
@@ -1208,7 +1217,7 @@ Many detection rules were written against Chinese documents and simply fail when
 
 | Dependency | Version | License |
 | --- | --- | --- |
-| [PyMuPDF](https://pymupdf.readthedocs.io/) / MuPDF | 1.28.x | **AGPL-3.0** or Artifex commercial license |
+| [PyMuPDF](https://pymupdf.readthedocs.io/) / MuPDF | 2.3.x | **AGPL-3.0** or Artifex commercial license |
 | [Pillow](https://python-pillow.org/) | 13.x | HPND (similar to MIT) |
 | [PyInstaller](https://pyinstaller.org/) | 6.x | GPL-2.0-or-later with packaging exception |
 | [ONNX Runtime](https://onnxruntime.ai/) (local OCR only) | 1.31.x | MIT |
@@ -1216,8 +1225,9 @@ Many detection rules were written against Chinese documents and simply fail when
 | PP-OCRv4 detection / recognition models (local OCR only) | mobile | Apache-2.0 |
 | [PDFBox-Android](https://github.com/TomRoush/PdfBox-Android) (Android only) | 2.0.27.0 | Apache-2.0 |
 | [ONNX Runtime Android](https://onnxruntime.ai/) (Android OCR only) | 1.20.0 | MIT |
+| [certifi](https://github.com/certifi/python-certifi) (desktop HTTPS certificates) | 2026.x | MPL-2.0 |
 
-This project chooses AGPL-3.0 precisely because the core PDF library PyMuPDF is dual-licensed under AGPL-3.0: **distributing the packaged app means the whole application must be AGPL-3.0 open source.** See [NOTICE.md](NOTICE.md).
+This project chooses AGPL-3.0 precisely because the core PDF library PyMuPDF is dual-licensed under AGPL-3.0: **distributing the packaged app means the whole application must be AGPL-3.0 open source.** See [NOTICE.md](NOTICE.md). Full third-party license texts are in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt), bundled with installers and viewable under About in the app.
 
 ## Privacy notes
 

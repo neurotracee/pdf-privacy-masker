@@ -6,6 +6,7 @@
     pyinstaller pdfmask-macos.spec --noconfirm --clean
 """
 import os
+import certifi
 import re
 
 ROOT = os.path.abspath(os.path.dirname(SPEC))  # noqa: F821  (PyInstaller 注入 SPEC)
@@ -20,17 +21,19 @@ a = Analysis(
     pathex=[ROOT],
     binaries=[],
     datas=[
+        (os.path.join(ROOT, "THIRD-PARTY-LICENSES.txt"), "."),
+        (certifi.where(), "certifi"),
         (os.path.join(ROOT, "assets/ocr/ch_PP-OCRv4_det_infer.onnx"), "assets/ocr"),
         (os.path.join(ROOT, "assets/ocr/ch_PP-OCRv4_rec_infer.onnx"), "assets/ocr"),
         (os.path.join(ROOT, "assets/ocr/ppocr_keys_v1.txt"), "assets/ocr"),
         (os.path.join(ROOT, "assets/ocr/LICENSE-APACHE-2.0.txt"), "assets/ocr"),
         (os.path.join(ROOT, "assets/ocr/README.md"), "assets/ocr"),
     ],
-    hiddenimports=["onnxruntime.capi._pybind_state"],
+    hiddenimports=["onnxruntime.capi._pybind_state", "certifi"],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["pymupdf4llm", "pymupdf_layout", "tabulate", "pandas", "PyQt5", "PySide6", "matplotlib"],
+    excludes=["pymupdf4llm", "pymupdf.layout", "pymupdf_layout", "tabulate", "pandas", "PyQt5", "PySide6", "matplotlib"],
     noarchive=False,
     optimize=0,
 )
@@ -69,7 +72,7 @@ coll = COLLECT(
 app = BUNDLE(
     coll,
     name="PDF隐私打码工具.app",
-    icon=None,
+    icon=os.path.join(ROOT, "app.icns"),
     bundle_identifier="com.neurotracee.pdfmask",
     version=_ver,
     info_plist={

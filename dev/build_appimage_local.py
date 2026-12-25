@@ -37,6 +37,7 @@ FILES = [
     "pdfmask.py", "pdfmask_ocr.py", "pdfmask_webui.py", "pdfengine.py",
     "pdfmask_log.py", "pdfmask_update.py", "thanks_asset.py",
     "requirements.txt", "app.ico", "pdfmask-linux.spec",
+    "THIRD-PARTY-LICENSES.txt", "app.icns",
 ]
 DIRS = ["assets", "dev"]
 

@@ -1,3 +1,121 @@
+# 1.4.12.23（2026-12-25）
+
+**中文** | [English](#141223)
+
+更新级别：建议（第六批中英极端样本修复、更新弹窗改版、macOS 实测修复、内核升级与许可补齐）
+
+> **一句话**：修复中英混排、Tab 分隔、倒装/全大写英文姓名、英文地址前缀与尾段、跨行/跨栏及旋转扫描件等一批漏遮与误伤；更新弹窗按新设计统一（版本差异卡 + 带边框翻页说明框 + 底部双按钮）；修复 macOS 设置页双语标签、窄窗口工具栏挤压、手写模型下载证书校验失败与 App 图标缺失；桌面端 PDF 内核升级至 PyMuPDF 2.3，完整第三方许可随包分发并可在「关于」中查看。六端同步发布。
+
+> 装之前请看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)：为什么安卓会提示「开发者身份未验证」、为什么提示「信息将被第三方收集」、Windows 为什么会提示「已保护你的电脑」，以及本程序唯一的联网行为。
+
+## 1. 修复中英混排、跨行与旋转文档的漏遮（Windows + 安卓）
+
+- 修复 Tab / 全角空格分隔的字段被粘成一个词导致整行漏检（如「姓名:… 护照:…」连写）。
+- 英文倒装姓名（O'NEILL, SEAN / LI, NA）、双语标签后的全大写姓名（持卡人/Cardholder: ZHANG SAN）、Given Name 后的中文名（明轩）等不再漏检；Preferred Name 等显示名不再被误打码。
+- 出生日期支持「出生日期 DOB：」连写、农历中文数字日期、同一字段内的双格式日期（1991年6月15日 / 15 June 1991）与表格日期列 DD/MM/YYYY。
+- 英文地址支持 Flat/Room/Unit/Building 等前缀、中文省份英文邮编尾段（Datong, Shanxi 037000, China）、括号注记与 Add. 缩写；跨栏地址不再把右栏 Address 标签包进同一灰块；公司收件地址（Ship to: ... Ltd.）不再被当个人地址误伤。
+- 跨行标签独占行补充护照号、港澳通行证、驾照号与银行卡尾段；括号内英文/拼音转写姓名跨行配对；窄列折行的中英文姓名与地址尾段续接；90° 侧向扫描件的竖排手机号与裸护照号完整遮盖，不再画出横跨页面的巨型灰块；扫描表格按表头列区间拆列识别，表头「DOB」不再被首行日期框压住。
+
+## 2. 更新弹窗全新改版
+
+- 顶部蓝色粗体「发现新版本 vX」+ 右上「以后再说」；「建议更新」胶囊与「本次从 XX 读取」来源行。
+- 浅蓝版本差异卡显示「共 N 个版本未更新（当前 → 最新）」与当前页；带边框说明框顶部居中版本号小标签，左右圆形描边箭头可切换更早/更新版本，框内说明可上下滚动，也支持左右滑动。
+- 底部并排「立即更新」与「或去浏览器下载」两个大按钮；复制链接移到框下小字行；下载目标始终固定为最新版。关闭仍保留一次挽留提醒。
+
+## 3. macOS 实测问题修复（桌面端）
+
+- 设置页各分组标题按当前语言显示，不再中文/English 同时出现。
+- 窄窗口下工具栏按钮保持单行，不再被挤成竖排单字；空间不足时可横向滚动。
+- 修复手写体增强模型下载在 macOS 报 SSL CERTIFICATE_VERIFY_FAILED：随包携带 certifi 根证书包，并在证书校验失败时按硬编码 SHA256 校验兜底；模型下载不再反复无效重试。
+- 补全 macOS .app 图标（多尺寸 ICNS），应用在访达/启动台中显示自己的图标。
+- 全项目统一「macOS」写法。
+
+## 4. 桌面端 PDF 内核升级至 PyMuPDF 2.3（Windows / Linux / macOS）
+
+- 升级 PyMuPDF 1.28.2 → 2.3，修复文字层处理与渲染相关问题；打包时继续剔除用不到的版面分析模型，安装包体积保持精简。
+- 桌面端检查更新、IP 归属查询与模型下载统一使用带 CA 证书的 SSL 上下文。
+
+## 5. 第三方许可与版权声明补齐
+
+- 新增 THIRD-PARTY-LICENSES.txt，完整收录 PyMuPDF/MuPDF、Pillow、NumPy、ONNX Runtime、PyInstaller、Python、certifi、PP-OCRv4 模型及安卓端依赖的许可与第三方声明原文，随桌面安装包与 APK 分发。
+- 桌面「关于 → 第三方开源组件与许可」与安卓「关于 → 第三方许可」可直接查看全文；安卓打包不再排除 META-INF 下的许可/声明文件。
+- 关于页统一为「代码全程由 AI 编写，使用腾讯 WorkBuddy」，模型使用与变更记录见 AI-MODELS.md（按地区与网络自动选择可访问平台）。
+
+## 6. 说明：六端同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1223.0）、Linux AppImage、Android APK、WinGet 清单与 macOS 便携包统一为 1.4.12.23。
+
+## 安装包与校验
+
+- Windows 便携版：`PDFPrivacyMasker-1.4.12.23.exe`
+- Windows 商店包：`PDFPrivacyMasker_1.4.1223.0_x64.msix`
+- Linux：`PDFPrivacyMasker-1.4.12.23-x86_64.AppImage`
+- Android：`PDFPrivacyMasker-1.4.12.23-arm64.apk`
+- macOS（Apple Silicon）：`PDFPrivacyMasker-1.4.12.23-macos-arm64.zip`
+- macOS（Intel）：`PDFPrivacyMasker-1.4.12.23-macos-x64.zip`
+- 校验值：`SHA256SUMS.txt`（Linux 另有 `SHA256SUMS-linux.txt`）
+
+---
+
+<a id="141223"></a>
+## English
+
+**English** | [中文](#141223)
+
+Update level: recommended (batch-6 bilingual edge-case fixes, redesigned update dialog, macOS fixes, engine upgrade and license completeness)
+
+> **In one line**: Fixes missed masks and false positives across bilingual layouts, tab-separated fields, reversed/all-caps English names, English address prefixes and tails, cross-line/cross-column and rotated scans; redesigns the update dialog (version diff card, bordered paged notes frame, dual bottom buttons); fixes macOS bilingual settings labels, squeezed toolbar buttons, model-download certificate failure and missing app icon; upgrades the desktop PDF engine to PyMuPDF 2.3 and bundles complete third-party license texts viewable under About. Shipped across all six platforms.
+
+> Before installing, read [Before You Install](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md).
+
+## 1. Fixed missed masks on bilingual, wrapped and rotated documents (Windows + Android)
+
+- Fixed fields separated by tabs or full-width spaces being glued into one word and skipped entirely (e.g. name and passport fields on one line).
+- Reversed English names (O'NEILL, SEAN / LI, NA), all-caps names after bilingual labels (Cardholder: ZHANG SAN) and Chinese given names after Given Name are now detected; display names such as Preferred Name are no longer masked.
+- Birth dates now support combined Chinese/English labels, lunar Chinese-numeral dates, dual-format dates in one field (1991年6月15日 / 15 June 1991) and DD/MM/YYYY table columns.
+- English addresses now support Flat/Room/Unit/Building prefixes, Chinese-province English postcode tails (Datong, Shanxi 037000, China), parenthesized notes and Add. abbreviations; cross-column addresses no longer swallow the right-column Address label; company shipping addresses (Ship to: ... Ltd.) are no longer masked as personal addresses.
+- Label-only lines now also cover passport numbers, Mainland Travel Permits, driver licence numbers and bank-card tails; parenthesized romanized names are paired across lines; wrapped names and address tails in narrow columns are joined; sideways 90° scans fully mask vertical phone numbers and bare passport numbers without drawing page-wide grey blocks; scanned tables split columns by header intervals so the DOB header is no longer covered by the first row's date box.
+
+## 2. Redesigned update dialog
+
+- Blue bold "New version vX" title with "Later" at top right; "Suggested" pill and "Read from XX" source line.
+- Light-blue version diff card showing versions behind and the current page; bordered notes frame with a centered version badge on top, circular outlined arrows on both sides to switch older/newer, scrollable notes inside and horizontal swipe support.
+- Two large bottom buttons side by side: "Update now" and "Or download in browser"; Copy link moved to a small row below the frame; download target stays fixed to the latest version. Closing still keeps one retention prompt.
+
+## 3. macOS fixes (desktop)
+
+- Settings section titles follow the active language instead of showing Chinese and English together.
+- Toolbar buttons stay on one line in narrow windows instead of squeezing into vertical single characters; the toolbar scrolls horizontally when space runs out.
+- Fixed SSL CERTIFICATE_VERIFY_FAILED when downloading the optional handwriting model on macOS: certifi root certificates are bundled, with a hard-coded SHA256-verified fallback if certificate verification fails; pointless repeated retries removed.
+- Added the macOS .app icon (multi-size ICNS) so Finder and Launchpad show the app's own icon.
+- Unified "macOS" spelling throughout the project.
+
+## 4. Desktop PDF engine upgraded to PyMuPDF 2.3 (Windows / Linux / macOS)
+
+- Upgraded PyMuPDF 1.28.2 → 2.3 with text-layer and rendering fixes; unused layout-analysis models remain excluded from packages to keep installers small.
+- Update checks, IP-region lookup and model downloads now share an SSL context with CA certificates.
+
+## 5. Third-party licenses and copyright notices completed
+
+- Added THIRD-PARTY-LICENSES.txt with full license and third-party notice texts for PyMuPDF/MuPDF, Pillow, NumPy, ONNX Runtime, PyInstaller, Python, certifi, the PP-OCRv4 models and Android dependencies, shipped with desktop installers and the APK.
+- Viewable in-app via About → Third-party open-source licenses on desktop and About → Third-party licenses on Android; Android packaging no longer excludes META-INF license/notice files.
+- About pages now consistently state that all code is written by AI using Tencent WorkBuddy, with model usage and change history in AI-MODELS.md (auto-selecting a reachable platform by region and network).
+
+## 6. Six platforms in sync
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1223.0), Linux AppImage, Android APK, WinGet manifests and macOS portable zips are all version 1.4.12.23.
+
+## Packages and checksums
+
+- Windows portable: `PDFPrivacyMasker-1.4.12.23.exe`
+- Microsoft Store package: `PDFPrivacyMasker_1.4.1223.0_x64.msix`
+- Linux: `PDFPrivacyMasker-1.4.12.23-x86_64.AppImage`
+- Android: `PDFPrivacyMasker-1.4.12.23-arm64.apk`
+- macOS (Apple Silicon): `PDFPrivacyMasker-1.4.12.23-macos-arm64.zip`
+- macOS (Intel): `PDFPrivacyMasker-1.4.12.23-macos-x64.zip`
+- Checksums: `SHA256SUMS.txt` (Linux also has `SHA256SUMS-linux.txt`)
+
+
 # 1.4.12.22（2026-12-24）
 
 **中文** | [English](#141222)

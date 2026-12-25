@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """生成应用图标：盾牌 + 对勾，下方压一枚 PDF 字样。
 
-输出两份：
+输出三份：
   app_icon_master.png  2048x2048 母版（MSIX 打包时所有磁贴/缩放变体都由它统一缩放，
                        保证 scale-400 的 600/1240px 大图也锐利，不再从 256px 的 ICO 放大）
   app.ico              多尺寸 Windows 图标（最大 256，ICO 格式上限）
+  app.icns             macOS .app 图标（多尺寸 ICNS）
 """
 import os
 
@@ -14,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 OUT = os.path.join(ROOT, "app.ico")
 MASTER = os.path.join(ROOT, "app_icon_master.png")
+ICNS = os.path.join(ROOT, "app.icns")
 
 # 以 512 为设计基准坐标，按 S/512 等比放大到 S 绘制，所有尺寸参数都跟着缩放。
 S = 2048
@@ -101,6 +103,10 @@ def main():
     frames = [master_img.resize(sz, Image.LANCZOS) for sz in sizes]
     frames[-1].save(OUT, format="ICO", sizes=sizes, append_images=frames[:-1])
     print("icon:", os.path.abspath(OUT))
+
+    # macOS .app 图标（多尺寸 ICNS；Pillow 直接写 PNG 压缩的 ic07~ic14 块）
+    master_img.save(ICNS, format="ICNS")
+    print("icns:", os.path.abspath(ICNS))
 
 
 if __name__ == "__main__":

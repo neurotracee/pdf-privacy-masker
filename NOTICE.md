@@ -15,18 +15,21 @@
 
 下面按平台列出用到的第三方组件，各自的授权与版权归其作者所有；**这些组件不在本项目版权主张之内**。
 
+各组件许可证与第三方声明的**完整原文**统一收录在 [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt)，随桌面安装包与安卓 APK 一并分发，并可在软件「关于 → 第三方开源组件与许可」中直接查看。
+
 ---
 
 ## 一、Windows 端（打包进 exe）
 
 | 组件 | 版本 | 授权 | 版权 |
 | --- | --- | --- | --- |
-| [PyMuPDF](https://github.com/pymupdf/PyMuPDF) / MuPDF | 1.28.x | **AGPL-3.0** 或 Artifex 商业许可（双授权） | Copyright (C) 2004–2026 Artifex Software, Inc. |
+| [PyMuPDF](https://github.com/pymupdf/PyMuPDF) / MuPDF | 2.3.x | **AGPL-3.0** 或 Artifex 商业许可（双授权） | Copyright (C) 2004–2026 Artifex Software, Inc. |
 | [Pillow](https://github.com/python-pillow/Pillow) | 13.x | HPND（MIT-CMU 风格） | Copyright (c) 2010 by Jeffrey A. Clark and contributors |
 | [PyInstaller](https://github.com/pyinstaller/pyinstaller) | 6.x | GPL-2.0-or-later + Bootloader Exception | — |
 | [Python](https://www.python.org/) | 3.11+ | PSF License Agreement | — |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | 1.31.x | **MIT** | Copyright (c) Microsoft Corporation |
 | [NumPy](https://numpy.org/) | 2.x | BSD-3-Clause（另含 0BSD / MIT / Zlib / CC0-1.0 片段） | Copyright (c) NumPy Developers |
+| [certifi](https://github.com/certifi/python-certifi) | 2026.x | MPL-2.0 | Copyright (c) Kenneth Reitz and contributors |
 
 - **PyMuPDF** 是双授权：本项目选择 AGPL-3.0，正是为了满足它的 AGPL 条款。若要在不适用 AGPL 的场景下使用本项目代码，需自行向 Artifex 购买商业许可，或改用其他 PDF 库。
 - **PyInstaller** 的 Bootloader Exception 明确允许把打包后的程序以任何许可发布，不影响本项目的 AGPL-3.0 授权。
@@ -77,11 +80,11 @@
 
 ```
 指导作者：项目创作时为初中生 —— 需求、识别规则的设计、验收测试全部由本人完成
-开发    ：腾讯 WorkBuddy × DeepSeek-V4.1-Flash
+开发    ：腾讯 WorkBuddy
 
-说明：常用、惯用、主要是 DeepSeek-V4.1-Flash——大多数场景和功能维护升级都由它作核心骨架；偶尔也会用其他模型，如 GLM 5.3 Flash、Hy4 Flash。
+说明：本应用代码全程由 AI 编写，具体使用腾讯 WorkBuddy；模型使用与变更记录见 AI-MODELS.md。
 
-Note: DeepSeek-V4.1-Flash is the model we usually and mainly rely on - the core backbone for most scenarios and maintenance; other models such as GLM 5.3 Flash and Hy4 Flash are used occasionally.
+Note: All code of this application is written by AI using Tencent WorkBuddy; model usage and change history are documented in AI-MODELS.md.
 原项目  ：https://github.com/neurotracee/pdf-privacy-masker
 镜像    ：https://gitee.com/bio234/pdf-privacy-masker
 ```

@@ -446,7 +446,8 @@ val RE_NAME_BARE = Regex(
 
 /** 出生日期（标签在前） */
 val RE_BIRTH_LABEL = Regex(
-    """(?:出生[日口目〇囗]?\s*期|出生年月日|出生年月|出生地|生\s*日|出\s*生|生于|DOB|Date\s*of\s*Birth)(?:\s*[（(][^）)]{0,10}[）)])?\s*(?:是|为|于)?\s*[:：,，、]?\s*((?:[0-9]{1,2}\s*[/\-]\s*[0-9]{1,2}\s*[/\-]\s*[0-9]{4}|[0-9]{2,4}\s*[年\-/\.]\s*[0-9]{1,2}\s*[月\-/\.]\s*[0-9]{1,2}\s*日?|[0-9]{4}\s*年\s*[0-9]{1,2}\s*月(?:\s*[0-9]{1,2}\s*日?)?|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s*[0-9]{1,2}(?:st|nd|rd|th)?,?\s*[0-9]{4}|[0-9]{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?,?\s*[0-9]{4}|[0-9]{8}))""", RegexOption.IGNORE_CASE
+    """(?:出生[日口目〇囗]?\s*期|出生年月日|出生年月|出生地|生\s*日|出\s*生|生于|D[O0]B|Date\s*of\s*Birth|Birth\s*date)(?:\s*[/／]\s*(?:出生日期|出生年月日|D[O0]B|Date\s*of\s*Birth|出生口期))?(?:\s+(?:DOB|Date\s*of\s*Birth))?(?:\s*[（(][^）)]{0,14}[）)])?\s*(?:是|为|于)?\s*[:：,，、]?\s*((?:[0-9]{1,2}\s*[/\-]\s*[0-9]{1,2}\s*[/\-]\s*[0-9]{4}|[0-9]{2,4}\s*[年\-/.]\s*[0-9]{1,2}\s*[月\-/.]\s*[0-9]{1,2}\s*日?|[0-9]{4}\s*年\s*[0-9]{1,2}\s*月(?:\s*[0-9]{1,2}\s*日?)?|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s*[0-9]{1,2}(?:st|nd|rd|th)?,?\s*[0-9]{4}|[0-9]{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?,?\s*[0-9]{4}|[0-9]{8}|[0-9]{4}\s*年\s*[正一二三四五六七八九十]{1,3}\s*月\s*[一二三四五六七八九十廿卅]{1,4}\s*日?))""",
+    RegexOption.IGNORE_CASE
 )
 
 /** 出生日期（出生在后） */
@@ -683,7 +684,9 @@ val EN_DOC_WORDS: Set<String> = setOf(
     "business", "analytics", "analysis", "economics",
     "dob", "spouse", "tel", "fax", "no", "ref", "applied", "mathematics", "statistics",
     "physics", "chemistry", "biology", "subject", "subjects", "course", "courses",
-    "occupational", "history"
+    "occupational", "history",
+    "district", "permit", "credit", "code", "order", "details", "detail", "china",
+    "mainland", "travel", "unified", "courtyard", "recipient", "passenger"
 )
 
 val EN_ORG_SUFFIX: Set<String> = setOf(
@@ -753,6 +756,20 @@ val RE_EN_REVERSE = Regex(
 val RE_EN_REVERSE_STANDALONE = Regex(
     """^([${EN_U}][${EN_L}]+),\s*([${EN_U}][${EN_L}]+)$"""
 )
+val RE_EN_REVERSE2 = Regex(
+    """(?<![A-Za-z])(?i:cardholder\s+name|applicant\s+name|full\s+name|family\s+name|passenger\s+name|surname|cardholder|name)\s*(?:\([^)]{1,20}\)\s*)?[:：]\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’\-]{1,}(?:\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’\-]*){0,1}),\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’\-]*(?:\s+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’\-]*){0,2})"""
+)
+private const val RE_EN_LBL_CORE =
+    "(?:cardholder(?:\\s*name)?|beneficiary|applicant(?:\\s+name)?|passenger\\s*name|" +
+        "english\\s*name|patient\\s*name|customer\\s*name|contact|name)"
+private const val RE_CN_LBL_CORE = "(?:姓名|持卡人|受益人|申请人|旅客姓名|英文名|联系人)"
+val RE_EN_LABEL_CAPS2_BILING = Regex(
+    """(?i:(?:$RE_CN_LBL_CORE\s*[/／]\s*$RE_EN_LBL_CORE|$RE_EN_LBL_CORE\s*[/／]\s*$RE_CN_LBL_CORE|$RE_EN_LBL_CORE\s+$RE_CN_LBL_CORE)\s*[:：]\s*)((?:[A-Z]{2,}(?:['’\-][A-Z]+)*)(?:\s+[A-Z]{2,}(?:['’\-][A-Z]+)*){1,3})(?![A-Za-z])"""
+)
+val RE_PERMIT_LABEL = Regex(
+    """(?:港澳居民来往内地通行证|港澳通行证|回乡证|Mainland\s+Travel\s+Permit)\s*[:：]?\s*(H[0-9]{8})(?![0-9])""",
+    RegexOption.IGNORE_CASE
+)
 val RE_EN_ORG = Regex(
     """(?<![${EN_U}${EN_L}'’\-])((?:[${EN_U}][${EN_L}0-9&.\-]*\s+){1,4}(?:Inc|LLC|L\.L\.C|Ltd|Limited|Corp|Corporation|LLP|Company|Co)\.?)(?![${EN_U}${EN_L}])"""
 )
@@ -800,11 +817,15 @@ val RE_EN_BANK_LABEL = Regex(
 )
 private const val EN_ADDR_SUFFIX = "(?i:(?:Street|St\\.?|Avenue|Ave\\.?|Road|Rd\\.?|Boulevard|Blvd\\.?|Lane|Ln\\.?|Drive|Dr\\.?|Court|Ct\\.?|Way|Place|Pl\\.?|Terrace|Circle|Cir\\.?|Parkway|Pkwy\\.?|Highway|Hwy\\.?))"
 private const val EN_ADDR_UNIT = "(?i:(?:Apartment|Building|Floor|Suite|Apt|Ste|Fl|Unit|Bldg|Room|Rm|#)\\.?\\s*#?\\s*[A-Za-z0-9\\-]+)"
+private const val EN_ADDR_PREFIX_CHAIN =
+    "(?:(?:Flat|Room|Unit|Apartment|Apt|Suite|Ste|Building|Bldg|Block|Tower|Floor|Fl|Courtyard)\\.?\\s+[A-Za-z0-9\\-]+\\s*,?\\s*)"
+private const val EN_ADDR_TAIL_SEG =
+    "\\s*,\\s*(?!(?i:phone|mobile|tel|email|e-mail|name|passport|dob|date|ssn|id|gender|order)\\b)(?:[A-Za-z][A-Za-z.\\-]*\\s*){0,4}(?:[0-9]{5,6}(?:-[0-9]{4})?)?"
 val RE_EN_ADDR = Regex(
-    """(?<![0-9A-Za-z])[0-9]{1,5}\s+(?:[A-Za-z0-9][A-Za-z0-9'\.\-]*\s+){1,3}$EN_ADDR_SUFFIX(?![A-Za-z])(?:,\s*$EN_ADDR_UNIT){0,2}(?:,\s*[A-Z][a-z]+(?:-[A-Z][a-z]+)*(?:\s+[A-Z][a-z]+){0,2})?(?:,?\s*[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?|,\s*[A-Z]{2}\s+[A-Z][0-9][A-Z]\s?[0-9][A-Z][0-9]|,?\s*[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}|,?\s*[A-Z]{2,3}\s+[0-9]{4}|\s+[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2}\s+[A-Z]{2}\s+[0-9]{5}(?:-[0-9]{4})?)?"""
+    """(?<![0-9A-Za-z])(?:$EN_ADDR_PREFIX_CHAIN){0,3}(?:No\.?\s*[0-9]{1,5}|[0-9]{1,5})\s*号?\s+(?:[A-Za-z0-9][A-Za-z0-9'\.\-]*\s+){1,4}$EN_ADDR_SUFFIX(?![A-Za-z])(?:,\s*$EN_ADDR_UNIT){0,2}(?:\s+(?:[A-Z]{2}\s+)?[0-9]{5,6}(?:-[0-9]{4})?)?(?:$EN_ADDR_TAIL_SEG){0,4}(?:,?\s*(?i:China|P\.?R\.?\s*China|Hong\s*Kong|USA|UK|Canada|Singapore)\b)?"""
 )
 val RE_EN_ADDR_LABEL = Regex(
-    """(?i:(?:地址\s*/?\s*)?(?:\b(?:(?:mailing|residential|current|home|office|street|billing|shipping|delivery)\s+)?addres\w*\b|\bresidence\b|\bship\s*to\b|\bdeliver\s*to\b|\bbill\s*to\b|\bsold\s*to\b|\bremit\s*to\b))\s*[:：]\s*(.+?)(?=\s*(?i:phone|tel\.?|fax|email|date|ssn|name|passport|dob)\s*[:：]|[;；。]|$)"""
+    """(?i:(?:\b(?:mailing|residential|current|present|permanent|home|office|work|street|billing|shipping|delivery)\s+)?(?:addres\w*|residence)\b|\badd\.|\bship\s*to\b|\bdeliver\s*to\b|\bbill(?:ed)?\s*to\b|\bsold\s*to\b|\bremit\s*to\b)(?:\s*[/／]\s*(?:地址|住址|通讯地址|办公地址))?(?:\s*[（(][^）):：]{0,12}[）)]?)?\s*[:：]\s*(.+?)(?=\s*(?i:phone|mobile|tel\.?|fax|email|e-mail|date|ssn|name|passport|dob|order)\s*[:：]|[;；|。]|$)"""
 )
 val RE_EN_POBOX = Regex(
     """(?<![A-Za-z0-9])P\.?\s*O\.?\s*Box\s+\d+(?:\s*,\s*(?:[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){0,2}))?(?:\s*,?\s*[A-Z]{2}\s+\d{5}(?:-\d{4})?)?(?![A-Za-z0-9])"""

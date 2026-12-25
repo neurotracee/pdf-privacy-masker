@@ -110,7 +110,7 @@ MOCK = r"""
 
 # 点「暂不更新」后应该出现挽留界面
 PLEA = ("function(){ setTimeout(function(){"
-        " var b = document.querySelector('#autoUpdActs .btn'); if (b) b.click(); }, 600); }")
+        " var b = document.getElementById('autoUpdClose'); if (b) b.click(); }, 600); }")
 
 STEPS = {
     "ui_01_home": "'home'",

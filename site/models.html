@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AI 模型使用与变更记录 · 自动选择可访问仓库平台</title>
+<link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/models.html">
+<style>
+  :root { color-scheme: light dark; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+         background:#f5f7fb; color:#1f2937; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; box-sizing:border-box; }
+  .card { max-width:560px; width:100%; background:#fff; border-radius:16px; padding:28px 26px;
+          box-shadow:0 10px 32px rgba(31,41,55,.08); box-sizing:border-box; }
+  h1 { font-size:20px; margin:0 0 10px; }
+  p { font-size:14px; line-height:1.7; margin:8px 0; color:#4b5563; }
+  .status { background:#eef5ff; color:#1d4ed8; border-radius:10px; padding:10px 14px; font-size:14px; font-weight:600; margin:16px 0; }
+  ul.list { list-style:none; padding:0; margin:16px 0 12px; }
+  ul.list li { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border:1px solid #e5e7eb;
+               border-radius:10px; margin-bottom:8px; font-size:14px; }
+  ul.list a { color:#1d4ed8; text-decoration:none; font-weight:600; }
+  .tag { font-size:12px; color:#6b7280; }
+  .tag.ok { color:#15803d; font-weight:600; }
+  .tag.bad { color:#dc2626; }
+  .note { font-size:12px; color:#9ca3af; margin-top:14px; }
+  @media (prefers-color-scheme: dark) {
+    body { background:#111827; color:#e5e7eb; }
+    .card { background:#1f2937; }
+    p { color:#9ca3af; }
+    .status { background:#1e3a8a33; color:#93c5fd; }
+    ul.list li { border-color:#374151; }
+    ul.list a { color:#93c5fd; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1 data-en="AI model usage &amp; change log">AI 模型使用与变更记录</h1>
+  <p id="desc">正在根据你的语言/时区倾向与四个代码平台的<b>实时网络连通情况</b>，自动挑一个可访问的平台跳转。</p>
+  <div class="status" id="bar">正在检测四个平台连通性…</div>
+  <ul class="list" id="list"></ul>
+  <p style="font-size:12.5px">如未自动跳转，请直接点击上方任一可打开的平台链接，即可查看该仓库里的 <code>AI-MODELS.md</code>（中英双语）。</p>
+  <noscript><p>浏览器未启用 JavaScript，请点击上方任一平台链接直接查看。</p></noscript>
+  <p class="note">Model record · Tencent WorkBuddy (all code written by AI). 软件本体运行完全离线，不调用任何云端大模型。</p>
+</div>
+<script>
+(function () {
+  // 四平台仓库中的 AI-MODELS.md 浏览页与仓库首页（用于连通性预检）
+  var SOURCES = {
+    Gitee:   { page: "https://gitee.com/bio234/pdf-privacy-masker/blob/main/AI-MODELS.md",
+               probe: "https://gitee.com/bio234/pdf-privacy-masker" },
+    CNB:     { page: "https://cnb.cool/neurotracee/pdf-privacy-masker/-/blob/main/AI-MODELS.md",
+               probe: "https://cnb.cool/neurotracee/pdf-privacy-masker" },
+    AtomGit: { page: "https://atomgit.com/neurotracee/pdf-privacy-masker/-/blob/main/AI-MODELS.md",
+               probe: "https://atomgit.com/neurotracee/pdf-privacy-masker" },
+    GitHub:  { page: "https://github.com/neurotracee/pdf-privacy-masker/blob/main/AI-MODELS.md",
+               probe: "https://github.com/neurotracee/pdf-privacy-masker" }
+  };
+  var lang = (navigator.language || "zh-CN").toLowerCase();
+  var tz = "";
+  try { tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch (e) {}
+  var isCn = lang.indexOf("zh") === 0 || tz === "Asia/Shanghai" || tz === "Asia/Chongqing" || tz === "Asia/Urumqi";
+  // 与项目下载源顺序铁律一致：国内 Gitee → CNB → AtomGit → GitHub；海外 GitHub → Gitee → CNB → AtomGit
+  var order = isCn ? ["Gitee", "CNB", "AtomGit", "GitHub"] : ["GitHub", "Gitee", "CNB", "AtomGit"];
+  var state = { Gitee: "pending", CNB: "pending", AtomGit: "pending", GitHub: "pending" };
+  var jumped = false;
+
+  var bar = document.getElementById("bar");
+  var list = document.getElementById("list");
+  if (lang.indexOf("zh") !== 0) {
+    document.querySelector("h1").textContent = "AI model usage & change log";
+    document.getElementById("desc").innerHTML = "Picking a reachable mirror automatically based on your region/language and live connectivity to the four repository hosts.";
+  }
+  bar.textContent = (isCn ? "国内优先（Gitee → CNB → AtomGit → GitHub）：" : "海外优先（GitHub 优先）：") + "正在检测连通性…";
+
+  function render() {
+    var html = "";
+    order.forEach(function (k) {
+      var st = state[k];
+      var tag = st === "ok" ? '<span class="tag ok">可访问</span>' :
+                st === "fail" ? '<span class="tag bad">当前网络不可达</span>' :
+                                '<span class="tag">检测中…</span>';
+      html += '<li><a href="' + SOURCES[k].page + '">' + k + ' 仓库查看 AI-MODELS.md ↗</a>' + tag + "</li>";
+    });
+    list.innerHTML = html;
+  }
+  render();
+
+  function go(k) {
+    if (jumped) return;
+    jumped = true;
+    bar.textContent = "已选择可访问平台：" + k + "，正在跳转…";
+    window.location.replace(SOURCES[k].page);
+  }
+
+  function probe(k) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(false); } }, 3800);
+      try {
+        fetch(SOURCES[k].probe, { mode: "no-cors", cache: "no-store", credentials: "omit" })
+          .then(function () { if (!done) { done = true; clearTimeout(timer); resolve(true); } })
+          .catch(function () { if (!done) { done = true; clearTimeout(timer); resolve(false); } });
+      } catch (e) {
+        if (!done) { done = true; clearTimeout(timer); resolve(false); }
+      }
+    });
+  }
+
+  var t0 = Date.now();
+  order.forEach(function (k) {
+    probe(k).then(function (ok) {
+      state[k] = ok ? "ok" : "fail";
+      render();
+    });
+  });
+
+  // 轮询决策：高优先级源给它 1800ms 机会；超时则先用已确认可访问的最靠前源
+  var iv = setInterval(function () {
+    if (jumped) { clearInterval(iv); return; }
+    var elapsed = Date.now() - t0;
+    for (var i = 0; i < order.length; i++) {
+      var k = order[i];
+      if (state[k] === "ok") { clearInterval(iv); go(k); return; }
+      if (state[k] === "pending") {
+        if (elapsed < 1800) return; // 还在等这个更优先的平台
+        continue;                  // 超过优先等待窗，继续看下一个已通的
+      }
+      // fail: 看下一个平台
+    }
+    if (elapsed > 6000) {
+      clearInterval(iv);
+      bar.textContent = "自动探测超时，请手动点击上方任一平台链接查看（通常国内选 Gitee/CNB/AtomGit，海外选 GitHub）。";
+    }
+  }, 80);
+})();
+</script>
+</body>
+</html>

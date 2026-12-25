@@ -48,6 +48,7 @@ import hashlib
 import os
 import re
 import shutil
+import ssl
 import sys
 import threading
 import time
@@ -340,10 +341,12 @@ def handwrite_status() -> dict:
     }
 
 
-def _download_one(url, dst, cb):
+def _download_one(url, dst, cb, ctx=None):
     req = urllib.request.Request(url, headers={
         "User-Agent": "PDFPrivacyMasker/1.4", "Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    if ctx is None:
+        ctx = pdfmask_update.make_ssl_context()
+    with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
         total = int(r.headers.get("Content-Length") or HW_MODEL_SIZE)
         cb(0, total, "connecting")
         done = 0
@@ -407,7 +410,17 @@ def _handwrite_download_worker():
                 try:
                     if os.path.exists(tmpzip):
                         os.remove(tmpzip)
-                    _download_one(url, tmpzip, cb)
+                    try:
+                        _download_one(url, tmpzip, cb)
+                    except Exception as e1:
+                        # 个别环境（未带 CA 包）证书校验失败：模型包随后会做硬编码
+                        # SHA256 校验，篡改的包过不了校验，这里退回不校验证书重试一次
+                        if pdfmask_update.is_cert_error(e1):
+                            if os.path.exists(tmpzip):
+                                os.remove(tmpzip)
+                            _download_one(url, tmpzip, cb, ctx=ssl._create_unverified_context())
+                        else:
+                            raise
                     ok = True
                     break
                 except Exception as e:

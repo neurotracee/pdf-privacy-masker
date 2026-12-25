@@ -53,6 +53,50 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+def make_ssl_context():
+    """严格校验证书的 SSLContext；优先用 certifi 的 CA 包。
+
+    macOS 上 PyInstaller 冻结环境里的 Python 默认不读系统钥匙串，
+    ``ssl.create_default_context()`` 会因为没有根证书直接报
+    CERTIFICATE_VERIFY_FAILED（用户实测）。这里优先加载随包携带的 certifi，
+    再退回系统默认证书库；都不行时仍返回默认 context（保持严格校验）。
+    """
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        pass
+    ctx = make_ssl_context()
+    try:
+        if ctx.cert_store_stats().get("x509_ca", 0) > 0:
+            return ctx
+    except Exception:
+        pass
+    for _p in ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt",
+               "/usr/local/etc/openssl/cert.pem"):
+        if os.path.isfile(_p):
+            try:
+                return ssl.create_default_context(cafile=_p)
+            except Exception:
+                continue
+    return ctx
+
+
+def is_cert_error(exc):
+    """判断异常是不是证书校验失败（用于下载模型时退回 SHA256 兜底）。"""
+    txt = str(exc)
+    if "CERTIFICATE_VERIFY_FAILED" in txt or "certificate verify failed" in txt:
+        return True
+    cur = exc
+    for _ in range(5):
+        if isinstance(cur, ssl.SSLCertVerificationError):
+            return True
+        cur = getattr(cur, "reason", None) or getattr(cur, "__cause__", None)
+        if cur is None:
+            break
+    return False
+
+
 GITHUB_REPO = "neurotracee/pdf-privacy-masker"
 GITEE_REPO = "bio234/pdf-privacy-masker"
 
@@ -713,7 +757,7 @@ def fetch_ip_country_state(timeout=1.6):
     不发送文档、文件名或任何本地数据；任一服务失败或判断不了都返回 None（记为 0 分），
     最终判定继续由其它维度决定，整体仍默认国内优先。
     """
-    ctx = ssl.create_default_context()
+    ctx = make_ssl_context()
     hdr = {"User-Agent": "PDFPrivacyMasker/geo"}
     try:
         req = urllib.request.Request("https://myip.ipip.net", headers=hdr)
@@ -880,7 +924,7 @@ def _fetch(api, user_agent, bypass_proxy=False, timeout=None):
     有些机器的系统代理是残留的坏配置（指向一个已经不存在的端口），
     这时直连反而通——所以每一轮失败后都会再直连试一次。
     """
-    ctx = ssl.create_default_context()
+    ctx = make_ssl_context()
     req = urllib.request.Request(api, headers={
         "User-Agent": user_agent,
         "Accept": "application/vnd.github+json",
@@ -1020,7 +1064,7 @@ def _probe(url, timeout=4.0):
         req = urllib.request.Request(url, method="HEAD",
                                      headers={"User-Agent": "PDFPrivacyMasker/check"})
         with urllib.request.urlopen(req, timeout=timeout,
-                                    context=ssl.create_default_context()) as r:
+                                    context=make_ssl_context()) as r:
             return 200 <= int(getattr(r, "status", 200) or 200) < 400
     except urllib.error.HTTPError as e:
         return 300 <= int(e.code) < 400
