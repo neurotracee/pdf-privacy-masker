@@ -96,9 +96,10 @@ jobs:
           python -m pip install --upgrade pip
           if [ "${{ matrix.arch }}" = "x64" ]; then
             # onnxruntime 1.24 起不再提供 macOS x86_64 轮子（PyPI 上 x86_64 最高 1.23.2），
-            # Intel 版单独降级安装，其余依赖仍按 requirements.txt 固定版本。
-            grep -v '^onnxruntime' requirements.txt > /tmp/req_x64.txt
-            python -m pip install -r /tmp/req_x64.txt pyinstaller "onnxruntime==1.23.2"
+            # PyMuPDF 2.3 同样只发 arm64 wheel、不发 macOS x86_64 wheel（从源码编译必超时/失败），
+            # 因此 Intel 版单独固定 onnxruntime==1.23.2 与 PyMuPDF==1.28.2，其余依赖仍按 requirements.txt。
+            grep -v '^onnxruntime' requirements.txt | grep -v '^PyMuPDF' > /tmp/req_x64.txt
+            python -m pip install -r /tmp/req_x64.txt pyinstaller "onnxruntime==1.23.2" "PyMuPDF==1.28.2"
           else
             python -m pip install -r requirements.txt pyinstaller
           fi
