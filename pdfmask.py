@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.12.23"
+VERSION = "1.4.12.24"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -323,6 +323,9 @@ NAME_FALSE |= set("""
 法庭 文书 卷宗 案卷 款项 条款
 于每月 于当月 于每年 于上月 于下月 于本周 于下周
 """.split())
+NAME_FALSE |= set("""
+向申请 项代为
+""".split())
 NAME_STOP |= NAME_FALSE
 
 # 全局标签词表：用于截断「值」的边界
@@ -339,6 +342,7 @@ LABEL_WORDS = [
     "收件人", "签收人", "核验人", "审核人", "经办人", "授权人", "委托人", "代理人", "证明人",
     "见证人", "收款人", "付款人", "开户名", "配偶", "父亲", "母亲", "子女", "家属",
     "工号", "学号", "不动产单元号", "不动产单元代码", "宗地号", "房产证号",
+    "法定代表人", "护照号码", "护照号", "户口地址",
 ]
 LABEL_ALT = "|".join(sorted((re.escape(w) for w in LABEL_WORDS), key=len, reverse=True))
 RE_ANY_LABEL = re.compile("(?:%s)" % LABEL_ALT, re.I)
@@ -461,7 +465,7 @@ RE_EMAIL_LABEL_LOOSE = re.compile(
 )
 RE_ID18 = re.compile(r"(?<![0-9A-Za-z])[0-9]{17}[0-9Xx](?![0-9A-Za-z])")
 RE_ID15 = re.compile(r"(?<![0-9A-Za-z])[0-9]{15}(?![0-9A-Za-z])")
-RE_BANK = re.compile(r"(?<![0-9])[0-9]{16,19}(?![0-9])")
+RE_BANK = re.compile(r"(?<![0-9])[0-9]{16,19}(?![0-9Xx])")
 # 卡面印法：4 位一组、空格或短横分隔。真实卡片和银行回单几乎都是这种写法，
 # 直接按 16~19 位连续数字找会整串漏掉。
 RE_BANK_GROUPED = re.compile(
@@ -473,13 +477,16 @@ RE_BANK_GROUPED = re.compile(
 # 长度放宽到 15~22 位：真实材料里出现过 18 位以外的写法（生成式文档、把户号
 # 拼在后面的扫描件），旧规则只认 17+1 或 15 位，遇到 19~20 位的整串会**一位
 # 都不匹配**（前后边界断言卡死），等于整条身份证号原样留在页面上。
+# 双语标签允许「公民身份号码 / Citizen ID No.：值」在中文标签与号码之间夹英文段。
 RE_ID_LABEL_FB = re.compile(
-    r"(?:身份证|公民身份号码|身份证号码|证件号|证件号码|证号|ID\s*No)\s*[:：]?\s*"
-    r"([0-9][0-9 \t]{13,30}[0-9Xx])"
+    r"(?:身份证|公民身份号码|身份证号码|证件号|证件号码|证号|ID\s*No\.?)"
+    r"(?:\s*[/／]\s*[A-Za-z][A-Za-z .]{0,28}?(?:[:：]|No\.?))?\s*[:：]?\s*"
+    r"([0-9][0-9 \t]{13,30}[0-9Xx])(?![0-9Xx])"
 )
 RE_BANK_LABEL_FB = re.compile(
-    r"(?:银行卡号|银行卡|储蓄卡|信用卡|卡\s*号|账\s*号|账号|账户号)\s*[:：]?\s*"
-    r"([0-9][0-9 \-]{14,24})"
+    r"(?:银行卡号|银行卡|储蓄卡|信用卡|卡\s*号|账\s*号|账号|账户号|Account\s*No\.?)"
+    r"(?:\s*[/／]\s*[A-Za-z][A-Za-z .]{0,28}?(?:[:：]|No\.?))?\s*[:：]?\s*"
+    r"([0-9][0-9 \-]{14,24})(?![0-9Xx])"
 )
 # 车牌：省份简称 + 发牌机关字母 + 序号（普通 5 位 / 新能源 6 位）。
 # 扫描件里常带间隔点「冀C·7D362」，也有写成「冀C 7D362」的。
@@ -561,11 +568,12 @@ def _scan_company_mentions(text):
 _NAME_TAIL_STOP = set("与和及向到在系为是已未将应称说表示签的上买卖按依等以均也就还不述了着过把被让给从对同共正出")
 
 RE_NAME_LABEL = re.compile(
-    r"(?:姓\s*名(?:\s*/\s*(?i:Name))?|名\s*字|申请人|联系人|客户姓名|被保险人|投保人|持卡人|户\s*名|开户名|收件人|签收人|"
+    r"(?<![被向])(?:姓\s*名(?:\s*/\s*(?i:Name))?|名\s*字|申请人|联系人|客户姓名|被保险人|投保人|持卡人|户\s*名|开户名|收件人|签收人|"
     r"员工姓名|本人姓名|签字人|经办人|授权人|委托人|代理人|核验人|审核人|证明人|见证人|收款人|"
     r"配偶|父亲|母亲|寄件人|派件人|派件员|快递员|投递员|接收人|材料接收人|受益人|监护人|接送人|"
     r"学生姓名|学员姓名|家属|紧急联系人|证人|仲裁员|审判员|书记员|记录员|记录人|法定代表人|"
-    r"委托代理人|法定代理人|旁听人|翻译人|出席人|患者|病人|就诊人|病员)\s*[:：,，、]?\s*"
+    r"委托代理人|法定代理人|旁听人|翻译人|出席人|患者|病人|就诊人|病员)"
+    r"(?:\s*[/／]\s*[A-Za-z][A-Za-z .]{1,28}?(?=[:：,，、]))?\s*[:：,，、]?\s*"
     r"([\u4e00-\u9fa5·]{2,16})"
 )
 # 「张伟先生」「李静女士」：称谓本身不属于姓名。
@@ -600,7 +608,7 @@ _RE_LABEL_ECHO = re.compile(r"([\u4e00-\u9fa5·]{2,4})\s*[:：]\s*([\u4e00-\u9fa
 # 这里允许「（甲方）」这类括注插在中间，冒号可有可无——但姓名最后仍要过
 # _looks_name（姓氏表 + 停用词），所以「甲方应于」「原告向本院」不会被误判。
 RE_NAME_ROLE = re.compile(
-    r"(?:原告|被告|第三人|上诉人|被上诉人|申请执行人|被执行人|申请人|被申请人|"
+    r"(?<![被向])(?:原告|被告|第三人|上诉人|被上诉人|申请执行人|被执行人|申请人|被申请人|"
     r"借款人|出借人|担保人|保证人|出租人|承租人|出租方|承租方|出售方|购买方|"
     r"委托方|受托方|出卖人|买受人|收货人|发货人|"
     r"投保人|被保险人|受益人|监护人|委托人|受托人|代理人|见证人|经办人|"
@@ -921,9 +929,9 @@ RE_AGE_2 = re.compile(r"(?<![0-9])([0-9]{1,3})\s*周岁(?![0-9])")
 RE_AGE_3 = re.compile(r"(?<![0-9])([0-9]{1,3})\s*岁(?![数])")
 
 RE_ADDR_LABEL = re.compile(
-    r"(?:家庭住址|现住址|通讯地址|联系地址|单位地址|邮寄地址|收货地址|户籍地址|注册地址|办公地址|"
+    r"(?:家庭住址|现住址|户口地址|通讯地址|联系地址|单位地址|邮寄地址|收货地址|户籍地址|注册地址|办公地址|"
     r"居住地址|住所地|住\s*所|住\s*址|地\s*址|居住地|坐落(?=\s*[:：]))\s*址?"
-    r"\s*(?i:/\s*(?:Address|Addr\.?|地址|住址))?\s*[:：]?\s*([^\s]{4,80})"
+    r"\s*(?i:/\s*(?:Mailing\s+Address|Residential\s+Address|Address|Addr\.?|地址|住址))?\s*[:：]?\s*([^\s]{4,80})"
 )
 # 邮编：只认字段名后面的 6 位数字。单独一个 6 位数字可能是金额、编号、
 # 日期片段，不能满页乱打；有「邮编/邮政编码」标签才动手。
@@ -967,7 +975,7 @@ RE_ADDR_HEAD = re.compile(
 # 「联系地址与联系方式均真实有效」这类句子：标签后面的值根本不是地址。
 # 值里必须至少有一个行政区划 / 道路 / 门牌特征，且不能以虚词开头。
 _ADDR_VALUE_HINT = re.compile(
-    r"(?:省|市|区|县|旗|镇|乡|村|路|街|道|巷|弄|号|室|楼|座|栋|幢|院|苑|园|"
+    r"(?:省|市|区|县|旗|镇|乡|村|路|街|道|巷|弄|[0-9０-９]{1,5}\s*号|室|楼|座|栋|幢|院|苑|园|"
     r"小区|广场|大厦|公寓|单元|组|屯|胡同)"
 )
 _ADDR_VALUE_BAD_START = "即为与和均是的了在有对按理"
@@ -1048,6 +1056,18 @@ def _id_plausible(s):
                      "34", "35", "36", "37", "41", "42", "43", "44", "45", "46",
                      "50", "51", "52", "53", "54", "61", "62", "63", "64", "65",
                      "71", "81", "82", "91"):
+        return False
+    y, m, d = int(s[6:10]), int(s[10:12]), int(s[12:14])
+    return 1900 <= y <= _max_year() and 1 <= m <= 12 and 1 <= d <= 31
+
+
+def _id_date_like(s):
+    """18 位号码的前 17 位全为数字、出生年月日段落在合理范围。
+
+    不校验省份码白名单与末位校验位：测试/虚拟号码或 OCR 错一位时仍能认出
+    身份证结构，避免被滑动窗口里的 11 位手机号段拆走再改判成银行卡。
+    """
+    if len(s) != 18 or not s[:17].isdigit():
         return False
     y, m, d = int(s[6:10]), int(s[10:12]), int(s[12:14])
     return 1900 <= y <= _max_year() and 1 <= m <= 12 and 1 <= d <= 31
@@ -1512,6 +1532,8 @@ business analytics analysis economics applied mathematics statistics physics che
 subject subjects course courses occupational history medical clinic hospital
 dob mrz spouse tel fax passport no ref
 district permit credit code order details detail china mainland travel unified courtyard recipient passenger
+city province town towns county counties village villages rules processing banking settlement relationship
+occupation individual opening courtyard
 """.split())
 
 EN_ORG_SUFFIX = set("""
@@ -1626,7 +1648,7 @@ def _en_name_toks_ok(toks):
         lw = w.lower().rstrip(".,")
         if lw in ("san", "na") and w.isupper():
             continue
-        if lw in EN_STOP or lw in EN_DOC_WORDS or lw in EN_ORG_SUFFIX or len(lw) < 2:
+        if lw in EN_STOP or lw in EN_DOC_WORDS or lw in EN_ORG_SUFFIX or len(lw) < 2 or len(lw) > 22:
             return False
     return True
 RE_EN_REVERSE_STANDALONE = re.compile(
@@ -2076,6 +2098,9 @@ def _visual_lines(page):
         for line in blk.get("lines", []):
             ldir = line.get("dir") or (1.0, 0.0)
             is_vert = abs(ldir[0]) < 0.5 and abs(ldir[1]) > 0.5
+            # 斜向水印（如旋转 27° 的大号浅灰字）span 包围盒极高，若并入横排行会
+            # 拉高行分组容差、把上下相邻正文行吸进来按 x 排成串字汤。单独成行处理。
+            is_slant = (not is_vert) and abs(ldir[1]) > 0.2
             is_rev = ldir[0] < -0.5
             for span in line.get("spans", []):
                 chars = []
@@ -2107,12 +2132,12 @@ def _visual_lines(page):
                 xs1 = max(r.x1 for r in rs)
                 ys1 = max(r.y1 for r in rs)
                 spans.append({"rect": Rect(xs0, ys0, xs1, ys1), "chars": chars,
-                              "vert": is_vert, "rev": is_rev})
+                              "vert": is_vert, "rev": is_rev, "slant": is_slant})
     if not spans:
         return []
 
     out = []
-    hspans = [sp for sp in spans if not sp["vert"]]
+    hspans = [sp for sp in spans if not sp["vert"] and not sp.get("slant")]
     vspans = [sp for sp in spans if sp["vert"]]
 
     hspans.sort(key=lambda s: (s["rect"].y0, s["rect"].x0))
@@ -2122,7 +2147,7 @@ def _visual_lines(page):
         hh = sp["rect"].height
         hit = None
         for g in groups:
-            if abs(g["cy"] - cy) <= max(2.0, max(g["h"], hh) * 0.42):
+            if abs(g["cy"] - cy) <= max(2.0, min(g["h"], hh) * 0.45):
                 hit = g
                 break
         if hit is None:
@@ -2192,6 +2217,13 @@ def _visual_lines(page):
                     entries.append((c, r))
             if any(c[1] is not None for c in entries):
                 out.append(("".join(text_parts), entries))
+    # 斜向 span 各自单独成行输出，不参与横排混排，也不互相拼接
+    for sp in spans:
+        if sp.get("slant"):
+            parts = [c for c, _ in sp["chars"]]
+            ents = [r for _, r in sp["chars"]]
+            if any(r is not None for r in ents):
+                out.append(("".join(parts), list(zip(parts, ents))))
     return out
 
 
@@ -2251,7 +2283,8 @@ def _trim_addr_prefix(text, s, e):
     changed = True
     while changed:
         changed = False
-        for pre in ("其户籍地", "现居住于", "现居住在", "现居于", "现居住", "居住于", "居住地", "住所在",
+        for pre in ("户口地址", "户籍地址", "家庭住址", "通讯地址", "联系地址", "邮寄地址", "办公地址", "单位地址",
+                    "其户籍地", "现居住于", "现居住在", "现居于", "现居住", "居住于", "居住地", "住所在",
                     "户籍所在地", "户籍地", "住所地", "家住", "住在", "居所", "位于", "地址为", "住所",
                     "现住址", "住址", "为", "在", "住"):
             if text[s:e].startswith(pre) and (e - s) - len(pre) >= 4:
@@ -2320,6 +2353,12 @@ def _en_addr_continuation_seg(next_text):
     return None
 
 
+_ADDR_CONT_LABEL_RX = re.compile(
+    r"^\s*(?:户口地址|户籍地址|现住址|家庭住址|通讯地址|联系地址|邮寄地址|单位地址|住址|地址|"
+    r"邮编|邮政编码|联系电话|手机|电话号码|性别|身份证号|身份证号码|证件号码|工作单位|出生日期)"
+)
+
+
 def _addr_continuation(next_text, next_entries, max_chars=40):
     """地址被折行切断时，把下一行承接的那一截也圈进来。
 
@@ -2328,6 +2367,9 @@ def _addr_continuation(next_text, next_entries, max_chars=40):
     行尾、且下一行开头确实是门牌/楼盘字样时才接上，避免误伤普通正文。
     """
     if not next_text or not next_entries:
+        return None
+    # 下一行以新字段标签开头（如「户口地址…」「联系电话…」），是下一行记录而非续行
+    if _ADDR_CONT_LABEL_RX.match(next_text):
         return None
     end = 0
     while end < len(next_text) and end < max_chars and next_text[end] not in _ADDR_CONT_STOP:
@@ -2410,6 +2452,8 @@ def _addr_wrap_head(next_text):
     """下一行开头是否是地址的承接段；是则返回该段文字（不含行尾标点）。"""
     t = (next_text or "").lstrip()
     if len(t) < 3:
+        return None
+    if _ADDR_CONT_LABEL_RX.match(t):
         return None
     end = 0
     while end < len(t) and end < 40 and t[end] not in _ADDR_CONT_STOP:
@@ -2588,6 +2632,13 @@ def _name_across_lines(text, entries, nxt_text, nxt_entries):
         return None
     # 下一行以「申请」开头（如「申请单号:…」）是单据表头，行首「申」不是名字
     if re.match(r"^[\s\u3000]*申请", nxt_text or ""):
+        return None
+    # 「一、委托事项」这类短标题行的末字（项/目/条）虽在姓氏表内，下一行又是
+    # 「代为办理…」，拼出来的「项代为」不是姓名。
+    _st_strip = (text or "").strip()
+    if len(_st_strip) <= 16 and re.match(r"^(?:[一二三四五六七八九十]+[、.．]|第[一二三四五六七八九十0-9]+[条章节])", _st_strip):
+        return None
+    if re.match(r"^[\s\u3000]*(?:代为|代理|办理|处理|履行|负责)", nxt_text or ""):
         return None
     _st_now = (text or "").rstrip()
     if _NAME_TAIL_DONE.search(_st_now) and not any(
@@ -3008,8 +3059,17 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
     for m in RE_ID_LABEL_FB.finditer(text):
         val = re.sub(r"[^0-9Xx]", "", m.group(1))
         if 15 <= len(val) <= 30:
-            add("idcard", m.start(1), m.end(1), m.group(1), "标签兜底",
-                _id_rect(m.start(1), m.end(1)))
+            r_id = _id_rect(m.start(1), m.end(1))
+            # 15~17 位标签兜底：OCR 漏读了末尾 1~2 位（如 18 位身份证只读出 16 位），
+            # 矩形按字宽向右补到 18 位宽，避免末两位露在灰块外。
+            if r_id is not None and 15 <= len(val) < 18 and entries is not None:
+                cw = r_id.width / max(1, len(val))
+                r_id = Rect(r_id.x0, r_id.y0, r_id.x1 + min(18 - len(val), 3) * cw, r_id.y1)
+            add("idcard", m.start(1), m.end(1), m.group(1), "标签兜底", r_id)
+    # 17 位数字紧跟 X：18 位身份证末位 X 导致纯数字串只有 17 位，先整体认领防被拆成手机号
+    for m in re.finditer(r"(?<![0-9A-Za-z])([0-9]{17}[Xx])(?![0-9A-Za-z])", text):
+        if _id_date_like(m.group(1)[:17] + "0"):
+            add("idcard", m.start(1), m.end(1), m.group(1), "证件号末位X", _id_rect(m.start(1), m.end(1)))
     for m in RE_PASSPORT_CN.finditer(text):
         add("idcard", m.start(1), m.end(1), m.group(1), "标签:护照号")
     for m in RE_PERMIT_LABEL.finditer(text):
@@ -3020,7 +3080,7 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
     # 再被电话规则抢走尾部，前 4 位原样露出——半遮比全漏更危险。
     for m in RE_BANK.finditer(text):
         s = m.group(0)
-        if _luhn_ok(s):
+        if _luhn_ok(s) and not _id_date_like(s):
             add("bankcard", m.start(), m.end(), s)
     # 2b. 卡面分组写法（4-4-4-4 / 4-4-4-4-3 / 4-6-5 Amex）：去分隔符后按长度与 Luhn 校验
     for m in RE_BANK_GROUPED.finditer(text):
@@ -3118,8 +3178,8 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
         #     不能因为 Luhn 恰好成立就改判成银行卡）。
         if len(run) == 17 and run[0] == "1":
             take(0, 17, "idcard", "证件号整串")
-        elif len(run) == 18 and _id_plausible(run) \
-                and 1940 <= int(run[6:10]) <= 2010:
+        elif len(run) == 18 and (not re.search(r"[A-Za-z]\s*$", text[:base])
+                                 and (_id_plausible(run) or _id_date_like(run))):
             take(0, 18, "idcard", "证件号整串·校验位异常")
 
         # 先取身份证（校验位 + 省份码 + 日期三重约束，最不容易撞）
@@ -3127,6 +3187,15 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
             seg = run[i:i + 18]
             if free(i, 18) and _id18_ok(seg) and _id_plausible(seg):
                 take(i, 18, "idcard", "长串拆分")
+        # 出生日期段合理、但省份码/校验位不合白名单的 18 位（含测试/虚拟号段）：
+        # 优先于银行卡与手机号窗口整段认领，防止身份证中段被手机窗口截走后改判银行卡。
+        # 前紧贴英文字母（如学籍号 G310104…）时排除，避免把字母+18位编号误判成身份证。
+        for i in range(0, len(run) - 17):
+            seg = run[i:i + 18]
+            if re.search(r"[A-Za-z]\s*$", text[:base + i]):
+                continue
+            if free(i, 18) and _id_date_like(seg):
+                take(i, 18, "idcard", "证件号·结构日期")
         # 结构合理但校验位对不上的 18 位身份证（OCR 错一位最常见）：只在「明显是
         # 多段号码粘连」的长串里兜底。放在手机号/卡号窗口之前，避免 18 位身份证
         # 的中段被当成一个 11 位假手机号切走（手机号+身份证粘连时会全错）。
@@ -3196,10 +3265,16 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
                             it["rect"] = it["rect"] | rr
                         elif rr is not None:
                             it["rect"] = rr
+                        _ndig = len(re.sub(r"[^0-9]", "", text[lo:hi]))
+                        if it.get("type") == "phone" and _ndig > 12:
+                            # 手机锚点并入相邻残段后超过 12 位：只把灰块扩过去兜底防漏，
+                            # 不改写手机号文本本身，也不据此改判成银行卡。
+                            taken.append((base + k, base + j))
+                            k = j
+                            continue
                         it["text"] = text[lo:hi].strip()
                         it["note"] = "长串粘连"
-                        if it.get("type") == "phone" \
-                                and len(re.sub(r"[^0-9]", "", it["text"])) >= 16:
+                        if it.get("type") == "phone" and _ndig >= 16:
                             # 17~19 位整串不是一个手机号，是卡号/证件号
                             it["type"] = "bankcard"
                         taken.append((base + k, base + j))
@@ -3299,6 +3374,12 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
         同时把下一个字段名（「,联系电话」）也截掉。
         """
         seg = text[s:e]
+        # 地址标签后先出现一个姓名和逗号再接省份地址时（如「住址:姓名,省份」），
+        # 剥掉这段「姓名,」前缀，让遮罩从真正的省市区地址起算。
+        mn_p = re.match(r"^[\u4e00-\u9fa5]{2,4}[,，](?=[\u4e00-\u9fa5]{2,10}(?:省|自治区|市))", seg)
+        if mn_p:
+            s += mn_p.end()
+            seg = text[s:e]
         k = seg.find("的")
         if k > 0:
             e = s + k
@@ -3322,6 +3403,27 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
         mn = re.search(r"\s+[一—–\-]{2,}\s*", seg2)
         if mn and mn.start() > 0:
             e = s + mn.start()
+        seg2 = text[s:e]
+        # 双语地址「中文地址 / Room 502…」：斜杠空格后是英文地址时，不把英文段并进中文地址灰块
+        mc_sl = re.search(r"\s+[/／]\s+(?=[A-Za-z])", seg2)
+        if mc_sl and mc_sl.start() > 0:
+            e = s + mc_sl.start()
+            seg2 = text[s:e]
+        # 中文地址内部不用逗号分隔（英文地址才用 Room 502, Unit 2）：遇到逗号即字段分隔
+        if seg2 and "\u4e00" <= seg2[0] <= "\u9fa5":
+            mc_com = re.search(r"[,，]", seg2)
+            if mc_com and mc_com.start() > 0:
+                e = s + mc_com.start()
+        # 「…502室不动产（…）」「…702室室》」：最后一个「室/层」之后若只剩
+        # 无数字的非地址残尾，截到「室/层」为止，避免把后文名词吞进灰块。
+        seg2 = text[s:e]
+        m_end = None
+        for mm_end in re.finditer(r"[0-9]{1,5}\s*(?:室|层)", seg2):
+            m_end = mm_end
+        if m_end is not None and m_end.end() < len(seg2):
+            tail = seg2[m_end.end():]
+            if tail.strip() and not re.search(r"[0-9]", tail) and len(tail.strip()) <= 12:
+                e = s + m_end.end()
         return s, e
 
     for m in RE_ADDR_LABEL.finditer(text):
@@ -3356,6 +3458,9 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
     for m in RE_ADDR_FREE.finditer(text):
         s, e = _addr_tail(_trim_addr_prefix(text, m.start(), m.end()), m.end())
         s, e = _addr_clean_right(s, e)
+        # 右侧让位已认领地址后若只剩「户口地址」这类纯字段名，绝不当地址遮
+        if RE_ANY_LABEL.fullmatch(text[s:e].strip(" ,，;；")):
+            continue
         add("address", s, e, text[s:e].rstrip(" ,，;；"))
     for m in RE_ADDR_HEAD.finditer(text):
         s, e = _addr_tail(_trim_addr_prefix(text, m.start(), m.end()), m.end())
@@ -3492,6 +3597,10 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
             cand = cand[:3]
             e -= 1
         while len(cand) > 2 and cand[-1] in _NAME_TAIL_STOP:
+            # 候选末尾是「和」且后面紧跟标点/行尾（非汉字）时，它是名字本身
+            # 的一部分而非「X与Y」连词，不能削成「许清」。
+            if cand[-1] in "和与及" and (e >= len(text) or not _is_han(text[e])):
+                break
             cand = cand[:-1]
             e -= 1
         if not _name_ok(cand, ctx, allow_ocr=ocr) and len(cand) > 2 \
@@ -3686,27 +3795,28 @@ def _scan_line(text, entries, pno, ocr=False, skip_prefix=0, prev_tail="", next_
     #    11b 老的动词白名单规则，作为补充（末字/黑名单判断统一在 _name_ok 里）
     for m in RE_NAME_BARE.finditer(text):
         add_name(m.start(1), m.end(1), m.group(1))
+    #    表格里「紧急联系人 / Emergency Contact」标签与值分处两条 OCR 行时，
+    #    值行形如「中文姓名/拼音大写」：中文名 + 斜杠 + 大写拼音，姓氏表与词表双校验。
+    for m in re.finditer(r"(?<![\u4e00-\u9fa5])([\u4e00-\u9fa5]{2,4})\s*[/／]\s*[A-Z][A-Za-z]{2,}", text):
+        cand = m.group(1)
+        if cand not in NAME_STOP and _name_ok(cand, "weak"):
+            add_name(m.start(1), m.end(1), cand, "weak")
 
     #    11c 住址尾部兜底：「…某省某市住址」被认成「…住小工」这类，省名整段
     #    糊掉，省市级规则全部落空，住址一位都不打。同行已经确认有姓名时，「住」
     #    之后到行末整段都当住址遮掉——字符框按整段宽度铺，即使只认出两三个字，
     #    覆盖范围也是整段，真正的「某省某市」跟着被盖住。排除「居住」这种复合词。
-    if any(x["type"] == "name" for x in found):
+    if any(x["type"] == "name" for x in found) and not any(x["type"] == "address" for x in found):
         i = text.find("住")
         # 「住院医师：李静」这类职务落款也含「住」字，不能当残缺的「住址」处理后缀。
         if i >= 0 and (i == 0 or text[i - 1] != "居") and 2 <= len(text) - i - 1 <= 12 \
                 and not text.startswith(("住院", "住房", "住宿", "住校", "住户", "住店"), i) \
                 and not re.search(r"[：:]", text[i:]):
-            # 范围取「同行姓名块的右边界 → 行尾」：OCR 把「某省某市住址」认成
-            # 「住小工」时，单个字的框未必压在真正的字形上，用整段区间才不会
-            # 留下半截。
-            nm = max((x["rect"].x1 for x in found
-                      if x["type"] == "name" and x["rect"] is not None), default=None)
-            band = _span_rect(entries, 0, len(text)) if entries is not None else None
-            if band is not None:
-                x0 = band.x0 if nm is None else min(nm, band.x1)
-                add("address", i + 1, len(text), None, "住址尾部兜底",
-                    band.__class__(x0, band.y0, band.x1, band.y1))
+            # 矩形只覆盖「住」之后的字符段自身：原来从姓名右边界铺到行尾，会把
+            # 同一行里已经识别好的性别/生日/证件号和行尾正文一起吞掉。
+            rr = _span_rect(entries, i + 1, len(text)) if entries is not None else None
+            if rr is not None:
+                add("address", i + 1, len(text), text[i + 1:].strip(), "住址尾部兜底", rr)
 
     # 12. 人名枚举：「王欣、龚宇、姚玲三个人一起到了现场」
     for m in RE_NAME_LIST.finditer(text):
@@ -3904,10 +4014,13 @@ def _header_cols(page_lines, headers):
         # 这一列下方所有正文都会被误当姓名（复核包 R-12.15-12「文书退」）。
         if ":" in text or "：" in text:
             continue
+        # 带句号/分号的声明句、页脚句不是表头（如「…人员、地址、证件号…均为虚构。」）
+        if "。" in text or ";" in text or "；" in text:
+            continue
         box = _line_box(entries)
         if box is None:
             continue
-        hdr = []
+        hdr = []  # [(x0, hs, he)]
         for h in headers:
             i = 0
             while True:
@@ -3921,20 +4034,51 @@ def _header_cols(page_lines, headers):
                     continue
                 if right and "\u4e00" <= right <= "\u9fa5":
                     continue
+                # 「姓名 / Name」斜杠后的英文译名、「Mailing Address」里的 Address
+                # 都是标签自身的组成部分，不另立表头列。
+                if h.isascii() and (re.search(r"[/／]\s*$", text[:j])
+                                    or re.search(r"[A-Za-z]\s+$", text[:j])):
+                    continue
+                if any(hs <= j and j + len(h) <= he for _, hs, he in hdr):
+                    continue
                 r = _span_rect(entries, j, j + len(h))
                 if r is not None:
-                    hdr.append(r.x0)
+                    hdr.append((r.x0, j, j + len(h)))
         if not hdr:
             continue
+        hdr.sort()
         starts = []
+        lbl_m = []
         for m in RE_ANY_LABEL.finditer(text):
             r = _span_rect(entries, m.start(), m.end())
             if r is not None:
                 starts.append(r.x0)
+                lbl_m.append((m.start(), r.x0))
         starts = sorted(set(starts))
-        for x0 in hdr:
-            right = [s for s in starts if s > x0 + 2]
-            x1 = (min(right) - 3) if right else (x0 + box.width * 0.25)
+        hdr_x0s = sorted(x[0] for x in hdr)
+        for x0, hs, he in hdr:
+            # 表头与下一个标签之间若夹着值（汉字名/地址或连续数字），说明是
+            # 「标签 + 同行值」的表单行而非纯表头行；否则列区间会一直延伸到
+            # 页面下方无关行，误遮账号、证件与英文声明。
+            n_idx = len(text)
+            for ms0, _ in lbl_m:
+                if ms0 >= he:
+                    n_idx = min(n_idx, ms0)
+                    break
+            for _, hs2, _ in hdr:
+                if hs2 >= he:
+                    n_idx = min(n_idx, hs2)
+                    break
+            gap = text[he:n_idx]
+            han_n = sum(1 for ch in gap if "\u4e00" <= ch <= "\u9fa5")
+            gap_clean = re.sub(
+                r"(?i)\b(?:name|address|addr|mailing|residential|gender|sex|mobile|phone|tel|id|no|type|dob|birth)\b",
+                "", gap)
+            gap_rest = re.sub(r"[\s/／,，.。]", "", gap_clean)
+            if han_n >= 2 or re.search(r"[0-9]{2,}", gap) or len(gap_rest) >= 12:
+                continue
+            right = [s for s in (starts + hdr_x0s) if s > x0 + 2]
+            x1 = (min(right) - 3) if right else min(x0 + box.width * 0.25, x0 + 110)
             cols.append((x0 - 8, max(x1, x0 + 10), box.y1))
     return cols
 
@@ -4073,20 +4217,20 @@ def _scan_name_columns(page_lines, pno):
                                             "page": pno, "note": "表头列·保留姓氏:%s" % s[:keep]})
             # 带间隔号长名或括号前拉丁转写折到下一行：下一行同列若是纯汉字尾段（如「德」），接上一起遮
             han_next_probe = s
-            if ("·" in s or re.search(r"[\u4e00-\u9fa5]{3,}", s)) and li + 1 < len(page_lines):
+            # 只允许「带间隔号的长名」把下一行纯汉字尾段接上；普通字段末尾的
+            # 单字（如「诊断」拆出的「诊」、「地址」拆出的「地」）一律不接，
+            # 杜绝单字误伤。同时补齐 and/or 括号优先级。
+            if "·" in s and li + 1 < len(page_lines):
                 ntext, nentries = page_lines[li + 1]
                 ncand = _cell_chars(nentries, cx0, cx1, hy)
                 ns = "".join(c[0] for c in ncand).strip().strip(_PUNCT).strip("/")
                 nhan = [x for x in ncand if _is_han(x[0] or "")]
-                if nhan and 1 <= len(ns) <= 8 and all(_is_han(c) for c in ns) \
-                        and not _looks_name(ns) and "·" in s or (nhan and len(ns) == 1 and re.search(r"[\u4e00-\u9fa5]$", s)):
-                    # 避免把独立的两字常用词当尾字：仅 1 字或带间隔号长名后续段
-                    if len(ns) == 1 or ("·" in s and not _looks_name(ns)):
-                        nrect = _union_char_rects(nhan)
-                        if nrect is not None:
-                            out.append({"type": "name", "text": ns, "rect": nrect,
-                                        "rectFull": nrect, "nameKeep": 0, "nameAll": s + ns,
-                                        "page": pno, "note": "表头列·姓名续行"})
+                if nhan and 1 <= len(ns) <= 8 and all(_is_han(c) for c in ns) and not _looks_name(ns):
+                    nrect = _union_char_rects(nhan)
+                    if nrect is not None:
+                        out.append({"type": "name", "text": ns, "rect": nrect,
+                                    "rectFull": nrect, "nameKeep": 0, "nameAll": s + ns,
+                                    "page": pno, "note": "表头列·姓名续行"})
             # 姓名列内英文折行：本行斜杠后或独立拉丁词 + 下一行同列纯拉丁词 → 拼合判定英文姓名
             lat_here = _latin_token_groups(cand)
             if lat_here and li + 1 < len(page_lines):
@@ -4343,7 +4487,7 @@ def _scan_address_columns(page_lines, pno):
             is_en_addr = bool((_en_kw and re.search(r"[0-9]", s2))
                               or (re.search(r"(?i)(?<![A-Za-z])(?:street|road|district|avenue)(?![A-Za-z])", s2)
                                   and re.search(r"(?i)district|street|road", s2))
-                              or (re.search(r"[0-9]{5,6}", s2) and not re.search(r"[\u4e00-\u9fa5]", s2)
+                              or (re.search(r"(?<![0-9])[0-9]{5,6}(?![0-9])", s2) and not re.search(r"[\u4e00-\u9fa5]", s2)
                                   and not re.match(r"^\d{1,2}\s*/", s2)))
             if not (is_zh_addr or is_en_addr):
                 continue
@@ -4420,6 +4564,10 @@ def _spread_confirmed_names(doc, findings, ocr_lines=None):
             _all.append((_t, _e, True))
         for text, entries, _is_ocr in _all:
             for nm in names:
+                _nm_ascii = bool(nm.isascii() and nm.isalpha())
+                # 2 字母纯英文缩写（如 OCR 碎片 Qi）不参与全文扩散，否则 Qixi/Qinghe 全中招
+                if _nm_ascii and len(nm) < 3:
+                    continue
                 start = 0
                 while True:
                     i = text.find(nm, start)
@@ -4428,6 +4576,10 @@ def _spread_confirmed_names(doc, findings, ocr_lines=None):
                     start = i + 1
                     befor = text[i - 1] if i > 0 else ""
                     aftr = text[i + len(nm)] if i + len(nm) < len(text) else ""
+                    # 纯拉丁姓名必须落在独立单词边界上，不能嵌在更长的英文词/地名里
+                    if _nm_ascii and ((befor and (befor.isascii() and (befor.isalnum())))
+                                      or (aftr and (aftr.isascii() and (aftr.isalnum())))):
+                        continue
                     # 已确认是人名，只要任一侧不是「实词汉字」就认。
                     # 两侧都是汉字时，只有它们属于「的/是/和/与/在…」这类虚词才认，
                     # 否则可能是更长词语的一部分（如「江苏」嵌在「江苏省」里）。

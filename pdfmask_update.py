@@ -253,18 +253,23 @@ _BRIEF_MARK = re.compile(
     r"(?:一句话(?:结论|概括)?|一行概括|摘要|要点|"
     r"in\s+one\s+line|at\s+a\s+glance|tl;?dr|summary|highlight)",
     re.I)
-_PLAT_TAIL = re.compile(r"[（(]\s*([^）)]{0,24}?)\s*[）)]\s*$")
+_PLAT_TAIL = re.compile(r"[（(]\s*([^）)]{0,60}?)\s*[）)]\s*$")
 _NAV_RE = re.compile(r"^\**[^\n]{0,12}\**\s*\|\s*\[", re.I)
 # 「更新级别：建议」这类配置行不是摘要，别把它顶到弹窗顶上
 _CONFIG_RE = re.compile(r"^(?:更新级别|更新说明|版本(?:说明)?|update\s*level|version)\s*[：:]", re.I)
 # 只跳过「标题就是下载/校验/目录」这类章节。以前是「标题里出现 download 就跳过」，
 # 结果「Fixed: Android downloads arrived as .apk.zip」这种正经修复条目被整条丢掉。
 _SKIP_TITLE = re.compile(
-    r"^(?:下载|校验|目录|附件|(?:downloads?|checksums?|contents)\b)", re.I)
+    r"^(?:下载|校验|目录|附件|安装包(?:与|及|和)?(?:校验|下载|列表|清单)?[：:]?$|"
+    r"packages?\s*(?:and|&)\s*checksums?\b|(?:downloads?|checksums?|contents)\b)", re.I)
 # 升级提示类章节：讲的是「怎么升级 / 要不要手动下载」，不是这一版改了什么。
 # 不能只看「标题里有下载」——那会把「修复：下载回来的包是 .zip」这种正经条目吞掉，
 # 所以再要求「不含变更动词」才跳过。
-_HINT_TITLE = re.compile(r"(?:手动下载|manual\s+download|升级|upgrad)", re.I)
+# 注意别用光秃秃的「升级」：那会把「桌面端 PDF 内核升级至 PyMuPDF 2.3」这种真变更吞掉，
+# 只认「如何升级 / 升级方法 / 升级提示」这类教人怎么装的章节标题。
+_HINT_TITLE = re.compile(
+    r"(?:手动下载|manual\s+download|如何升级|怎么升级|升级方法|升级步骤|升级说明|升级提示|升级指引|升级须知|"
+    r"how\s+to\s+upgrad|upgrad(?:e|ing)\s+(?:guide|instructions?|steps?|notes?))", re.I)
 _CHANGE_VERB = re.compile(
     r"(?:修复|新增|调整|优化|改进|移除|删除|变更|重写|fix|add|chang|improv|remov)", re.I)
 
@@ -441,20 +446,47 @@ def _brief(section, limit):
     return _clip(cand, limit) if len(cand) >= 10 else ""
 
 
+_RE_MAC = re.compile(r"\bmac\s*os\b|\bmacos\b|\bos\s*x\b|\bmac(?:book)?\b(?!\s*(?:地址|address))", re.I)
+_RE_LINUX = re.compile(r"\blinux\b", re.I)
+_RE_WIN = re.compile(r"\bwindows?\b|\bwin\s*(?:7|8|10|11)\b", re.I)
+
+
 def _platform(title):
-    """标题尾巴上的平台标注：``both`` / ``win`` / ``android`` / ``""``（未标注）。"""
+    """标题尾巴上的平台标注：``both`` / ``win`` / ``mac`` / ``linux`` / ``desktop`` / ``android`` / ``""``（未标注）。
+
+    注意：「桌面端 / desktop」只表示桌面程序，不等于 Windows；具体是哪套桌面系统
+    优先看尾巴里写明的平台，没写明再回看整条标题（如「macOS 实测问题修复（桌面端）」）。
+    """
     m = _PLAT_TAIL.search(title)
     if not m:
         return ""
     tag = m.group(1).lower()
-    has_win = "windows" in tag or "桌面" in tag
     has_and = ("安卓" in tag or "android" in tag or "手机" in tag)
-    if has_win and has_and:
-        return "both"
-    if has_win:
-        return "win"
+    has_desk = ("桌面" in tag or "desktop" in tag or "pc" in tag)
     if has_and:
+        # 「Windows + 安卓」这类同时覆盖桌面和手机的条目归「两端」
+        if has_desk or any(r.search(tag) for r in (_RE_MAC, _RE_LINUX, _RE_WIN)):
+            return "both"
         return "android"
+    if "两端" in tag or "both" in tag:
+        return "both"
+    scan = tag
+    has_mac = bool(_RE_MAC.search(scan))
+    has_lin = bool(_RE_LINUX.search(scan))
+    has_win = bool(_RE_WIN.search(scan))
+    if not (has_mac or has_lin or has_win) and has_desk:
+        # 只写了宽泛的「桌面端」：回看整条标题找具体系统，避免一股脑算成 Windows
+        scan = title.lower()
+        has_mac = bool(_RE_MAC.search(scan))
+        has_lin = bool(_RE_LINUX.search(scan))
+        has_win = bool(_RE_WIN.search(scan))
+    desk = [x for x, f in (("win", has_win), ("mac", has_mac), ("linux", has_lin)) if f]
+    if len(desk) == 1:
+        return desk[0]
+    if len(desk) > 1:
+        return "desktop"
+    if has_desk:
+        return "desktop"
     return ""
 
 

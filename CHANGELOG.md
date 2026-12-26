@@ -1,3 +1,109 @@
+# 1.4.12.24（2026-12-26）
+
+**中文** | [English](#141224)
+
+更新级别：建议（扫描件与中英双语表单姓名/地址/证件识别修复、更新弹窗平台标签细分）
+
+> **一句话**：修复第七批反馈中扫描件、斜向水印干扰与中英双语表单里姓名、地址、身份证号及银行卡/账号识别的漏遮与误遮；更新弹窗的更新条目平台标签细分 macOS / Linux / 桌面端，不再把「桌面端」笼统归为 Windows；安装包清单章节不再混进更新说明。六端同步发布。
+
+> 装之前请看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)：为什么安卓会提示「开发者身份未验证」、为什么提示「信息将被第三方收集」、Windows 为什么会提示「已保护你的电脑」，以及本程序唯一的联网行为。
+
+## 1. 姓名识别更准确（全端）
+
+- 斜向（约 20°～70°）水印或斜排文字不再与水平文字拼成同一行，减少由斜向水印引起的假表头、假字段与误遮。
+- 支持「姓名 / Name：」等标签后接英文译名再接中文名的双语标签写法；姓名标签与角色词前排除「被」「向」等前缀字，避免把「向申请」「被委托人」一类普通搭配误当姓名。
+- 修复短编号标题行下一行接「代为 / 代理 / 办理」等动词时被误拼成人名；修复名字末字为「和 / 与 / 及」且后接标点或行尾时被误截掉末字。
+- 紧急联系人等标签独占一行、下一行写「中文名 / 拼音大写」时支持配对识别；补充护照号码、法定代表人等标签词，扩充文档通用英文词表，降低英文地名/机构词被当英文姓名误遮的概率。
+- 纯英文短名的自动扩散增加词边界与最短长度限制，不再把嵌在更长英文词里的片段误扩散成姓名。
+
+## 2. 身份证号与银行卡/账号识别（全端）
+
+- 对 18 位、出生日期结构合理但省份码或末位校验位特殊的证件号增加结构兜底认领；支持 17 位数字加末位 X 的结构识别。标签后紧贴英文字母的编号（如字母开头的学籍编号）不按身份证处理。
+- 证件号、银行卡/账号标签支持「标签 / 英文标签：」双语写法；账号标签后数字右侧边界不再误吞末位 X。
+- 银行卡/账号 Luhn 校验命中但符合 18 位身份证出生日期结构时优先按身份证处理，避免 18 位身份证被改判成银行卡或截成 17 位卡号。
+- 扫描件 OCR 少读出末尾一两位时，标签兜底灰块按字宽向右补齐，减少证件末位露出框外。
+- 手机号旁因 OCR 重字粘出的残余数字只向右扩展遮盖框，不改写识别文本，避免结果清单里出现拼接后的长串数字。
+
+## 3. 地址识别与误伤收口（全端）
+
+- 地址标签补充户口地址、户籍地址、家庭住址、通讯/邮寄/办公地址等，并支持「地址 / Address」双语标签写法；裸「号」字提示改为「数字+号」，避免把「账号」「编号」当门牌地址。
+- 地址值开头的「姓名,」前缀自动剥离；中文地址后接 ` / ` 英文地址时在斜杠前截断，中文地址不再拖入后面的英文地址段。
+- 地址跨行续接遇到下一行是「出生日期」等新标签开头时不再续接；切剩的纯标签碎片（如只剩标签本身）不再作为地址打码。
+- 表头/列区间识别跳过带冒号的声明句、英文表头译名重复项与后面紧跟字段值的普通表单行，减少把整段正文误判成跨页宽列而大面积误遮。
+
+## 4. 更新弹窗与更新说明展示（Windows / Linux / macOS + 安卓）
+
+- 更新说明条目的平台标签细分 Windows、macOS、Linux 与「桌面端」，「桌面端」不再笼统显示为 Windows；标题写「内核升级」等真实变更的章节正常保留，「安装包与校验」清单章节不再混进更新条目。
+
+## 5. 说明：六端同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1224.0）、Linux AppImage、Android APK、WinGet 清单与 macOS 便携包统一为 1.4.12.24。
+
+## 安装包与校验
+
+- Windows 便携版：`PDFPrivacyMasker-1.4.12.24.exe`
+- Windows 商店包：`PDFPrivacyMasker_1.4.1224.0_x64.msix`
+- Linux：`PDFPrivacyMasker-1.4.12.24-x86_64.AppImage`
+- Android：`PDFPrivacyMasker-1.4.12.24-arm64.apk`
+- macOS（Apple Silicon）：`PDFPrivacyMasker-1.4.12.24-macos-arm64.zip`
+- macOS（Intel）：`PDFPrivacyMasker-1.4.12.24-macos-x64.zip`
+- 校验值：`SHA256SUMS.txt`（Linux 另有 `SHA256SUMS-linux.txt`）
+
+---
+
+<a id="141224"></a>
+# Release Notes
+
+Update level: recommended (batch-7 scan & bilingual form name/address/ID fixes, finer platform tags in update dialog)
+
+> **In one line**: Fixes missed masks and false positives on scanned documents, slanted watermark interference and bilingual forms for names, addresses, ID numbers and bank card/account numbers reported in batch 7; update notes now tag macOS, Linux and generic desktop items distinctly instead of lumping desktop under Windows; installer checksum sections are excluded from update notes. Shipped across all six platforms.
+
+> Before installing, read [Before You Install](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md).
+
+## 1. More accurate name detection (all platforms)
+
+- Slanted watermarks and text (roughly 20°–70°) are no longer merged into horizontal visual lines, preventing slanted watermark text from forming false table headers, false fields and stray masks.
+- Supports bilingual labels such as "姓名 / Name: …" and excludes prefix characters such as passive/request prepositions before name labels and role words so ordinary phrases are not mistaken for names.
+- Fixed short numbered heading lines followed by "acted on behalf of / handles …" lines being joined into a name, and given names ending in conjunction characters ("和 / 与 / 及") losing their last character at punctuation or end of line.
+- Supports emergency-contact labels on their own line followed by "Chinese name / uppercase romanization" on the next line; adds label terms such as passport number and legal representative, and expands the document English vocabulary to reduce place/organization words being masked as English names.
+- Automatic propagation of short pure-ASCII names now enforces word boundaries and a minimum length so fragments inside longer English words are no longer propagated.
+
+## 2. ID numbers and bank card/account numbers (all platforms)
+
+- Adds structural fallback for 18-character IDs whose birth date is plausible but province code or checksum digit is non-standard, plus 17 digits followed by X. Alphanumeric identifiers immediately preceded by a letter (such as school student IDs starting with a letter) are not claimed as ID cards.
+- ID and bank/account labels support bilingual "Label / English Label:" forms; the right boundary of account values no longer swallows a trailing X.
+- When a 16–19 digit run passes Luhn but matches the 18-character ID birth-date structure, ID-card handling takes precedence so an ID is not misclassified as a bank card or truncated to 17 digits.
+- When scan OCR drops the last one or two digits, the label-fallback mask box extends rightward by character width to cover the missing tail.
+- Duplicate digit residue stuck next to a phone number only widens the mask rectangle without rewriting the detected text, avoiding concatenated long strings in the result list.
+
+## 3. Address detection and false-positive cleanup (all platforms)
+
+- Adds household/residential/mailing/office address labels and bilingual "Label / Address" forms; bare "号" address hints now require digits before 号 so words like account/serial number are not treated as street numbers.
+- Strips a leading "Name," prefix from address values and cuts a Chinese address before a following " / English address" segment so English addresses are not dragged into the Chinese mask box.
+- Address line continuation stops when the next line starts with a new label such as a date-of-birth label; leftover bare-label fragments are no longer masked as addresses.
+- Table header/column detection skips sentences with colons, duplicate English translations of headers and normal form lines immediately followed by values, reducing page-tall false column boxes that masked body text.
+
+## 4. Update dialog and release notes display (Windows / Linux / macOS + Android)
+
+- Release-note item tags now distinguish Windows, macOS, Linux and generic Desktop instead of labeling every desktop item as Windows. Sections about real upgrades (such as engine upgrades) are kept, while package/checksum listing sections are excluded from the update list.
+
+## 5. Six-platform parity
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1224.0), Linux AppImage, Android APK, WinGet manifests and macOS portable packages are all aligned at 1.4.12.24.
+
+## Packages and checksums
+
+- Windows portable: `PDFPrivacyMasker-1.4.12.24.exe`
+- Windows Store package: `PDFPrivacyMasker_1.4.1224.0_x64.msix`
+- Linux: `PDFPrivacyMasker-1.4.12.24-x86_64.AppImage`
+- Android: `PDFPrivacyMasker-1.4.12.24-arm64.apk`
+- macOS (Apple Silicon): `PDFPrivacyMasker-1.4.12.24-macos-arm64.zip`
+- macOS (Intel): `PDFPrivacyMasker-1.4.12.24-macos-x64.zip`
+- Checksums: `SHA256SUMS.txt` (plus `SHA256SUMS-linux.txt` for Linux)
+
+
+---
+
 # 1.4.12.23（2026-12-25）
 
 **中文** | [English](#141223)

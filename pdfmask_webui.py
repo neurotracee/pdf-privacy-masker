@@ -544,6 +544,9 @@ main{flex:1;min-height:0;display:flex;overflow:hidden}
 .note-tag.win{background:#eef4ff;color:#2b5bd0}
 .note-tag.android{background:#eaf7ee;color:#1a7f45}
 .note-tag.both{background:#f3eefe;color:#6b3fc4}
+.note-tag.desktop{background:#eef4ff;color:#2b5bd0}
+.note-tag.mac{background:#eef4ff;color:#2b5bd0}
+.note-tag.linux{background:#eef4ff;color:#2b5bd0}
 .note-b{margin-top:2px;font-size:11.5px;line-height:1.7;color:var(--ink3);white-space:pre-line}
 /* 更新说明里的图片 / 动图（v1.4.12.5）：居中显示、带说明；加载失败给占位，不吐源码 */
 .note-imgs{margin-top:7px;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -3318,9 +3321,13 @@ function digestImgsHtml(imgs){
 function digestNotesHtml(items){
   let html = '';
   for(const it of (items || [])){
-    const p = (it.p === 'win' || it.p === 'android') ? it.p : 'both';
+    const known = ['win', 'android', 'mac', 'linux', 'desktop', 'both'];
+    const p = known.indexOf(it.p) >= 0 ? it.p : 'both';
     const tag = p === 'win' ? 'Windows'
-              : (p === 'android' ? T('安卓', 'Android') : T('两端', 'Both'));
+              : (p === 'android' ? T('安卓', 'Android')
+              : (p === 'mac' ? 'macOS'
+              : (p === 'linux' ? 'Linux'
+              : (p === 'desktop' ? T('桌面端', 'Desktop') : T('两端', 'Both')))));
     html += '<div class="note"><div class="note-h"><span class="note-tag ' + p + '">' + tag +
             '</span><b>' + esc(it.t) + '</b></div>';
     if(it.b && it.b.length){

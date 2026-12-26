@@ -204,6 +204,27 @@ def main():
     check("平台标注「安卓」能认出来",
           [it["p"] for it in sample_and["notes"]["zh"]] == ["android"],
           str([it["p"] for it in sample_and["notes"]["zh"]]))
+    # 「桌面端」不等于 Windows：写了 macOS 就归 mac，只写宽泛的桌面端才归 desktop
+    plat_cases = [
+        ("macOS 实测问题修复（桌面端）", "mac"),
+        ("macOS fixes (desktop)", "mac"),
+        ("桌面端 PDF 内核升级至 PyMuPDF 2.3（Windows / Linux / macOS Apple Silicon）", "desktop"),
+        ("同步修复（桌面端）", "desktop"),
+        ("修复（Windows）", "win"),
+        ("修复（Windows + 安卓）", "both"),
+        ("修复（安卓）", "android"),
+        ("修复 MAC 地址识别（桌面端）", "desktop"),
+    ]
+    bad = [(t, U._platform(t), want) for t, want in plat_cases if U._platform(t) != want]
+    check("桌面端 / macOS / Linux 平台标注分得清", not bad, str(bad))
+    # 安装包清单章节是下载信息，不进弹窗；但「内核升级」是真变更，必须保留
+    kept = U.parse_digest(
+        "# v9.9.9\n\n> **一句话**：这是一段足够长的摘要文字，用来验证解析。\n\n"
+        "## 桌面端 PDF 内核升级至 PyMuPDF 2.3（Windows / Linux / macOS Apple Silicon）\n\n- 引擎换代。\n\n"
+        "## 安装包与校验\n\n- PDFPrivacyMasker-9.9.9.exe\n")
+    kept_titles = [it["t"] for it in kept["notes"]["zh"]]
+    check("内核升级条目要保留、安装包清单要跳过",
+          len(kept_titles) == 1 and "内核升级" in kept_titles[0], str(kept_titles))
     check("每条都有标题和正文",
           all(it["t"] and it.get("b") for it in items))
     check("标题里不再残留平台标注",

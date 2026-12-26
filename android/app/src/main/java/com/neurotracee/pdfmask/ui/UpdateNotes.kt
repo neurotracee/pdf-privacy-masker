@@ -423,6 +423,9 @@ private fun InstallHint() {
 private fun PlatformTag(platform: String) {
     val (label, fg, bg) = when (platform) {
         "win" -> Triple("Windows", Color(0xFF2B5BD0), Color(0xFFEEF4FF))
+        "mac" -> Triple("macOS", Color(0xFF2B5BD0), Color(0xFFEEF4FF))
+        "linux" -> Triple("Linux", Color(0xFF2B5BD0), Color(0xFFEEF4FF))
+        "desktop" -> Triple(tr("桌面端", "Desktop"), Color(0xFF2B5BD0), Color(0xFFEEF4FF))
         "android" -> Triple(tr("安卓", "Android"), Color(0xFF1A7F45), Color(0xFFEAF7EE))
         else -> Triple(tr("两端", "Both"), Color(0xFF6B3FC4), Color(0xFFF3EEFE))
     }

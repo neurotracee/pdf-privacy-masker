@@ -23,7 +23,7 @@ object ReleaseDigest {
     /** 更新说明里的一张外链图片（动图 GIF 也走同一个字段） */
     data class Img(val url: String, val alt: String = "")
 
-    /** 一条更新说明。platform = "both" / "win" / "android" */
+    /** 一条更新说明。platform = "both" / "win" / "mac" / "linux" / "desktop" / "android" */
     data class Note(
         val title: String,
         val platform: String,
@@ -60,7 +60,7 @@ object ReleaseDigest {
         "(一句话(?:结论|概括)?|一行概括|摘要|要点|in\\s+one\\s+line|at\\s+a\\s+glance|tl;?dr|summary|highlight)",
         RegexOption.IGNORE_CASE
     )
-    private val PLAT_TAIL = Regex("""[（(]\s*([^）)]{0,24}?)\s*[）)]\s*$""")
+    private val PLAT_TAIL = Regex("""[（(]\s*([^）)]{0,60}?)\s*[）)]\s*$""")
     private val NAV = Regex("""^\**[^\n]{0,12}\**\s*\|\s*\[""", RegexOption.IGNORE_CASE)
     private val CONFIG = Regex("""^(?:更新级别|更新说明|版本(?:说明)?|update\s*level|version)\s*[：:]""",
         RegexOption.IGNORE_CASE)
@@ -68,13 +68,16 @@ object ReleaseDigest {
     // 以前是「标题里出现 download 就跳过」，结果
     // 「Fixed: Android downloads arrived as .apk.zip」这种正经修复条目被整条丢掉。
     private val SKIP_TITLE = Regex(
-        "^(?:下载|校验|目录|附件|(?:downloads?|checksums?|contents)\\b)",
+        """^(?:下载|校验|目录|附件|安装包(?:与|及|和)?(?:校验|下载|列表|清单)?[：:]?$|packages?\s*(?:and|&)\s*checksums?\b|(?:downloads?|checksums?|contents)\b)""",
         RegexOption.IGNORE_CASE
     )
     // 升级提示类章节：讲的是「怎么升级 / 要不要手动下载」，不是这一版改了什么。
     // 同样不能只看「标题里有下载」——「修复：下载回来的包是 .zip」是真条目，
     // 所以再要求「不含变更动词」才跳过。
-    private val HINT_TITLE = Regex("""(?:手动下载|manual\s+download|升级|upgrad)""",
+    // 别用光秃秃的「升级」：那会把「桌面端 PDF 内核升级至 PyMuPDF 2.3」这种真变更吞掉，
+    // 只认「如何升级 / 升级方法 / 升级提示」这类教人怎么装的章节标题。
+    private val HINT_TITLE = Regex(
+        """(?:手动下载|manual\s+download|如何升级|怎么升级|升级方法|升级步骤|升级说明|升级提示|升级指引|升级须知|how\s+to\s+upgrad|upgrad(?:e|ing)\s+(?:guide|instructions?|steps?|notes?))""",
         RegexOption.IGNORE_CASE)
     private val CHANGE_VERB = Regex(
         """(?:修复|新增|调整|优化|改进|移除|删除|变更|重写|fix|add|chang|improv|remov)""",
@@ -238,15 +241,40 @@ object ReleaseDigest {
 
     // ------------------------------------------------------------ 详细条目
 
+    // 「桌面端 / desktop」只表示桌面程序，不等于 Windows；
+    // 具体是哪套桌面系统先看尾巴里写明的平台，没写明再回看整条标题。
+    private val RE_MAC = Regex("""\bmac\s*os\b|\bmacos\b|\bos\s*x\b|\bmac(?:book)?\b(?!\s*(?:地址|address))""", RegexOption.IGNORE_CASE)
+    private val RE_LINUX = Regex("""\blinux\b""", RegexOption.IGNORE_CASE)
+    private val RE_WIN = Regex("""\bwindows?\b|\bwin\s*(?:7|8|10|11)\b""", RegexOption.IGNORE_CASE)
+
     private fun platform(title: String): String {
         val m = PLAT_TAIL.find(title) ?: return ""
         val tag = m.groupValues[1].lowercase()
-        val win = tag.contains("windows") || tag.contains("桌面")
         val android = tag.contains("安卓") || tag.contains("android") || tag.contains("手机")
+        val desk = tag.contains("桌面") || tag.contains("desktop") || tag.contains("pc")
+        if (android) {
+            // 「Windows + 安卓」这类同时覆盖桌面和手机的条目归「两端」
+            if (desk || RE_MAC.containsMatchIn(tag) || RE_LINUX.containsMatchIn(tag) || RE_WIN.containsMatchIn(tag)) return "both"
+            return "android"
+        }
+        if (tag.contains("两端") || tag.contains("both")) return "both"
+        var scan = tag
+        var mac = RE_MAC.containsMatchIn(scan)
+        var linux = RE_LINUX.containsMatchIn(scan)
+        var win = RE_WIN.containsMatchIn(scan)
+        if (!mac && !linux && !win && desk) {
+            scan = title.lowercase()
+            mac = RE_MAC.containsMatchIn(scan)
+            linux = RE_LINUX.containsMatchIn(scan)
+            win = RE_WIN.containsMatchIn(scan)
+        }
+        val n = listOf(mac, linux, win).count { it }
         return when {
-            win && android -> "both"
-            win -> "win"
-            android -> "android"
+            n == 1 && win -> "win"
+            n == 1 && mac -> "mac"
+            n == 1 && linux -> "linux"
+            n > 1 -> "desktop"
+            desk -> "desktop"
             else -> ""
         }
     }

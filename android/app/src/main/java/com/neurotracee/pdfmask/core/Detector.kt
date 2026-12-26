@@ -25,7 +25,8 @@ object Detector {
     private val RE_TEL_VALUE = Regex("""[0-9\-\s\(\)]{7,20}""")
 
     private val ADDR_TRIM_PREFIX = listOf(
-        "现居住于", "现居住在", "现居于", "现居住", "居住于", "居住地", "住所在",
+        "户口地址", "户籍地址", "家庭住址", "通讯地址", "联系地址", "邮寄地址", "办公地址", "单位地址",
+        "现住址", "住址", "现居住于", "现居住在", "现居于", "现居住", "居住于", "居住地", "住所在",
         "家住", "住在", "居所", "位于", "地址为", "为", "在"
     )
 
@@ -57,6 +58,16 @@ object Detector {
         for (i in 0 until 17) if (s[i] !in '0'..'9') return false
         val prov = s.substring(0, 2)
         if (prov !in PROVINCES) return false
+        val y = s.substring(6, 10).toIntOrNull() ?: return false
+        val mo = s.substring(10, 12).toIntOrNull() ?: return false
+        val d = s.substring(12, 14).toIntOrNull() ?: return false
+        return y in 1900..maxYear() && mo in 1..12 && d in 1..31
+    }
+
+    /** 18 位前 17 位全数字、出生年月日合理（不限省份码白名单与末位校验位），与桌面端 _id_date_like 一致 */
+    fun idDateLike(s: String): Boolean {
+        if (s.length != 18) return false
+        for (i in 0 until 17) if (s[i] !in '0'..'9') return false
         val y = s.substring(6, 10).toIntOrNull() ?: return false
         val mo = s.substring(10, 12).toIntOrNull() ?: return false
         val d = s.substring(12, 14).toIntOrNull() ?: return false
@@ -443,7 +454,7 @@ object Detector {
         for (w in toks) {
             val lw = w.lowercase().trimEnd('.', ',')
             if ((lw == "san" || lw == "na") && w.all { it.isUpperCase() || !it.isLetter() }) continue
-            if (lw in T.EN_STOP || lw in T.EN_DOC_WORDS || lw in T.EN_ORG_SUFFIX || lw.length < 2) return false
+            if (lw in T.EN_STOP || lw in T.EN_DOC_WORDS || lw in T.EN_ORG_SUFFIX || lw.length < 2 || lw.length > 22) return false
         }
         return true
     }
@@ -719,6 +730,11 @@ object Detector {
         if (stripped.isEmpty() || nt.isEmpty()) return null
         if (crossLabelHead.containsMatchIn(nt)) return null
         if (crossApplyHead.containsMatchIn(nt)) return null
+        // 「一、委托事项」短标题行末字虽是姓氏，下一行又是「代为办理…」时拼出的不是姓名
+        if (stripped.trim().length <= 16 &&
+            Regex("""^(?:[一二三四五六七八九十]+[、.．]|第[一二三四五六七八九十0-9]+[条章节])""").containsMatchIn(stripped.trim())
+        ) return null
+        if (Regex("""^[\s　]*(?:代为|代理|办理|处理|履行|负责)""").containsMatchIn(nt)) return null
         val endsCompound = T.COMPOUND_SURNAME.any { stripped.endsWith(it) }
         if (nameTailDone.containsMatchIn(stripped) && !endsCompound) return null
         // ③ 复姓折行（与桌面端 _name_across_lines 同构）：「原告：欧阳」+「志强，男…」
@@ -978,7 +994,12 @@ object Detector {
             if (cand.length == 4 && cand.substring(0, 2) !in T.COMPOUND_SURNAME) {
                 cand = cand.substring(0, 3)
             }
-            while (cand.length > 2 && cand.last() in T.NAME_TAIL_STOP) cand = cand.dropLast(1)
+            while (cand.length > 2 && cand.last() in T.NAME_TAIL_STOP) {
+                // 候选末尾的「和」后紧跟标点/行尾（非汉字）时是名字一部分，不削
+                val afterPos = s0 + cand.length
+                if (cand.last() in "和与及" && (afterPos >= text.length || !isHan(text[afterPos]))) break
+                cand = cand.dropLast(1)
+            }
             if (cand.isNotEmpty() && cand.length > 2 && cand.last() in T.NAME_TAIL_STOP &&
                 !nameOk(cand, ctx, allowOcr = isOcr)) {
                 while (cand.length > 2 && !nameOk(cand, ctx, allowOcr = isOcr)) cand = cand.dropLast(1)
@@ -1060,16 +1081,29 @@ object Detector {
             if (g.value.isEmpty()) continue
             // 只要字段名后面是 15 位以上的数字串就整串盖掉：多打几个数字只是糊掉，
             // 少打等于身份证号留在页面上。与 Windows 端口径一致。
-            val digits = g.value.count { it.isDigit() || it == 'X' || it == 'x' }
-            if (digits < 15) continue
-            add(Kind.IDCARD, g.range.first, g.range.last + 1, g.value, "标签兜底",
-                idRect(g.range.first, g.range.last + 1))
+            val digits = g.value.count { it in '0'..'9' || it == 'X' || it == 'x' }
+            if (digits !in 15..30) continue
+            var rr = idRect(g.range.first, g.range.last + 1)
+            if (digits < 18) {
+                val base = spanRect(chars, g.range.first, g.range.last + 1)
+                if (base != null) {
+                    val cw = base.width / maxOf(1, digits)
+                    rr = Rect(base.x0, base.y0, base.x1 + minOf(18 - digits, 3) * cw, base.y1)
+                }
+            }
+            add(Kind.IDCARD, g.range.first, g.range.last + 1, g.value, "标签兜底", rr)
+        }
+        for (m in Regex("""(?<![0-9A-Za-z])([0-9]{17}[Xx])(?![0-9A-Za-z])""").findAll(text)) {
+            if (idDateLike(m.value.substring(0, 17) + "0")) {
+                add(Kind.IDCARD, m.range.first, m.range.last + 1, m.value, "证件号末位X",
+                    idRect(m.range.first, m.range.last + 1))
+            }
         }
 
         // 2. 银行卡（不再按「不同数字≥5」过滤测试卡，避免半遮露前 4 位）
         for (m in T.RE_BANK.findAll(text)) {
             val s = m.value
-            if (luhnOk(s)) add(Kind.BANKCARD, m.range.first, m.range.last + 1, s)
+            if (luhnOk(s) && !idDateLike(s)) add(Kind.BANKCARD, m.range.first, m.range.last + 1, s)
         }
         // 2b. 卡面分组（4-4-4-4 / 4-4-4-4-3 / 4-6-5 Amex）：去分隔符后校验长度与 Luhn
         for (m in T.RE_BANK_GROUPED.findAll(text)) {
@@ -1164,6 +1198,14 @@ object Detector {
                 if (i < 0) break
                 val seg = run.substring(i, i + 18)
                 if (free(i, 18) && id18Ok(seg) && idPlausible(seg)) take(i, 18, Kind.IDCARD, "长串拆分")
+            }
+            // 出生日期段合理但省码/校验位异常（含测试号段）的 18 位优先于卡号/手机号窗口认领
+            // 前紧贴英文字母（如学籍号 G310104…）时排除
+            for (i in 0..(run.length - 18)) {
+                if (i < 0) break
+                if (Regex("""[A-Za-z]\s*$""").containsMatchIn(text.substring(0, base + i))) continue
+                val seg = run.substring(i, i + 18)
+                if (free(i, 18) && idDateLike(seg)) take(i, 18, Kind.IDCARD, "证件号·结构日期")
             }
             // 先认校验位异常的 18 位证件号（长串里先被 Luhn/手机号抢走会错位）
             if (run.length >= 22) {
@@ -1304,14 +1346,37 @@ object Detector {
         // 9. 地址
         // 地址右边界：字段名、「的」、「，」、OCR 横线「一一」都不属于地址本身
         fun addrTail(s0: Int, e0: Int): Pair<Int, Int> {
+            var s = s0
             var e = e0
-            val k = text.substring(s0, e).indexOf('的')
-            if (k > 0) e = s0 + k
-            val cut = T.RE_ANY_LABEL.find(text.substring(s0, e))
-            if (cut != null && cut.range.first > 0) e = s0 + cut.range.first
-            val mn = Regex("""\s+[一—–\-]{2,}\s*""").find(text.substring(s0, e))
-            if (mn != null && mn.range.first > 0) e = s0 + mn.range.first
-            return s0 to e
+            val mnP = Regex("""^[\u4e00-\u9fa5]{2,4}[,，](?=[\u4e00-\u9fa5]{2,10}(?:省|自治区|市))""")
+                .find(text.substring(s, e))
+            if (mnP != null) s += mnP.value.length
+            val k = text.substring(s, e).indexOf('的')
+            if (k > 0) e = s + k
+            val mcEn = Regex(
+                """(?i)\b(?:mailing\s+address|office\s+address|home\s+address|address|addr\.?|phone|mobile|tel\.?|email|dob|name|passport)\s*[:：]"""
+            ).find(text.substring(s, e))
+            if (mcEn != null && mcEn.range.first > 0) e = s + mcEn.range.first
+            val cut = T.RE_ANY_LABEL.find(text.substring(s, e))
+            if (cut != null && cut.range.first > 0) e = s + cut.range.first
+            val mn = Regex("""\s+[一—–\-]{2,}\s*""").find(text.substring(s, e))
+            if (mn != null && mn.range.first > 0) e = s + mn.range.first
+            var seg2 = text.substring(s, e)
+            val mcSl = Regex("""\s+[/／]\s+(?=[A-Za-z])""").find(seg2)
+            if (mcSl != null && mcSl.range.first > 0) e = s + mcSl.range.first
+            seg2 = text.substring(s, e)
+            if (seg2.isNotEmpty() && seg2[0] in '一'..'鿿') {
+                val mcCom = Regex("""[,，]""").find(seg2)
+                if (mcCom != null && mcCom.range.first > 0) e = s + mcCom.range.first
+            }
+            seg2 = text.substring(s, e)
+            val mEnd = Regex("""[0-9]{1,5}\s*(?:室|层)""").findAll(seg2).lastOrNull()
+            if (mEnd != null && mEnd.range.last + 1 < seg2.length) {
+                val tail = seg2.substring(mEnd.range.last + 1)
+                val hasDigit = tail.any { it in '0'..'9' }
+                if (tail.isNotBlank() && !hasDigit && tail.trim().length <= 12) e = s + mEnd.range.last + 1
+            }
+            return s to e
         }
         for (m in T.RE_ADDR_LABEL.findAll(text)) {
             val g = m.groups[1] ?: continue
@@ -1328,6 +1393,8 @@ object Detector {
         }
         for (m in T.RE_ADDR_FREE.findAll(text)) {
             val (s0, e0) = addrTail(trimAddrPrefix(text, m.range.first, m.range.last + 1), m.range.last + 1)
+            val segF = text.substring(s0, e0).trim(' ', ',', '，', ';', '；')
+            if (T.RE_ANY_LABEL.matchEntire(segF) != null) continue
             add(Kind.ADDRESS, s0, e0, text.substring(s0, e0).trimEnd(' ', ',', '，', ';', '；'))
         }
         for (m in T.RE_ADDR_HEAD.findAll(text)) {
@@ -1476,26 +1543,31 @@ object Detector {
             if (g.value.isEmpty()) continue
             addName(g.range.first, g.range.last + 1, g.value)
         }
+        // 「中文名/大写拼音」：标签与值分处两行时，中文名 + 斜杠 + 大写拼音兜底
+        for (m in Regex("""(?<![\u4e00-\u9fa5])([\u4e00-\u9fa5]{2,4})\s*[/／]\s*[A-Z][A-Za-z]{2,}""").findAll(text)) {
+            val g = m.groups[1] ?: continue
+            if (g.value !in T.NAME_STOP && nameOk(g.value, "weak")) {
+                addName(g.range.first, g.range.last + 1, g.value, "weak")
+            }
+        }
 
         // 11c. 住址尾部兜底：「…某省某市住址」被认成「…住小工」这类，
         // 省名整段糊掉，省市级规则全部落空，住址就一位都不打。同行已经确认
         // 有姓名时，「住」字之后到行末整段都当住址遮掉——字符框是按整段宽度
         // 铺的，即使只认出两三个字，覆盖范围也是整段，真正的「某省某市」
         // 跟着被盖住。排除「居住」这种复合词，避免把正文里的动词当标签。
-        if (found.any { it.type == Kind.NAME }) {
+        if (found.any { it.type == Kind.NAME } && found.none { it.type == Kind.ADDRESS }) {
             val i = text.indexOf('住')
             if (i >= 0 && (i == 0 || text[i - 1] != '居') &&
-                text.length - i - 1 in 2..12
+                text.length - i - 1 in 2..12 &&
+                !listOf("住院", "住房", "住宿", "住校", "住户", "住店").any { text.startsWith(it, i) } &&
+                !Regex("[：:]").containsMatchIn(text.substring(i))
             ) {
-                // 范围取「同行姓名块的右边界 → 行尾」。OCR 把「某省某市住址」认成
-                // 「住小工」时，那几个字的字符框会落在整段宽度上，但单个字的框
-                // 未必压在真正的字形上；用整段区间才不会留下半截。
-                val nm = found.filter { it.type == Kind.NAME }.maxOf { it.rect.x1 }
-                val band = spanRect(chars, 0, text.length)
-                if (band != null) {
+                // 只遮「住」之后的字符段自身，不再从姓名右边界铺到行尾吞掉同行情形。
+                val rr = spanRect(chars, i + 1, text.length)
+                if (rr != null) {
                     add(
-                        Kind.ADDRESS, i + 1, text.length, null, "住址尾部兜底",
-                        Rect(minOf(nm, band.x1), band.y0, band.x1, band.y1)
+                        Kind.ADDRESS, i + 1, text.length, text.substring(i + 1).trim(), "住址尾部兜底", rr
                     )
                 }
             }
@@ -1800,6 +1872,9 @@ object Detector {
             if (tailAddr != null && t1.trimEnd().endsWith(tailAddr.text.trim()) &&
                 tailAddr.text.trim().length >= 4
             ) {
+                if (Regex(
+                    """^(?:户口地址|户籍地址|现住址|家庭住址|通讯地址|联系地址|邮寄地址|单位地址|住址|地址|邮编|邮政编码|联系电话|手机|电话号码|性别|身份证号|身份证号码|证件号码|工作单位|出生日期)"""
+                ).containsMatchIn(t2)) continue
                 var end = 0
                 while (end < t2.length && end < 40 && t2[end] !in ADDR_CONT_STOP) end++
                 val seg = t2.substring(0, end)
@@ -1969,6 +2044,9 @@ object Detector {
     private fun addrWrapHead(nextText: String): String? {
         val t = nextText.trimStart()
         if (t.length < 3) return null
+        if (Regex(
+            """^(?:户口地址|户籍地址|现住址|家庭住址|通讯地址|联系地址|邮寄地址|单位地址|住址|地址|邮编|邮政编码|联系电话|手机|电话号码|性别|身份证号|身份证号码|证件号码|工作单位|出生日期)"""
+        ).containsMatchIn(t)) return null
         var end = 0
         while (end < t.length && end < 40 && t[end] !in ADDR_CONT_STOP) end++
         val seg = t.substring(0, end).trim()
@@ -2052,6 +2130,8 @@ object Detector {
             for (line in p.lines) {
                 val text = line.text
                 for (nm in names) {
+                    val nmAscii = nm.all { it in 'a'..'z' || it in 'A'..'Z' }
+                    if (nmAscii && nm.length < 3) continue
                     var start = 0
                     while (true) {
                         val i = text.indexOf(nm, start)
@@ -2059,6 +2139,8 @@ object Detector {
                         start = i + 1
                         val before = if (i > 0) text[i - 1] else null
                         val after = if (i + nm.length < text.length) text[i + nm.length] else null
+                        if (nmAscii && ((before != null && before in '0'..'9' || before != null && before in 'a'..'z' || before != null && before in 'A'..'Z') ||
+                                (after != null && after in '0'..'9' || after != null && after in 'a'..'z' || after != null && after in 'A'..'Z'))) continue
                         if (!nameContextOk(text, i, i + nm.length, nm)) continue
                         val leftOk = before == null || !isHan(before) || before in soft
                         val rightOk = after == null || !isHan(after) || after in soft

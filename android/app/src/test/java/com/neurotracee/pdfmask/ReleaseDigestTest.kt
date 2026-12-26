@@ -123,6 +123,27 @@ class ReleaseDigestTest {
     }
 
     @Test
+    fun desktop_tag_is_not_windows() {
+        // 「桌面端 / desktop」不等于 Windows：标题里写了 macOS 就归 mac
+        val d = ReleaseDigest.of(
+            "# v9.9.9\n\n> **一句话**：这是一段足够长的摘要文字，用来验证解析。\n\n" +
+                "## 1. 修复中英混排（Windows + 安卓）\n\n- 漏遮。\n\n" +
+                "## 2. macOS 实测问题修复（桌面端）\n\n- 图标。\n\n" +
+                "## 3. 内核升级至 PyMuPDF 2.3（Windows / Linux / macOS Apple Silicon）\n\n- 引擎换代。\n\n" +
+                "## 4. 同步修复（桌面端）\n\n- 通用。\n\n" +
+                "## 5. 修复 MAC 地址识别（桌面端）\n\n- 不是 macOS。\n\n" +
+                "## 安装包与校验\n\n- PDFPrivacyMasker-9.9.9.exe"
+        )
+        val items = d.zh!!.items
+        assertEquals(listOf("both", "mac", "desktop", "desktop", "desktop"), items.map { it.platform })
+        assertFalse(items.any { it.title.contains("安装包") })
+        assertEquals("mac", ReleaseDigest.of(
+            "# v9.9.9\n\n中文说明。\n\n# Release Notes\n\n" +
+                "## macOS fixes (desktop)\n\n- Icon.\n"
+        ).en!!.items.single().platform)
+    }
+
+    @Test
     fun falls_back_to_first_paragraph() {
         val d = ReleaseDigest.of("# v9.9.9\n\n这次就是修了几个小问题。\n\n## 修复\n\n- 某个按钮点不动。")
         assertEquals("这次就是修了几个小问题。", d.zh!!.brief)
