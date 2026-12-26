@@ -13,11 +13,6 @@
 #   - main 树不同 → 强制把 GitHub main 镜像到 Gitee（Gitee 是镜像，内容以 GitHub 为准）；
 #   - 每个 tag 也按树哈希逐个比对，仅内容不同的 tag 才强制同步。
 # 这样既不会因为 SHA 分叉误报红，也能在任一侧内容真的变化时自动同步。
-#
-# Gitee 会拒绝包含“隐藏邮箱”提交的推送（remote: Push will publish a hidden email）。
-# 因此推送前会把 GitHub noreply 邮箱改写成 Gitee 账号的 noreply 地址：
-#   - 只改写即将同步到 Gitee 的提交；已在 Gitee 上的旧提交保持原 SHA，避免整段历史重传；
-#   - 附注标签（annotated tag）的 tagger 邮箱也一并重建。
 
 name: mirror-gitee
 
@@ -40,7 +35,6 @@ jobs:
     env:
       GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
       GITEE_REPO: bio234/pdf-privacy-masker
-      GITEE_NOREPLY_EMAIL: 17628173+bio234@user.noreply.gitee.com
     steps:
       - name: 检查是否配置了令牌
         id: gate
@@ -58,85 +52,6 @@ jobs:
           # 需要完整历史才能把 tag 一起带过去
           fetch-depth: 0
 
-      - name: 改写隐藏邮箱后再推送
-        if: steps.gate.outputs.skip == 'false'
-        run: |
-          set -e
-          export GITEE_NOREPLY_EMAIL
-          export FILTER_BRANCH_SQUELCH_WARNING=1
-          git config user.name "neurotracee"
-          git config user.email "$GITEE_NOREPLY_EMAIL"
-
-          REMOTE="https://oauth2:${GITEE_TOKEN}@gitee.com/${GITEE_REPO}.git"
-          gitee_tag_tree() {
-            awk -v t="$1" '$1 == t { print $2; exit }' /tmp/gitee-tag-trees.txt 2>/dev/null || true
-          }
-
-          # 先取回 Gitee 现有引用，记录树哈希与已有提交列表。
-          GITEE_MAIN_TREE=""
-          KNOWN=""
-          if timeout 90 git fetch --no-tags "$REMOTE" main; then
-            GITEE_MAIN_TREE=$(git rev-parse "FETCH_HEAD^{tree}")
-            KNOWN=$(git rev-parse FETCH_HEAD)
-          fi
-          timeout 120 git fetch --no-tags "$REMOTE" '+refs/tags/*:refs/remotes/gitee-tags/*' || true
-          echo "${GITEE_MAIN_TREE:-missing}" > /tmp/gitee-main-tree.txt
-          : > /tmp/gitee-tag-trees.txt
-          for r in $(git for-each-ref --format='%(refname)' refs/remotes/gitee-tags/); do
-            t=${r#refs/remotes/gitee-tags/}
-            echo "${t} $(git rev-parse "${r}^{tree}" 2>/dev/null || echo missing)" >> /tmp/gitee-tag-trees.txt
-          done
-          KNOWN="$KNOWN $(git for-each-ref --format='%(refname)' refs/remotes/gitee-tags/)"
-          KNOWN_FILE=$(mktemp)
-          git rev-list $KNOWN > "$KNOWN_FILE" 2>/dev/null || : > "$KNOWN_FILE"
-          echo "Gitee 已有提交数：$(wc -l < "$KNOWN_FILE")"
-          if [ ! -s "$KNOWN_FILE" ]; then
-            echo "无法获取 Gitee 现有引用，终止本次同步（避免推送整段重写历史）。"
-            exit 1
-          fi
-
-          # 需要同步到 Gitee 的提交（main 树不同或 tag 树不同/缺失），即使 Gitee 已有旧 SHA，
-          # 也要用 Gitee 邮箱重新生成提交，否则 Gitee 的隐藏邮箱钩子仍会拒绝该引用。
-          FORCE_FILE=$(mktemp)
-          : > "$FORCE_FILE"
-          if [ "$GITEE_MAIN_TREE" != "$(git rev-parse "HEAD^{tree}")" ]; then
-            git rev-parse HEAD >> "$FORCE_FILE"
-          fi
-          for t in $(git tag); do
-            ht=$(git rev-parse "${t}^{tree}")
-            gt=$(gitee_tag_tree "$t")
-            if [ "$gt" != "$ht" ]; then
-              git rev-parse "${t}^{commit}" >> "$FORCE_FILE"
-            fi
-          done
-          sort -u "$FORCE_FILE" -o "$FORCE_FILE"
-          echo "需改写邮箱的待同步提交数：$(wc -l < "$FORCE_FILE")"
-
-          export KNOWN_LIST="$KNOWN_FILE"
-          export FORCE_LIST="$FORCE_FILE"
-          cat > /tmp/rewrite-email.sh <<'EOF'
-          if ! grep -qxF "$GIT_COMMIT" "$KNOWN_LIST" || grep -qxF "$GIT_COMMIT" "$FORCE_LIST"; then
-            case "$GIT_AUTHOR_EMAIL" in
-              *@users.noreply.github.com|noreply@github.com) export GIT_AUTHOR_EMAIL="$GITEE_NOREPLY_EMAIL" ;;
-            esac
-            case "$GIT_COMMITTER_EMAIL" in
-              *@users.noreply.github.com|noreply@github.com) export GIT_COMMITTER_EMAIL="$GITEE_NOREPLY_EMAIL" ;;
-            esac
-          fi
-          EOF
-          timeout 300 git filter-branch -f --env-filter '. /tmp/rewrite-email.sh' --tag-name-filter cat -- --branches --tags > /tmp/filter-branch.log 2>&1 || { tail -60 /tmp/filter-branch.log; exit 1; }
-
-          # filter-branch 不会改写附注标签（annotated tag）里的 tagger 邮箱，这里一并重建。
-          for t in $(git tag); do
-            if [ "$(git cat-file -t "refs/tags/${t}")" = "tag" ]; then
-              tag_date=$(git for-each-ref "refs/tags/${t}" --format='%(taggerdate:raw)')
-              tag_msg=$(git for-each-ref "refs/tags/${t}" --format='%(contents)')
-              GIT_COMMITTER_DATE="$tag_date" git tag -f -a "$t" -m "$tag_msg" "${t}^{}" >/dev/null
-            fi
-          done
-          echo "隐藏邮箱改写完成，当前 HEAD：$(git log -1 --format='%h %an <%ae> %s')"
-          tail -3 /tmp/filter-branch.log
-
       - name: 推送 main 与 tag
         if: steps.gate.outputs.skip == 'false'
         run: |
@@ -147,8 +62,7 @@ jobs:
           push_retry() {
             local i
             for i in 1 2 3; do
-              # 加超时，避免 Gitee 连接卡死时任务无限挂起。
-              if timeout 240 git push "$@"; then return 0; fi
+              if git push "$@"; then return 0; fi
               echo "第 $i 次推送失败，10 秒后重试：${*:2}"
               sleep 10
             done
@@ -156,7 +70,10 @@ jobs:
           }
 
           gh_tree=$(git rev-parse "HEAD^{tree}")
-          gitee_tree=$(cat /tmp/gitee-main-tree.txt)
+          gitee_tree=""
+          if git fetch --no-tags "$REMOTE" main; then
+            gitee_tree=$(git rev-parse "FETCH_HEAD^{tree}")
+          fi
 
           if [ "$gitee_tree" = "$gh_tree" ]; then
             echo "Gitee main 内容已一致（树哈希 $gh_tree 相同；提交 SHA 不同属正常等价提交），跳过 main 推送。"
@@ -165,13 +82,14 @@ jobs:
             push_retry "$REMOTE" --force "HEAD:refs/heads/main"
           fi
 
-          # 逐个按树哈希判断：内容相同不重复推，内容不同（或缺失）才强制同步。
-          gitee_tag_tree() {
-            awk -v t="$1" '$1 == t { print $2; exit }' /tmp/gitee-tag-trees.txt 2>/dev/null || true
-          }
+          # 一次取回 Gitee 全部 tag 的引用，逐个按树哈希判断：内容相同不重复推，内容不同（或缺失）才强制同步。
+          git fetch --no-tags "$REMOTE" '+refs/tags/*:refs/remotes/gitee-tags/*' || true
           for t in $(git tag); do
             ht=$(git rev-parse "${t}^{tree}")
-            gt=$(gitee_tag_tree "$t")
+            gt=""
+            if git rev-parse -q --verify "refs/remotes/gitee-tags/${t}" >/dev/null; then
+              gt=$(git rev-parse "refs/remotes/gitee-tags/${t}^{tree}" 2>/dev/null || true)
+            fi
             if [ "$gt" = "$ht" ]; then
               echo "tag ${t} 内容已一致，跳过。"
             else
