@@ -48,7 +48,7 @@
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Windows, Android, Linux, macOS",
   "softwareVersion": "1.4.12.24",
-  "dateModified": "2026-12-26",
+  "dateModified": "2026-12-27",
   "downloadUrl": "https://gitee.com/bio234/pdf-privacy-masker/releases/latest",
   "installUrl": "https://gitee.com/bio234/pdf-privacy-masker/releases/latest",
   "screenshot": "https://neurotracee.github.io/pdf-privacy-masker/og-cover.png",
@@ -916,49 +916,58 @@
         <h2 data-i18n="compat.h2">Compatibility and requirements</h2>
         <p data-i18n="compat.lead">All four platforms are download-and-run: a single-file exe for Windows, an apk for Android, an AppImage for Linux and a portable zip for macOS — no runtime to install first.</p>
       </div>
-      <div class="tablewrap">
-        <table class="compat">
-          <caption data-i18n="compat.cap">Sizes are actual v1.4.12.24 build sizes and vary slightly between releases.</caption>
-          <thead>
-            <tr>
-              <th data-i18n="compat.th1">Platform</th>
-              <th data-i18n="compat.th2">Requirement</th>
-              <th data-i18n="compat.th3">Package</th>
-              <th data-i18n="compat.th4">Size</th>
-              <th data-i18n="compat.th5">Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Windows</td>
-              <td data-i18n="compat.win1">Windows 10 or later (64-bit); a default browser is required (the UI opens in it)</td>
-              <td>.exe（<span data-i18n="compat.portable">portable</span>）</td>
-              <td data-i18n="compat.win2">~76 MB</td>
-              <td data-i18n="compat.win3">On first launch the bundled runtime is unpacked to a temp folder (~200 MB), so it takes a few extra seconds; afterwards startup is normal. If SmartScreen shows a warning, click "More info → Run anyway".</td>
-            </tr>
-            <tr>
-              <td>Android</td>
-              <td data-i18n="compat.and1">Android 8.0 or later, arm64</td>
-              <td>.apk</td>
-              <td data-i18n="compat.and2">~47 MB</td>
-              <td data-i18n="compat.and3">Not distributed through app stores; some brands show "developer identity not verified" or "information may be collected by third parties" — both are system template warnings and do not affect use.</td>
-            </tr>
-            <tr>
-              <td>Linux</td>
-              <td data-i18n="compat.lin1">x86_64 with glibc 2.35+ (Ubuntu 22.04+, Debian 12+, …)</td>
-              <td>.AppImage</td>
-              <td data-i18n="compat.lin2">~88 MB</td>
-              <td data-i18n="compat.lin3"><code>chmod +x</code> and run; all runtime libraries are bundled. If it reports a missing <code>libfuse.so.2</code> (common on Ubuntu 22.04+), install <code>libfuse2</code> once, or launch with <code>--appimage-extract-and-run</code>.</td>
-            </tr>
-            <tr>
-              <td>macOS</td>
-              <td data-i18n="compat.mac1">macOS 11 or later; one build each for Apple Silicon (M series) and Intel</td>
-              <td>.zip（<span data-i18n="compat.portable">portable</span>）</td>
-              <td data-i18n="compat.mac2">~75 MB each</td>
-              <td data-i18n="compat.mac3">Not signed or notarized with an Apple Developer ID: unzip, drag "PDF隐私打码工具.app" into Applications, then right-click (or Control-click) → Open → Open on first launch; after that a normal double-click works. Updates go through Check for updates in the app: download the new zip and replace the old .app.</td>
-            </tr>
-          </tbody>
-        </table>
+      <p class="compat-cap" data-i18n="compat.cap">Sizes are actual v1.4.12.24 build sizes; the bars use Linux at 88 MB as full scale and vary slightly between releases.</p>
+      <div class="compat-grid">
+        <article class="cplat win">
+          <div class="cplat-top">
+            <span class="cplat-mark" aria-hidden="true">W</span>
+            <div class="cplat-name"><b>Windows</b><span data-i18n="compat.winp">Windows desktop · .exe (portable)</span></div>
+            <div class="cplat-size"><strong>76</strong><em>MB</em></div>
+          </div>
+          <div class="cplat-bar" aria-hidden="true"><i style="--w:86%"></i></div>
+          <p class="cplat-row"><span class="cplat-lab" data-i18n="compat.req">Requirement</span><span data-i18n="compat.win1">Windows 10 or later (64-bit); a default browser is required (the UI opens in it)</span></p>
+          <p class="cplat-row"><span class="cplat-lab" data-i18n="compat.tip">Notes</span><span data-i18n="compat.win3">On first launch the bundled runtime is unpacked to a temp folder (~200 MB), so it takes a few extra seconds; afterwards startup is normal. If SmartScreen shows a warning, click "More info → Run anyway".</span></p>
+        </article>
+        <article class="cplat and">
+          <div class="cplat-top">
+            <span class="cplat-mark" aria-hidden="true">A</span>
+            <div class="cplat-name"><b>Android</b><span data-i18n="compat.andp">Android phone · .apk</span></div>
+            <div class="cplat-size"><strong>47</strong><em>MB</em></div>
+          </div>
+          <div class="cplat-bar" aria-hidden="true"><i style="--w:53%"></i></div>
+          <p class="cplat-row"><span class="cplat-lab" data-i18n="compat.req">Requirement</span><span data-i18n="compat.and1">Android 8.0 or later, arm64</span></p>
+          <p class="cplat-row"><span class="cplat-lab" data-i18n="compat.tip">Notes</span><span data-i18n="compat.and3">Not distributed through app stores; some brands show "developer identity not verified" or "information may be collected by third parties" — both are system template warnings and do not affect use.</span></p>
+        </article>
+        <article class="cplat lin">
+          <div class="cplat-top">
+            <span class="cplat-mark" aria-hidden="true">L</span>
+            <div class="cplat-name"><b>Linux</b><span data-i18n="compat.linp">Linux desktop · .AppImage</span></div>
+            <div class="cplat-size"><strong>88</strong><em>MB</em></div>
+          </div>
+          <div class="cplat-bar" aria-hidden="true"><i style="--w:100%"></i></div>
+          <p class="cplat-row"><span class="cplat-lab" data-i18n="compat.req">Requirement</span><span data-i18n="compat.lin1">x86_64 with glibc 2.35+ (Ubuntu 22.04+, Debian 12+, …)</span></p>
+          <p class="cplat-row"><span class="cplat-lab" data-i18n="compat.tip">Notes</span><span data-i18n="compat.lin3"><code>chmod +x</code> and run; all runtime libraries are bundled. If it reports a missing <code>libfuse.so.2</code> (common on Ubuntu 22.04+), install <code>libfuse2</code> once, or launch with <code>--appimage-extract-and-run</code>.</span></p>
+        </article>
+        <article class="cplat mac">
+          <div class="cplat-top">
+            <span class="cplat-mark" aria-hidden="true">M</span>
+            <div class="cplat-name"><b>macOS</b><span data-i18n="compat.macp">macOS desktop · .zip (portable)</span></div>
+            <div class="cplat-size"><strong>75</strong><em>MB</em></div>
+          </div>
+          <div class="cplat-bar" aria-hidden="true"><i style="--w:85%"></i></div>
+          <p class="cplat-row"><span class="cplat-lab" data-i18n="compat.req">Requirement</span><span data-i18n="compat.mac1">macOS 11 or later; one build each for Apple Silicon (M series) and Intel</span></p>
+          <p class="cplat-row"><span class="cplat-lab" data-i18n="compat.tip">Notes</span><span data-i18n="compat.mac3">Not signed or notarized with an Apple Developer ID: unzip, drag "PDF隐私打码工具.app" into Applications, then right-click (or Control-click) → Open → Open on first launch; after that a normal double-click works. Updates go through Check for updates in the app: download the new zip and replace the old .app.</span></p>
+        </article>
+      </div>
+      <div class="sub-channels">
+        <div class="sub-ch">
+          <span class="sub-ch-ic" aria-hidden="true">⏳</span>
+          <div><b><span data-i18n="compat.wgN">WinGet</span><i data-i18n="compat.slowTag">Slower updates</i></b><p data-i18n="compat.wgD">Slow updates, slow review, slow merge: a new manifest submission can sit "under review" for a long time, so it is not a place to wait for a new release. For the newest version, download directly from GitHub or Gitee.</p></div>
+        </div>
+        <div class="sub-ch">
+          <span class="sub-ch-ic" aria-hidden="true">⏳</span>
+          <div><b><span data-i18n="compat.msN">Microsoft Store</span><i data-i18n="compat.slowTag">Slower updates</i></b><p data-i18n="compat.msD">Slow review and lagging updates: the Store build is not always the latest and a new version only appears after review passes. If you need the newest version now, download directly from GitHub or Gitee.</p></div>
+        </div>
       </div>
       <p class="sec-note" data-i18n="compat.note" style="margin-top:14px;color:var(--ink3);font-size:13px;line-height:1.8">Text-based PDFs are light: an old laptop or phone from a few years ago is enough. Only scanned pages run OCR, which is CPU-only, needs no GPU, and takes a few times longer.</p>
     </section>
@@ -1019,10 +1028,25 @@
           <p data-i18n="fb.c3d">You can send just one de-identified page or an excerpt, with names, ID numbers and addresses covered by mosaic or a solid black block. Do not send unredacted originals or whole files — we only need the page with the problem.</p>
         </div>
       </div>
-      <p class="sec-note" data-i18n="fb.rule" style="margin-top:14px;color:var(--ink3);font-size:13px;line-height:1.8">Never use real names in feedback — write "Mr. Somebody / Ms. Somebody" or a placeholder. Same on both hosts: <b>GitHub Issues and Gitee Issues are both open</b>; pick the "Detection feedback" template and fill in the three lines. I read both, so there's no need to post twice.</p>
-      <div class="deep-btns" style="margin-top:14px">
-        <a class="btn primary" href="https://github.com/neurotracee/pdf-privacy-masker/issues/new/choose" target="_blank" rel="noopener"><span data-i18n="fb.gh">Feedback on GitHub</span></a>
-        <a class="btn" href="https://gitee.com/bio234/pdf-privacy-masker/issues" target="_blank" rel="noopener"><span data-i18n="fb.gitee">Feedback on Gitee</span></a>
+      <p class="sec-note" data-i18n="fb.rule" style="margin-top:14px;color:var(--ink3);font-size:13px;line-height:1.8">Never use real names in feedback — write "Mr. Somebody / Ms. Somebody" or a placeholder. Choose a feedback channel in this order: <b>prefer GitHub Issues if you can reach it, then Gitee Issues</b>. CNB and AtomGit are only mirrors and backups and are not recommended for feedback.</p>
+      <div class="fb-hosts">
+        <div class="fb-host pri">
+          <span class="fb-rank" data-i18n="fb.h1rank">First choice</span>
+          <h3>GitHub Issues</h3>
+          <p data-i18n="fb.h1d">Checked most often by the maintainer and fastest to be seen. If you can access GitHub, please file here first — pick the "Detection feedback" template and fill in the three lines.</p>
+          <a class="btn primary" href="https://github.com/neurotracee/pdf-privacy-masker/issues/new/choose" target="_blank" rel="noopener"><span data-i18n="fb.gh">Feedback on GitHub</span></a>
+        </div>
+        <div class="fb-host sec">
+          <span class="fb-rank" data-i18n="fb.h2rank">Second choice</span>
+          <h3>Gitee Issues</h3>
+          <p data-i18n="fb.h2d">Easier to reach from mainland China and also read by the maintainer, but less frequently than GitHub, so replies and fixes may take longer. No need to post the same report on both.</p>
+          <a class="btn" href="https://gitee.com/bio234/pdf-privacy-masker/issues" target="_blank" rel="noopener"><span data-i18n="fb.gitee">Feedback on Gitee</span></a>
+        </div>
+        <div class="fb-host mute">
+          <span class="fb-rank" data-i18n="fb.h3rank">Not recommended</span>
+          <h3>CNB / AtomGit</h3>
+          <p data-i18n="fb.h3d">These two hosts are only mirrors and backups of the code and release files; the maintainer rarely visits them. Feedback filed there may be overlooked or noticed only after a long delay — please use GitHub or Gitee instead.</p>
+        </div>
       </div>
       <p class="sec-note" data-i18n="fb.offline" style="margin-top:12px;color:var(--ink3);font-size:12.5px;line-height:1.7">Rest assured: this is only a feedback note plus links to the open-source hosts. There is no form, no upload button, and your files are never sent. Detection and redaction always run locally — the "nothing uploaded" promise is unchanged.</p>
     </section>
