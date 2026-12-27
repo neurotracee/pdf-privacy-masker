@@ -315,6 +315,7 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .dl .dl-btns .btn.primary{background:#fff;color:#16223c;border-color:#fff}
 .dl .dl-btns .btn.primary:hover{background:#fff}
 .dl-btns .btn span{font-weight:600;font-size:14px}
+.dl-btns .btn .repo-ic{width:17px;height:17px;flex:none;border-radius:4px;object-fit:contain}
 .dl-btns .btn span + span{font-weight:500;opacity:.7;font-size:12px;margin-left:auto}
 /* 官方 Microsoft Store 徽章：深色下载卡里用浅色版（白底徽章），按页面语言只显示对应一张 */
 .ms-badge{display:inline-flex;align-self:flex-start;margin:2px 0 2px;line-height:0;border-radius:8px;
@@ -537,7 +538,13 @@ html:not([lang="en"]) .ms-badge-en{display:none}
 .fb-host.sec .fb-rank{background:#12a05c}
 .fb-host.mute .fb-rank{background:#8a94a3}
 .fb-host h3{margin:0;font-size:16px;line-height:1.35}
+.fb-h{display:flex;align-items:center;gap:9px}
+.fb-h svg{width:23px;height:23px;flex:none;color:var(--ink)}
+.fb-h img{width:23px;height:23px;flex:none;border-radius:5px;object-fit:contain}
+.fb-h img + img{margin-left:-5px}
 .fb-host p{margin:0;font-size:13px;line-height:1.8;color:var(--ink2);flex:1 1 auto}
+.fb-host p.fb-watt{flex:0 0 auto;margin:2px 0 0;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.72);border:1px dashed rgba(47,107,255,.35);font-size:12px;line-height:1.7;color:var(--ink2)}
+.fb-watt a{color:var(--accent-d);font-weight:700;text-decoration:underline}
 .fb-host.mute p{color:var(--ink3)}
 .fb-host .btn{align-self:flex-start;margin-top:2px}
 .fb-host .fb-muted-link{align-self:flex-start;font-size:12px;color:var(--ink3);text-decoration:line-through;text-decoration-color:#b8c0cc}
@@ -555,6 +562,15 @@ html:not([lang="en"]) .ms-badge-en{display:none}
 .fb{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px}
 .fb .bcard p{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.85}
 @media (max-width:900px){.fb{grid-template-columns:1fr}}
+@media(max-width:640px){
+  /* 窄屏下载按钮改为两行：图标+标题第一行，补充说明第二行，避免中文长句把按钮顶出卡片 */
+  .dl .dl-btns .btn{display:grid;grid-template-columns:17px 1fr;column-gap:9px;row-gap:3px;
+    padding:12px 14px;white-space:normal;text-align:left}
+  .dl .dl-btns .btn>svg,.dl .dl-btns .btn>.repo-ic{grid-row:1;grid-column:1;justify-self:center}
+  .dl .dl-btns .btn>span:first-of-type{grid-row:1;grid-column:2;font-size:14px}
+  .dl .dl-btns .btn>span+span{grid-row:2;grid-column:2;margin-left:0;font-size:11.5px;line-height:1.5;opacity:.72}
+  .dl .dl-btns .btn>img:not(.repo-ic){grid-column:1/-1;justify-self:start}
+}
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition-duration:.01ms !important}
   .rv{opacity:1;transform:none}
