@@ -30,7 +30,7 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "inLanguage": "zh-CN",
-  "dateModified": "2026-12-23",
+  "dateModified": "2026-12-28",
   "mainEntity": [
     { "@type": "Question", "name": "Windows 提示「已保护你的电脑」，还能用吗？",
       "acceptedAnswer": { "@type": "Answer", "text": "能用。程序没有购买代码签名证书，点「更多信息 → 仍要运行」即可，不影响任何功能。" } },
@@ -65,6 +65,7 @@
      百度：<meta name="baidu-site-verification" content="codeva-XXXX">
      搜狗：<meta name="sogou_site_verification" content="XXXX">
      360 ：<meta name="360-site-verification" content="XXXX"> -->
+<script src="/pdf-privacy-masker/assets/theme.js"></script>
 <style>
 :root{--ink:#15181d;--ink2:#4c5665;--ink3:#666f7c;--line:#e3e7ee;--line2:#eef1f6;--accent:#2f6bff;--accent-d:#1f4fd8;--bg:#f3f5f8;--r:16px}
 *{box-sizing:border-box}
@@ -105,6 +106,24 @@ footer p{margin:0 0 6px;color:var(--ink3)}
   td[data-label]::before{content:attr(data-label);display:block;color:var(--ink3);font-size:12.5px}
   h1{font-size:27px;line-height:1.32}
 }
+
+/* 亮暗色切换按钮 + 暗色主题（由 /pdf-privacy-masker/assets/theme.js 设置 data-theme） */
+.bar nav{align-items:center}
+.theme-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;-webkit-appearance:none;appearance:none;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink2);cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+.theme-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.theme-btn svg{width:15px;height:15px;display:block}
+.theme-btn .ic-moon{display:none}
+html[data-theme="dark"] .theme-btn .ic-sun{display:none}
+html[data-theme="dark"] .theme-btn .ic-moon{display:block}
+html[data-theme="dark"]{color-scheme:dark;--ink:#e8eef8;--ink2:#b6c2d6;--ink3:#8795ac;--line:#26324a;--line2:#1d2740;--accent:#6b93ff;--accent-d:#9db8ff;--bg:#0b1120}
+html[data-theme="dark"] .top{background:rgba(11,17,32,.9);border-bottom-color:rgba(255,255,255,.08)}
+html[data-theme="dark"] table,html[data-theme="dark"] th,html[data-theme="dark"] tr,html[data-theme="dark"] code,html[data-theme="dark"] .btn,html[data-theme="dark"] .theme-btn{background:#131a2c;border-color:var(--line)}
+html[data-theme="dark"] .note{background:#131a2c}
+html[data-theme="dark"] .warn{background:#131a2c;border-left-color:#ff6b70}
+html[data-theme="dark"] .btn.p{background:#2f6bff;border-color:#2f6bff;color:#fff}
+html[data-theme="dark"] .btn.p:hover{background:#1f4fd8;color:#fff}
+@media(max-width:600px){html[data-theme="dark"] table{background:transparent;border-color:transparent}}
 </style>
 <script type="application/ld+json">
 {
@@ -140,6 +159,10 @@ footer p{margin:0 0 6px;color:var(--ink3)}
     <a class="on" href="/pdf-privacy-masker/faq.html">常见问题</a>
     <a href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">下载</a>
     <a class="lang" data-lang-switch href="/pdf-privacy-masker/en/faq.html" title="English version">EN</a>
+    <button class="theme-btn" type="button" data-theme-toggle aria-label="Toggle light / dark theme" title="Toggle light / dark theme">
+      <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.2 12H2M22 12h-2.2M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6"/></svg>
+      <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.2A8.4 8.4 0 0 1 9.8 3.8a8.4 8.4 0 1 0 10.4 10.4z"/></svg>
+    </button>
   </nav>
 </div></div>
 

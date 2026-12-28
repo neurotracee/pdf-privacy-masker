@@ -3,11 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f8">
 <meta name="robots" content="noindex">
 <title>AI 模型使用与变更记录 · 自动选择可访问仓库平台</title>
 <link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/models.html">
+<script src="/pdf-privacy-masker/assets/theme.js"></script>
 <style>
-  :root { color-scheme: light dark; }
+  :root { color-scheme: light; }
+  html[data-theme="dark"] { color-scheme: dark; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
          background:#f5f7fb; color:#1f2937; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; box-sizing:border-box; }
   .card { max-width:560px; width:100%; background:#fff; border-radius:16px; padding:28px 26px;
@@ -23,17 +26,38 @@
   .tag.ok { color:#15803d; font-weight:600; }
   .tag.bad { color:#dc2626; }
   .note { font-size:12px; color:#9ca3af; margin-top:14px; }
+  .theme-btn { position:fixed; top:14px; right:14px; display:inline-flex; align-items:center; justify-content:center;
+    width:36px; height:36px; padding:0; -webkit-appearance:none; appearance:none; border-radius:10px; border:1px solid #e5e7eb; background:#fff; color:#4b5563;
+    cursor:pointer; transition:border-color .2s, color .2s, background .2s; }
+  .theme-btn:hover { border-color:#1d4ed8; color:#1d4ed8; }
+  .theme-btn:focus-visible { outline:2px solid #1d4ed8; outline-offset:2px; }
+  .theme-btn svg { width:17px; height:17px; display:block; }
+  .theme-btn .ic-moon { display:none; }
+  html[data-theme="dark"] .theme-btn .ic-sun { display:none; }
+  html[data-theme="dark"] .theme-btn .ic-moon { display:block; }
+  html[data-theme="dark"] body { background:#111827; color:#e5e7eb; }
+  html[data-theme="dark"] .card { background:#1f2937; }
+  html[data-theme="dark"] p { color:#9ca3af; }
+  html[data-theme="dark"] .status { background:#1e3a8a33; color:#93c5fd; }
+  html[data-theme="dark"] ul.list li { border-color:#374151; }
+  html[data-theme="dark"] ul.list a { color:#93c5fd; }
+  html[data-theme="dark"] .theme-btn { background:#1f2937; border-color:#374151; color:#9ca3af; }
   @media (prefers-color-scheme: dark) {
-    body { background:#111827; color:#e5e7eb; }
-    .card { background:#1f2937; }
-    p { color:#9ca3af; }
-    .status { background:#1e3a8a33; color:#93c5fd; }
-    ul.list li { border-color:#374151; }
-    ul.list a { color:#93c5fd; }
+    html:not([data-theme="light"]) body { background:#111827; color:#e5e7eb; }
+    html:not([data-theme="light"]) .card { background:#1f2937; }
+    html:not([data-theme="light"]) p { color:#9ca3af; }
+    html:not([data-theme="light"]) .status { background:#1e3a8a33; color:#93c5fd; }
+    html:not([data-theme="light"]) ul.list li { border-color:#374151; }
+    html:not([data-theme="light"]) ul.list a { color:#93c5fd; }
+    html:not([data-theme="light"]) .theme-btn { background:#1f2937; border-color:#374151; color:#9ca3af; }
   }
 </style>
 </head>
 <body>
+<button class="theme-btn" type="button" data-theme-toggle aria-label="切换亮暗色 / Toggle light &amp; dark theme" title="切换亮暗色 / Toggle light &amp; dark theme">
+<svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.2 12H2M22 12h-2.2M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6"/></svg>
+<svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.2A8.4 8.4 0 0 1 9.8 3.8a8.4 8.4 0 1 0 10.4 10.4z"/></svg>
+</button>
 <div class="card">
   <h1 data-en="AI model usage &amp; change log">AI 模型使用与变更记录</h1>
   <p id="desc">正在根据你的语言/时区倾向与四个代码平台的<b>实时网络连通情况</b>，自动挑一个可访问的平台跳转。</p>

@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f8">
 <meta name="robots" content="noindex, follow">
 <title>页面不存在 · PDF 隐私打码工具</title>
+<script src="/pdf-privacy-masker/assets/theme.js"></script>
 <style>
+:root{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
 :root{color-scheme:light dark}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f8fa;color:#16181d;font:16px/1.65 "PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;padding:24px}
@@ -16,7 +20,25 @@ p{margin:0 0 10px;color:#4a4f5c}
 .en{color:#8a90a0;font-size:14px;margin-bottom:24px}
 a{display:inline-block;padding:11px 22px;border-radius:10px;background:#1f6feb;color:#fff;text-decoration:none;font-weight:600;font-size:15px}
 a:hover{background:#1a5fd0}
-@media(prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}.card{background:#161b22;border-color:#262c36}p{color:#a5adba}a{background:#1f6feb}}
+.theme-btn{position:fixed;top:14px;right:14px;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;-webkit-appearance:none;appearance:none;border-radius:10px;border:1px solid #e6e8ee;background:#fff;color:#4a4f5c;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.theme-btn:hover{border-color:#1f6feb;color:#1f6feb}
+.theme-btn:focus-visible{outline:2px solid #1f6feb;outline-offset:2px}
+.theme-btn svg{width:17px;height:17px;display:block}
+.theme-btn .ic-moon{display:none}
+html[data-theme="dark"] .theme-btn .ic-sun{display:none}
+html[data-theme="dark"] .theme-btn .ic-moon{display:block}
+html[data-theme="dark"] body{background:#0d1117;color:#e6edf3}
+html[data-theme="dark"] .card{background:#161b22;border-color:#262c36}
+html[data-theme="dark"] p{color:#a5adba}
+html[data-theme="dark"] a{background:#1f6feb}
+html[data-theme="dark"] .theme-btn{background:#161b22;border-color:#262c36;color:#a5adba}
+@media(prefers-color-scheme:dark){
+  html:not([data-theme="light"]) body{background:#0d1117;color:#e6edf3}
+  html:not([data-theme="light"]) .card{background:#161b22;border-color:#262c36}
+  html:not([data-theme="light"]) p{color:#a5adba}
+  html:not([data-theme="light"]) a{background:#1f6feb}
+  html:not([data-theme="light"]) .theme-btn{background:#161b22;border-color:#262c36;color:#a5adba}
+}
 </style>
 </head>
 <body>
@@ -27,5 +49,9 @@ a:hover{background:#1a5fd0}
 <p class="en">This page doesn't exist &mdash; the link may be broken or the address mistyped.</p>
 <a href="/">返回首页 · Back to home</a>
 </main>
+<button class="theme-btn" type="button" data-theme-toggle aria-label="切换亮暗色 / Toggle light &amp; dark theme" title="切换亮暗色 / Toggle light &amp; dark theme">
+<svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.2 12H2M22 12h-2.2M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6"/></svg>
+<svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.2A8.4 8.4 0 0 1 9.8 3.8a8.4 8.4 0 1 0 10.4 10.4z"/></svg>
+</button>
 </body>
 </html>

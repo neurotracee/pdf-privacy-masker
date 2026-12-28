@@ -1,58 +1,58 @@
 {
   "index.html": {
-    "fingerprint": "7fedc2d921ae6734",
+    "fingerprint": "ac3b32bcc3d7a2a6",
     "date": "2026-12-28"
   },
   "en/index.html": {
-    "fingerprint": "a75953a781450a83",
+    "fingerprint": "5834064458d3a4fb",
     "date": "2026-12-28"
   },
   "limits.html": {
-    "fingerprint": "7a60ff77675b2084",
-    "date": "2026-12-23"
+    "fingerprint": "f2572b1a53ca1224",
+    "date": "2026-12-28"
   },
   "faq.html": {
-    "fingerprint": "bddd70e4de0131fc",
-    "date": "2026-12-23"
+    "fingerprint": "307d449b3d63e85f",
+    "date": "2026-12-28"
   },
   "en/limits.html": {
-    "fingerprint": "9aac0ab0a52cf3f8",
-    "date": "2026-12-23"
+    "fingerprint": "7a2e7d46eb2617eb",
+    "date": "2026-12-28"
   },
   "en/faq.html": {
-    "fingerprint": "3f7a40e3976f6c55",
-    "date": "2026-12-23"
+    "fingerprint": "264f4d43b69f6781",
+    "date": "2026-12-28"
   },
   "redact-text-layer.html": {
-    "fingerprint": "aff2e0e91c35924c",
-    "date": "2026-12-23"
+    "fingerprint": "60930beee4f962b6",
+    "date": "2026-12-28"
   },
   "offline.html": {
-    "fingerprint": "7cedd38df234a305",
-    "date": "2026-12-24"
+    "fingerprint": "b4221ffc9c1dc1c3",
+    "date": "2026-12-28"
   },
   "id-card.html": {
-    "fingerprint": "2dbf7bc6ac9176c2",
-    "date": "2026-12-23"
+    "fingerprint": "146db85ad19b286e",
+    "date": "2026-12-28"
   },
   "en/redact-text-layer.html": {
-    "fingerprint": "c7890c7ad808d3ff",
-    "date": "2026-12-23"
+    "fingerprint": "1da0668e39e92f3e",
+    "date": "2026-12-28"
   },
   "en/offline.html": {
-    "fingerprint": "fc5ebd0e019bbdab",
-    "date": "2026-12-24"
+    "fingerprint": "e122cc2ee0c09460",
+    "date": "2026-12-28"
   },
   "en/id-card.html": {
-    "fingerprint": "9fb7ea5d96e439f2",
-    "date": "2026-12-23"
+    "fingerprint": "152ebf22487150fc",
+    "date": "2026-12-28"
   },
   "privacy.html": {
-    "fingerprint": "fb75c6300497a46e",
-    "date": "2026-12-23"
+    "fingerprint": "63183cc384fa6e87",
+    "date": "2026-12-28"
   },
   "en/privacy.html": {
-    "fingerprint": "ea4bda4a10cacdac",
-    "date": "2026-12-23"
+    "fingerprint": "6a3168c2bc12a423",
+    "date": "2026-12-28"
   }
 }
