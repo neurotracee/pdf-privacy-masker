@@ -46,16 +46,16 @@ html[data-theme="dark"] .theme-btn .ic-moon{display:block}
 /* 暗色主题（html[data-theme="dark"]，由 assets/theme.js 设置） */
 html[data-theme="dark"]{
   color-scheme:dark;
-  --ink:#e8eef8; --ink2:#b6c2d6; --ink3:#8795ac;
-  --line:#26324a; --line2:#1d2740;
-  --accent:#6b93ff; --accent-d:#9db8ff;
-  --bg:#0b1120;
+  --ink:#e8ecf3; --ink2:#b9c3d2; --ink3:#8e99ab;
+  --line:#343c4a; --line2:#2a313d;
+  --accent:#7ba3ff; --accent-d:#a3beff;
+  --bg:#181c24;
 }
-html[data-theme="dark"] .top{background:rgba(11,17,32,.9);border-bottom-color:rgba(255,255,255,.08)}
+html[data-theme="dark"] .top{background:rgba(24,28,36,.92);border-bottom-color:rgba(255,255,255,.08)}
 html[data-theme="dark"] code,
 html[data-theme="dark"] .btn,
-html[data-theme="dark"] .theme-btn{background:#131a2c;border-color:var(--line)}
-html[data-theme="dark"] .note{background:#131a2c}
+html[data-theme="dark"] .theme-btn{background:#212630;border-color:var(--line)}
+html[data-theme="dark"] .note{background:#212630}
 html[data-theme="dark"] .btn.p{background:#2f6bff;border-color:#2f6bff;color:#fff}
 html[data-theme="dark"] .btn.p:hover{background:#1f4fd8;color:#fff}
-html[data-theme="dark"] .crumbs i{color:#3a4864}
+html[data-theme="dark"] .crumbs i{color:#465062}
