@@ -786,3 +786,10 @@ html[data-theme="dark"] .ls.no{border-color:rgba(245,158,11,.32)}
 html[data-theme="dark"] .ls.yes b{color:#4ade80}
 html[data-theme="dark"] .ls.no b{color:#fbbf24}
 html[data-theme="dark"] .foot{background:#070b14;border-top:1px solid rgba(255,255,255,.06)}
+/* 暗色主题下的主视觉、界面截图与文档示例图：原图只有亮色版，反色 + 色相回正后呈暗色界面观感，避免大片亮白刺眼；
+   二维码（.sup-qr img）保持原样以便扫码，小图标与商店徽章不处理 */
+html[data-theme="dark"] .hero-banner img,
+html[data-theme="dark"] .pwrap .shot img,
+html[data-theme="dark"] .fcard .fshot img,
+html[data-theme="dark"] .wipe img,
+html[data-theme="dark"] .shotcard img{filter:invert(1) hue-rotate(180deg)}
