@@ -1,3 +1,80 @@
+# 1.4.13.0（2026-12-28）
+
+**中文** | [English](#14130)
+
+更新级别：建议（电脑端与安卓端控制台界面重做）
+
+> **一句话**：按定稿草稿重做电脑端和安卓端工作台控制台：界面更清爽、信息分层更明确，常用操作一屏可达，次要功能收进侧栏页签和「更多」面板。六端同步发布。
+
+> 装之前请看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)。
+
+## 1. 电脑端控制台重做
+
+- 顶部改为简洁文档栏：品牌、扫描件标签、本机运行状态、设置/关于/退出，去掉原来堆在一起的提示文字。
+- 左侧栏改为「结果 / 白名单 / 替换」三个页签，识别结果支持搜索；分类筛选与全选/全不选集中在一处，条目按「原文摘要 + 分类 + 页码」显示。
+- 预览区新增顶部悬浮药丸工具（打码效果、姓名范围、缩放、提示、全屏）；底部悬浮工具坞集中翻页、查看/框选/橡皮、撤销/恢复和预览开关。
+- 底部操作栏精简为「按页导出 / 更多 / 生成打码 PDF」，重置、重新选择文件、手写增强收进「更多」菜单；拖入首页、弹窗和按钮统一视觉风格。
+
+## 2. 安卓端控制台重做
+
+- 顶栏改为文档栏：返回、文件名与扫描件标签、识别统计、按页导出和更多按钮；全局品牌栏不再占用工作台高度。
+- 设置与会话操作改为可横向滑动的胶囊按钮：打码效果、姓名打码范围、白名单、替换；待确认提醒收成一条紧凑提示。
+- 预览区只保留 OCR 标识和全屏按钮，底部改为悬浮工具坞（查看/框选/橡皮/撤销/恢复）；翻页、识别结果折叠条、主操作条各自独立一行。
+- 「更多」改为底部面板，集中手写增强、查看效果、全屏、重置、按页导出、设置与关于；弹出面板统一为圆角卡片。
+
+## 3. 说明：六端同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1300.0）、Linux AppImage、Android APK、WinGet 清单与 macOS 便携包统一为 1.4.13.0。
+
+## 安装包与校验
+
+- Windows 便携版：`PDFPrivacyMasker-1.4.13.0.exe`
+- Windows 商店包：`PDFPrivacyMasker_1.4.1300.0_x64.msix`
+- Linux：`PDFPrivacyMasker-1.4.13.0-x86_64.AppImage`
+- Android：`PDFPrivacyMasker-1.4.13.0-arm64.apk`
+- macOS（Apple Silicon）：`PDFPrivacyMasker-1.4.13.0-macos-arm64.zip`
+- macOS（Intel）：`PDFPrivacyMasker-1.4.13.0-macos-x64.zip`
+- 校验值：`SHA256SUMS.txt`（Linux 另有 `SHA256SUMS-linux.txt`）
+
+---
+
+<a id="14130"></a>
+# Release Notes
+
+Update level: recommended (desktop and Android workbench console redesign)
+
+> **In one line**: The desktop and Android workbench consoles are rebuilt from the finalized design draft: a cleaner layout, clearer hierarchy and one-screen access to common actions. Shipped across all six platforms.
+
+## 1. Desktop console redesign
+
+- A simpler document bar at the top: brand, scanned tag, local status and Settings/About/Quit.
+- Results / White list / Replace tabs with searchable results, category filters and select-all/none together; each row shows value summary, category and page badge.
+- Floating pills for mask style, surname scope, zoom, help and full screen; a floating dock for paging, View/Box/Eraser, undo/redo and preview.
+- Bottom bar trimmed to Export pages / More / Generate masked PDF; reset, choose another file and handwriting live in More; drop screen, dialogs and buttons share one style.
+
+## 2. Android console redesign
+
+- Document top bar with back, file name and scanned tag, counts, Export and More; the global brand bar no longer takes workbench height.
+- Scrollable chips for mask style, surname scope, white list and replacement; pending items collapse into one compact strip.
+- Preview keeps only OCR label and full-screen button, with a bottom dock for View/Box/Eraser/Undo/Redo; paging, findings strip and primary action each get a row.
+- More becomes a bottom sheet for handwriting, preview result, full screen, reset, export pages, settings and about; overlays use rounded cards.
+
+## 3. Six-platform parity
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1300.0), Linux AppImage, Android APK, WinGet manifests and macOS portable packages are all aligned at 1.4.13.0.
+
+## Packages and checksums
+
+- Windows portable: `PDFPrivacyMasker-1.4.13.0.exe`
+- Windows Store package: `PDFPrivacyMasker_1.4.1300.0_x64.msix`
+- Linux: `PDFPrivacyMasker-1.4.13.0-x86_64.AppImage`
+- Android: `PDFPrivacyMasker-1.4.13.0-arm64.apk`
+- macOS (Apple Silicon): `PDFPrivacyMasker-1.4.13.0-macos-arm64.zip`
+- macOS (Intel): `PDFPrivacyMasker-1.4.13.0-macos-x64.zip`
+- Checksums: `SHA256SUMS.txt` (plus `SHA256SUMS-linux.txt` for Linux)
+
+---
+
 # 1.4.12.24（2026-12-26）
 
 **中文** | [English](#141224)

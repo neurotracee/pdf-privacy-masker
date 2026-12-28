@@ -266,7 +266,10 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            AppTopBar(onSettings = { showSettings = true })
+            // 工作台自带文档顶栏（返回 / 文件名 / 按页导出 / 更多），不再叠一层全局品牌栏
+            if (vm.stage == Stage.HOME || vm.stage == Stage.LOADING) {
+                AppTopBar(onSettings = { showSettings = true })
+            }
         }
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
@@ -293,7 +296,9 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     onGenerate = { startSave() },
                     onExport = { showPageExport = true },
                     onHandwrite = { showHandwrite = true },
-                    onOpenFile = { name -> savedMsg(name) }
+                    onOpenFile = { name -> savedMsg(name) },
+                    onSettings = { showSettings = true },
+                    onAbout = { showAbout = true }
                 )
             }
 
