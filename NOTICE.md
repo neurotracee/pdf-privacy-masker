@@ -82,9 +82,9 @@
 指导作者：项目创作时为初中生 —— 需求、识别规则的设计、验收测试全部由本人完成
 开发    ：腾讯 WorkBuddy
 
-说明：本应用代码全程由 AI 编写，具体使用腾讯 WorkBuddy；模型使用与变更记录见 AI-MODELS.md。
+说明：本应用代码全程由 AI 编写，具体使用腾讯 WorkBuddy；自 2026-12-29 起豆包工作任务（Doubao Work）也参与官网与相关文档维护。模型使用与变更记录见 AI-MODELS.md。
 
-Note: All code of this application is written by AI using Tencent WorkBuddy; model usage and change history are documented in AI-MODELS.md.
+Note: All code of this application is written by AI using Tencent WorkBuddy; since 29 December 2026, Doubao Work has also helped maintain the official website and related docs. Model usage and change history are documented in AI-MODELS.md.
 原项目  ：https://github.com/neurotracee/pdf-privacy-masker
 镜像    ：https://gitee.com/bio234/pdf-privacy-masker
 ```

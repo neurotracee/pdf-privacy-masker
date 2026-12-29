@@ -18,9 +18,9 @@
 由 腾讯 WorkBuddy 开发
 ```
 
-说明：本应用代码全程由 AI 编写，具体使用腾讯 WorkBuddy；模型使用与变更记录见 AI-MODELS.md。
+说明：本应用代码全程由 AI 编写，具体使用腾讯 WorkBuddy；自 2026-12-29 起豆包工作任务（Doubao Work）也参与官网与相关文档维护。模型使用与变更记录见 AI-MODELS.md。
 
-Note: All code of this application is written by AI using Tencent WorkBuddy; model usage and change history are documented in AI-MODELS.md.
+Note: All code of this application is written by AI using Tencent WorkBuddy; since 29 December 2026, Doubao Work has also helped maintain the official website and related docs. Model usage and change history are documented in AI-MODELS.md.
 
 上面的署名两句必须原样保留；这段只是补充说明，不属于署名本身， fork / 商用时可以照抄，也可以按实际情况改写。
 
@@ -128,7 +128,7 @@ under **Section 7(b)** of that license:
 1. You must preserve the author attribution:
    `Advisor: was a junior high school student when this project was created` and
    `Developed by Tencent WorkBuddy`.
-   Note: All code of this application is written by AI using Tencent WorkBuddy; model usage and change history are documented in AI-MODELS.md.
+   Note: All code of this application is written by AI using Tencent WorkBuddy; since 29 December 2026, Doubao Work has also helped maintain the official website and related docs. Model usage and change history are documented in AI-MODELS.md.
 2. You must display the original project URL
    `https://github.com/neurotracee/pdf-privacy-masker`
    (mirror: `https://gitee.com/bio234/pdf-privacy-masker`)

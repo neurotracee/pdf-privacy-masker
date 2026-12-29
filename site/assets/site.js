@@ -166,7 +166,7 @@ const I18N = {
 
     "foot.about":"关于这个项目","foot.links":"原项目地址","foot.license":"许可",
     "foot.credit1":"<b>指导作者：</b>项目创作时为初中生。需求、识别规则、验收测试全部由本人完成。",
-  "foot.credit2": "<b>软件本体：</b>代码全程由 AI 编写，使用腾讯 WorkBuddy。",
+  "foot.credit2": "<b>软件本体：</b>代码全程由 AI 编写，使用腾讯 WorkBuddy；自 2026-12-29 起豆包工作任务（Doubao Work）也参与官网与相关文档维护。",
   "foot.credit3": "<b>本页面：</b>由 AI 辅助完成网页制作与校对。",
   "foot.model.sum": "模型使用与变更记录",
   "foot.model.detail": "<b>模型明细：</b>统一记录在各平台仓库的 AI-MODELS.md 中。<a href=\"https://neurotracee.github.io/pdf-privacy-masker/models.html\" style=\"color:inherit;text-decoration:underline\">点击自动选择较顺平台查看</a>（按地区与网络探测结果，挑一个连接较顺的平台）。",
@@ -427,7 +427,7 @@ const I18N = {
 
     "foot.about":"About","foot.links":"Original project","foot.license":"License",
     "foot.credit1":"<b>Guiding author:</b> a middle-school student at the time of creation. Requirements, detection rules and acceptance tests were all their work.",
-  "foot.credit2": "<b>Software:</b> All code written by AI, using Tencent WorkBuddy.",
+  "foot.credit2": "<b>Software:</b> All code written by AI, using Tencent WorkBuddy; since 29 December 2026, Doubao Work has also helped maintain the website and related docs.",
   "foot.credit3": "<b>This page:</b> Built and polished with AI assistance.",
   "foot.model.sum": "Model usage & change log",
   "foot.model.detail": "<b>Details:</b> Recorded in AI-MODELS.md in the repository. <a href=\"https://neurotracee.github.io/pdf-privacy-masker/models.html\" style=\"color:inherit;text-decoration:underline\">Click to auto-pick a smoother mirror</a> (probes the four hosts and picks one that looks smoother by region and connectivity).",

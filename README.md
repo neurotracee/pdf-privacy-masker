@@ -429,16 +429,16 @@ for f in in/*.pdf; do python pdfmask.py --cli "$f" "out/$(basename "$f")"; done
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>
 
 - **指导作者**：项目创作时为初中生，需求、识别规则与验收测试由本人完成。
-- **开发**：代码**全程由 AI 编写**，具体使用 **腾讯 WorkBuddy**；本人负责需求把关、识别规则设计、验收测试与发布决策。模型使用与淘汰变更明细见 [AI-MODELS.md](AI-MODELS.md)（[点我按地区与网络自动选平台查看](https://neurotracee.github.io/pdf-privacy-masker/models.html)）。
+- **开发**：代码**全程由 AI 编写**，具体使用 **腾讯 WorkBuddy**，自 2026-12-29 起 **豆包工作任务（Doubao Work）** 也参与官网与相关文档维护；本人负责需求把关、识别规则设计、验收测试与发布决策。模型使用与淘汰变更明细见 [AI-MODELS.md](AI-MODELS.md)（[点我按地区与网络自动挑较顺平台查看](https://neurotracee.github.io/pdf-privacy-masker/models.html)）。
 - **许可**：GNU AGPL-3.0-or-later，见 [LICENSE](LICENSE) 与 [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md)。
 - **维护**：个人业余时间维护，代码全公开，欢迎 fork；节奏与反馈见文末「[维护节奏与反馈](#维护节奏与反馈)」。
 
 <details>
 <summary>AI 模型使用与变更记录（点击按地区与网络自动选平台查看）</summary>
 
-具体模型名单不在 README 展开，统一记录在仓库的 [AI-MODELS.md](AI-MODELS.md) 中。点击下面自动选源链接，会根据你的网络与地区情况从四个平台中挑一个可访问的跳转过去：
+具体模型名单不在 README 展开，统一记录在仓库的 [AI-MODELS.md](AI-MODELS.md) 中。点击下面自动选源链接，会根据你的网络与地区情况从四个平台中挑一个连接较顺的跳转过去（探测结果仅供参考，其他平台可能只是不稳定）：
 
-**[👉 查看 AI 模型使用与变更记录（自动选择可访问平台）](https://neurotracee.github.io/pdf-privacy-masker/models.html)**
+**[👉 查看 AI 模型使用与变更记录（自动选择较顺平台）](https://neurotracee.github.io/pdf-privacy-masker/models.html)**
 
 如自动选源页未打开，也可任选下面一个平台直达仓库文件：[GitHub](https://github.com/neurotracee/pdf-privacy-masker/blob/main/AI-MODELS.md) · [Gitee](https://gitee.com/bio234/pdf-privacy-masker/blob/main/AI-MODELS.md) · [CNB](https://cnb.cool/neurotracee/pdf-privacy-masker/-/blob/main/AI-MODELS.md) · [AtomGit](https://atomgit.com/neurotracee/pdf-privacy-masker/-/blob/main/AI-MODELS.md)
 
@@ -462,9 +462,9 @@ for f in in/*.pdf; do python pdfmask.py --cli "$f" "out/$(basename "$f")"; done
 指导作者：项目创作时为初中生
 由 腾讯 WorkBuddy 开发
 
-说明：本应用代码全程由 AI 编写，具体使用腾讯 WorkBuddy；模型使用与变更记录见 AI-MODELS.md。
+说明：本应用代码全程由 AI 编写，具体使用腾讯 WorkBuddy；自 2026-12-29 起豆包工作任务（Doubao Work）也参与官网与相关文档维护。模型使用与变更记录见 AI-MODELS.md。
 
-Note: All code of this application is written by AI using Tencent WorkBuddy; model usage and change history are documented in AI-MODELS.md.
+Note: All code of this application is written by AI using Tencent WorkBuddy; since 29 December 2026, Doubao Work has also helped maintain the official website and related docs. Model usage and change history are documented in AI-MODELS.md.
 ```
 
 依据 AGPL-3.0 第 5 条（保留版权声明）；第 7 条 (b) 项明确允许版权方要求保留作者署名。
@@ -1069,12 +1069,12 @@ The picker is the native Windows folder dialog; you can also paste a path direct
 <p align="center"><a href="#download--install"><b>👉 Click to jump: Download &amp; install</b></a></p>
 
 - **Lead author**: was a junior high school student when this project was created. Requirements, detection rule design and acceptance testing were all completed by the author.
-- **Development**: all code of this application is written by AI, using **Tencent WorkBuddy**; I own requirements, rule design, acceptance testing and release decisions. For the model list and change history, see [AI-MODELS.md](AI-MODELS.md) ([auto-pick an accessible mirror](https://neurotracee.github.io/pdf-privacy-masker/models.html)).
+- **Development**: all code of this application is written by AI, using **Tencent WorkBuddy**; since 29 December 2026, **Doubao Work** has also helped maintain the official website and related docs. I own requirements, rule design, acceptance testing and release decisions. For the model list and change history, see [AI-MODELS.md](AI-MODELS.md) ([auto-pick a smoother mirror](https://neurotracee.github.io/pdf-privacy-masker/models.html)).
 - **License**: GNU AGPL-3.0-or-later — see [LICENSE](LICENSE) and [ADDITIONAL-TERMS.md](ADDITIONAL-TERMS.md).
 - **Maintained** in spare time by one person; code is fully open, fork freely. See [Maintenance & feedback](#maintenance--feedback) at the end.
 
 <details>
-<summary>AI model usage &amp; change log (auto-picks an accessible mirror by network/region)</summary>
+<summary>AI model usage &amp; change log (auto-picks a smoother mirror by network/region; probe results are only a hint — other hosts may merely be unstable)</summary>
 
 Model names are kept out of the README and recorded in [AI-MODELS.md](AI-MODELS.md). Click below to jump to whichever of the four repository hosts is reachable from your network and region:
 
@@ -1100,7 +1100,7 @@ Keep these two lines verbatim, don't replace with someone else's name:
 Lead author: was a junior high school student when this project was created
 Developed by Tencent WorkBuddy
 
-Note: All code of this application is written by AI using Tencent WorkBuddy; model usage and change history are documented in AI-MODELS.md.
+Note: All code of this application is written by AI using Tencent WorkBuddy; since 29 December 2026, Doubao Work has also helped maintain the official website and related docs. Model usage and change history are documented in AI-MODELS.md.
 ```
 
 This is based on AGPL-3.0 Section 5 (preserve copyright notices); Section 7(b) explicitly allows the copyright holder to require attribution.
