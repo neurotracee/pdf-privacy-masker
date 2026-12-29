@@ -632,61 +632,41 @@ object Mosaic {
         upSample(a, sw, sh, px, w, h, 0.80f, 0f, 6, originX, originY)
     }
 
-    /** 圆点（半色调）：浅色底 + 按格平均色画的圆点阵列 */
+    /** 圆点：#263241 深石板蓝实底 + #B8C4D4 浅灰蓝规则圆点（与桌面 _mask_style、HTML 一致） */
     fun dots(px: IntArray, w: Int, h: Int) {
         if (w < 3 || h < 3 || px.size < w * h) return
-        val block = max(8, (h * BLOCK_RATIO).toInt())
-        val cell = max(5, Math.round(block * 0.52f))
-        val cols = max(2, Math.round(w.toFloat() / cell))
-        val rows = max(2, Math.round(h.toFloat() / cell))
-        val g = downSample(px, w, h, cols, rows)
-        var mr = 0f
-        var mg = 0f
-        var mb = 0f
-        val n = cols * rows
-        for (i in 0 until n) {
-            mr += g[i * 3]
-            mg += g[i * 3 + 1]
-            mb += g[i * 3 + 2]
-        }
-        mr /= n
-        mg /= n
-        mb /= n
-        val br = clampI(Math.round(255 * 0.70f + mr * 0.30f))
-        val bg = clampI(Math.round(255 * 0.70f + mg * 0.30f))
-        val bb = clampI(Math.round(255 * 0.70f + mb * 0.30f))
-        val bgColor = (0xFF shl 24) or (br shl 16) or (bg shl 8) or bb
+        val bgColor = (0xFF shl 24) or (38 shl 16) or (50 shl 8) or 65
         java.util.Arrays.fill(px, 0, w * h, bgColor)
-        val cw = w / cols.toFloat()
-        val ch = h / rows.toFloat()
-        val rad = max(1.4f, min(cw, ch) * 0.43f)
-        for (ry in 0 until rows) for (cx in 0 until cols) {
-            val o = (ry * cols + cx) * 3
-            val cr = clampI(Math.round(g[o] * 0.72f))
-            val cg = clampI(Math.round(g[o + 1] * 0.72f))
-            val cb = clampI(Math.round(g[o + 2] * 0.72f))
-            val ccx = (cx + 0.5f) * cw
-            val ccy = (ry + 0.5f) * ch
-            val x0 = max(0, (ccx - rad - 1).toInt())
-            val x1 = min(w - 1, (ccx + rad + 1).toInt())
-            val y0 = max(0, (ccy - rad - 1).toInt())
-            val y1 = min(h - 1, (ccy + rad + 1).toInt())
-            for (y in y0..y1) for (x in x0..x1) {
-                val dx = x + 0.5f - ccx
-                val dy = y + 0.5f - ccy
-                val d = kotlin.math.sqrt(dx * dx + dy * dy)
-                val cov = (rad - d + 0.5f).coerceIn(0f, 1f)
-                if (cov <= 0f) continue
-                val idx = y * w + x
-                val old = px[idx]
-                val or = (old shr 16) and 0xFF
-                val og = (old shr 8) and 0xFF
-                val ob = old and 0xFF
-                val rr = clampI(Math.round(or + (cr - or) * cov))
-                val rg = clampI(Math.round(og + (cg - og) * cov))
-                val rb = clampI(Math.round(ob + (cb - ob) * cov))
-                px[idx] = (0xFF shl 24) or (rr shl 16) or (rg shl 8) or rb
+        val cell = Math.round(h * 0.26f).coerceIn(4, 8).toFloat()
+        val rad = max(0.9f, cell * 0.23f)
+        val dotColor = (0xFF shl 24) or (184 shl 16) or (196 shl 8) or 212
+        var ccy = cell / 2f
+        while (ccy < h) {
+            var ccx = cell / 2f
+            while (ccx < w) {
+                val x0 = max(0, (ccx - rad - 1).toInt())
+                val x1 = min(w - 1, (ccx + rad + 1).toInt())
+                val y0 = max(0, (ccy - rad - 1).toInt())
+                val y1 = min(h - 1, (ccy + rad + 1).toInt())
+                for (y in y0..y1) for (x in x0..x1) {
+                    val dx = x + 0.5f - ccx
+                    val dy = y + 0.5f - ccy
+                    val cov = (rad - kotlin.math.sqrt(dx * dx + dy * dy) + 0.5f).coerceIn(0f, 1f)
+                    if (cov <= 0f) continue
+                    val idx = y * w + x
+                    val old = px[idx]
+                    val or = (old shr 16) and 0xFF
+                    val og = (old shr 8) and 0xFF
+                    val ob = old and 0xFF
+                    val rr = clampI(Math.round(or + (184 - or) * cov))
+                    val rg = clampI(Math.round(og + (196 - og) * cov))
+                    val rb = clampI(Math.round(ob + (212 - ob) * cov))
+                    px[idx] = (0xFF shl 24) or (rr shl 16) or (rg shl 8) or rb
+                    if (cov >= 0.99f) px[idx] = dotColor
+                }
+                ccx += cell
             }
+            ccy += cell
         }
     }
 

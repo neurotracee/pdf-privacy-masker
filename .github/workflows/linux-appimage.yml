@@ -117,15 +117,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.tag.outputs.tag }}"
-          # 本机 WSL 构建是正式产物（见 dev/build_appimage_local.py），CI 只做兜底。
-          # 2026-12-06 踩过：本机先打好的 AppImage 在同一分钟被这里 --clobber 覆盖，
-          # 结果 SHA256SUMS.txt 与线上附件对不上。已有就跳过，别覆盖。
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -q '\.AppImage$'; then
-            echo "::notice::该 Release 已有 AppImage（本机 WSL 构建），CI 仅兜底，跳过上传。"
-            exit 0
-          fi
+          # 唯一正式来源 = GitHub Actions CI（干净 tag 源码 + ubuntu-22.04 固定 glibc）。
+          # 本地 WSL 构建仅供开发调试，发布脚本不再上传本地 AppImage。
+          # 若因手动重跑或历史遗留已存在同名包，一律以本次 tag 构建并冒烟通过的产物覆盖，
+          # 并把 AppImage 与配套的 SHA256SUMS-linux.txt 放在同一次 upload 里更新，杜绝包与哈希错位。
           gh release upload "$TAG" dist/*.AppImage dist/SHA256SUMS-linux.txt --clobber --repo "$GITHUB_REPOSITORY"
-          echo "已上传：https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          echo "已用 CI 权威构建更新 AppImage 与 SHA256SUMS-linux.txt：https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
 
       # 不在这里直传 Gitee：实测 GitHub（美国）→ Gitee 传 88 MB 附件会
       # 30 分钟超时且收到 0 字节，小文件却秒传，白等半小时。

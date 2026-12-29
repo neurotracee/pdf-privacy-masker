@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""用本机 WSL 构建 Linux AppImage，替代 GitHub Actions。
+"""用本机 WSL 构建 Linux AppImage（仅开发调试用，非正式发布渠道）。
 
-为什么改成本地：Linux 包只能在 Linux 上打，以前靠 CI（ubuntu-22.04）出包，
-每次发版都要等云端排队 + 从加速节点分段下载 88 MB，慢且受 GitHub 可达性影响。
-本机 WSL 的 Ubuntu 22.04 装了同样的 glibc 2.35 工具链，构建结果与 CI 等价，
-出包只要几分钟、不走网络。
+定位（2026-12-29 统一规则）：Linux 正式包唯一权威来源是 GitHub Actions CI
+（ubuntu-22.04 干净 tag 源码 + 固定 glibc + 冒烟后同步上传 AppImage 与 SHA256SUMS-linux.txt）。
+本脚本方便在 GitHub 不可达时本地快速验证 Linux 构建；产出的包请勿放进 release/<tag>/
+当作正式附件上传——publish_github_release.py 已默认拒绝上传本地 AppImage。
+若确需把 WSL 产物发布出去，必须另行生成并核对 SHA256SUMS-linux.txt，不能依赖 CI 兜底。
 
-用法：
+为什么本地构建也快：Linux 包只能在 Linux 上打，WSL 的 Ubuntu 22.04 装了同样的 glibc 2.35 工具链，
+出包不用等云端排队，也不走加速节点下载。
+
+用法（本地调试）：
     python dev/build_appimage_local.py                # 按 pdfmask.py 的版本构建 + 冒烟
     python dev/build_appimage_local.py --no-smoke     # 只构建
     python dev/build_appimage_local.py --tag v1.4.10.7 --out release/v1.4.10.7
@@ -159,7 +163,7 @@ def main():
         return 4
 
     size = os.path.getsize(dst)
-    print("\n== 完成 ==")
+    print("\n== 完成（本地调试产物，勿直接当正式发布包上传）==")
     print("  产物：%s" % dst)
     print("  大小：%.1f MB" % (size / 1048576.0))
     print("  版本：%s（tag %s）" % (ver, tag))

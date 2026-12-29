@@ -991,7 +991,8 @@ object OcrEngine {
         onProgress: (Int) -> Unit = {},
         job: JobControl? = null,
         onPageFrac: (Float) -> Unit = {},
-        targetPages: Set<Int>? = null
+        targetPages: Set<Int>? = null,
+        onPageBegin: (Int, Int) -> Unit = { _, _ -> }
     ): List<PageText> {
         statPages = 0
         statBoxes = 0
@@ -1020,6 +1021,7 @@ object OcrEngine {
             for ((i, p) in need.withIndex()) {
                 // 页与页之间是天然的暂停点：上一页做完了才停，不会把一页切一半
                 job?.checkpoint()
+                onPageBegin(p.index + 1, pages.size)
                 onProgress(i + 1)
                 onPageFrac(0f)
                 if (p.index < 0 || p.index >= renderer.pageCount) continue

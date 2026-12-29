@@ -3,6 +3,7 @@ package com.neurotracee.pdfmask.ui
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -10,6 +11,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.core.view.WindowCompat
 import com.neurotracee.pdfmask.AppPrefs
 
@@ -71,5 +73,25 @@ fun PdfMaskTheme(dark: Boolean = resolveDark(), content: @Composable () -> Unit)
             WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !dark
         }
     }
-    MaterialTheme(colorScheme = scheme, content = content)
+    // UI 固定无衬线黑体：不跟随 OPPO 等系统主题的楷体字库（HTML --font-sans）
+    val sans = FontFamily.SansSerif
+    val base = Typography()
+    val typo = base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = sans),
+        displayMedium = base.displayMedium.copy(fontFamily = sans),
+        displaySmall = base.displaySmall.copy(fontFamily = sans),
+        headlineLarge = base.headlineLarge.copy(fontFamily = sans),
+        headlineMedium = base.headlineMedium.copy(fontFamily = sans),
+        headlineSmall = base.headlineSmall.copy(fontFamily = sans),
+        titleLarge = base.titleLarge.copy(fontFamily = sans),
+        titleMedium = base.titleMedium.copy(fontFamily = sans),
+        titleSmall = base.titleSmall.copy(fontFamily = sans),
+        bodyLarge = base.bodyLarge.copy(fontFamily = sans),
+        bodyMedium = base.bodyMedium.copy(fontFamily = sans),
+        bodySmall = base.bodySmall.copy(fontFamily = sans),
+        labelLarge = base.labelLarge.copy(fontFamily = sans),
+        labelMedium = base.labelMedium.copy(fontFamily = sans),
+        labelSmall = base.labelSmall.copy(fontFamily = sans)
+    )
+    MaterialTheme(colorScheme = scheme, typography = typo, content = content)
 }

@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.13.0"
+VERSION = "1.4.13.1"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -5726,7 +5726,8 @@ def _mask_style(img, style, block, seed=0):
     pixel：块均值降采样 + 压平 + 压暗 + 噪声（原 _pixelate，默认不动）。
     blur ：先降采样再高斯模糊，邻域平均成失焦柔光，细节不可恢复。
     smear：把相邻格颜色沿水平/垂直方向拉扯混合，形成涂抹条纹。
-    dots ：按网格取色，在浅底上画圆点阵列（半色调），只保留格平均色。
+    dots ：#263241 深石板蓝实底 + #B8C4D4 浅灰蓝规则圆点阵（与定稿 HTML 一致），
+           完全不保留源图像素，防泄漏同时保证预览=导出。
     四种都在导出前直接改写该区域的像素，不是可删除的叠加层。
     """
     if style not in MASK_STYLES or style == "pixel":
@@ -5757,23 +5758,19 @@ def _mask_style(img, style, block, seed=0):
         a = a * 0.80
         a += rnd.integers(-6, 7, (sh, sw, 1), dtype=np.int16)
         return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((w, h), Image.BILINEAR)
-    # dots：半色调圆点
-    cell = max(5, int(round(block * 0.52)))
-    cols = max(2, int(round(w / cell)))
-    rows = max(2, int(round(h / cell)))
-    small = base.resize((cols, rows), Image.BOX)
-    m = np.asarray(small, dtype=np.float32).reshape(-1, 3).mean(axis=0)
-    bg = tuple(int(max(0, min(255, round(255 * 0.70 + c * 0.30)))) for c in m)
-    out = Image.new("RGB", (w, h), bg)
+    # dots：深底浅点规则圆点阵（1:1 对齐定稿 HTML #263241 + #B8C4D4）
+    cell = max(4, min(8, int(round(h * 0.26))))
+    out = Image.new("RGB", (w, h), (38, 50, 65))
     dr = ImageDraw.Draw(out)
-    cw, ch = w / float(cols), h / float(rows)
-    for ry in range(rows):
-        for cx in range(cols):
-            c = small.getpixel((cx, ry))
-            col = tuple(max(0, int(v * 0.72)) for v in c)
-            px, py = (cx + 0.5) * cw, (ry + 0.5) * ch
-            rad = max(1.4, min(cw, ch) * 0.43)
-            dr.ellipse([px - rad, py - rad, px + rad, py + rad], fill=col)
+    rad = max(0.9, cell * 0.23)
+    dot_col = (184, 196, 212)
+    yy = cell / 2.0
+    while yy < h:
+        xx = cell / 2.0
+        while xx < w:
+            dr.ellipse([xx - rad, yy - rad, xx + rad, yy + rad], fill=dot_col)
+            xx += cell
+        yy += cell
     return out
 
 
@@ -6275,7 +6272,9 @@ def redact(doc, findings, review_rects=None, erasers=None, job=None, mask_style=
         if pct == _last_pct[0] and frac < 1.0:
             return
         _last_pct[0] = pct
-        job.report(frac=frac, overall=0.9 * (idx + frac) / n_hit)
+        # 总进度与页码同一口径：用真实页序 pno 推，避免「第 12 页却像第 3 份」的错配
+        _pno = order[idx][0] if 0 <= idx < len(order) else idx
+        job.report(frac=frac, overall=(_pno + frac) / max(1, doc.page_count))
 
     for idx, (pno, items) in enumerate(order):
         if job is not None:
@@ -8226,9 +8225,11 @@ def _preview_jpeg(state, pno, zoom, sel, show_mask, hi, erasers=None, show_boxes
             for r in parts:
                 box = [r.x0 * zoom, r.y0 * zoom, r.x1 * zoom, r.y1 * zoom]
                 if f["id"] in sel:
-                    dr.rectangle(box, outline=c + (255,), width=2, fill=c + (34,))
+                    # 已打码处只画 1px 细描边，不再叠半透明色块盖住真实马赛克（对齐 HTML .is-masked）
+                    edge = (37, 99, 235, 110) if show_mask else c + (255,)
+                    dr.rectangle(box, outline=edge, width=1)
                 else:
-                    dr.rectangle(box, outline=(160, 166, 178, 210), width=1)
+                    dr.rectangle(box, outline=(148, 163, 184, 175), width=1)
                 if hi and f["id"] == hi:
                     dr.rectangle([box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3],
                                  outline=(255, 64, 96, 255), width=2)

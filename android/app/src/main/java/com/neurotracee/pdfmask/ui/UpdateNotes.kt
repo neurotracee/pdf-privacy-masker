@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.neurotracee.pdfmask.AppPrefs
@@ -92,140 +94,90 @@ private fun VersionPages(
     val idx = pager.currentPage.coerceIn(0, pages.lastIndex)
     val cur = pages[idx]
 
-    // ① 浅蓝版本差异卡：共 N 个版本未更新 + 正在看第几页
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = Color(0xFFEEF4FF),
-        border = BorderStroke(1.dp, Color(0xFFD9E6FF)),
-        modifier = Modifier.fillMaxWidth()
+    // ① 一行紧凑元信息：不再用大蓝卡挤压正文
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-            Text(
-                tr(
-                    "共 ${pages.size} 个版本未更新（当前 v${r.current} → 最新 v${r.latest}）",
-                    "${pages.size} version${if (pages.size > 1) "s" else ""} behind (v${r.current} → v${r.latest})"
-                ),
-                fontSize = 12.5.sp,
-                lineHeight = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF1F3F8F)
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                tr(
-                    "正在看 v${cur.ver}（第 ${idx + 1} / ${pages.size} 页）· " +
-                        "向右滑看更早版本，向左滑看更新版本",
-                    "Viewing v${cur.ver} (${idx + 1} / ${pages.size}) · " +
-                        "swipe right for older, left for newer"
-                ),
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
-                color = Color(0xFF4A6494)
-            )
-        }
+        Text(
+            tr("共 ${pages.size} 个版本未更新", "${pages.size} version" + (if (pages.size > 1) "s" else "") + " behind"),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color(0xFF1F3F8F),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            "v${cur.ver} · ${idx + 1} / ${pages.size}",
+            fontSize = 11.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 
-    Spacer(Modifier.height(10.dp))
-
-    // ② 带边框的说明框：顶部居中版本号小徽标 + 左右两侧圆形描边箭头 + 内部可滚动说明
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp)
-    ) {
+    // ② 四边完整边框的说明框：外层永不滚动裁边，只有每页内部正文独立滚动
+    Box(modifier = Modifier.fillMaxWidth()) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
+            border = BorderStroke(1.dp, Color(0xFFD7DDE8)),
+            modifier = Modifier.fillMaxWidth()
         ) {
             HorizontalPager(
                 state = pager,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 34.dp, end = 34.dp, top = 20.dp, bottom = 10.dp),
-                pageSpacing = 10.dp
+                modifier = Modifier.fillMaxWidth(),
+                pageSpacing = 8.dp
             ) { page ->
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 240.dp)
+                        .heightIn(min = 100.dp, max = 158.dp)
                         .verticalScroll(rememberScrollState())
+                        .padding(start = 36.dp, end = 36.dp, top = 8.dp, bottom = 8.dp)
                 ) {
                     val dg = pages[page].digest
                     val picked = dg?.pick(AppPrefs.isEn)
                     if (picked != null && (picked.brief.isNotBlank() || picked.items.isNotEmpty())) {
-                        NotesBody(dg, accent)
+                        NotesBody(dg, accent, compact = true)
                     } else {
                         Text(
                             tr("这一版没有写更新说明。", "No notes were written for this version."),
                             fontSize = 12.sp,
-                            lineHeight = 18.sp,
+                            lineHeight = 17.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
         }
-        // 框内顶部居中的版本号小方框，随翻页变化
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.5.dp, Color(0xFFC9D6F5)),
-            modifier = Modifier.align(Alignment.TopCenter)
-        ) {
-            Text(
-                tr("正在看 v${cur.ver}", "Viewing v${cur.ver}"),
-                Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF2B5BD0)
-            )
-        }
-        // 左箭头：更早版本（到头禁用）
-        ArrowCircle("‹", enabled = idx > 0, modifier = Modifier.align(Alignment.CenterStart)) {
+        ArrowCircle("‹", enabled = idx > 0, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp)) {
             scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) }
         }
-        // 右箭头：更新版本（到头禁用）
-        ArrowCircle("›", enabled = idx < pages.lastIndex, modifier = Modifier.align(Alignment.CenterEnd)) {
+        ArrowCircle("›", enabled = idx < pages.lastIndex, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) {
             scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(pages.lastIndex)) }
         }
     }
 
-    Spacer(Modifier.height(8.dp))
-
-    // ③ 下载目标固定为最新版（精简一行）
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = Color(0xFFF2FBF4),
-        border = BorderStroke(1.dp, Color(0xFFCFE8D6)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(
-            tr(
-                "下载目标固定为 最新版 v${r.latest} —— 翻页只换说明，点更新装的仍是最新版。",
-                "Download target is always v${r.latest} — paging only changes the notes."
-            ),
-            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            fontSize = 11.5.sp,
-            lineHeight = 16.sp,
-            color = Color(0xFF1F5B2E)
-        )
-    }
-
-    Spacer(Modifier.height(4.dp))
-    InstallHint()
+    // ③ 底部合并成一行：左下载目标，右 Release 页（不再重复铺绿色卡片与大段提示）
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TextButton(onClick = onOpenPage) {
-            Text(tr("具体详见 Release 页面 →", "Full notes on the release page →"), fontSize = 11.5.sp)
+        Text(
+            tr("下载目标：最新版 v${r.latest}（翻页只换说明）", "Target: latest v${r.latest}"),
+            fontSize = 11.sp,
+            color = Color(0xFF1F6E3C),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(
+            onClick = onOpenPage,
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+            modifier = Modifier.height(26.dp)
+        ) {
+            Text(tr("Release 页 →", "Release →"), fontSize = 11.5.sp, maxLines = 1)
         }
     }
 }
@@ -260,37 +212,47 @@ private fun ArrowCircle(
 
 /** 一版说明的正文：摘要 + 按平台归类的条目。没有内容时什么也不渲染。 */
 @Composable
-private fun NotesBody(digest: ReleaseDigest.Digest?, accent: Color) {
+private fun NotesBody(digest: ReleaseDigest.Digest?, accent: Color, compact: Boolean = false) {
     val n = digest?.pick(AppPrefs.isEn) ?: return
     if (n.brief.isBlank() && n.items.isEmpty()) return
 
     if (n.brief.isNotBlank()) {
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = accent.copy(alpha = 0.07f),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(Modifier.padding(horizontal = 11.dp, vertical = 9.dp)) {
-                Text(
-                    n.brief,
-                    fontSize = 12.5.sp,
-                    lineHeight = 19.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+        if (compact) {
+            Text(
+                n.brief,
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(3.dp))
+        } else {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = accent.copy(alpha = 0.07f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(horizontal = 11.dp, vertical = 9.dp)) {
+                    Text(
+                        n.brief,
+                        fontSize = 12.5.sp,
+                        lineHeight = 19.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
         }
     }
 
-    // 摘要区配图（放在「一句话」下面、条目之前）
-    if (n.images.isNotEmpty()) {
+    // 紧凑弹窗里不塞大图，正文优先；图片仍可去 Release 页查看
+    if (!compact && n.images.isNotEmpty()) {
         Spacer(Modifier.height(6.dp))
         NoteImages(n.images)
     }
 
     if (n.items.isNotEmpty()) {
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
         n.items.forEachIndexed { i, item ->
-            if (i > 0) {
+            if (i > 0 && !compact) {
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -298,28 +260,28 @@ private fun NotesBody(digest: ReleaseDigest.Digest?, accent: Color) {
                         .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                 )
             }
-            Column(Modifier.padding(vertical = 7.dp)) {
+            Column(Modifier.padding(vertical = if (compact) 3.dp else 7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    PlatformTag(item.platform)
+                    if (!compact) PlatformTag(item.platform)
                     Text(
                         item.title,
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(start = 6.dp)
+                        modifier = Modifier.padding(start = if (compact) 0.dp else 6.dp)
                     )
                 }
                 if (item.lines.isNotEmpty()) {
-                    Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(1.dp))
                     Text(
-                        item.lines.joinToString("\n"),
-                        fontSize = 11.5.sp,
-                        lineHeight = 17.sp,
+                        item.lines.joinToString(if (compact) "；" else "\n"),
+                        fontSize = if (compact) 12.sp else 11.5.sp,
+                        lineHeight = if (compact) 17.sp else 17.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (item.images.isNotEmpty()) {
+                if (!compact && item.images.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
                     NoteImages(item.images)
                 }

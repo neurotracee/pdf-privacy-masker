@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -169,13 +171,17 @@ private fun AutoUpdateResult(
         onDismissRequest = tryClose,
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
-        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+        ) {
+            // 外层不套 verticalScroll：避免可视高度不足时把说明框底边裁掉
             Column(
                 Modifier
-                    .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.86f).dp)
-                    .padding(20.dp)
+                    .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.84f).dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                // 顶部：左侧蓝色粗体标题 + 右上角「以后再说」
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         when {
@@ -183,7 +189,9 @@ private fun AutoUpdateResult(
                             pleading -> T("确定先不更新吗？", "Skip this update?")
                             else -> T("发现新版本 v" + r.latest, "New version v" + r.latest)
                         },
-                        fontSize = 19.sp,
+                        fontSize = 16.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         fontWeight = FontWeight.Bold,
                         color = if (pleading) MaterialTheme.colorScheme.onSurface
                         else MaterialTheme.colorScheme.primary,
@@ -192,32 +200,28 @@ private fun AutoUpdateResult(
                     TextButton(onClick = tryClose) {
                         Text(
                             if (pleading) T("关闭", "Close") else T("以后再说", "Later"),
-                            fontSize = 13.sp
+                            fontSize = 12.sp,
+                            maxLines = 1
                         )
                     }
                 }
 
-                Column(
-                    Modifier
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
-                ) {
+                Column(Modifier.weight(1f, fill = false)) {
                     if (!pleading) {
-                        // 建议更新胶囊 + 来源行
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.12f)) {
                                 Text(
                                     if (strong) T("强烈建议更新", "Strongly suggested")
                                     else T("建议更新", "Suggested"),
-                                    Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                                    fontSize = 11.sp,
+                                    Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    fontSize = 10.5.sp,
                                     color = accent
                                 )
                             }
                             Spacer(Modifier.width(8.dp))
                             Box(Modifier.weight(1f)) { SourceNote(r) }
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(4.dp))
                     }
 
                     Text(
@@ -240,32 +244,21 @@ private fun AutoUpdateResult(
                                     "always switch later."
                             )
                             hasDigest -> T(
-                                "当前是 v" + r.current + "。这一版的关键改动就是下面这几条，" +
-                                    "完整说明在 Release 页面。",
-                                "You are on v" + r.current + ". The key changes are listed below; " +
-                                    "the full notes are on the release page."
+                                "当前 v" + r.current + " · 关键改动如下（下载仍为最新版）",
+                                "On v" + r.current + " · key changes below"
                             )
-                            strong -> T(
-                                "当前是 v" + r.current + "。这一版修了一直在影响使用的问题，强烈建议尽快换上——" +
-                                    "更新只要一分钟，原来的功能都在，文件也始终留在你的手机里。",
-                                "You are on v" + r.current + ". This build fixes problems that keep getting in the " +
-                                    "way, so updating is strongly suggested — it takes a minute, everything keeps " +
-                                    "working, and your files never leave your phone."
-                            )
-                            else -> T(
-                                "当前是 v" + r.current + "。新版修了几个已知问题，也让你少踩点坑——" +
-                                    "不更新也能继续用，但新版更稳。",
-                                "You are on v" + r.current + ". The new build fixes a few known problems and is more " +
-                                    "reliable — you can keep using this version, but updating is worth it."
-                            )
+                            strong -> T("当前 v" + r.current + " · 建议尽快更新", "On v" + r.current + " · update recommended")
+                            else -> T("当前 v" + r.current + " · 新版更稳定", "On v" + r.current + " · steadier build")
                         },
-                        fontSize = 12.5.sp,
-                        lineHeight = 20.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        maxLines = if (pleading) 6 else 1,
+                        overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     if (!pleading) {
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(6.dp))
                         // 浅蓝版本差异卡 + 带边框说明框（顶部版本号小徽标、左右圆形箭头）
                         UpdateNotesBlock(
                             r = r,
@@ -276,8 +269,7 @@ private fun AutoUpdateResult(
                 }
 
                 if (!pleading) {
-                    // 底部并排两个大按钮：左「立即更新」，右「或去浏览器下载」
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(6.dp))
                     UpdateActionBlock(
                         r = r,
                         accent = accent,

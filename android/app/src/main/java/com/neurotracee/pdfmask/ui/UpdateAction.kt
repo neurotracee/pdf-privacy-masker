@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.neurotracee.pdfmask.BuildConfig
@@ -219,9 +221,10 @@ internal fun UpdateActionBlock(
                         else -> begin()
                     }
                 },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = accent),
-                modifier = Modifier.weight(1f).height(44.dp)
+                modifier = Modifier.weight(1f).height(42.dp)
             ) {
                 Text(
                     when {
@@ -231,7 +234,10 @@ internal fun UpdateActionBlock(
                         error.isNotBlank() -> T("重试", "Retry")
                         else -> T("立即更新", "Update now")
                     },
-                    fontSize = 13.5.sp,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -239,31 +245,33 @@ internal fun UpdateActionBlock(
                 enabled = !downloading,
                 onClick = onOpenBrowser,
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.2.dp, accent.copy(alpha = 0.55f)),
-                modifier = Modifier.weight(1f).height(44.dp)
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
+                modifier = Modifier.weight(1f).height(42.dp)
             ) {
                 Text(
-                    T("或去浏览器下载", "Or use a browser"),
+                    T("或去浏览器下载", "Browser download"),
                     fontSize = 13.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
                     color = accent
                 )
             }
         }
 
-        // ---- 小字行：下载目标 + 复制链接 ----
-        Spacer(Modifier.height(2.dp))
+        // ---- 复制链接压成右对齐小字一行（下载目标已合并到上方说明框底行） ----
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                T("下载目标：最新版 v" + r.latest, "Target: v" + r.latest),
-                fontSize = 10.5.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
-            )
-            TextButton(onClick = onCopyLink) {
-                Text(T("复制链接", "Copy link"), fontSize = 11.sp)
+            TextButton(
+                onClick = onCopyLink,
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                modifier = Modifier.height(22.dp)
+            ) {
+                Text(T("复制下载链接", "Copy link"), fontSize = 11.sp, maxLines = 1)
             }
         }
 

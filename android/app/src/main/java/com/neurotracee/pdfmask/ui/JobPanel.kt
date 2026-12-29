@@ -70,7 +70,9 @@ fun JobOverlay(vm: AppViewModel) {
             page = vm.jobPage,
             pages = vm.jobPages,
             pageFrac = vm.jobPageFrac,
-            overall = vm.jobOverall,
+            overall = if (vm.jobDocTotal > 1)
+                ((vm.batchDone + vm.jobOverall) / vm.jobDocTotal).coerceIn(0f, 1f)
+            else vm.jobOverall,
             paused = vm.jobPaused,
             docName = vm.jobDocName,
             docIndex = vm.jobDocIndex,
@@ -139,7 +141,11 @@ fun JobPanel(
             }
 
             Spacer(Modifier.height(14.dp))
-            BarRow(T("本文档进度", "This document"), pageFrac, paused, 8.dp, strong = false, animate = animate)
+            BarRow(
+                if (page > 0) T("本页进度（第 $page 页）", "Page $page progress")
+                else T("本页进度", "Current page"),
+                pageFrac, paused, 8.dp, strong = false, animate = animate
+            )
             Spacer(Modifier.height(10.dp))
             BarRow(T("总进度", "Overall"), overall, paused, 12.dp, strong = true, animate = animate)
             Spacer(Modifier.height(16.dp))

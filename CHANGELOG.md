@@ -1,3 +1,69 @@
+# 1.4.13.1（2026-12-29）
+
+**中文** | [English](#14131)
+
+更新级别：建议（按定稿还原控制台细节，电脑端与安卓端规则统一）
+
+> **一句话**：按两份定稿草稿逐项还原工作台细节：修复更新弹窗下边框缺失与正文挤压，统一「本页进度（第 X 页）/ 总进度」，还原选择/框选/橡皮与撤销工具坞、四胶囊小箭头、新版全屏界面与深底浅点圆点效果及内嵌圆标效果条；多份 PDF 来回切换不再重新识别。六端同步发布。
+
+> 装之前请看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)：为什么安卓会提示「开发者身份未验证」、为什么提示「信息将被第三方收集」、Windows 为什么会提示「已保护你的电脑」，以及本程序唯一的联网行为。
+
+## 1. 更新弹窗、工具坞、全屏与多 PDF
+
+- 更新弹窗四边框完整、底部冗余区压缩，说明框四边完整内滚，正文占比提高；安卓四胶囊小 V 放大居中、按钮不折行。
+- 进度统一为「本页进度（第 X 页）」与「总进度」，扫描子集显示原 PDF 真实页号，批量总进度按份数折算。
+- 还原选择/框选/橡皮工具坞与撤销/恢复、新版深底三段式全屏、深底浅点圆点效果与内嵌圆标效果条；预览细描边不盖色块。
+- 多份 PDF 切换走文档会话缓存，不重新上传或重新识别，勾选/页码/历史/橡皮全部保留。
+- Linux AppImage 正式包统一只由 GitHub CI 在固定 Ubuntu 22.04 环境按 tag 干净源码构建（本地子系统仅作调试），安装包与 SHA256SUMS-linux.txt 同批更新，保证各下载渠道拿到同一份文件。
+
+## 2. 六端同步
+
+- Windows 便携 exe、微软商店 MSIX（1.4.1301.0）、Linux AppImage、Android APK、WinGet 清单与 macOS 便携包统一为 1.4.13.1。
+
+## 安装包与校验
+
+- Windows 便携版：`PDFPrivacyMasker-1.4.13.1.exe`
+- Windows 商店包：`PDFPrivacyMasker_1.4.1301.0_x64.msix`
+- Linux：`PDFPrivacyMasker-1.4.13.1-x86_64.AppImage`
+- Android：`PDFPrivacyMasker-1.4.13.1-arm64.apk`
+- macOS（Apple Silicon）：`PDFPrivacyMasker-1.4.13.1-macos-arm64.zip`
+- macOS（Intel）：`PDFPrivacyMasker-1.4.13.1-macos-x64.zip`
+- 校验值：`SHA256SUMS.txt`（Linux 另有 `SHA256SUMS-linux.txt`）
+
+---
+
+<a id="14131"></a>
+# Release Notes
+
+Update level: recommended (finalize workbench details per the design spec, unified across desktop and Android)
+
+> **In one line**: Restores the workbench details from the finalized drafts: fixes the missing bottom border and cramped body of the update dialog, unifies "Current page (page X) / Overall" progress labels, restores the Select/Box/Eraser dock with undo/redo, chip icons and enlarged chevrons, the new fullscreen view, the dark-background light-dot mask and inline effect bar, and stops re-scanning when switching between multiple PDFs. Shipped across all six platforms.
+
+> Before installing, see [Before you install](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md) for why Android warns about an unverified developer or third-party data collection, why Windows shows a SmartScreen warning, and the app's only network behavior.
+
+## 1. Update dialog, dock, fullscreen and multi-PDF
+
+- Full four-sided borders on the update dialog and framed notes body with compact footer; unified enlarged chevrons on Android chips and single-line buttons.
+- Progress unified as "Current page (page X)" and "Overall" with real PDF page numbers and batch-weighted overall percentage.
+- Restored Select/Box/Eraser dock with undo/redo, new dark three-part fullscreen, dark-ground light-dot mask and inline effect bar.
+- Per-document session cache keeps selection, page, history and erasers when switching imported PDFs without re-scanning.
+
+## 2. Six-platform parity
+
+- Windows portable exe, Microsoft Store MSIX (1.4.1301.0), Linux AppImage, Android APK, WinGet manifests and macOS portable packages are all aligned at 1.4.13.1.
+
+## Packages and checksums
+
+- Windows portable: `PDFPrivacyMasker-1.4.13.1.exe`
+- Windows Store package: `PDFPrivacyMasker_1.4.1301.0_x64.msix`
+- Linux: `PDFPrivacyMasker-1.4.13.1-x86_64.AppImage`
+- Android: `PDFPrivacyMasker-1.4.13.1-arm64.apk`
+- macOS (Apple Silicon): `PDFPrivacyMasker-1.4.13.1-macos-arm64.zip`
+- macOS (Intel): `PDFPrivacyMasker-1.4.13.1-macos-x64.zip`
+- Checksums: `SHA256SUMS.txt` (plus `SHA256SUMS-linux.txt` for Linux)
+
+---
+
 # 1.4.13.0（2026-12-28）
 
 **中文** | [English](#14130)

@@ -11,6 +11,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
@@ -34,6 +36,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.offset
@@ -67,10 +71,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -134,7 +140,13 @@ fun WorkScreen(
     var listOpen by remember { mutableStateOf(initialListOpen) }
     var whiteOpen by remember { mutableStateOf(false) }
     var repOpen by remember { mutableStateOf(false) }
-    var styleOpen by remember { mutableStateOf(false) }
+    var styleBarOpen by remember { mutableStateOf(false) }
+    var styleBarBackup by remember { mutableStateOf(AppPrefs.maskStyle) }
+    var surnameOpen by remember { mutableStateOf(false) }
+    var pagePickOpen by remember { mutableStateOf(false) }
+    val mainZoom = remember(vm.docKey) { PreviewZoom() }
+    LaunchedEffect(vm.docKey, vm.current) { mainZoom.reset() }
+    val openFullPreview: () -> Unit = { styleBarOpen = false; fullPreview = true }
     var effectOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
     var pendingOpen by remember { mutableStateOf(false) }
@@ -213,113 +225,190 @@ fun WorkScreen(
                     }
                 }
             }
-            // 设置胶囊：打码效果 / 姓名 / 白名单 / 替换
+            // 设置胶囊（HTML .set-chip）：圆点 / 姓氏 / 白名单 / 替换，图标 14dp + 统一居中放大 chevDown 14dp
+            val styleActive = styleBarOpen
+            val surnameOn = vm.effectiveNameFull(vm.current)
+            val whiteCnt = vm.docWhite.size + AppPrefs.whiteGlobal.size
+            val repMode = vm.replaceMode()
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                UiChip(T("◉ " + StyleLabel(AppPrefs.maskStyle), "◉ " + StyleLabel(AppPrefs.maskStyle))) { styleOpen = true }
-                UiChip(
-                    T(if (vm.effectiveNameFull(vm.current)) "姓氏已遮" else "保留姓氏",
-                      if (vm.effectiveNameFull(vm.current)) "Surname masked" else "Keep surname"),
-                    active = vm.effectiveNameFull(vm.current)
-                ) { vm.updateNameFull(!vm.effectiveNameFull(vm.current)) }
-                UiChip(T("白名单", "White list") + (vm.docWhite.size + AppPrefs.whiteGlobal.size).let { if (it > 0) " $it" else "" }) { whiteOpen = true }
-                val repMode = vm.replaceMode()
-                UiChip(
-                    (if (repMode == ReplaceBook.MODE_PLACEHOLDER) T("占位符", "Placeholder") else T("替换", "Replace"))
-                            + (if (vm.docReplaceMap.isNotEmpty()) " ${vm.docReplaceMap.size}" else ""),
-                    active = vm.docReplaceMap.isNotEmpty() || repMode != ReplaceBook.MODE_OFF
-                ) { repOpen = true }
+                SetChip("style", StyleLabel(AppPrefs.maskStyle), 0, styleActive) {
+                    if (!styleBarOpen) styleBarBackup = AppPrefs.maskStyle
+                    styleBarOpen = !styleBarOpen
+                }
+                SetChip("user", T(if (surnameOn) "姓氏已遮" else "保留姓氏", if (surnameOn) "Surname masked" else "Keep surname"), 0, surnameOn) {
+                    styleBarOpen = false
+                    surnameOpen = true
+                }
+                SetChip("shield", T("白名单", "Whitelist"), whiteCnt, whiteCnt > 0) {
+                    styleBarOpen = false
+                    whiteOpen = true
+                }
+                SetChip(
+                    "swap",
+                    if (repMode == ReplaceBook.MODE_PLACEHOLDER) T("占位符", "Placeholder") else T("替换", "Replace"),
+                    vm.docReplaceMap.size,
+                    vm.docReplaceMap.isNotEmpty() || repMode != ReplaceBook.MODE_OFF
+                ) {
+                    styleBarOpen = false
+                    repOpen = true
+                }
             }
-            if (styleOpen) {
-                MaskStyleDialog(current = AppPrefs.maskStyle, onPick = { AppPrefs.updateMaskStyle(it) }, onClose = { styleOpen = false })
-            }
+            if (surnameOpen) SurnameSheet(vm) { surnameOpen = false }
+            if (pagePickOpen) PagePickDialog(vm) { pagePickOpen = false }
             if (whiteOpen) WhiteDialog(vm) { whiteOpen = false }
             if (repOpen) ReplaceDialog(vm) { repOpen = false }
 
-            // 画布：只保留悬浮在手势区上的小按钮，不占用预览高度
+            // 画布：悬浮 OCR 信息胶囊、四角括号全屏钮、缩放条、底部工具坞与 OPPO 圆标条
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                PreviewPane(vm, Modifier.fillMaxSize(), editMode, onExpand = { fullPreview = true }, testDragAt = testDragAt)
+                PreviewPane(
+                    vm, Modifier.fillMaxSize(), editMode,
+                    onExpand = openFullPreview, testDragAt = testDragAt,
+                    zoomState = mainZoom, padTop = 56.dp, padBottom = if (styleBarOpen) 188.dp else 72.dp
+                )
                 if (editMode == 1 || editMode == 2) {
                     Surface(
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
-                        shape = RoundedCornerShape(99.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.94f)
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 50.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color(0xFFEBF2FF),
+                        border = BorderStroke(1.dp, Color(0xFFC7DAFF))
                     ) {
                         Text(
                             if (editMode == 1) T("框选模式 · 拖动要打码的区域", "Box mode · drag to mark")
                             else T("橡皮模式 · 拖动恢复误框处", "Erase mode · drag to restore"),
-                            fontSize = 11.5.sp, color = Color.White,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            fontSize = 11.5.sp, color = Color(0xFF1D4ED8),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                         )
                     }
                 }
-                Text(
-                    T("OCR 本机识别", "OCR on-device"), fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 10.dp)
-                        .clip(RoundedCornerShape(99.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-                Surface(
-                    onClick = { fullPreview = true },
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 10.dp).size(34.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                    shadowElevation = 2.dp
-                ) { Box(contentAlignment = Alignment.Center) { Text("⤢", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-
-                // 底部悬浮工具坞：查看 / 框选 / 橡皮 / 撤销 / 恢复
-                Surface(
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 6.dp
+                // 左上：OCR 本机识别 meta-pill（高30） + 独立 info 32x32 小方钮
+                Row(
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        DockTool(T("查看", "View"), "✥", editMode == 0) { editMode = 0 }
-                        DockTool(T("框选", "Box"), "▢", editMode == 1) { editMode = if (editMode == 1) 0 else 1 }
-                        DockTool(T("橡皮", "Erase"), "◺", editMode == 2) { editMode = if (editMode == 2) 0 else 2 }
-                        Box(Modifier.width(1.dp).height(20.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)).padding(horizontal = 2.dp))
-                        val undoOk = T("已撤销上一步", "Step undone"); val undoNone = T("没有可撤销的操作", "Nothing to undo")
-                        val redoOk = T("已恢复下一步", "Step restored"); val redoNone = T("没有可恢复的操作", "Nothing to redo")
-                        IconButton(onClick = { vm.toast(if (vm.undo()) undoOk else undoNone) }, enabled = vm.undoDepth > 0, modifier = Modifier.size(34.dp)) {
-                            Text("↶", fontSize = 16.sp, color = if (vm.undoDepth > 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline)
+                    Surface(
+                        shape = RoundedCornerShape(9.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                        modifier = Modifier.height(30.dp)
+                    ) {
+                        Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("OCR", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(4.dp))
+                            Text(T("本机识别", "On-device"), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                         }
-                        IconButton(onClick = { vm.toast(if (vm.redo()) redoOk else redoNone) }, enabled = vm.redoDepth > 0, modifier = Modifier.size(34.dp)) {
-                            Text("↷", fontSize = 16.sp, color = if (vm.redoDepth > 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline)
+                    }
+                    Surface(
+                        onClick = { infoOpen = true },
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            WbSvg("info", Modifier.size(16.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
+                // 右上：32x32 四角括号全屏钮（HTML expand SVG，不再用字符 ⤢）
+                Surface(
+                    onClick = openFullPreview,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 10.dp).size(32.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        WbSvg("expand", Modifier.size(16.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+
+                // 右侧垂直缩放条：+ / 百分比（点按复位） / −，宽 34 圆角 11
+                Surface(
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).offset(y = (-24).dp).width(34.dp),
+                    shape = RoundedCornerShape(11.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                    shadowElevation = 3.dp
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.size(width = 34.dp, height = 32.dp).clickable { mainZoom.step(1.25f) },
+                            contentAlignment = Alignment.Center
+                        ) { WbSvg("plus", Modifier.size(15.dp), MaterialTheme.colorScheme.onSurface) }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)))
+                        Text(
+                            "${(mainZoom.zoom * 100).roundToInt()}%",
+                            fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().clickable { mainZoom.reset() }.padding(vertical = 6.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)))
+                        Box(
+                            Modifier.size(width = 34.dp, height = 32.dp).clickable { mainZoom.step(0.8f) },
+                            contentAlignment = Alignment.Center
+                        ) { WbSvg("minus", Modifier.size(15.dp), MaterialTheme.colorScheme.onSurface) }
+                    }
+                }
+
+                if (styleBarOpen) {
+                    OppoEffectBar(
+                        current = AppPrefs.maskStyle,
+                        onPick = { AppPrefs.updateMaskStyle(it) },
+                        onCancel = { AppPrefs.updateMaskStyle(styleBarBackup); styleBarOpen = false },
+                        onDone = { styleBarOpen = false },
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                            .padding(bottom = 64.dp, start = 12.dp, end = 12.dp)
+                    )
+                }
+                WorkbenchToolDock(
+                    vm = vm, editMode = editMode, onMode = { editMode = it },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)
+                )
             }
-            // 翻页条：页览 / 上一页 / 当前页 / 下一页 / 适应
+            // 翻页条：页览 / chevL + 页码胶囊 + chevR / fit 适应（可点复位）
             Row(
-                Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 10.dp),
+                Modifier.fillMaxWidth().height(44.dp).background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(Modifier.clip(RoundedCornerShape(9.dp)).clickable { listOpen = true }.padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("▦", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.width(4.dp))
+                Row(Modifier.clip(RoundedCornerShape(9.dp)).clickable { pagePickOpen = true }.padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    WbSvg("grid", Modifier.size(15.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(5.dp))
                     Text(T("页览", "Pages"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { vm.goPage(vm.current - 1) }, enabled = vm.current > 0, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Filled.KeyboardArrowLeft, null, modifier = Modifier.size(22.dp),
-                            tint = if (vm.current > 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Box(
+                        Modifier.size(34.dp).clip(RoundedCornerShape(9.dp))
+                            .clickable(enabled = vm.current > 0) { vm.goPage(vm.current - 1) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        WbSvg("chevL", Modifier.size(18.dp),
+                            if (vm.current > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline)
                     }
-                    Surface(onClick = { listOpen = true }, shape = RoundedCornerShape(8.dp), color = Color.Transparent) {
+                    Surface(onClick = { pagePickOpen = true }, shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                         Text("${vm.current + 1} / ${vm.pages.size}", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp))
+                            color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.widthIn(min = 66.dp).padding(horizontal = 10.dp, vertical = 5.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
-                    IconButton(onClick = { vm.goPage(vm.current + 1) }, enabled = vm.current < vm.pages.size - 1, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Filled.KeyboardArrowRight, null, modifier = Modifier.size(22.dp),
-                            tint = if (vm.current < vm.pages.size - 1) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline)
+                    Box(
+                        Modifier.size(34.dp).clip(RoundedCornerShape(9.dp))
+                            .clickable(enabled = vm.current < vm.pages.size - 1) { vm.goPage(vm.current + 1) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        WbSvg("chevR", Modifier.size(18.dp),
+                            if (vm.current < vm.pages.size - 1) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline)
                     }
                 }
-                Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("⤢", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    Modifier.clip(RoundedCornerShape(9.dp)).clickable { mainZoom.reset() }.padding(horizontal = 6.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    WbSvg("fit", Modifier.size(15.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(4.dp))
                     Text(T("适应", "Fit"), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -382,7 +471,7 @@ fun WorkScreen(
                 onHandwrite = { moreOpen = false; onHandwrite() },
                 onExport = { moreOpen = false; onExport() },
                 onEffect = { moreOpen = false; vm.loadEffectPreview(); effectOpen = true },
-                onFull = { moreOpen = false; fullPreview = true },
+                onFull = { moreOpen = false; openFullPreview() },
                 onSettings = { moreOpen = false; onSettings?.invoke() },
                 onAbout = { moreOpen = false; onAbout?.invoke() }
             )
@@ -390,34 +479,127 @@ fun WorkScreen(
     }
 }
 
+/** HTML .set-chip：高 32、圆角 999、水平 padding 10、左 14dp 图标、可选数量蓝角标、右 14dp chevDown */
 @Composable
-private fun UiChip(text: String, active: Boolean = false, onClick: () -> Unit) {
+private fun SetChip(icon: String, label: String, count: Int, active: Boolean, onClick: () -> Unit) {
+    val fg = if (active) Color(0xFF1D4ED8) else MaterialTheme.colorScheme.onSurface
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+        shape = RoundedCornerShape(999.dp),
+        color = if (active) Color(0xFFEBF2FF) else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, if (active) Color(0xFFC7DAFF) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     ) {
-        Row(Modifier.height(34.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
-                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, maxLines = 1)
-            Spacer(Modifier.width(3.dp))
-            Text("⌄", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            Modifier.height(32.dp).padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            WbSvg(icon, Modifier.size(14.dp), if (active) Color(0xFF1D4ED8) else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = fg, maxLines = 1)
+            if (count > 0) {
+                Box(
+                    Modifier.height(17.dp).widthIn(min = 17.dp).background(Color(0xFF2563EB), CircleShape).padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("$count", fontSize = 10.5.sp, lineHeight = 12.sp, color = Color.White, maxLines = 1)
+                }
+            }
+            WbSvg("chevDown", Modifier.size(14.dp), if (active) Color(0xFF1D4ED8) else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
+/** 姓氏胶囊点击后的底部设置弹层（对齐 HTML 姓氏面板：开关 + 本文档/仅本页/全局 + 完成） */
 @Composable
-private fun DockTool(label: String, icon: String, active: Boolean, onClick: () -> Unit) {
-    Column(
-        Modifier.width(48.dp).clip(RoundedCornerShape(9.dp))
-            .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent)
-            .clickable(onClick = onClick).padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(icon, fontSize = 14.sp, color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 15.sp)
-        Text(label, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
-            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 12.sp)
+private fun SurnameSheet(vm: AppViewModel, onClose: () -> Unit) {
+    var on by remember(vm.current) { mutableStateOf(vm.effectiveNameFull(vm.current)) }
+    var scope by remember(vm.surnameScope) { mutableStateOf(vm.surnameScope) }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(Color(0x55000000)).clickable { onClose() }, contentAlignment = Alignment.BottomCenter) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().clickable { }.navigationBarsPadding(),
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                    Text(T("姓名与姓氏打码", "Name & surname masking"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(T("设置姓名中姓氏的遮盖方式与生效范围", "Choose how and where the surname is masked"),
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(T("姓氏也打码", "Mask surname too"), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(T("开启后姓名整段覆盖；关闭时默认只遮名字", "Cover the full name when on; only given name when off"),
+                                fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = on, onCheckedChange = {
+                            on = it
+                            vm.updateNameFull(it, scope)
+                        })
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val scopes = listOf("doc" to T("本文档", "This document"), "page" to T("仅本页", "This page only"), "global" to T("全局", "Global"))
+                        for ((key, label) in scopes) {
+                            val active = scope == key
+                            Surface(
+                                onClick = { scope = key; vm.updateNameFull(on, key) },
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (active) Color(0xFFEBF2FF) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                border = BorderStroke(1.dp, if (active) Color(0xFFC7DAFF) else Color.Transparent),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(label, fontSize = 12.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    color = if (active) Color(0xFF1D4ED8) else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(vertical = 8.dp))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Button(
+                        onClick = onClose,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    ) { Text(T("完成", "Done"), color = Color.White) }
+                }
+            }
+        }
+    }
+}
+
+/** 页览 / 页码块点击：页号网格直接跳页（不混进识别结果清单） */
+@Composable
+private fun PagePickDialog(vm: AppViewModel, onClose: () -> Unit) {
+    Dialog(onDismissRequest = onClose) {
+        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.widthIn(max = 340.dp).padding(16.dp)) {
+                Text(T("跳转到第几页", "Jump to page"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    vm.pages.indices.chunked(6).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (i in row) {
+                                Surface(
+                                    onClick = { vm.goPage(i); onClose() },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (i == vm.current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier.weight(1f).height(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text("${i + 1}", fontSize = 12.sp,
+                                            color = if (i == vm.current) Color.White else MaterialTheme.colorScheme.onSurface)
+                                    }
+                                }
+                            }
+                            repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -948,17 +1130,17 @@ private fun PreviewPane(
     modifier: Modifier,
     editMode: Int = 0,
     onExpand: () -> Unit,
-    testDragAt: Offset? = null
+    testDragAt: Offset? = null,
+    zoomState: PreviewZoom? = null,
+    padTop: androidx.compose.ui.unit.Dp = 14.dp,
+    padBottom: androidx.compose.ui.unit.Dp = 14.dp,
+    bgColor: Color? = null
 ) {
     val page = vm.current
     val pageText = vm.pages.getOrNull(page)
-    // pointerInput 的 key 里不能放 editMode，否则一切换模式手势就会重建、
-    // 正在拖的框会被打断；但手势块里的 lambda 是在注册那一刻捕获的，
-    // 一直握着旧的 editMode —— 表现就是「切了按钮但行为没变，偶尔才对」。
-    // rememberUpdatedState 给闭包一个永远指向最新值的引用，两头都不误。
     val editModeNow = rememberUpdatedState(editMode)
     BoxWithConstraints(
-        modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+        modifier.background(bgColor ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
     ) {
         val density = LocalDensity.current
         val widthPx = with(density) { maxWidth.toPx() }.toInt()
@@ -980,9 +1162,9 @@ private fun PreviewPane(
         } else {
             // 页面等比例「完整放进」预览区：不裁切、不变形
             val wh = if (pageText.height > 0f) pageText.width / pageText.height else 0.707f
-            val pad = 8.dp
-            val availW = (maxWidth - pad * 2).coerceAtLeast(40.dp)
-            val availH = (maxHeight - pad * 2).coerceAtLeast(40.dp)
+            val padH = 14.dp
+            val availW = (maxWidth - padH * 2).coerceAtLeast(40.dp)
+            val availH = (maxHeight - padTop - padBottom).coerceAtLeast(40.dp)
             var bw = availW
             var bh = bw / wh
             if (bh > availH) {
@@ -1006,10 +1188,27 @@ private fun PreviewPane(
             }
             val dash = remember { PathEffect.dashPathEffect(floatArrayOf(9f, 6f)) }
             val pageBmp = remember(bmp) { bmp.asImageBitmap() }
-            // 预览缩放与平移：双指捏合或按住拖动空白处；缩放后单指拖动改为平移，
-            // 想画框就长按再拖——1 倍时行为完全不变，老用户的手感不会被打乱。
-            var zoom by remember(page) { mutableFloatStateOf(1f) }
-            var pan by remember(page) { mutableStateOf(Offset.Zero) }
+            // 真实像素马赛克：直接调用导出同款 Mosaic.apply（内部处理 MaskGeom 余量与擦除减法），
+            // 不再用半透明红灰块假装打码；打码期间保留上一帧位图避免闪白。
+            val maskStyleNow = AppPrefs.maskStyle
+            val maskedBmp by produceState<ImageBitmap?>(null, bmp, page, vm.selected, vm.findings, vm.erasers, maskStyleNow) {
+                value = withContext(Dispatchers.Default) {
+                    runCatching {
+                        val copy = bmp.copy(Bitmap.Config.ARGB_8888, true)
+                        val sel = vm.findings.filter { it.page == page && it.id in vm.selected }
+                        com.neurotracee.pdfmask.core.Mosaic.apply(
+                            copy, sel,
+                            copy.width.toFloat() / (if (pageText.width > 0f) pageText.width else copy.width.toFloat()),
+                            copy.height.toFloat() / (if (pageText.height > 0f) pageText.height else copy.height.toFloat()),
+                            vm.erasers[page].orEmpty(), maskStyleNow
+                        )
+                        copy.asImageBitmap()
+                    }.getOrNull()
+                }
+            }
+            val zState = zoomState ?: remember(page) { PreviewZoom() }
+            var zoom by zState.zoomProp
+            var pan by zState.panProp
             var lastTapAt by remember { mutableLongStateOf(0L) }
             var lastTapPos by remember { mutableStateOf(Offset.Zero) }
             var pendingTap by remember { mutableStateOf<Job?>(null) }
@@ -1043,7 +1242,7 @@ private fun PreviewPane(
             Column(
                 Modifier
                     .fillMaxSize()
-                    .padding(pad),
+                    .padding(start = padH, end = padH, top = padTop, bottom = padBottom),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -1119,9 +1318,11 @@ private fun PreviewPane(
                                     val pos = pressed[0].position
                                     if (mode == 0) {
                                         val moved = (pos - start).getDistance()
-                                        if (moved > slop) {
-                                            // 单指只干一件事：画框。缩放后的移动交给双指，
-                                            // 免得想拖动画框时页面先被推走。
+                                        if (moved > slop && editModeNow.value == 0) {
+                                            // 查看模式：单指拖动平移页面（对齐 HTML hand/查看）
+                                            isTap = false
+                                            mode = 3
+                                        } else if (moved > slop) {
                                             isTap = false
                                             mode = 2
                                             dragFrom = toContent(start)
@@ -1147,6 +1348,11 @@ private fun PreviewPane(
                                                 )
                                                 clampPan()
                                             }
+                                            ev.changes.forEach { it.consume() }
+                                        }
+                                        3 -> {
+                                            pan = Offset(pan.x + (pos.x - prevPos.x), pan.y + (pos.y - prevPos.y))
+                                            clampPan()
                                             ev.changes.forEach { it.consume() }
                                         }
                                         2 -> {
@@ -1229,7 +1435,7 @@ private fun PreviewPane(
                             }
                     ) {
                         Image(
-                            bitmap = pageBmp,
+                            bitmap = maskedBmp ?: pageBmp,
                             contentDescription = T("第 ${page + 1} 页预览", "Page ${page + 1} preview"),
                             contentScale = ContentScale.FillBounds,
                             modifier = Modifier.fillMaxSize()
@@ -1262,36 +1468,24 @@ private fun PreviewPane(
                                         (r.width * sx).coerceAtLeast(1f),
                                         (r.height * sy).coerceAtLeast(1f)
                                     )
+                                    // 像素本身已经打好马赛克：这里只画细框线，不再铺半透明色块
                                     if (f.type == Kind.MANUAL) {
-                                        // 手动框选：蓝色虚线，一眼看得出是手画的
                                         drawRect(
-                                            color = if (on) Color(0x262563EB) else Color(0x1494A3B8),
-                                            topLeft = tl, size = sz
-                                        )
-                                        drawRect(
-                                            color = if (on) Color(0xFF2563EB) else Color(0xFF94A3B8),
+                                            color = if (on) Color(0xCC2563EB) else Color(0xFF94A3B8),
                                             topLeft = tl, size = sz,
-                                            style = Stroke(width = 1.8.dp.toPx(), pathEffect = dash)
+                                            style = Stroke(width = 1.2.dp.toPx(), pathEffect = dash)
+                                        )
+                                    } else if (!on && f.suspect) {
+                                        drawRect(
+                                            color = Color(0xFFD97706), topLeft = tl, size = sz,
+                                            style = Stroke(width = 1.dp.toPx(), pathEffect = dash)
                                         )
                                     } else {
-                                        val fill = when {
-                                            f.suspect -> Color(0x55F59E0B)
-                                            on -> Color(0x66E5484D)
-                                            else -> Color(0x3394A3B8)
-                                        }
-                                        val stroke = when {
-                                            f.suspect -> Color(0xFFB45309)
-                                            on -> Color(0xFFE5484D)
-                                            else -> Color(0xFF94A3B8)
-                                        }
-                                        drawRect(color = fill, topLeft = tl, size = sz)
-                                        if (on) {
-                                            drawRect(
-                                                color = stroke,
-                                                topLeft = tl, size = sz,
-                                                style = Stroke(width = 0.8f)
-                                            )
-                                        }
+                                        drawRect(
+                                            color = if (on) Color(0x592563EB) else Color(0x8094A3B8),
+                                            topLeft = tl, size = sz,
+                                            style = Stroke(width = 1.dp.toPx())
+                                        )
                                     }
                                 }
                             }
@@ -1362,20 +1556,6 @@ private fun PreviewPane(
                     }
                 }
 
-            }
-            if (vm.pages.size > 1) {
-                PageArrow(
-                    left = true,
-                    enabled = page > 0,
-                    onClick = { vm.goPage(page - 1) },
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 6.dp)
-                )
-                PageArrow(
-                    left = false,
-                    enabled = page < vm.pages.size - 1,
-                    onClick = { vm.goPage(page + 1) },
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)
-                )
             }
         }
     }
@@ -1575,78 +1755,123 @@ private fun FullPreviewDialog(
     onEditMode: (Int) -> Unit,
     onClose: () -> Unit
 ) {
+    val fullZoom = remember(vm.docKey) { PreviewZoom() }
+    LaunchedEffect(vm.current) { fullZoom.reset() }
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Surface(
-            Modifier
-                .fillMaxSize()
-                .padding(0.dp),
-            color = Color(0xFF0B0F14)
-        ) {
-            Box(Modifier.fillMaxSize()) {
-                // 放大视图里同样能画框 / 擦除：以前这里写死 0，用户在这里拉框永远
-                // 只会加手动框，橡皮擦看起来像完全没做——就是那个「点了橡皮擦还在框选」。
-                PreviewPane(vm, Modifier.fillMaxSize(), editMode, onExpand = {})
-                Row(
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .padding(10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    ModeChip(
-                        on = editMode == 1,
-                        label = if (editMode == 1) T("✓ 手动框选", "✓ Box") else T("手动框选", "Box")
-                    ) { onEditMode(if (editMode == 1) 0 else 1) }
-                    ModeChip(
-                        on = editMode == 2,
-                        label = if (editMode == 2) T("✓ 橡皮擦", "✓ Erase") else T("橡皮擦", "Erase")
-                    ) { onEditMode(if (editMode == 2) 0 else 2) }
-                    // 全屏里同样提供撤销/恢复与剩余步数，不必退回主界面
-                    TextButton(
-                        onClick = { vm.undo() },
-                        enabled = vm.undoDepth > 0,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0x66000000)),
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = Color.White,
-                            disabledContentColor = Color(0x66FFFFFF)
-                        )
+        // 对齐定稿 renderOverlay：#0B0F14 深底、#111925 顶/底栏，无四胶囊无左右大圆钮
+        Surface(Modifier.fillMaxSize(), color = Color(0xFF0B0F14)) {
+            Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxWidth().background(Color(0xFF111925)).statusBarsPadding()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            T("↶ 撤销", "↶ Undo") + if (vm.undoDepth > 0) " (${vm.undoDepth})" else "",
-                            fontSize = 12.sp
-                        )
-                    }
-                    TextButton(
-                        onClick = { vm.redo() },
-                        enabled = vm.redoDepth > 0,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0x66000000)),
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = Color.White,
-                            disabledContentColor = Color(0x66FFFFFF)
-                        )
-                    ) {
-                        Text(
-                            T("↷ 恢复", "↷ Redo") + if (vm.redoDepth > 0) " (${vm.redoDepth})" else "",
-                            fontSize = 12.sp
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                T("全屏查看 · 第 ${vm.current + 1} / ${vm.pages.size} 页", "Fullscreen · ${vm.current + 1} / ${vm.pages.size}"),
+                                fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                T("拖动移页 · 双指或上方加减缩放 · 点工具编辑", "Pan to move · pinch or use +/- to zoom · use tools to edit"),
+                                fontSize = 11.5.sp, color = Color(0xFFA9B7CA),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Surface(
+                            onClick = onClose,
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0x14FFFFFF),
+                            border = BorderStroke(1.dp, Color(0x24FFFFFF)),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                WbSvg("close", Modifier.size(18.dp), Color.White)
+                            }
+                        }
                     }
                 }
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(10.dp)
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(19.dp))
-                        .background(Color(0x66000000))
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().background(Color(0xFF0B0F14))
                 ) {
-                    Icon(Icons.Filled.Close, T("关闭", "Close"), tint = Color.White, modifier = Modifier.size(20.dp))
+                    PreviewPane(
+                        vm, Modifier.fillMaxSize(), editMode, onExpand = {},
+                        zoomState = fullZoom, padTop = 58.dp, padBottom = 22.dp,
+                        bgColor = Color(0xFF0B0F14)
+                    )
+                    // 顶部水平缩放胶囊：− → 100% → +（HTML .zoom-rail）
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp).height(36.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, Color(0xFFE1E7F0)),
+                        shadowElevation = 4.dp
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier.size(width = 36.dp, height = 30.dp).clickable { fullZoom.step(0.8f) },
+                                contentAlignment = Alignment.Center
+                            ) { WbSvg("minus", Modifier.size(15.dp), Color(0xFF334155)) }
+                            Text(
+                                "${(fullZoom.zoom * 100).roundToInt()}%",
+                                fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = Color(0xFF475569),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.widthIn(min = 56.dp).clickable { fullZoom.reset() }
+                            )
+                            Box(
+                                Modifier.size(width = 36.dp, height = 30.dp).clickable { fullZoom.step(1.25f) },
+                                contentAlignment = Alignment.Center
+                            ) { WbSvg("plus", Modifier.size(15.dp), Color(0xFF334155)) }
+                        }
+                    }
+                }
+                Column(
+                    Modifier.fillMaxWidth().background(Color(0xFF111925))
+                        .navigationBarsPadding()
+                        .padding(horizontal = 10.dp).padding(top = 6.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF1D293B),
+                        border = BorderStroke(1.dp, Color(0x1AFFFFFF))
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                Modifier.size(width = 34.dp, height = 32.dp)
+                                    .clickable(enabled = vm.current > 0) { vm.goPage(vm.current - 1) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                WbSvg("chevL", Modifier.size(17.dp),
+                                    if (vm.current > 0) Color.White else Color(0x66FFFFFF))
+                            }
+                            Text(
+                                "${vm.current + 1} / ${vm.pages.size}",
+                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.widthIn(min = 54.dp)
+                            )
+                            Box(
+                                Modifier.size(width = 34.dp, height = 32.dp)
+                                    .clickable(enabled = vm.current < vm.pages.size - 1) { vm.goPage(vm.current + 1) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                WbSvg("chevR", Modifier.size(17.dp),
+                                    if (vm.current < vm.pages.size - 1) Color.White else Color(0x66FFFFFF))
+                            }
+                        }
+                    }
+                    WorkbenchToolDock(vm = vm, editMode = editMode, onMode = onEditMode)
                 }
             }
         }

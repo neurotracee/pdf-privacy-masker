@@ -1,12 +1,12 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
 
 PackageIdentifier: Neurotracee.PDFPrivacyMasker
-PackageVersion: 1.4.13.0
+PackageVersion: 1.4.13.1
 InstallerType: portable
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/neurotracee/pdf-privacy-masker/releases/download/v1.4.13.0/PDFPrivacyMasker-1.4.13.0.exe
-    InstallerSha256: 53422D43CD31FB8DEA66AB1944BD4D463B91A72062D159BB2FE876E0EFD24E02
+    InstallerUrl: https://github.com/neurotracee/pdf-privacy-masker/releases/download/v1.4.13.1/PDFPrivacyMasker-1.4.13.1.exe
+    InstallerSha256: 30D39CCD88D00C024B50484D204277D3F1CD9DE408FF84A5F649E23B74DB2E8C
     Commands:
       - pdfmask
 ManifestType: installer

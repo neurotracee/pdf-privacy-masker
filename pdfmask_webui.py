@@ -1204,6 +1204,69 @@ main{flex:1 1 auto;min-height:0;display:flex;position:relative;overflow:hidden}
 @media(max-width:1180px){.work-view .side{width:284px}header .badge-local{display:none}}
 @media(max-width:820px){.work-view .side{position:absolute;left:0;top:0;bottom:0;width:min(318px,88vw);transform:translateX(-105%);transition:transform .2s ease;box-shadow:12px 0 32px rgba(15,23,42,.18)}body.side-open .work-view .side{transform:translateX(0)}.v-top-left .mobile-only{display:inline-flex}}
 
+/* ===== 定稿 1:1：更新弹窗四边完整边框 + 紧凑比例（仅说明框内滚动） ===== */
+.modal.auto-upd{border:1.5px solid #CBD5E1!important;padding:14px 18px 12px!important;
+  max-height:min(86dvh,600px);box-shadow:0 18px 48px rgba(15,23,42,.22);background:#fff}
+.auto-upd .au-head{margin-bottom:4px;flex:0 0 auto}
+.auto-upd .au-head h3{font-size:16.5px}
+.auto-upd .au-later{padding:4px 8px;font-size:12px;border-radius:7px}
+.auto-upd .au-later:hover{background:#F1F5F9;color:var(--ink)}
+.auto-upd .au-body{flex:0 1 auto;min-height:0;overflow:visible!important;margin:0;padding:0;
+  display:flex;flex-direction:column}
+#autoUpdText{margin:2px 0 6px;font-size:12px;line-height:17px;max-height:34px;overflow:hidden;color:var(--ink2)}
+.auto-upd .au-topline{margin:0 0 4px;flex-wrap:nowrap}
+.auto-upd .au-badge{margin-bottom:0;font-size:10.5px;padding:2px 8px}
+.auto-upd .au-src{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auto-upd .au-diff{display:flex;align-items:center;background:transparent;border:0;padding:0;margin:2px 0 5px}
+.auto-upd .au-diff-l1{font-size:11.5px;font-weight:600;color:#1F3F8F;line-height:1.4}
+.auto-upd .au-diff-l2{display:none}
+.auto-upd .au-frame{border:1.5px solid #D7DDE8;border-radius:12px;padding:8px 34px;margin:0;
+  background:#fff;flex:0 0 auto}
+.auto-upd .au-ver-badge{display:none!important}
+.auto-upd .au-frame-body{max-height:152px;min-height:92px;font-size:12px;line-height:17px;cursor:default}
+.auto-upd .au-frame-body .brief{margin:0 0 6px;font-size:12.5px;line-height:18px}
+.auto-upd .au-frame-body .notes .note{margin-top:5px;padding-top:5px}
+.auto-upd .au-arrow{width:26px;height:26px;font-size:17px;box-shadow:none}
+.auto-upd .au-arrow.left{left:4px}
+.auto-upd .au-arrow.right{right:4px}
+.auto-upd .au-goal{display:none!important}
+.auto-upd .au-mini{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;margin:5px 0 0;font-size:11px}
+.auto-upd .au-goal-inline{color:#1F6E3C;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auto-upd .au-mini a{font-size:11px;white-space:nowrap;flex:0 0 auto}
+.auto-upd .au-acts{margin-top:6px;gap:8px}
+.auto-upd .au-acts .btn{height:38px;min-height:38px;padding:0 10px;font-size:13px;border-radius:10px;white-space:nowrap}
+
+/* ===== 定稿 1:1：顶部胶囊、缩放胶囊、全屏、底部工具条 ===== */
+#surnameChip{display:none!important}
+.v-top-left .pill-icon-btn,.v-top-right .pill-icon-btn{height:32px;min-width:32px;border-radius:10px;padding:0 9px}
+#fullBtn{width:32px;padding:0}
+.style-chip{height:32px;border-radius:10px;padding:0 10px;font-weight:500;gap:5px}
+.v-zoom{height:36px;border-radius:18px}
+.v-zoom .zoom-btn{width:34px;height:28px}
+.v-zoom .zoom-val{min-width:50px;height:28px}
+.v-float .pg-label{height:30px;padding:0 8px;border:0;background:transparent;border-radius:7px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.v-float .pg-label:hover{background:#F1F5F9;color:var(--accent)}
+.v-float #pgNum2{display:none}
+body.fs-mode .canvas-wrap{padding:110px 32px 86px;background:#0F172A}
+body.fs-mode .canvas-wrap img{box-shadow:0 12px 36px rgba(0,0,0,.45)}
+
+/* ===== 定稿 OPPO 圆标效果条（与桌面定稿 HTML 类名/参数一致） ===== */
+.oppo-bar{position:absolute;bottom:62px;left:50%;transform:translateX(-50%);z-index:28;width:min(336px,calc(100% - 20px));background:rgba(23,27,35,.96);color:#fff;border-radius:20px;padding:12px 12px 8px;box-shadow:0 14px 34px rgba(0,0,0,.32);backdrop-filter:blur(8px)}
+.oppo-circles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.oppo-item{border:0;background:transparent;color:#9CA3AF;display:flex;flex-direction:column;align-items:center;padding:2px 0 0;font-size:11px;cursor:pointer;font-family:inherit}
+.oppo-circle{width:50px;height:50px;border-radius:50%;background:#2E3440;display:flex;align-items:center;justify-content:center;transition:box-shadow .12s,background .12s}
+.oppo-item.active{color:#FFFFFF;font-weight:650}
+.oppo-item.active .oppo-circle{box-shadow:0 0 0 2.5px #171B23,0 0 0 5px #FFFFFF;background:#262C37}
+.oppo-lab{margin-top:10px;font-size:11px;line-height:1.2}
+.blur-orb{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#fff 0%,rgba(255,255,255,.8) 34%,rgba(255,255,255,0) 76%);display:block}
+.oppo-foot{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding:0 2px}
+.oppo-act{border:0;background:transparent;color:#E5E7EB;font-size:13px;font-weight:600;padding:4px 6px;border-radius:6px;cursor:pointer;font-family:inherit}
+.oppo-act:hover{background:rgba(255,255,255,.08)}
+.oppo-act.done{color:#FB923C}
+.oppo-title{font-size:12px;color:#CBD5E1;font-weight:600}
+.oppo-d-wrap .oppo-bar{position:relative;bottom:auto;left:auto;transform:none;pointer-events:auto;margin:0}
+.toast{bottom:118px}
+
 </style>
 </head>
 <body>
@@ -1330,35 +1393,39 @@ main{flex:1 1 auto;min-height:0;display:flex;position:relative;overflow:hidden}
 
       <div class="viewer" id="viewer">
         <div class="toolbar" hidden></div>
+        <div class="fs-topbar">
+          <div id="fsTitle" style="font-size:13px;font-weight:650;">全屏查看与编辑 · 第 1 / 1 页 · Esc 退出</div>
+          <button class="btn sm" id="fsExitBtn" style="background:#1E293B;border-color:#334155;color:#E2E8F0;">退出全屏 · Esc</button>
+        </div>
         <div class="v-top-left">
           <button class="pill-icon-btn mobile-only" id="sideToggle" title="文件与识别结果">☰</button>
-          <button class="style-chip" id="styleTopBtn" title="选择打码效果">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-            <span id="styleTopLabel">像素马赛克</span><span style="color:var(--muted);font-size:10px">▾</span>
+          <button class="pill-icon-btn style-chip style-entry-chip" id="styleTopBtn" title="打码效果（像素 / 模糊 / 擦色 / 圆点）">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><circle cx="10" cy="10" r="1.1" fill="currentColor"/><circle cx="14" cy="10" r="1.1" fill="currentColor"/><circle cx="10" cy="14" r="1.1" fill="currentColor"/><circle cx="14" cy="14" r="1.1" fill="currentColor"/></svg>
+            <span id="styleTopLabel">像素</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
           </button>
           <button class="pill-icon-btn" id="surnameChip" title="点击切换：默认只遮名字、保留姓氏">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg>
             <span id="surnameChipLabel">姓氏已遮</span>
           </button>
         </div>
-        <div class="v-zoom">
-          <button id="zoomOut" title="缩小">−</button>
-          <button class="zoom-val" id="zoomTxt" title="重置为 100%">120%</button>
-          <button id="zoomIn" title="放大">+</button>
+        <div class="v-zoom zoom-pill" title="点百分比恢复整页适配">
+          <button class="zoom-btn" id="zoomOut" title="缩小">−</button>
+          <button class="zoom-val" id="zoomTxt" title="恢复整页适配">100%</button>
+          <button class="zoom-btn" id="zoomIn" title="放大">+</button>
         </div>
         <div class="v-top-right">
-          <button class="pill-icon-btn" id="hintTopBtn" title="操作提示">?</button>
-          <button class="pill-icon-btn" id="fullBtn" title="把当前页放大到整个屏幕（Esc 退出）">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 00-2 2v3M16 3h3a2 2 0 012 2v3M8 21H5a2 2 0 01-2-2v-3M16 21h3a2 2 0 002-2v-3"/></svg>
+          <button class="pill-icon-btn" id="hintTopBtn" title="鼠标与键盘操作提示">?</button>
+          <button class="pill-icon-btn" id="fullBtn" title="全屏查看与编辑（Esc 退出）">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
           </button>
         </div>
         <div class="v-hint-pop" id="hintTopPop" hidden>
-          <h4><span>操作提示</span><button class="link" id="hintClose" style="border:0;background:none;color:var(--accent);cursor:pointer">知道了</button></h4>
+          <h4><span>鼠标与快捷键</span><button class="link" id="hintClose" style="border:0;background:none;color:var(--accent);cursor:pointer">知道了</button></h4>
           <ul>
-            <li>左键拖动 = 框选要打码的区域</li>
-            <li>双击方框 = 取消或恢复该处打码</li>
-            <li>Ctrl + 滚轮 / 双指捏合 = 缩放</li>
-            <li>放大后按住右键拖动 = 平移查看</li>
+            <li>框选模式：左键按住拖出打码区域</li>
+            <li>双击纸面方框：取消或恢复该处打码</li>
+            <li>Ctrl + 滚轮（或触控板捏合）：缩放</li>
+            <li>右键按住拖动（或选择模式左键拖动）：平移纸面</li>
           </ul>
         </div>
         <div class="canvas-wrap" id="canvasWrap">
@@ -1370,33 +1437,36 @@ main{flex:1 1 auto;min-height:0;display:flex;position:relative;overflow:hidden}
         <div class="page-float" id="pageFloat" hidden>
           <button id="prevPageBar">上一页</button><span class="pgnum" id="pgNum2">1 / 1</span><button id="nextPageBar">下一页</button>
         </div>
-        <div class="v-float">
+        <div class="oppo-d-wrap" id="oppoDSlot" style="position:absolute;left:0;right:0;bottom:70px;z-index:18;display:flex;justify-content:center;pointer-events:none;"></div>
+        <div class="v-float" id="floatBar">
           <div class="fb-group">
-            <button class="pg-btn" id="prevPage" title="上一页">‹</button>
-            <span id="pgNum">1 / 1</span>
-            <button class="pg-btn" id="nextPage" title="下一页">›</button>
+            <button class="pg-btn" id="prevPage" title="上一页"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <span class="pg-label" id="pgNum" title="本页页码与处数">1 / 1 · 本页 0</span>
+            <button class="pg-btn" id="nextPage" title="下一页"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
           </div>
           <span class="fb-sep"></span>
           <div class="fb-group">
-            <button class="tool-b" id="panBtn" title="拖动查看页面（不画框）">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>查看
+            <button class="tool-b active" id="panBtn" title="选择（左键拖动平移纸面，不画框）">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5m0-6a1.5 1.5 0 0 1 3 0v6m0-4a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v5c0 4-2.5 6-6 6-3 0-4.5-1.5-6-4l-2-3a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg><span>选择</span>
             </button>
             <button class="tool-b" id="drawBtn" title="按住鼠标拖出一个要打码的区域">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>框选
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2" stroke-dasharray="4 3"/><path d="M4 5h4"/></svg><span>框选</span>
             </button>
-            <button class="tool-b" id="eraseBtn" title="按住鼠标擦掉误框的一小块，旁边该打码的内容不受影响">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15l8-10 8 8-6 7H8z"/><path d="M9 20l10-10"/></svg>橡皮
+            <button class="tool-b" id="eraseBtn" title="按住鼠标擦掉误框的一小块">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l9-10 7 6-6 7H7l-3-3z"/><path d="M9 20h11"/></svg><span>橡皮</span>
             </button>
-            <button class="tool-b icon-only" id="undoBtn" title="撤销上一步（Ctrl+Z）" disabled>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 010 12h-2"/></svg>
+          </div>
+          <div class="fb-group">
+            <button class="tool-b icon-only" id="undoBtn" title="撤销（Ctrl+Z）" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h10a5 5 0 0 1 0 10h-3"/><path d="M8 5L4 9l4 4"/></svg>
             </button>
-            <button class="tool-b icon-only" id="redoBtn" title="恢复下一步（Ctrl+Y）" disabled>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 000 12h2"/></svg>
+            <button class="tool-b icon-only" id="redoBtn" title="恢复（Ctrl+Y）" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9H10a5 5 0 0 0 0 10h3"/><path d="M16 5l4 4-4 4"/></svg>
             </button>
           </div>
           <span class="fb-sep"></span>
-          <label class="switch" title="预览打码/替换后的效果">
-            <input type="checkbox" id="maskPreview" checked><span class="track"></span><span>预览</span>
+          <label class="switch" title="查看效果（预览打码/替换后）；关闭可核对原始文字">
+            <input type="checkbox" id="maskPreview" checked><span class="track"></span><span>效果预览</span>
           </label>
         </div>
       </div>
@@ -1430,9 +1500,9 @@ main{flex:1 1 auto;min-height:0;display:flex;position:relative;overflow:hidden}
       <div class="jobpct" id="jobPct">0%</div>
     </div>
     <div class="jobpage" id="jobPage">正在准备…</div>
-    <div class="barrow"><span id="jobPageLabel">当前页</span>
+    <div class="barrow"><span id="jobPageLabel">本页进度</span>
       <div class="bar"><i id="jobBarPage"></i></div><b id="jobPagePct">0%</b></div>
-    <div class="barrow strong"><span id="jobAllLabel">整个文件</span>
+    <div class="barrow strong"><span id="jobAllLabel">总进度</span>
       <div class="bar"><i id="jobBarAll"></i></div><b id="jobAllPct">0%</b></div>
     <div class="jobbtns">
       <button class="jbtn primary" id="jobPause">暂停</button>
@@ -1638,6 +1708,7 @@ main{flex:1 1 auto;min-height:0;display:flex;position:relative;overflow:hidden}
     </div>
     <div class="au-goal" id="autoUpdVpGoal" hidden></div>
     <div class="au-mini" id="autoUpdMini" hidden>
+      <span class="au-goal-inline" id="autoUpdGoalInline"></span>
       <a href="javascript:void(0)" id="autoUpdCopy">复制链接</a>
     </div>
     <div class="au-spin" id="autoUpdSpin" hidden><i></i><span id="autoUpdSpinText"></span></div>
@@ -2105,8 +2176,8 @@ function jobShow(title){
   $('overlay').hidden = false;
   const el = $('jobTitle');
   el.textContent = title || T('正在处理…', 'Working…');
-  $('jobPageLabel').textContent = T('当前页', 'This page');
-  $('jobAllLabel').textContent = T('整个文件', 'Whole file');
+  $('jobPageLabel').textContent = T('本页进度', 'Current page');
+  $('jobAllLabel').textContent = T('总进度', 'Overall');
   $('jobPause').textContent = T('暂停', 'Pause');
   $('jobStop').textContent = T('停止', 'Stop');
   $('jobPanel').classList.remove('paused');
@@ -2140,6 +2211,10 @@ function paintJob(d){
   $('jobPct').textContent = pc + '%';
   $('jobPagePct').textContent = pf + '%';
   $('jobAllPct').textContent = pc + '%';
+  $('jobPageLabel').textContent = d.pages > 0
+    ? T('本页进度（第 ' + (d.page || 1) + ' 页）', 'Page ' + (d.page || 1) + ' progress')
+    : T('本页进度', 'Current page');
+  $('jobAllLabel').textContent = T('总进度', 'Overall');
   $('jobBarPage').style.width = pf + '%';
   $('jobBarAll').style.width = pc + '%';
   $('jobPage').textContent = d.pages > 0
@@ -2194,6 +2269,17 @@ async function uploadFile(file){
  *  4) 最后给一份汇总：成功几份、失败几份、共处理多少处
  */
 let BATCH = null;   // {total, done, active, items:[{name, ok, count, path, err, docId}]}
+const BATCH_CACHE = {};   // docId -> 勾选/页码/模式/历史/橡皮/手动隐藏等会话缓存，切回绝不重扫
+
+function snapshotCurrentDoc(){
+  if(!S.docId || !S.findings) return;
+  BATCH_CACHE[S.docId] = {
+    sel:[...S.sel], page:S.page || 0, mode:S.mode || 'pan',
+    hist:S.hist.slice(), fut:S.fut.slice(),
+    manualOff:[...S.manualOff], catsOff:[...S.catsOff],
+    erasers:JSON.parse(JSON.stringify(S.erasers || {}))
+  };
+}
 
 function batchUi(show){
   const box = $('batchBox');
@@ -2229,20 +2315,38 @@ async function switchBatchDoc(idx){
   if(!BATCH || !BATCH.items[idx]) return;
   const it = BATCH.items[idx];
   if(!it.docId) return;
-  jobShow(T('正在切换：', 'Switching: ') + it.name);
+  if(S.docId === it.docId && BATCH.active === idx) return;
+  snapshotCurrentDoc();
+  const targetId = it.docId;
   try{
+    // 已扫描完成的文档只从后端会话取回结果，不再弹进度条、不触发重新识别
     const d = await api('/api/doc', {method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({doc:it.docId})});
+      body:JSON.stringify({doc:targetId})});
     applyDoc(d);
+    const c = BATCH_CACHE[targetId];
+    if(c){
+      const ids = new Set((d.findings || []).map(f=>f.id));
+      S.sel = new Set(c.sel.filter(id=>ids.has(id)));
+      S.page = Math.max(0, Math.min(c.page || 0, (S.pages || []).length - 1));
+      S.mode = c.mode || 'pan'; S.drawing = (S.mode !== 'pan');
+      S.hist.length = 0; (c.hist || []).forEach(x=>S.hist.push(x));
+      S.fut.length = 0; (c.fut || []).forEach(x=>S.fut.push(x));
+      S.manualOff = new Set(c.manualOff || []);
+      S.catsOff = new Set(c.catsOff || []);
+      S.erasers = c.erasers || {};
+      S.hi = null;
+    }
     BATCH.active = idx; renderBatch();
+    syncSurnameChk(); renderList(); renderCatBar(); renderWhite(); renderRep();
+    setMode(S.mode); syncHistBtns(); refreshPreview();
   }catch(e){ toast(e.message, true); }
-  finally{ jobHide(); }
 }
 async function uploadBatch(files){
   const list = Array.from(files).filter(f=>/\.pdf$/i.test(f.name));
   if(!list.length) return toast(T('只支持 PDF 文件', 'PDF files only'), true);
   if(list.length === 1) return uploadFile(list[0]);
   BATCH = {total:list.length, done:0, items:[]};
+  Object.keys(BATCH_CACHE).forEach(k=>{ delete BATCH_CACHE[k]; });
   batchUi(true); renderBatch();
   const dir = (CFG && CFG.effectiveDir) || '';
   for(const file of list){
@@ -2918,6 +3022,22 @@ function syncBar(){
   ['nextPage','nextPageSide','nextPageBar'].forEach(id=>{ const el=$(id); if(el) el.disabled = atLast; });
   const pg2 = $('pgNum2'); if(pg2) pg2.textContent = (S.page+1) + ' / ' + S.pages.length;
   $('zoomTxt').textContent = Math.round(S.zoom*100) + '%';
+  const pb = $('panBtn'); if(pb) pb.classList.toggle('active', S.mode === 'pan');
+  const db = $('drawBtn'); if(db) db.classList.toggle('active', S.mode === 'draw');
+  const eb = $('eraseBtn'); if(eb) eb.classList.toggle('active', S.mode === 'erase');
+  if(document.body.classList.contains('fs-mode')){
+    const ft = $('fsTitle');
+    if(ft) ft.textContent = T('全屏查看与编辑 · 第 ' + (S.page+1) + ' / ' + S.pages.length + ' 页 · Esc 退出',
+                              'Fullscreen editing · page ' + (S.page+1) + ' / ' + S.pages.length + ' · Esc to exit');
+  }
+}
+
+function fitPageZoom(){
+  const wrap = $('canvasWrap');
+  const r = wrap ? wrap.getBoundingClientRect() : {width:800, height:800};
+  const z = Math.min((r.height - (document.body.classList.contains('fs-mode') ? 210 : 170)) / 877,
+                     (r.width - 90) / 620);
+  return Math.max(0.35, Math.min(1.6, Math.round(z * 100) / 100));
 }
 
 function refreshPreview(){
@@ -2990,27 +3110,39 @@ $('undoBtn').addEventListener('click', undo);
 $('redoBtn').addEventListener('click', redo);
 $('resetBtn').addEventListener('click', resetAll);
 /* 全屏查看：不再靠「凭运气点页面」，按钮点一下就把当前页铺满屏幕 */
-$('fullBtn').addEventListener('click', ()=>setFullscreen(!document.getElementById('canvasWrap').classList.contains('fs')));
+$('fullBtn').addEventListener('click', ()=>setFullscreen(!document.body.classList.contains('fs-mode')));
 $('fsExit').addEventListener('click', ()=>setFullscreen(false));
+if($('fsExitBtn')) $('fsExitBtn').addEventListener('click', ()=>setFullscreen(false));
+const FS_ICONS = {
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+function fsIconSvg(name){
+  return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + (FS_ICONS[name] || FS_ICONS.expand) + '</svg>';
+}
 function setFullscreen(on){
   const wrap = $('canvasWrap');
   if(!wrap) return;
-  const had = wrap.classList.contains('fs');
+  const had = document.body.classList.contains('fs-mode');
   if(on === had) return;
   if(on){
     S.fsZoom = S.zoom;
-    S.zoom = 3;                        // 全屏下取最清晰的一档，避免放大就糊
-    wrap.classList.add('fs');
+    wrap.classList.remove('fs');
+    document.body.classList.add('fs-mode');
     document.body.style.overflow = 'hidden';
+    S.zoom = fitPageZoom();
   }else{
     wrap.classList.remove('fs');
+    document.body.classList.remove('fs-mode');
     document.body.style.overflow = '';
     if(S.fsZoom) S.zoom = S.fsZoom;
   }
+  $('fullBtn').innerHTML = fsIconSvg(on ? 'x' : 'expand');
+  syncBar();
   refreshPreview();
 }
 document.addEventListener('keydown', e=>{
-  if(e.key === 'Escape' && $('canvasWrap').classList.contains('fs')){ setFullscreen(false); return; }
+  if(e.key === 'Escape' && document.body.classList.contains('fs-mode')){ setFullscreen(false); return; }
   const tag = (e.target && e.target.tagName) || '';
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
   const mod = e.ctrlKey || e.metaKey;
@@ -3033,6 +3165,7 @@ function goPage(delta){
 });
 $('zoomIn').addEventListener('click', ()=>{ S.zoom = Math.min(3, +(S.zoom+0.2).toFixed(2)); refreshPreview(); });
 $('zoomOut').addEventListener('click', ()=>{ S.zoom = Math.max(0.6, +(S.zoom-0.2).toFixed(2)); refreshPreview(); });
+$('zoomTxt').addEventListener('click', ()=>{ S.zoom = fitPageZoom(); refreshPreview(); });
 
 /* 缩放：Ctrl+滚轮，或笔记本触摸板双指捏合（浏览器会把它报成 ctrl+wheel）。
    普通滚轮不拦，仍然让页面正常滚动。 */
@@ -3049,7 +3182,8 @@ $('canvasWrap').addEventListener('wheel', e=>{
 /* 平移：放大后按住右键（或中键）拖动。左键始终留给画框，不抢主功能。 */
 let panning = null;
 $('canvasWrap').addEventListener('mousedown', e=>{
-  if(e.button !== 2 && e.button !== 1) return;
+  const isPanBtn = (e.button === 0 && S.mode === 'pan');
+  if(e.button !== 2 && e.button !== 1 && !isPanBtn) return;
   const w = $('canvasWrap');
   if(!$('pageImg').src) return;
   e.preventDefault();
@@ -3064,18 +3198,69 @@ window.addEventListener('mousemove', e=>{
   w.scrollTop  = panning.t - (e.clientY - panning.y);
 });
 window.addEventListener('mouseup', e=>{
-  if(e.button !== 2 && e.button !== 1) return;
+  if(e.button !== 2 && e.button !== 1 && e.button !== 0) return;
   if(panning){ panning = null; $('canvasWrap').style.cursor = ''; }
 });
 $('maskPreview').addEventListener('change', e=>{ S.mask = e.target.checked; refreshPreview(); });
+
+/* ===== 定稿 OPPO 圆标效果条：点「像素」胶囊直接在内嵌圆标条里换效果 ===== */
+let OPPO_OPEN = false, OPPO_BACKUP = null;
+const OPPO_ITEMS = [['pixel','pixel','像素'],['blur','blur','模糊'],['smear','erase','擦色'],['dots','dots','圆点']];
+function oppoGlyph(k){
+  if(k === 'pixel') return '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="4" width="7.4" height="7.4" rx="1" fill="#fff"/><rect x="12.6" y="12.6" width="7.4" height="7.4" rx="1" fill="#fff"/><rect x="12.6" y="4" width="7.4" height="7.4" rx="1" fill="none" stroke="#CBD5E1" stroke-width="1.6"/><rect x="4" y="12.6" width="7.4" height="7.4" rx="1" fill="none" stroke="#CBD5E1" stroke-width="1.6"/></svg>';
+  if(k === 'blur') return '<span class="blur-orb"></span>';
+  if(k === 'erase') return '<svg width="26" height="24" viewBox="0 0 26 24"><path d="M4 6.5c4-2 8 2 16-0.5M3 12c4-2.2 9 2.2 19-0.8M4 17.5c4-2 8 2 15-0.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+  return '<svg width="25" height="25" viewBox="0 0 25 25"><circle cx="8.5" cy="8.5" r="3" fill="#fff"/><circle cx="16.5" cy="8.5" r="3" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="8.5" cy="16.5" r="3" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.5" cy="16.5" r="3" fill="#fff"/></svg>';
+}
+function renderOppoBar(){
+  const slot = $('oppoDSlot'); if(!slot) return;
+  if(!OPPO_OPEN){ slot.innerHTML = ''; return; }
+  const cur = S.maskStyle || 'pixel';
+  slot.innerHTML = '<div class="oppo-bar" role="toolbar" aria-label="打码效果"><div class="oppo-circles">' +
+    OPPO_ITEMS.map(([key, gk, label]) => '<button type="button" class="oppo-item' + (key === cur ? ' active' : '') + '" data-opstyle="' + key + '"><span class="oppo-circle">' + oppoGlyph(gk) + '</span><span class="oppo-lab">' + T(label, key==='pixel'?'Pixel':key==='blur'?'Blur':key==='smear'?'Smear':'Dots') + '</span></button>').join('') +
+    '</div><div class="oppo-foot"><button type="button" class="oppo-act" id="oppoCancel">' + T('取消','Cancel') + '</button><span class="oppo-title">' + T('打码效果','Mask effect') + '</span><button type="button" class="oppo-act done" id="oppoDone">' + T('完成','Done') + '</button></div></div>';
+  slot.querySelectorAll('[data-opstyle]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      S.maskStyle = btn.getAttribute('data-opstyle');
+      const lab = $('styleTopLabel'); if(lab) lab.textContent = (STYLE_OPTS.find(x=>x.id===S.maskStyle)||STYLE_OPTS[0])[LANG==='en'?'en':'zh'];
+      refreshPreview();
+      renderOppoBar();
+    });
+  });
+  $('oppoCancel').addEventListener('click', ()=>closeOppoBar(false));
+  $('oppoDone').addEventListener('click', ()=>closeOppoBar(true));
+}
+function toggleOppoBar(){
+  if(OPPO_OPEN){ closeOppoBar(false); return; }
+  OPPO_BACKUP = S.maskStyle || 'pixel';
+  OPPO_OPEN = true;
+  renderOppoBar();
+}
+async function closeOppoBar(commit){
+  OPPO_OPEN = false;
+  if(!commit && OPPO_BACKUP){
+    S.maskStyle = OPPO_BACKUP;
+    refreshPreview();
+  }
+  const changed = (OPPO_BACKUP && OPPO_BACKUP !== S.maskStyle) || !!commit;
+  OPPO_BACKUP = null;
+  renderOppoBar();
+  if(S.maskStyle){
+    try{
+      await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({maskStyle:S.maskStyle})});
+      await loadCfg();
+    }catch(e){}
+  }
+}
 function setMode(m){
-  if(S.mode === m){ S.mode='pan'; S.drawing=false; }
-  else { S.mode=m; S.drawing=true; }
-  $('drawBtn').classList.toggle('active', S.mode==='draw');
-  $('eraseBtn').classList.toggle('active', S.mode==='erase');
-  $('canvasWrap').classList.toggle('draw', S.drawing);
-  if(S.mode==='draw') toast(T('手动框选：拖动框出要打码的区域，放大镜帮你对准', 'Box: drag to mark an area; the loupe helps you aim'));
-  if(S.mode==='erase') toast(T('橡皮擦：拖动只擦掉误框的一小块，旁边该打的内容不动', 'Eraser: drag to restore just one small spot; nearby masks stay'));
+  S.mode = m || 'pan';
+  S.drawing = (S.mode !== 'pan');
+  $('panBtn').classList.toggle('active', S.mode === 'pan');
+  $('drawBtn').classList.toggle('active', S.mode === 'draw');
+  $('eraseBtn').classList.toggle('active', S.mode === 'erase');
+  $('canvasWrap').classList.toggle('draw', S.mode === 'draw');
+  if(S.mode === 'draw') toast(T('手动框选：拖动框出要打码的区域，放大镜帮你对准', 'Box: drag to mark an area; the loupe helps you aim'));
+  if(S.mode === 'erase') toast(T('橡皮擦：拖动只擦掉误框的一小块，旁边该打的内容不动', 'Eraser: drag to restore just one small spot; nearby masks stay'));
 }
 $('drawBtn').addEventListener('click', ()=>setMode('draw'));
 $('eraseBtn').addEventListener('click', ()=>setMode('erase'));
@@ -4042,6 +4227,10 @@ function vpRender(prefix){
     next.disabled = (i >= n - 1);
     next.title = T('更新版本', 'Newer version');
   }
+  const goalInline = $(prefix + 'GoalInline');
+  if(goalInline && st.latestVer){
+    goalInline.textContent = T('下载目标：最新版 v' + st.latestVer, 'Target: latest v' + st.latestVer);
+  }
   const goal = $(prefix + 'VpGoal');
   if(goal){
     goal.hidden = false;
@@ -4575,13 +4764,8 @@ function autoUpdNew(r, opened){
   const dig = digestOf(r);
   const hasDigest = !!(dig && (dig.brief || dig.notes));
   $('autoUpdText').textContent = hasDigest
-    ? T('你当前是 v' + r.current + '。这一版的关键改动就是下面这几条，完整说明在 Release 页面。',
-        'You are on v' + r.current + '. The key changes are listed below; the full notes are on the release page.')
-    : (strong
-      ? T('你当前是 v' + r.current + '。这一版修了一直在影响使用的问题，强烈建议尽快换上——更新只要一分钟，原来的功能都在，文件也始终留在你的电脑里。',
-          'You are on v' + r.current + '. This build fixes problems that keep getting in the way, so updating is strongly suggested — it takes a minute, everything keeps working, and your files never leave your computer.')
-      : T('你当前是 v' + r.current + '。新版修了几个已知问题，也更稳——不更新也能继续用，但建议尽快换上。',
-          'You are on v' + r.current + '. The new build fixes a few known problems and is more reliable — you can keep using this version, but updating is worth it.'));
+    ? T('当前 v' + r.current + ' · 关键改动如下（下载仍为最新版）', 'On v' + r.current + ' · key changes below')
+    : T('当前 v' + r.current + '，最新版 v' + r.latest + ' 已发布', 'On v' + r.current + ' · v' + r.latest + ' is out');
   fillUpdateNotes('autoUpd', r, true);
   $('autoUpdMini').hidden = false;
   $('autoUpdCopy').onclick = ()=>{
@@ -5006,14 +5190,13 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
   if(search) search.addEventListener('input', ()=>{ S.search = search.value || ''; renderList(); });
   if($('sideToggle')) $('sideToggle').addEventListener('click', ()=> document.body.classList.toggle('side-open'));
   if($('viewer')) $('viewer').addEventListener('click', e=>{ if(e.target.id==='viewer') document.body.classList.remove('side-open'); });
-  if($('styleTopBtn')) $('styleTopBtn').addEventListener('click', ()=> $('styleBtn').click());
+  if($('styleTopBtn')) $('styleTopBtn').addEventListener('click', e=>{
+    e.stopPropagation();
+    toggleOppoBar();
+  });
   if($('hintTopBtn')) $('hintTopBtn').addEventListener('click', ()=>{ const p=$('hintTopPop'); p.hidden=!p.hidden; });
   if($('hintClose')) $('hintClose').addEventListener('click', ()=>{ $('hintTopPop').hidden=true; });
-  if($('panBtn')) $('panBtn').addEventListener('click', ()=>{
-    S.mode='pan'; S.drawing=false;
-    ['drawBtn','eraseBtn','panBtn'].forEach(id=>{ const el=$(id); if(el) el.classList.toggle('active', id==='panBtn'); });
-    $('canvasWrap').classList.toggle('draw', false);
-  });
+  if($('panBtn')) $('panBtn').addEventListener('click', ()=>setMode('pan'));
   if($('surnameChip')) $('surnameChip').addEventListener('click', ()=>{
     const chk=$('surnameChk'); if(!chk) return;
     chk.checked = !chk.checked; chk.dispatchEvent(new Event('change'));
@@ -5025,7 +5208,7 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
     const link=(a,b)=>$(a)&&$(a).addEventListener('click',()=>{ pop.hidden=true; $(b).click(); });
     link('mReset','resetBtn'); link('mBack','backBtn'); link('mHw','hwBtn');
   }
-  const styleNames={pixel:'像素马赛克',blur:'高斯模糊',smear:'擦色涂抹',dot:'圆点颗粒'};
+  const styleNames={pixel:T('像素','Pixel'),blur:T('模糊','Blur'),smear:T('擦色','Smear'),dots:T('圆点','Dots')};
   let lastStyle='', lastSur=null;
   setInterval(()=>{
     const cur=S.maskStyle||'pixel';

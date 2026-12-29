@@ -589,15 +589,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun reportProgress(
         from: Float, to: Float, page0: Int, pageFrac: Float, total: Int,
-        title: String? = null, note: String? = null
+        title: String? = null, note: String? = null,
+        displayPage: Int? = null, displayPages: Int? = null
     ) {
         if (total <= 0) return
         val p = page0.coerceIn(0, total - 1)
         val f = pageFrac.coerceIn(0f, 1f)
         if (title != null) jobTitle = title
         if (note != null) jobNote = note
-        jobPages = total
-        jobPage = p + 1
+        // total/page0 用于阶段内平滑推进 overall；displayPage 是真实 PDF 页号（扫描子集跳页时不串号）
+        jobPages = displayPages ?: total
+        jobPage = displayPage ?: (p + 1)
         jobPageFrac = f
         jobOverall = (from + (to - from) * ((p + f) / total)).coerceIn(0f, 1f)
     }
@@ -915,6 +917,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             batchDone = batchItems.count { it.done }
         }
+        if (ok) saveDocSnapshot()
         val next = batchItems.indexOfFirst { !it.done }
         if (next >= 0) {
             batchActive = next
@@ -935,14 +938,98 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * 本批列表点哪份切哪份：只切已识别完的项，切过去后识别完停在那一份，
      * 不再自动跳到下一份（batchAuto=false），可以单独勾选/修改/按页导出。
      */
+    // ---- 多 PDF 会话缓存：切回已扫描文档直接恢复勾选/编辑/页码，绝不重扫 ----
+    private data class DocSessionSnap(
+        val name: String,
+        val file: File,
+        val pages: List<PageText>,
+        val findings: List<Finding>,
+        val selected: Set<Int>,
+        val pendingAsk: Set<Int>,
+        val docWhite: List<WhiteEntry>,
+        val docReplaceMap: Map<String, String>,
+        val repScope: String, val repPage: Int, val repOneId: Int, val replaceAsked: Boolean,
+        val nameFull: Boolean, val nameFullPages: Map<Int, Boolean>, val surnameScope: String,
+        val current: Int, val erasers: Map<Int, List<EraserMark>>,
+        val nextManualId: Int, val editSeq: Int, val ocrPages: Int, val ocrStats: String,
+        val docKey: String, val thumbs: Map<Int, Bitmap>,
+        val undo: List<EditSnap>, val redo: List<EditSnap>
+    )
+    private val docCache = LinkedHashMap<String, DocSessionSnap>()
+    private var currentDocUriStr: String = ""
+
+    private fun saveDocSnapshot(expectedUri: String? = null) {
+        val u = currentDocUriStr
+        if (u.isBlank() || (expectedUri != null && u != expectedUri)) return
+        if (stage != Stage.READY) return
+        val f = docFile ?: return
+        if (pages.isEmpty()) return
+        // 缩略图只缓存当前页前后几页，避免长文档多份驻留占满内存
+        val near = (current - 4..current + 4).toSet()
+        val keptThumbs = thumbs.entries.filter { it.key in near }.associate { it.key to it.value }
+        docCache[u] = DocSessionSnap(
+            docName, f, pages, findings, selected, pendingAsk, docWhite, docReplaceMap,
+            repScope, repPage, repOneId, replaceAsked,
+            nameFull, nameFullPages, surnameScope,
+            current, erasers, nextManualId, editSeq, ocrPages, ocrStats,
+            docKey, keptThumbs, undoStack.toList(), redoStack.toList()
+        )
+        while (docCache.size > 12) {
+            val oldest = docCache.keys.firstOrNull() ?: break
+            docCache.remove(oldest)
+        }
+    }
+
+    private fun restoreDocSnapshot(s: DocSessionSnap) {
+        endJob()
+        docName = s.name
+        docFile = s.file
+        pages = s.pages
+        findings = s.findings
+        selected = s.selected
+        pendingAsk = s.pendingAsk
+        docWhite = s.docWhite
+        docReplaceMap = s.docReplaceMap
+        repScope = s.repScope
+        repPage = s.repPage
+        repOneId = s.repOneId
+        replaceAsked = s.replaceAsked
+        nameFull = s.nameFull
+        nameFullPages = s.nameFullPages
+        surnameScope = s.surnameScope
+        erasers = s.erasers
+        nextManualId = s.nextManualId
+        editSeq = s.editSeq
+        ocrPages = s.ocrPages
+        ocrStats = s.ocrStats
+        docKey = s.docKey
+        summary = null
+        current = s.current.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
+        thumbs.clear()
+        thumbs.putAll(s.thumbs)
+        clearHistory()
+        undoStack.addAll(s.undo)
+        redoStack.addAll(s.redo)
+        syncDepth()
+        stage = Stage.READY
+        syncActiveBatchItem()
+    }
+
     fun switchBatch(i: Int) {
         if (i !in batchItems.indices) return
         if (i == batchActive) return
         if (!batchItems[i].done) return
         if (stage == Stage.LOADING || stage == Stage.MASKING) return
+        saveDocSnapshot()
         batchActive = i
         batchAuto = false
-        load(batchItems[i].uri)
+        val cached = docCache[batchItems[i].uri.toString()]
+        if (cached != null) {
+            currentDocUriStr = batchItems[i].uri.toString()
+            restoreDocSnapshot(cached)
+        } else {
+            load(batchItems[i].uri)
+        }
     }
 
     fun clearBatch() {
@@ -951,11 +1038,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         batchItems = emptyList()
         batchTotal = 0
         batchDone = 0
+        docCache.clear()
+        currentDocUriStr = ""
     }
 
     fun thumb(page: Int): Bitmap? = thumbs[page]
 
     fun load(uri: Uri) {
+        currentDocUriStr = uri.toString()
         stage = Stage.LOADING
         progress = 0f
         thumbs.clear()
@@ -1006,6 +1096,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     val scanTotal = rawText.count { it.lines.isEmpty() }
                     var ocrAt = 0
+                    var curPdfPage = 1
+                    var curPdfPages = rawText.size
                     val pageText = if (scanTotal > 0)
                         OcrEngine.augment(
                             ctx, tmp, rawText,
@@ -1013,11 +1105,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                                 ocrAt = i - 1
                                 reportProgress(0.20f, 0.90f, i - 1, 0f, scanTotal,
                                     tr("正在识别扫描页", "Reading scanned pages"),
-                                    tr("扫描页", "scanned"))
+                                    tr("扫描页", "scanned"),
+                                    displayPage = curPdfPage, displayPages = curPdfPages)
                             },
                             job = job,
                             onPageFrac = { f ->
-                                reportProgress(0.20f, 0.90f, ocrAt, f, scanTotal)
+                                reportProgress(0.20f, 0.90f, ocrAt, f, scanTotal,
+                                    displayPage = curPdfPage, displayPages = curPdfPages)
+                            },
+                            onPageBegin = { realP, totalP ->
+                                curPdfPage = realP
+                                curPdfPages = totalP
                             }
                         ) else rawText
                     ocrPages = rawText.indices.count {
