@@ -6,7 +6,7 @@ InstallerType: portable
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/neurotracee/pdf-privacy-masker/releases/download/v1.4.14.0/PDFPrivacyMasker-1.4.14.0.exe
-    InstallerSha256: 30D39CCD88D00C024B50484D204277D3F1CD9DE408FF84A5F649E23B74DB2E8C
+    InstallerSha256: F3AB414EDF1728C2133CD1B36B0651CF2DC88BD2C195D5223FCD56544520F929
     Commands:
       - pdfmask
 ManifestType: installer
