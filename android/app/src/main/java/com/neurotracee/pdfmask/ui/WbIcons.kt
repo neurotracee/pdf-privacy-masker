@@ -267,6 +267,7 @@ fun OppoEffectBar(
     onPick: (String) -> Unit,
     onCancel: () -> Unit,
     onDone: () -> Unit,
+    highlightStyle: String = "",
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -280,7 +281,9 @@ fun OppoEffectBar(
                 for (it in OPPO_ITEMS) {
                     val active = Mosaic.normalizeStyle(current) == it.first
                     Column(
-                        modifier = Modifier.weight(1f).clickable { onPick(it.first) },
+                        modifier = Modifier.weight(1f)
+                            .tutRing(highlightStyle.isNotEmpty() && it.first == highlightStyle)
+                            .clickable { onPick(it.first) },
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         // 60dp 固定槽位：外白圈 + 内 2.5dp 深色环 + 50dp 圆标，选中态不跳动

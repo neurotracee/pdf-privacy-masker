@@ -1319,6 +1319,14 @@ body.fs-mode #tutCard { bottom: 70px; }
 .tut-foot .grow { flex: 1; }
 .tut-prev { border: 0; background: transparent; color: #64748b; font-size: 12px; cursor: pointer; padding: 6px 8px; }
 #tutRealTag { position: fixed; top: 108px; left: 50%; transform: translateX(-50%); background: #1d4ed8; color: #fff; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px; box-shadow: 0 6px 18px rgba(29,78,216,.3); z-index: 89; pointer-events: none; }
+/* 第 5–8 步：直接圈出要点的真实控件（蓝框 + 手形 + 提示气泡），不挡鼠标，用户照样能点 */
+#tutSpot, #tutSpotTag, #tutGuideHand { position: fixed; pointer-events: none; transition: left .12s ease, top .12s ease, width .12s ease, height .12s ease; }
+#tutSpot { border: 2.5px solid #3b82f6; border-radius: 11px; box-shadow: 0 0 0 2px rgba(255,255,255,.95), 0 0 0 5px rgba(59,130,246,.55); animation: tutSpotPulse 1.1s ease-in-out infinite; }
+@keyframes tutSpotPulse { 0%,100%{ box-shadow: 0 0 0 2px rgba(255,255,255,.95), 0 0 0 5px rgba(59,130,246,.60); } 50%{ box-shadow: 0 0 0 2px rgba(255,255,255,.95), 0 0 0 11px rgba(59,130,246,.16); } }
+#tutSpotTag { transform: translateX(-50%); background: #2f6bff; color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 4px 12px rgba(47,107,255,.4); }
+#tutGuideHand { width: 40px; height: 40px; filter: drop-shadow(0 3px 4px rgba(15,23,42,.3)); animation: tutGuideBob .9s ease-in-out infinite; }
+@keyframes tutGuideBob { 0%,100%{ transform: translate(0,0); } 50%{ transform: translate(2px,-5px); } }
+#tutSpot[hidden], #tutSpotTag[hidden], #tutGuideHand[hidden] { display: none !important; }
 #tutCard.tut-strip { top: 118px; right: 14px; left: auto; bottom: auto; transform: none; width: 282px; padding: 10px 12px; }
 #tutCard.tut-strip #tutStage { display: none !important; }
 #tutCard.tut-strip .tut-bar { margin: 5px 0; }
@@ -1566,6 +1574,9 @@ body.fs-mode #tutCard { bottom: 70px; }
 
 <div id="tutRoot" hidden>
   <div id="tutRealTag" hidden></div>
+  <div id="tutSpot" hidden></div>
+  <div id="tutSpotTag" hidden></div>
+  <div id="tutGuideHand" hidden></div>
   <div id="tutCard" role="region" aria-label="新手教程">
     <div class="tut-top">
       <span class="tut-pill" id="tutPill">第 1 / 8 步</span>
@@ -5331,21 +5342,72 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
   const HAND_SVG = '<svg viewBox="0 0 24 24" width="38" height="38" fill="none"><path d="M9 11.5V4.6a1.5 1.5 0 0 1 3 0v5.4m0-1.6a1.5 1.5 0 0 1 3 0V11m0-1.2a1.5 1.5 0 0 1 3 0v4.7c0 3.4-2.4 6-6 6h-1.4c-2.3 0-3.8-1-5-2.8l-2.4-3.6a1.55 1.55 0 0 1 2.5-1.85L9 14.2" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const STEPS = [
     {key:'start', zh:'欢迎使用新手引导', en:'Welcome to the guide'},
-    {key:'tap', zh:'手势 1：轻点勾选 / 取消', en:'Gesture 1: tap to select'},
+    {key:'tap', zh:'手势 1：双击取消 / 恢复', en:'Gesture 1: double-click'},
     {key:'pinch', zh:'手势 2：缩放查看', en:'Gesture 2: zoom'},
     {key:'box', zh:'手势 3：拖动框选', en:'Gesture 3: drag to box'},
-    {key:'realTap', zh:'上手 1：轻点方框', en:'Practice 1: tap a box'},
+    {key:'realTap', zh:'上手 1：双击圈出的方框', en:'Practice 1: double-click the box'},
     {key:'realStyle', zh:'上手 2：换打码效果', en:'Practice 2: mask style'},
     {key:'realPage', zh:'上手 3：翻到第 2 页', en:'Practice 3: page 2'},
     {key:'finish', zh:'最后两个小技巧与导出', en:'Last tips & export'}
   ];
-  const TUT = {open:false, step:0, done:false, poller:null, timer:null, baseZ:1, z:1, pts:{}, lastDist:0, loadedSample:false, baseline:null, autoStarted:false};
+  const TUT = {open:false, step:0, done:false, poller:null, timer:null, guideTimer:null, guideFn:null, baseZ:1, z:1, pts:{}, lastDist:0, loadedSample:false, baseline:null, autoStarted:false};
   const root = $('tutRoot'), stage = $('tutStage'), desc = $('tutDesc'), hint = $('tutHint'),
         nextBtn = $('tutNext'), prevBtn = $('tutPrev'), realTag = $('tutRealTag'), tutCard = $('tutCard');
+  const spotEl = $('tutSpot'), spotTag = $('tutSpotTag'), guideHand = $('tutGuideHand');
+  if(guideHand) guideHand.innerHTML = HAND_SVG;
 
+  // 第 5–8 步：把蓝框 + 手形 + 小气泡直接套在真实控件上（pointer-events:none，不挡用户点击）
+  function hideGuide(){
+    if(TUT.guideTimer){ clearInterval(TUT.guideTimer); TUT.guideTimer = null; }
+    TUT.guideFn = null;
+    if(spotEl) spotEl.hidden = true;
+    if(spotTag) spotTag.hidden = true;
+    if(guideHand) guideHand.hidden = true;
+  }
+  function paintGuide(){
+    const fn = TUT.guideFn; if(!fn) return;
+    let r = null;
+    try{ r = fn(); }catch(e){}
+    if(!r || !(r.width > 0) || !(r.height > 0)){
+      if(spotEl) spotEl.hidden = true; if(guideHand) guideHand.hidden = true; if(spotTag) spotTag.hidden = true;
+      return;
+    }
+    const pad = 5;
+    const x = r.left - pad, y = r.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
+    spotEl.style.left = x + 'px'; spotEl.style.top = y + 'px';
+    spotEl.style.width = Math.max(18, w) + 'px'; spotEl.style.height = Math.max(18, h) + 'px';
+    spotEl.hidden = false;
+    guideHand.style.left = Math.min(window.innerWidth - 46, x + w - 12) + 'px';
+    guideHand.style.top = Math.min(window.innerHeight - 46, y + h + 2) + 'px';
+    guideHand.hidden = false;
+    spotTag.style.left = Math.max(60, Math.min(window.innerWidth - 60, x + w / 2)) + 'px';
+    spotTag.style.top = Math.max(6, y - 34) + 'px';
+    spotTag.hidden = false;
+  }
+  function guideTo(rectFn, label){
+    hideGuide();
+    TUT.guideFn = rectFn;
+    if(spotTag) spotTag.textContent = label || '';
+    paintGuide();
+    TUT.guideTimer = setInterval(paintGuide, 120);
+  }
+  function waitFor(fn, ms){
+    const t0 = Date.now();
+    return new Promise(resolve=>{
+      const tick = ()=>{
+        let v = null;
+        try{ v = fn(); }catch(e){}
+        if(v) return resolve(v);
+        if(Date.now() - t0 > (ms || 6000)) return resolve(null);
+        setTimeout(tick, 120);
+      };
+      tick();
+    });
+  }
   function clearTimers(){
     if(TUT.poller){ clearInterval(TUT.poller); TUT.poller = null; }
     if(TUT.timer){ clearTimeout(TUT.timer); TUT.timer = null; }
+    hideGuide();
   }
   function markDone(){
     CFG.tutorialDone = true;
@@ -5367,6 +5429,7 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
     if(TUT.done) return;
     TUT.done = true;
     if(TUT.poller){ clearInterval(TUT.poller); TUT.poller = null; }
+    hideGuide();
     hint.className = 'tut-hint ok';
     hint.textContent = T('✓ 跟做完成！即将进入下一步…（也可直接点「下一步」）', '✓ Done! Moving to next step…');
     nextBtn.disabled = false;
@@ -5408,13 +5471,15 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
   function bindTapStage(){
     stage.innerHTML = '<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:0 12px">'
       + '<span class="tut-box" data-p="0">138****1234</span><span class="tut-box" data-p="1">张*</span><span class="tut-box" data-p="2">1101********0011</span></div>'
-      + '<div class="tut-ring"></div><div class="tut-hand h1" style="animation-name:tutMoveTap"></div>';
-    stage.querySelectorAll('.tut-box').forEach(b=>b.addEventListener('click', ()=>{
+      + '<div class="tut-ring"></div><div class="tut-hand hdbl"></div>';
+    stage.querySelector('.tut-hand').innerHTML = HAND_SVG;
+    stage.querySelectorAll('.tut-box').forEach(b=>b.addEventListener('dblclick', e=>{
+      e.preventDefault();
       b.classList.toggle('picked');
       completeStep();
     }));
-    desc.textContent = T('照着手的样子，在上面练习区里轻点任意一个红色方框，看它变成选中状态。正式文档里也是点方框或左侧列表勾选框来勾选/取消。',
-      'Tap any red box in the practice area like the hand shows. In real documents, tap a box or its list checkbox to select/unselect.');
+    desc.textContent = T('照着手的样子，在上面练习区里「双击」（快速点两下）任意一个红色方框：双击一次 = 取消这处打码，再双击 = 恢复。正式文档的纸面方框也是这样双击取消/恢复；左侧列表里的复选框才是单击勾选/取消。',
+      'Follow the hand: double-click (two quick clicks) a red box in the practice area to unmask it, double-click again to re-mask. In real documents, double-click a box on the page; list checkboxes are single-click.');
   }
   function bindPinchStage(){
     TUT.z = 1; TUT.pts = {}; TUT.lastDist = 0;
@@ -5488,6 +5553,22 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
       'Drag across the practice area to draw a box like the hand. In real documents use Box mode (or long-press drag).');
   }
 
+  // 第 5 步（上手 1）：锁定左侧列表第一行 + 它在纸面上的方框，要求用户双击/勾选「这一处」
+  function guideFinding(){
+    const row = document.querySelector('#list .row');
+    if(!row) return null;
+    const id = row.getAttribute('data-id');
+    return (S.findings || []).find(f => String(f.id) === String(id)) || null;
+  }
+  function previewBoxRect(f){
+    const img = $('pageImg');
+    if(!img || !img.src || img.naturalWidth <= 0 || !f || !f.rect) return null;
+    const r = img.getBoundingClientRect();
+    const z = S.zoom || 1;
+    const b = f.rect;
+    return {left: r.left + b[0] * z, top: r.top + b[1] * z, width: Math.max(8, (b[2] - b[0]) * z), height: Math.max(8, (b[3] - b[1]) * z)};
+  }
+
   async function enterStep(i){
     clearTimers();
     TUT.step = i; TUT.done = false;
@@ -5509,34 +5590,78 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
     else if(i === 3){ nextBtn.disabled = true; bindBoxStage(); }
     else if(i === 4){
       stage.classList.add('compact');
-      stage.innerHTML = '<span class="tut-box">138****1234</span><div class="tut-hand h1">' + HAND_SVG + '</div>';
-      desc.textContent = T('已为你打开两页虚构示例 PDF。请点下方预览里的任意方框，或在侧边列表勾掉/勾上一处复选框。',
-        'Loaded the 2-page fictional sample. Tap a box below (or toggle a checkbox in the side list).');
+      stage.innerHTML = '<span class="tut-box picked" style="text-decoration:line-through">双击取消</span><div class="tut-hand hdbl">' + HAND_SVG + '</div>';
+      desc.textContent = T('已为你打开两页虚构示例 PDF。看蓝框和手的位置：在纸面上「双击」圈出的这个方框（快速点两下）= 取消这处打码，再双击 = 恢复。也可以点左侧列表里蓝框圈出的那个复选框（它的效果和双击方框一样）。',
+        'Loaded the 2-page fictional sample. Follow the blue ring & hand: double-click the circled box on the page (two quick clicks) to unmask it, double-click again to re-mask. The circled checkbox in the list works too.');
       nextBtn.disabled = true;
       const ok = await loadSampleDoc(false);
       if(!ok){ hint.textContent = T('示例载入未成功，可点下方「下一步」重试或点跳过。', 'Sample failed to load. Click Next to retry or Skip.'); nextBtn.disabled = false; return; }
+      if((S.page || 0) !== 0) goPage(-(S.page || 0));
+      const tf = await waitFor(()=>guideFinding(), 8000);
+      await waitFor(()=>{ const im = $('pageImg'); return im && im.complete && im.naturalWidth > 0; }, 8000);
+      if(!tf){
+        hint.textContent = T('请动手试一下（未完成前「下一步」锁定）', 'Try it to unlock Next');
+        TUT.baseline = selSig();
+        TUT.poller = setInterval(()=>{ if(selSig() !== TUT.baseline) completeStep(); }, 300);
+        return;
+      }
+      const wasOn = S.sel.has(tf.id);
       TUT.baseline = selSig();
       hint.className = 'tut-hint';
-      hint.textContent = T('请动手点一个方框试试（未完成前「下一步」锁定）', 'Tap a box to unlock Next');
-      TUT.poller = setInterval(()=>{ if(selSig() !== TUT.baseline) completeStep(); }, 350);
+      hint.textContent = T('在蓝框圈出的方框上双击两下（或点左侧蓝框那行的复选框）', 'Double-click the circled box (or tick the circled list row)');
+      guideTo(()=>previewBoxRect(tf), T('双击这个方框', 'Double-click this box'));
+      TUT.poller = setInterval(()=>{
+        if(S.sel.has(tf.id) !== wasOn) completeStep();
+      }, 250);
     }
     else if(i === 5){
+      // 目标圆标按「当前效果」动态选：默认点「模糊」，如果本来就是模糊就改成点「圆点」，
+      // 否则点同一个已选中的圆标状态不会变，会卡在这一步。
+      const baseStyle = S.maskStyle || 'pixel';
+      const stMap = {
+        pixel: ['blur', '模糊', 'Blur'],
+        blur: ['dots', '圆点', 'Dots'],
+        smear: ['blur', '模糊', 'Blur'],
+        dots: ['smear', '擦色', 'Smear']
+      };
+      const stPick = stMap[baseStyle] || stMap.pixel;
+      const tKey = stPick[0];
+      const tZh = stPick[1], tEn = stPick[2];
       stage.classList.add('compact');
       stage.innerHTML = '<span style="background:#2f6bff;color:#fff;border-radius:99px;padding:4px 12px;font-size:12px">像素 ▾</span><div class="tut-hand h1">' + HAND_SVG + '</div>';
-      desc.textContent = T('点顶部「像素」效果胶囊或底部最右侧「圆点」胶囊，切换成模糊、擦色或圆点看看效果。',
-        'Tap the top style pill or bottom-right effect pill to try Blur, Smear or Dots.');
+      desc.textContent = T('照蓝框分两下点：① 先点左上角圈出的「像素 ▾」按钮，打开打码效果条；② 再点效果条里圈出的「' + tZh + '」圆标，把打码效果换成' + tZh + '（也可以点别的圆标试试）。',
+        'Two clicks, follow the rings: ① click the circled “Pixel ▾” pill at top-left to open the effect bar; ② click the circled “' + tEn + '” circle in it to switch the mask style.');
       nextBtn.disabled = true;
-      const baseStyle = S.maskStyle || 'pixel';
-      TUT.poller = setInterval(()=>{ if((S.maskStyle || 'pixel') !== baseStyle) completeStep(); }, 350);
+      let phase = 0;
+      const chip = $('styleTopBtn');
+      if(chip) guideTo(()=>chip.getBoundingClientRect(), T('① 先点这里', '① Click here first'));
+      hint.className = 'tut-hint';
+      hint.textContent = T('先点左上角蓝框里的「像素 ▾」按钮（未完成前「下一步」锁定）', 'First click the circled style pill');
+      TUT.poller = setInterval(()=>{
+        if(phase === 0 && OPPO_OPEN){
+          phase = 1;
+          hint.textContent = T('现在点效果条里蓝框圈出的「' + tZh + '」圆标', 'Now click the circled “' + tEn + '” circle');
+          guideTo(()=>{
+            const el = document.querySelector('#oppoDSlot [data-opstyle="' + tKey + '"]');
+            return el ? el.getBoundingClientRect() : null;
+          }, T('② 再点这里', '② Then click here'));
+        }
+        if((S.maskStyle || 'pixel') !== baseStyle) completeStep();
+      }, 250);
     }
     else if(i === 6){
       stage.classList.add('compact');
       stage.innerHTML = '<span style="font-size:13px;color:#334155;font-weight:600">‹ 1 / 2 ›</span><div class="tut-hand h1">' + HAND_SVG + '</div>';
-      desc.textContent = T('示例共 2 页：点底部翻页条的「›」右箭头（或按键盘右方向键）翻到第 2 页。',
-        'Sample has 2 pages: tap the › arrow in the bottom page bar (or Right arrow key).');
+      desc.textContent = T('示例共 2 页：点底部翻页条里蓝框圈出的「›」右箭头（或按键盘右方向键）翻到第 2 页。',
+        'Sample has 2 pages: click the circled › arrow in the bottom page bar (or press the Right arrow key).');
       nextBtn.disabled = true;
+      if(OPPO_OPEN) closeOppoBar(true);
       const basePage = S.page || 0;
-      TUT.poller = setInterval(()=>{ if((S.page || 0) !== basePage) completeStep(); }, 350);
+      const nb = $('nextPage');
+      if(nb) guideTo(()=>nb.getBoundingClientRect(), T('点这里翻到第 2 页', 'Click here: go to page 2'));
+      hint.className = 'tut-hint';
+      hint.textContent = T('点底部蓝框里的「›」右箭头翻页（未完成前「下一步」锁定）', 'Click the circled › arrow (unlocks Next)');
+      TUT.poller = setInterval(()=>{ if((S.page || 0) !== basePage) completeStep(); }, 250);
     }
     else {
       stage.classList.add('compact');

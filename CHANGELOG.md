@@ -1,3 +1,76 @@
+# 1.4.13.3（2026-12-29）
+
+**中文** | [English](#14133)
+
+更新级别：建议（教程改为蓝框 + 手形圈出具体控件，并纠正「双击方框」文案）
+
+> **一句话**：新手教程第 5～8 步不再让你自己找按钮：蓝白呼吸框 + 轻摆手形直接圈出当下要点的那一处（纸面方框 / 效果胶囊 / 目标圆标 / 翻页右箭头），照着点完才进下一步；同时把「轻点方框」全面改成真实规则「双击方框 = 取消或恢复打码」，并修掉当前效果本来就是模糊时会卡住的问题。六端同步发布。
+
+> 装之前请看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)：为什么安卓会提示「开发者身份未验证」、为什么提示「信息将被第三方收集」、Windows 为什么会提示「已保护你的电脑」，以及本程序唯一的联网行为。
+
+## 1. 第 5～8 步改为蓝框 + 手形手把手引导（六端统一）
+
+- **上手 1（双击方框）**：自动载入两页虚构示例 PDF 后，直接在纸面上圈出第一处方框并伸出手形；照蓝框**双击这一处**（或点侧边/下方列表里对应那行的复选框）才算完成，未完成前「下一步」锁定。
+- **上手 2（换打码效果）**：分两下带着走——先圈出效果胶囊，点开后蓝框自动挪到效果条里的目标圆标，点中才算完成，并自动收起效果条。
+- **上手 3（翻到第 2 页）**：圈住底部翻页条的「›」右箭头，点它翻页才算完成。
+- 引导层只负责画框、气泡文字与手形，不挡任何点击；蓝框带白色描边，圈在深色效果条上也能看清。桌面端（Windows 便携 exe、微软商店 MSIX、macOS 两个包、Linux AppImage）与安卓端共用同一套规则。
+
+## 2. 「轻点方框」统一纠正为「双击方框」
+
+- 正式文档纸面方框的真实规则是：**双击 = 取消这处打码，再双击 = 恢复**；侧边列表的复选框才是单击。教程标题、说明文字、手势 1 练习区全部按此纠正，安卓端练习区也从单击改为双击，不再误导。
+
+## 3. 修掉会卡住的一处逻辑
+
+- 原第 6 步固定要求点「模糊」圆标；如果当前打码效果本来就是模糊，再点同一个状态不会变化，会永远过不了。现在按当前效果自动挑一个不同的目标圆标（例如当前是模糊就改圈「圆点」），文案同步变化。
+
+## 安装包与校验
+
+- Windows 便携版：`PDFPrivacyMasker-1.4.13.3.exe`
+- Windows 商店包：`PDFPrivacyMasker_1.4.1303.0_x64.msix`
+- Linux：`PDFPrivacyMasker-1.4.13.3-x86_64.AppImage`
+- Android：`PDFPrivacyMasker-1.4.13.3-arm64.apk`
+- macOS（Apple Silicon）：`PDFPrivacyMasker-1.4.13.3-macos-arm64.zip`
+- macOS（Intel）：`PDFPrivacyMasker-1.4.13.3-macos-x64.zip`
+- 校验值：`SHA256SUMS.txt`（Linux 另有 `SHA256SUMS-linux.txt`）
+
+---
+
+<a id="14133"></a>
+# Release Notes
+
+Update level: recommended (tutorial now spotlights the exact control to act on, and fixes the "tap a box" wording)
+
+> **In one line**: Steps 5–8 of the tutorial no longer ask you to hunt for buttons on your own: a pulsing blue ring plus a small waving hand spotlight the exact target (page box / style pill / target effect circle / next-page arrow), and you only advance by doing that action. The misleading "tap a box" wording is corrected everywhere to the real rule "double-click a box = unmask / re-mask", and a stuck-step bug when the current mask style is already Blur is fixed. Released across all six packages.
+
+> Before installing, see [Before you install](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md) for Android unverified-developer / third-party-data prompts, Windows SmartScreen, and the app's only network behavior.
+
+## 1. Steps 5–8 now guide you with a spotlight ring + hand (same rules on all six builds)
+
+- **Practice 1 (double-click the box)**: after loading the two-page fictional sample PDF, the app rings the first box on the page and shows a hand. Double-click that circled box (or tick the matching row in the side/bottom list) to finish; Next stays locked until you do.
+- **Practice 2 (mask style)**: two guided clicks — first the circled style pill; once the effect bar opens, the ring moves onto the target circle in it. Picking it finishes the step and closes the bar.
+- **Practice 3 (go to page 2)**: the › next arrow in the bottom page bar is circled; clicking it turns the page and finishes the step.
+- The guide layer only paints the ring, a small label and the hand; it never blocks clicks. The ring has a white outline so it stays visible on the dark effect bar. Desktop (Windows portable exe, Microsoft Store MSIX, both macOS zips, Linux AppImage) and Android share the same rules.
+
+## 2. "Tap a box" corrected to "Double-click a box"
+
+- On the real page, **double-clicking a box removes that mask, and double-clicking again restores it**; list checkboxes are single-click. Tutorial titles, descriptions and the Gesture 1 practice pad now match this, and the Android practice pad was changed from single-tap to double-tap too.
+
+## 3. Fixed a step that could get stuck
+
+- Step 6 used to require clicking the "Blur" circle; if the current mask style was already Blur, clicking it changed nothing and the step could never pass. The target circle is now chosen from the current style (e.g. when it is already Blur, "Dots" is circled instead) and the wording follows.
+
+## Packages and checksums
+
+- Windows portable: `PDFPrivacyMasker-1.4.13.3.exe`
+- Windows Store package: `PDFPrivacyMasker_1.4.1303.0_x64.msix`
+- Linux: `PDFPrivacyMasker-1.4.13.3-x86_64.AppImage`
+- Android: `PDFPrivacyMasker-1.4.13.3-arm64.apk`
+- macOS (Apple Silicon): `PDFPrivacyMasker-1.4.13.3-macos-arm64.zip`
+- macOS (Intel): `PDFPrivacyMasker-1.4.13.3-macos-x64.zip`
+- Checksums: `SHA256SUMS.txt` (plus `SHA256SUMS-linux.txt` for Linux)
+
+---
+
 # 1.4.13.2（2026-12-29）
 
 **中文** | [English](#14132)

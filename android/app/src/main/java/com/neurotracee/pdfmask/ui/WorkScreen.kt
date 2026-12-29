@@ -77,6 +77,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -144,6 +145,11 @@ fun WorkScreen(
     var repOpen by remember { mutableStateOf(false) }
     var styleBarOpen by remember { mutableStateOf(false) }
     var styleBarBackup by remember { mutableStateOf(AppPrefs.maskStyle) }
+    // 教程引导：把效果条是否展开同步给教程；教程走到第 5 步（胶囊）或第 7 步（翻页）时收起效果条
+    SideEffect { TutGuide.styleBarOpen = styleBarOpen }
+    LaunchedEffect(TutGuide.target) {
+        if (TutGuide.target == 5 || TutGuide.target == 7) styleBarOpen = false
+    }
     var surnameOpen by remember { mutableStateOf(false) }
     var pagePickOpen by remember { mutableStateOf(false) }
     val mainZoom = remember(vm.docKey) { PreviewZoom() }
@@ -238,7 +244,7 @@ fun WorkScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SetChip("style", StyleLabel(AppPrefs.maskStyle), 0, styleActive) {
+                SetChip("style", StyleLabel(AppPrefs.maskStyle), 0, styleActive, highlight = TutGuide.target == 5) {
                     if (!styleBarOpen) styleBarBackup = AppPrefs.maskStyle
                     styleBarOpen = !styleBarOpen
                 }
@@ -364,6 +370,7 @@ fun WorkScreen(
                         onPick = { AppPrefs.updateMaskStyle(it) },
                         onCancel = { AppPrefs.updateMaskStyle(styleBarBackup); styleBarOpen = false },
                         onDone = { styleBarOpen = false },
+                        highlightStyle = if (TutGuide.target == 6) TutGuide.stylePick else "",
                         modifier = Modifier.align(Alignment.BottomCenter)
                             .padding(bottom = 64.dp, start = 12.dp, end = 12.dp)
                     )
@@ -398,7 +405,7 @@ fun WorkScreen(
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                     Box(
-                        Modifier.size(34.dp).clip(RoundedCornerShape(9.dp))
+                        Modifier.size(34.dp).tutRing(TutGuide.target == 7).clip(RoundedCornerShape(9.dp))
                             .clickable(enabled = vm.current < vm.pages.size - 1) { vm.goPage(vm.current + 1) },
                         contentAlignment = Alignment.Center
                     ) {
@@ -484,10 +491,11 @@ fun WorkScreen(
 
 /** HTML .set-chip：高 32、圆角 999、水平 padding 10、左 14dp 图标、可选数量蓝角标、右 14dp chevDown */
 @Composable
-private fun SetChip(icon: String, label: String, count: Int, active: Boolean, onClick: () -> Unit) {
+private fun SetChip(icon: String, label: String, count: Int, active: Boolean, highlight: Boolean = false, onClick: () -> Unit) {
     val fg = if (active) Color(0xFF1D4ED8) else MaterialTheme.colorScheme.onSurface
     Surface(
         onClick = onClick,
+        modifier = Modifier.tutRing(highlight),
         shape = RoundedCornerShape(999.dp),
         color = if (active) Color(0xFFEBF2FF) else MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, if (active) Color(0xFFC7DAFF) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
@@ -1536,6 +1544,39 @@ private fun PreviewPane(
                                             width = 1.8.dp.toPx(),
                                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f))
                                         )
+                                    )
+                                }
+                            }
+                            // 教程上手 1：蓝框 + 手形圈出要双击的那一处（只在教程第 5 步出现，不拦截手势）
+                            if (TutGuide.target == 4) {
+                                val tf = vm.findings.firstOrNull { it.page == page && it.id == TutGuide.findingId }
+                                if (tf != null) {
+                                    val rp = com.neurotracee.pdfmask.core.MaskGeom.pad(tf.rect)
+                                    val zz = if (zoom > 0.01f) zoom else 1f
+                                    val padG = 6.dp.toPx() / zz
+                                    val tl0 = Offset(rp.x0 * sx - padG, rp.y0 * sy - padG)
+                                    val sz0 = Size(
+                                        (rp.width * sx + padG * 2).coerceAtLeast(10.dp.toPx() / zz),
+                                        (rp.height * sy + padG * 2).coerceAtLeast(10.dp.toPx() / zz)
+                                    )
+                                    val cr0 = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx() / zz, 8.dp.toPx() / zz)
+                                    drawRoundRect(
+                                        color = Color(0x333B82F6), topLeft = tl0, size = sz0, cornerRadius = cr0,
+                                        style = Stroke(width = 9.dp.toPx() / zz)
+                                    )
+                                    drawRoundRect(
+                                        color = Color(0xF2FFFFFF), topLeft = tl0, size = sz0, cornerRadius = cr0,
+                                        style = Stroke(width = 5.dp.toPx() / zz)
+                                    )
+                                    drawRoundRect(
+                                        color = Color(0xFF3B82F6), topLeft = tl0, size = sz0, cornerRadius = cr0,
+                                        style = Stroke(width = 2.5.dp.toPx() / zz)
+                                    )
+                                    drawHandAt(
+                                        tl0.x + sz0.width - 10.dp.toPx() / zz,
+                                        tl0.y + sz0.height + 2.dp.toPx() / zz,
+                                        (34.dp.toPx() / zz) / 100f,
+                                        true
                                     )
                                 }
                             }

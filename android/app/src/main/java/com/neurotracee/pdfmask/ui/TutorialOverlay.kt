@@ -15,6 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +28,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -90,7 +94,7 @@ private fun handPath(): Path = Path().apply {
     close()
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHandAt(
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHandAt(
     x: Float, y: Float, scaleF: Float, fingerGlow: Boolean
 ) {
     val p = handPath()
@@ -101,6 +105,48 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHandAt(
         drawPath(p, Color.White)
         drawPath(p, Color(0xFF1E293B), style = Stroke(width = 3.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawCircle(if (fingerGlow) Color(0xFF2F6BFF) else Color(0xFF93C5FD), radius = 5.5f, center = Offset(41f, 21f))
+    }
+}
+
+/**
+ * 套在真实控件外面的引导蓝框 + 右下角手形（与桌面端 #tutSpot 一致）：
+ * 只在教程进行到对应步骤时生效，不拦截任何点击（纯绘制），手形上下轻摆提示「点这里」。
+ */
+@Composable
+internal fun Modifier.tutRing(active: Boolean): Modifier {
+    if (!active) return this
+    val inf = rememberInfiniteTransition(label = "tutSpot")
+    val t by inf.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 1100, easing = LinearEasing)),
+        label = "tutSpotT"
+    )
+    return this.drawWithContent {
+        drawContent()
+        val pad = 5.dp.toPx()
+        val r = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+        val tl = Offset(-pad, -pad)
+        val sz = Size(size.width + pad * 2, size.height + pad * 2)
+        // 外圈呼吸光晕（越往外越淡）
+        val grow = 3.dp.toPx() + 7.dp.toPx() * t
+        drawRoundRect(
+            Color(0xFF3B82F6).copy(alpha = 0.30f * (1f - t)),
+            topLeft = Offset(-pad - grow, -pad - grow),
+            size = Size(sz.width + grow * 2, sz.height + grow * 2),
+            cornerRadius = CornerRadius(14.dp.toPx() + grow, 14.dp.toPx() + grow),
+            style = Stroke(2.dp.toPx())
+        )
+        // 白底描边：圈在深色效果条上也能看清
+        drawRoundRect(Color(0xF2FFFFFF), topLeft = tl, size = sz, cornerRadius = r, style = Stroke(5.5.dp.toPx()))
+        drawRoundRect(Color(0xFF3B82F6), topLeft = tl, size = sz, cornerRadius = r, style = Stroke(2.5.dp.toPx()))
+        // 右下角手形，随呼吸轻摆（指尖朝上指向控件）
+        val bob = sin(t * 6.283185f) * 3.dp.toPx()
+        drawHandAt(
+            size.width + pad - 10.dp.toPx(),
+            size.height + pad + 2.dp.toPx() + bob,
+            34.dp.toPx() / 100f,
+            true
+        )
     }
 }
 
@@ -170,6 +216,7 @@ fun TutorialOverlay(vm: AppViewModel, onDone: (Boolean) -> Unit) {
     var baseStyle by remember { mutableStateOf("") }
     var basePage by remember { mutableIntStateOf(0) }
     var sampleRequested by remember { mutableStateOf(false) }
+    var sampleLoadingSeen by remember { mutableStateOf(false) }
     val minDragPx = with(LocalDensity.current) { 20.dp.toPx() }
 
     fun complete() { taskDone = true }
@@ -179,6 +226,9 @@ fun TutorialOverlay(vm: AppViewModel, onDone: (Boolean) -> Unit) {
         onDone(skipped)
     }
 
+    // 教程结束 / 被关闭时把引导蓝框全部清掉，不在真实界面上残留
+    DisposableEffect(Unit) { onDispose { TutGuide.reset() } }
+
     BackHandler(enabled = true) { close(true) }
 
     // 进入某一步时的状态复位与真实示例准备
@@ -186,29 +236,63 @@ fun TutorialOverlay(vm: AppViewModel, onDone: (Boolean) -> Unit) {
         taskDone = (step == 7)
         if (step == 4) {
             sampleRequested = true
+            sampleLoadingSeen = false
             baseSel = null
+            TutGuide.findingId = -1
             openTutorialSample(ctx, vm)
         } else if (step == 5) {
             baseStyle = AppPrefs.maskStyle
+            // 目标圆标按当前效果动态选：默认「模糊」，当前本来就是模糊就改成「圆点」，
+            // 否则点一个已经选中的圆标状态不会变化，会卡在这一步。
+            TutGuide.stylePick = when (AppPrefs.maskStyle) {
+                com.neurotracee.pdfmask.core.Mosaic.STYLE_BLUR -> com.neurotracee.pdfmask.core.Mosaic.STYLE_DOTS
+                com.neurotracee.pdfmask.core.Mosaic.STYLE_SMEAR -> com.neurotracee.pdfmask.core.Mosaic.STYLE_BLUR
+                com.neurotracee.pdfmask.core.Mosaic.STYLE_DOTS -> com.neurotracee.pdfmask.core.Mosaic.STYLE_SMEAR
+                else -> com.neurotracee.pdfmask.core.Mosaic.STYLE_BLUR
+            }
         } else if (step == 6) {
             basePage = vm.current
         }
+        TutGuide.target = when {
+            step == 7 -> 0
+            step == 4 -> 4
+            step == 5 -> 5
+            step == 6 -> 7
+            else -> 0
+        }
     }
-    // 第 5 步（索引 4）：在真实示例 PDF 上切换任意一处勾选即完成
-    LaunchedEffect(vm.selected, vm.stage, step) {
-        if (step == 4 && sampleRequested && vm.stage == Stage.READY) {
-            val cur = vm.selected
+    // 第 6 步（索引 5）第 2 下：效果条展开后，蓝框从顶部胶囊挪到条里的「模糊」圆标
+    LaunchedEffect(step, taskDone, TutGuide.styleBarOpen) {
+        if (step == 5 && !taskDone) TutGuide.target = if (TutGuide.styleBarOpen) 6 else 5
+    }
+    // 第 5 步（索引 4）：锁定纸面上第一处已选中的方框，只有切换「这一处」的勾选才算完成
+    LaunchedEffect(step, vm.selected, vm.stage, vm.findings, vm.current) {
+        if (step != 4 || taskDone) return@LaunchedEffect
+        if (vm.stage != Stage.READY) { sampleLoadingSeen = true; return@LaunchedEffect }
+        if (!sampleLoadingSeen) return@LaunchedEffect
+        if (vm.current != 0) { vm.goPage(0); return@LaunchedEffect }
+        if (TutGuide.findingId < 0) {
+            val f = vm.findings.firstOrNull { it.page == vm.current && it.id in vm.selected }
+                ?: vm.findings.firstOrNull { it.page == vm.current }
+            if (f != null) {
+                TutGuide.findingId = f.id
+                baseSel = vm.selected
+            }
+        } else {
             val b = baseSel
-            if (b == null) baseSel = cur else if (cur != b) taskDone = true
+            if (b != null && vm.selected.contains(TutGuide.findingId) != b.contains(TutGuide.findingId)) {
+                taskDone = true
+                TutGuide.target = 0
+            }
         }
     }
     // 第 6 步（索引 5）：换打码效果（圆标条里点选即刻写入 AppPrefs.maskStyle）
     LaunchedEffect(AppPrefs.maskStyle, step) {
-        if (step == 5 && AppPrefs.maskStyle != baseStyle) taskDone = true
+        if (step == 5 && AppPrefs.maskStyle != baseStyle) { taskDone = true; TutGuide.target = 0 }
     }
     // 第 7 步（索引 6）：翻到第 2 页（vm.current 变化）
     LaunchedEffect(vm.current, step) {
-        if (step == 6 && vm.current != basePage) taskDone = true
+        if (step == 6 && vm.current != basePage) { taskDone = true; TutGuide.target = 0 }
     }
     // 跟做完成后稍停片刻自动进入下一步（用户也可直接点「下一步」）
     LaunchedEffect(taskDone, step) {
@@ -221,10 +305,10 @@ fun TutorialOverlay(vm: AppViewModel, onDone: (Boolean) -> Unit) {
 
     val titles = listOf(
         T("欢迎使用新手引导", "Welcome"),
-        T("手势 1：轻点勾选 / 取消", "Gesture 1: tap to select"),
+        T("手势 1：双击取消 / 恢复", "Gesture 1: double-click"),
         T("手势 2：双指缩放查看", "Gesture 2: pinch to zoom"),
         T("手势 3：拖动框选", "Gesture 3: drag to box"),
-        T("上手 1：示例 PDF 点方框", "Practice 1: tap a box"),
+        T("上手 1：双击圈出的方框", "Practice 1: double-click the box"),
         T("上手 2：换打码效果", "Practice 2: mask style"),
         T("上手 3：翻到第 2 页", "Practice 3: go to page 2"),
         T("小技巧与导出", "Tips & export")
@@ -232,19 +316,19 @@ fun TutorialOverlay(vm: AppViewModel, onDone: (Boolean) -> Unit) {
     val descs = listOf(
         T("下面用手形演示 3 个核心手势，再用两页虚构示例 PDF（不含真实信息）带你练一遍。每步亲手跟做后才进下一步；不想学随时点「跳过」。",
           "Hand demos of 3 gestures plus a 2-page fictional sample PDF. Do each action to advance; tap Skip anytime."),
-        T("照着手的样子，轻点下面任意一个红色方框，看它变成选中（深底）状态。正式文档点方框或列表项可勾选/取消。",
-          "Tap any red box in the practice area like the hand."),
+        T("照着手的样子，在上面练习区里「双击」任意一个红色方框（快速点两下）：双击一次 = 取消打码，再双击 = 恢复。正式文档的纸面方框也是双击取消/恢复，列表复选框才是单击。",
+          "Follow the hand: double-click (two quick taps) a red box to unmask it, double-click again to re-mask. Real document boxes work the same way; list checkboxes are single-tap."),
         T("双指按住画面捏合放大或缩小（也可点右下角 −/+）。正式文档双指缩放、两指一起移动平移看四周。",
           "Pinch with two fingers on the pad to zoom (or use −/+). Two-finger move pans the real document."),
         T("用手指照着手在练习区按住拖出一个方框。正式文档长按拖动或单指拖动即可框选漏掉的敏感信息。",
           "Drag your finger to draw a box on the pad. Long-press drag works in the document too."),
-        T(if (vm.stage == Stage.READY || vm.stage == Stage.MASKING) "已载入两页虚构示例 PDF：请在页面上轻点任意方框（或点右侧列表一项）切换勾选。"
-          else "正在载入并本地识别两页虚构示例 PDF，请稍候几秒…",
-          "Sample PDF loaded: tap any box in the document above to toggle it."),
-        T("点上方「像素/模糊」胶囊打开圆标效果条，点选模糊、擦色或圆点；选好后点「完成」。底部工具坞不会被动。",
-          "Tap the top style pill to open the effect bar and pick Blur, Smear or Dots."),
-        T("点底部翻页条的右箭头（页码右侧 › 图标）翻到第 2 页。点中间页码胶囊还能直接跳页。",
-          "Tap the › next arrow in the bottom page bar to go to page 2."),
+        T(if (vm.stage == Stage.READY || vm.stage == Stage.MASKING) "已载入两页虚构示例 PDF：照蓝框和手的位置，在纸面上「双击」圈出的那个方框（快速点两下）= 取消这处打码，再双击 = 恢复。"
+          else "正在载入并本地识别两页虚构示例 PDF，请稍候几秒，看到蓝框后再双击它…",
+          "Sample PDF loaded: double-click the circled box on the page to unmask it (double-click again to re-mask)."),
+        T("照蓝框分两下点：① 先点上方圈出的效果胶囊，打开打码效果条；② 再点效果条里圈出的「" + styleLabelOf(TutGuide.stylePick) + "」圆标。点「完成」收条。",
+          "Two taps, follow the rings: ① tap the circled style pill on top to open the effect bar; ② tap the circled “" + styleLabelOf(TutGuide.stylePick) + "” circle in it. Tap Done to close."),
+        T("点底部翻页条里蓝框圈出的右箭头 ›，翻到第 2 页。点中间页码胶囊也能直接跳页。",
+          "Tap the circled › arrow in the bottom page bar to go to page 2."),
         T("① 双击方框：取消/恢复这一处打码。\n② 右上四角括号钮：进全屏核对（底栏可换效果）。\n③ 右下「生成打码 PDF」导出，原文件永不改动。",
           "1) Double-tap a box to unmask/re-mask. 2) Top-right expand button opens fullscreen. 3) Bottom button exports; original PDF stays untouched.")
     )
@@ -311,9 +395,12 @@ fun TutorialOverlay(vm: AppViewModel, onDone: (Boolean) -> Unit) {
                                     Box(
                                         Modifier
                                             .background(if (on) Color(0xFF334155) else Color(0xFFFFF1F2), RoundedCornerShape(6.dp))
-                                            .clickable {
-                                                pickedBoxes = if (on) pickedBoxes - idx else pickedBoxes + idx
-                                                complete()
+                                            // 正式文档里纸面方框要「双击」才取消/恢复，练习区同样只认双击，避免误导成单击
+                                            .pointerInput(on) {
+                                                detectTapGestures(onDoubleTap = {
+                                                    pickedBoxes = if (on) pickedBoxes - idx else pickedBoxes + idx
+                                                    complete()
+                                                })
                                             }
                                             .padding(horizontal = 9.dp, vertical = 6.dp)
                                     ) {
@@ -377,7 +464,7 @@ fun TutorialOverlay(vm: AppViewModel, onDone: (Boolean) -> Unit) {
                             }
                         }
                         HandDemoOverlay(
-                            mode = when (step) { 2 -> "pinch"; 3 -> "drag"; 7 -> "dbl"; else -> "tap" },
+                            mode = when (step) { 1 -> "dbl"; 2 -> "pinch"; 3 -> "drag"; 7 -> "dbl"; else -> "tap" },
                             modifier = Modifier.matchParentSize()
                         )
                         if (step == 2) {
