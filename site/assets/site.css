@@ -674,6 +674,8 @@ html[data-theme="dark"] .theme-btn .ic-moon{display:block}
   .theme-btn svg{width:clamp(16px,2vw,24px);height:clamp(16px,2vw,24px)}
 }
 
+/* 暗色图片与页面主题同源切换：等图片源换成暗色版并加载好之前先隐藏，避免闪出亮色旧图 */
+html.theme-pending img[data-dark]{visibility:hidden}
 /* ---------- 暗色主题（html[data-theme="dark"]，由 assets/theme.js 设置） ---------- */
 html[data-theme="dark"]{
   color-scheme:dark;

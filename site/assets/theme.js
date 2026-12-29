@@ -35,6 +35,38 @@
       if (img.getAttribute('src') !== next) img.setAttribute('src', next);
     }
   }
+  var waitSeq = 0;
+  function waitImagesAndShow() {
+    var all = document.querySelectorAll('img[data-dark]');
+    if (!all.length) { root.classList.remove('theme-pending'); return; }
+    var list = [];
+    for (var i = 0; i < all.length; i++) {
+      var img = all[i];
+      var isLazy = img.getAttribute('loading') === 'lazy';
+      var nearView = img.getBoundingClientRect && img.getBoundingClientRect().top < (window.innerHeight || 900) + 700;
+      if (!isLazy || img.complete || nearView) list.push(img);
+    }
+    if (!list.length) { root.classList.remove('theme-pending'); return; }
+    var seq = ++waitSeq;
+    var left = list.length;
+    function oneDone() {
+      if (seq !== waitSeq) return;
+      left--;
+      if (left <= 0) root.classList.remove('theme-pending');
+    }
+    for (var j = 0; j < list.length; j++) {
+      (function (im) {
+        if (im.complete) { oneDone(); return; }
+        function h() {
+          im.removeEventListener('load', h);
+          im.removeEventListener('error', h);
+          oneDone();
+        }
+        im.addEventListener('load', h);
+        im.addEventListener('error', h);
+      })(list[j]);
+    }
+  }
   function apply(theme) {
     root.setAttribute('data-theme', theme);
     root.style.colorScheme = theme;
@@ -48,6 +80,7 @@
   }
   function bind() {
     apply(stored() || systemTheme());
+    if (root.classList.contains('theme-pending')) waitImagesAndShow();
     var btns = document.querySelectorAll('[data-theme-toggle]');
     for (var i = 0; i < btns.length; i++) {
       (function (btn) {
@@ -56,15 +89,25 @@
         btn.addEventListener('click', function () {
           var next = current() === 'dark' ? 'light' : 'dark';
           try { localStorage.setItem(KEY, next); } catch (e) {}
+          root.classList.add('theme-pending');
           apply(next);
+          waitImagesAndShow();
         });
       })(btns[i]);
     }
   }
 
-  apply(stored() || systemTheme());
+  var initialTheme = stored() || systemTheme();
+  apply(initialTheme);
+  if (initialTheme === 'dark') root.classList.add('theme-pending');
   if (mq) {
-    var onSysChange = function () { if (!stored()) apply(systemTheme()); };
+    var onSysChange = function () {
+      if (!stored()) {
+        root.classList.add('theme-pending');
+        apply(systemTheme());
+        if (document.readyState !== 'loading') waitImagesAndShow();
+      }
+    };
     if (mq.addEventListener) mq.addEventListener('change', onSysChange);
     else if (mq.addListener) mq.addListener(onSysChange);
   }
