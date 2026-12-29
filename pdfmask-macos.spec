@@ -28,6 +28,7 @@ a = Analysis(
         (os.path.join(ROOT, "assets/ocr/ppocr_keys_v1.txt"), "assets/ocr"),
         (os.path.join(ROOT, "assets/ocr/LICENSE-APACHE-2.0.txt"), "assets/ocr"),
         (os.path.join(ROOT, "assets/ocr/README.md"), "assets/ocr"),
+        (os.path.join(ROOT, "assets/tutorial_sample.pdf"), "assets"),
     ],
     hiddenimports=["onnxruntime.capi._pybind_state", "certifi"],
     hookspath=[],

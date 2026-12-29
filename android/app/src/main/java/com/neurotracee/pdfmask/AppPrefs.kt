@@ -79,6 +79,10 @@ object AppPrefs {
     var hideInstallHint by mutableStateOf(false)
         private set
 
+    /** 新手手势教程是否已看完或跳过：只记一次布尔值，不绑版本号，应用升级后绝不重复自动弹出 */
+    var tutorialDone by mutableStateOf(false)
+        private set
+
     /**
      * 「这台机器默认该走 Gitee 吗」——启动时算一次就固定，之后不再变。
      *
@@ -152,6 +156,7 @@ object AppPrefs {
         maskSurname = p.getBoolean("maskSurname", false)
         maskStyle = Mosaic.normalizeStyle(p.getString("maskStyle", Mosaic.STYLE_PIXEL))
         hideInstallHint = p.getBoolean("hideInstallHint", false)
+        tutorialDone = p.getBoolean("tutorialDone", false)
         updateSource = p.getString("updateSource", "auto").let {
             if (it == "gitee" || it == "cnb" || it == "atomgit" || it == "github") it else "auto"
         }
@@ -257,6 +262,11 @@ object AppPrefs {
     fun updateHideInstallHint(v: Boolean) {
         hideInstallHint = v
         sp?.edit()?.putBoolean("hideInstallHint", v)?.apply()
+    }
+
+    fun updateTutorialDone(v: Boolean) {
+        tutorialDone = v
+        sp?.edit()?.putBoolean("tutorialDone", v)?.apply()
     }
 
     /** 更新源：auto（默认，按环境规则）或强制指定 gitee / cnb / atomgit / github */

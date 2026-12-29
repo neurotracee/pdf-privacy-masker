@@ -78,7 +78,7 @@ from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文�
 APP_NAME = "PDF 隐私打码工具"
 # 版本号统一四段：主.次.修订.小版本（见 CONTRIBUTING.md「版本号规则」）。
 # 越靠右越细：日常修缺陷、改文案就动第四位；第三位留给成体系的新能力（大版本）。
-VERSION = "1.4.13.1"
+VERSION = "1.4.14.0"
 
 # ---- 署名信息（开源后请勿删除，AGPL-3.0 第 5 条要求保留版权声明） ----
 AUTHOR = "项目创作时为初中生"
@@ -228,8 +228,22 @@ DEFAULT_SETTINGS = {
     "replaceMap": {},
     # 自定义映射的作用范围："doc"=仅当前文档 / "global"=以后所有文档
     "replaceScope": "doc",
+    # 新手手势教程：首次安装只自动弹一次，看完或点跳过都会记 True。
+    # 故意不存「看过的版本号」——否则每次升级更新又会弹一遍打扰用户。
+    "tutorialDone": False,
 }
 UPDATE_SOURCES = ("auto", "gitee", "cnb", "atomgit", "github")
+
+
+def _tutorial_sample_path():
+    """内置两页虚构示例 PDF 路径（PyInstaller 单文件会解包到 _MEIPASS）。"""
+    base = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
+    p = os.path.join(base, "assets", "tutorial_sample.pdf")
+    if os.path.isfile(p):
+        return p
+    mac_p = os.path.normpath(os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "Resources", "assets", "tutorial_sample.pdf"))
+    return mac_p if os.path.isfile(mac_p) else p
 
 
 def _L(zh, en):
@@ -7859,6 +7873,7 @@ def _settings_payload(src_path=None):
         "catsOff": list(cfg.get("catsOff") or []),
         "catsRemember": bool(cfg.get("catsRemember")),
         "maskSurname": bool(cfg.get("maskSurname")),
+        "tutorialDone": bool(cfg.get("tutorialDone")),
         "maskStyle": cfg.get("maskStyle") if cfg.get("maskStyle") in MASK_STYLES else "pixel",
         "shortcutAsked": bool(cfg.get("shortcutAsked")),
         "desktopShortcut": bool(cfg.get("desktopShortcut")),
@@ -8766,6 +8781,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if u.path == "/api/open":
                 data = json.loads(self._body() or b"{}")
                 return self._open_path(data.get("path", ""))
+            if u.path == "/api/sample":
+                # 加载软件内置的两页虚构示例 PDF（新手教程跟做专用，路径不来自外部输入）
+                sp = _tutorial_sample_path()
+                if not os.path.isfile(sp):
+                    return self._err(_L("示例文件缺失，请重新安装软件", "Sample PDF missing"), 404)
+                return self._open_path(sp)
             if u.path == "/api/doc":
                 # 批量导入后切回某一份：按 docId 取回识别结果，不重新识别、不动文件
                 data = json.loads(self._body() or b"{}")
@@ -8981,6 +9002,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                      if isinstance(c, str) and c in TYPE_NAME]
                 if "maskSurname" in data:
                     kw["maskSurname"] = bool(data["maskSurname"])
+                if "tutorialDone" in data:
+                    kw["tutorialDone"] = bool(data["tutorialDone"])
                 if data.get("maskStyle") in MASK_STYLES:
                     kw["maskStyle"] = data["maskStyle"]
                 if "catsRemember" in data:

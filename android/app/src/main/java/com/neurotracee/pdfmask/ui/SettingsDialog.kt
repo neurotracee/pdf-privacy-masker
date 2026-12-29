@@ -67,14 +67,15 @@ fun SettingsDialog(
     onClose: () -> Unit,
     onPickSaveDir: () -> Unit,
     onShowAbout: () -> Unit,
-    onShowLogs: () -> Unit
+    onShowLogs: () -> Unit,
+    onOpenTutorial: () -> Unit = {}
 ) {
     Dialog(onDismissRequest = onClose) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surface
         ) {
-            SettingsPanel(onClose, onPickSaveDir, onShowAbout, onShowLogs)
+            SettingsPanel(onClose, onPickSaveDir, onShowAbout, onShowLogs, onOpenTutorial)
         }
     }
 }
@@ -85,7 +86,8 @@ fun SettingsPanel(
     onClose: () -> Unit,
     onPickSaveDir: () -> Unit,
     onShowAbout: () -> Unit,
-    onShowLogs: () -> Unit
+    onShowLogs: () -> Unit,
+    onOpenTutorial: () -> Unit = {}
 ) {
     // 内容比早先多了「版本与更新」，按屏高给个上限，常见机型一屏能看全，小屏仍可滚动
     val maxH = (LocalConfiguration.current.screenHeightDp * 0.88f).dp
@@ -246,6 +248,26 @@ fun SettingsPanel(
             ) {
                 Text(
                     T("运行日志（查看 / 导出）", "App logs (view / export)"),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.weight(1f))
+                Text("›", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Surface(
+            onClick = onOpenTutorial,
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    T("新手教程与手势（带手形演示）", "Gesture tutorial & gestures"),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )

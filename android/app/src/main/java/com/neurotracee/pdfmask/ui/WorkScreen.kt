@@ -52,6 +52,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
@@ -132,6 +133,7 @@ fun WorkScreen(
     onOpenFile: (String) -> Unit,
     onSettings: (() -> Unit)? = null,
     onAbout: (() -> Unit)? = null,
+    onTutorial: () -> Unit = {},
     initialListOpen: Boolean = false,
     testDragAt: Offset? = null
 ) {
@@ -473,7 +475,8 @@ fun WorkScreen(
                 onEffect = { moreOpen = false; vm.loadEffectPreview(); effectOpen = true },
                 onFull = { moreOpen = false; openFullPreview() },
                 onSettings = { moreOpen = false; onSettings?.invoke() },
-                onAbout = { moreOpen = false; onAbout?.invoke() }
+                onAbout = { moreOpen = false; onAbout?.invoke() },
+                onTutorial = { moreOpen = false; onTutorial() }
             )
         }
     }
@@ -659,10 +662,12 @@ private fun MoreSheet(
     onEffect: () -> Unit,
     onFull: () -> Unit,
     onSettings: () -> Unit,
-    onAbout: () -> Unit
+    onAbout: () -> Unit,
+    onTutorial: () -> Unit
 ) {
     val msgReset = T("已恢复到初始状态", "Back to the initial state")
     val msgAlready = T("当前就是初始状态", "Already at the initial state")
+    val sheetCtx = LocalContext.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().clickable(onClick = onDismiss), contentAlignment = Alignment.BottomCenter) {
             Surface(
@@ -670,7 +675,7 @@ private fun MoreSheet(
                 shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
                 color = MaterialTheme.colorScheme.surface, shadowElevation = 16.dp
             ) {
-                Column(Modifier.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 16.dp)) {
+                Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)) {
                     Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).clip(RoundedCornerShape(99.dp))
                         .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)))
                     Spacer(Modifier.height(14.dp))
@@ -679,6 +684,10 @@ private fun MoreSheet(
                     MoreRow(T("手写体增强（实验）", "Handwriting (beta)"), T("可选下载模型，再扫一遍手写内容", "Optional model to catch handwriting")) { onHandwrite() }
                     MoreRow(T("查看效果", "Preview result"), T("真实渲染打码后的成品效果", "Render the masked result")) { onEffect() }
                     MoreRow(T("全屏查看", "Full screen"), T("放大查看当前页，仍可编辑", "View larger, still editable")) { onFull() }
+                    MoreRow(T("新手教程与手势", "Gesture tutorial"), T("带手形演示的分步跟做，不想学可跳过", "Hand-animated tutorial, skippable anytime")) { onTutorial() }
+                    MoreRow(T("打开示例 PDF", "Open sample PDF"), T("两页虚构隐私数据，专门用来练习", "Two-page fictional PDF for practice")) {
+                        openTutorialSample(sheetCtx, vm); onDismiss()
+                    }
                     MoreRow(T("重置到初始状态", "Reset to initial"), T("重新勾选全部、清掉手动框和擦除", "Restore auto result and clear edits")) {
                         val changed = vm.restoreDefaults(); vm.toast(if (changed) msgReset else msgAlready); onDismiss()
                     }

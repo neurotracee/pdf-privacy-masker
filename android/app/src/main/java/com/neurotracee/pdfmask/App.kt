@@ -60,6 +60,7 @@ import com.neurotracee.pdfmask.ui.LeaveConfirmDialog
 import com.neurotracee.pdfmask.ui.GreenTag
 import com.neurotracee.pdfmask.ui.SaveTargetDialog
 import com.neurotracee.pdfmask.ui.SettingsDialog
+import com.neurotracee.pdfmask.ui.TutorialOverlay
 import com.neurotracee.pdfmask.ui.T
 import com.neurotracee.pdfmask.ui.WorkScreen
 import com.neurotracee.pdfmask.ui.rememberFold
@@ -99,6 +100,7 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var showSettings by remember { mutableStateOf(false) }
+    var showTutorial by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showLogs by remember { mutableStateOf(false) }
     // 上次运行疑似崩溃：首次进入时提示去看日志
@@ -298,7 +300,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                     onHandwrite = { showHandwrite = true },
                     onOpenFile = { name -> savedMsg(name) },
                     onSettings = { showSettings = true },
-                    onAbout = { showAbout = true }
+                    onAbout = { showAbout = true },
+                    onTutorial = { showTutorial = true }
                 )
             }
 
@@ -318,6 +321,10 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             onShowLogs = {
                 showSettings = false
                 showLogs = true
+            },
+            onOpenTutorial = {
+                showSettings = false
+                showTutorial = true
             }
         )
     }
@@ -420,6 +427,24 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                 if (AppPrefs.saveTreeUri != null) saveToDefaultDir()
                 else saver.launch(vm.suggestOutName() to null)
             }
+        )
+    }
+
+    // 首次安装自动弹一次新手引导：只要 AppPrefs.tutorialDone 还是 false（没看完也没跳过），
+    // 就引导一次；与版本号无关，以后升级更新绝不重复弹。手动入口在设置与更多菜单。
+    LaunchedEffect(AppPrefs.tutorialDone, showCrashAsk, showSettings, showAbout, showLogs) {
+        if (!AppPrefs.tutorialDone && !showCrashAsk && !showSettings && !showAbout && !showLogs) {
+            kotlinx.coroutines.delay(1400)
+            if (!AppPrefs.tutorialDone && !showCrashAsk && !showSettings && !showAbout && !showLogs) {
+                showTutorial = true
+            }
+        }
+    }
+
+    if (showTutorial) {
+        TutorialOverlay(
+            vm = vm,
+            onDone = { showTutorial = false }
         )
     }
 }

@@ -1267,6 +1267,72 @@ body.fs-mode .canvas-wrap img{box-shadow:0 12px 36px rgba(0,0,0,.45)}
 .oppo-d-wrap .oppo-bar{position:relative;bottom:auto;left:auto;transform:none;pointer-events:auto;margin:0}
 .toast{bottom:118px}
 
+/* ---------- 新手手势引导（非模态浮层，不挡真实预览操作） ---------- */
+#tutRoot { position: fixed; inset: 0; pointer-events: none; z-index: 90; }
+#tutCard {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+  width: min(450px, calc(100vw - 20px)); max-height: min(600px, calc(100vh - 120px));
+  overflow-y: auto; pointer-events: auto; background: var(--panel, #fff);
+  color: var(--ink, #1f2937); border: 1px solid #cbd8ee; border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, .22), 0 0 0 3px rgba(47,107,255,.08);
+  padding: 12px 14px; box-sizing: border-box;
+}
+body.fs-mode #tutCard { bottom: 70px; }
+.tut-top { display: flex; align-items: center; gap: 8px; }
+.tut-pill { background: #eaf1ff; color: #2563eb; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.tut-title { font-size: 14px; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tut-skip { border: 0; background: transparent; color: var(--ink2, #64748b); font-size: 12px; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+.tut-skip:hover { background: rgba(100,116,139,.12); color: #dc2626; }
+.tut-bar { height: 3px; background: #e8eef8; border-radius: 4px; margin: 8px 0; overflow: hidden; }
+.tut-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #2f6bff, #22c55e); transition: width .25s; }
+#tutStage {
+  position: relative; height: 118px; border: 1px dashed #b9c9e8; border-radius: 10px;
+  background: #f5f8fd; overflow: hidden; touch-action: none; user-select: none;
+  display: flex; align-items: center; justify-content: center;
+}
+#tutStage.compact { height: 76px; }
+.tut-box { display: inline-block; padding: 4px 10px; border: 1.5px solid #ef4444; background: #fff1f2; border-radius: 5px; font-size: 12px; color: #991b1b; cursor: pointer; transition: all .15s; user-select: none; }
+.tut-box.picked { background: #334155; color: #fff; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,.25); }
+.tut-mini-btn { background: #2f6bff; color: #fff; border: 0; border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tut-mini-btn.ok { background: #16a34a; }
+.tut-zoom-doc { background: #fff; border: 1px solid #d7dfee; border-radius: 6px; padding: 8px 14px; font-size: 11px; color: #475569; width: 150px; line-height: 1.7; box-shadow: 0 2px 6px rgba(15,23,42,.06); transition: transform .08s; }
+.tut-zoom-btns { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 4px; }
+.tut-zoom-btns button { width: 26px; height: 24px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; font-size: 14px; cursor: pointer; line-height: 1; }
+.tut-hand { position: absolute; width: 38px; height: 38px; left: 0; top: 0; pointer-events: none; z-index: 5; filter: drop-shadow(0 3px 4px rgba(15,23,42,.25)); }
+.tut-hand.h1 { animation: tutMoveTap 2.2s ease-in-out infinite; }
+.tut-hand.hdrag { animation: tutMoveDrag 2.4s ease-in-out infinite; }
+.tut-hand.hpinch-l { animation: tutPinchL 2.2s ease-in-out infinite; }
+.tut-hand.hpinch-r { animation: tutPinchR 2.2s ease-in-out infinite; }
+.tut-hand.hdbl { animation: tutDblTap 2s ease-in-out infinite; }
+.tut-ring { position: absolute; width: 26px; height: 26px; border: 2px solid #2f6bff; border-radius: 50%; pointer-events: none; z-index: 4; animation: tutRing 2.2s ease-out infinite; opacity: 0; }
+@keyframes tutMoveTap { 0%,100%{ transform: translate(210px, 68px) scale(1);} 35%{ transform: translate(196px, 52px) scale(.88);} 55%{ transform: translate(196px, 52px) scale(1);} }
+@keyframes tutRing { 0%,30%{ opacity:0; transform: translate(200px,56px) scale(.4);} 45%{ opacity:.8;} 75%,100%{ opacity:0; transform: translate(200px,56px) scale(1.9);} }
+@keyframes tutMoveDrag { 0%,15%{ transform: translate(90px, 26px);} 65%,80%{ transform: translate(210px, 76px);} 100%{ transform: translate(90px, 26px);} }
+@keyframes tutPinchL { 0%,100%{ transform: translate(135px, 38px);} 50%{ transform: translate(85px, 38px);} }
+@keyframes tutPinchR { 0%,100%{ transform: translate(240px, 72px);} 50%{ transform: translate(295px, 72px);} }
+@keyframes tutDblTap { 0%,100%{ transform: translate(195px, 56px) scale(1);} 20%{ transform: translate(195px, 56px) scale(.85);} 30%{ transform: translate(195px, 56px) scale(1);} 42%{ transform: translate(195px, 56px) scale(.85);} 55%{ transform: translate(195px, 56px) scale(1);} }
+.tut-live-rect { position: absolute; border: 1.5px dashed #2563eb; background: rgba(47,107,255,.12); pointer-events: none; }
+.tut-desc { font-size: 12.5px; line-height: 1.55; margin: 8px 0 4px; color: var(--ink, #1f2937); }
+.tut-hint { font-size: 11.5px; min-height: 18px; color: #64748b; margin-bottom: 8px; }
+.tut-hint.ok { color: #16a34a; font-weight: 700; }
+.tut-foot { display: flex; align-items: center; gap: 8px; }
+.tut-foot .grow { flex: 1; }
+.tut-prev { border: 0; background: transparent; color: #64748b; font-size: 12px; cursor: pointer; padding: 6px 8px; }
+#tutRealTag { position: fixed; top: 108px; left: 50%; transform: translateX(-50%); background: #1d4ed8; color: #fff; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px; box-shadow: 0 6px 18px rgba(29,78,216,.3); z-index: 89; pointer-events: none; }
+#tutCard.tut-strip { top: 118px; right: 14px; left: auto; bottom: auto; transform: none; width: 282px; padding: 10px 12px; }
+#tutCard.tut-strip #tutStage { display: none !important; }
+#tutCard.tut-strip .tut-bar { margin: 5px 0; }
+#tutCard.tut-strip .tut-desc { font-size: 12px; margin: 4px 0 2px; }
+#tutCard.tut-strip .tut-hint { margin-bottom: 4px; min-height: 15px; }
+@media (max-width: 760px) {
+  #tutCard.tut-strip { top: 58px; left: 8px; right: 8px; width: auto; padding: 8px 10px; }
+  #tutCard.tut-strip .tut-prev { display: none; }
+}
+  #tutCard { bottom: 8px; padding: 10px 12px; max-height: 52vh; }
+  #tutStage { height: 92px; }
+  #tutStage.compact { height: 58px; }
+  .tut-desc { font-size: 12px; margin: 6px 0 3px; }
+}
 </style>
 </head>
 <body>
@@ -1302,6 +1368,10 @@ body.fs-mode .canvas-wrap img{box-shadow:0 12px 36px rgba(0,0,0,.45)}
         <h2>把 PDF 拖到这里</h2>
         <p>自动识别手机号、身份证号、银行卡号、邮箱、姓名、座机、地址、出生日期、性别年龄</p>
         <button class="btn primary" id="pickBtn">选择 PDF 文件</button>
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn" id="tutDropBtn" type="button">新手引导（手形演示）</button>
+          <button class="btn ghost" id="sampleDropBtn" type="button">打开两页示例 PDF</button>
+        </div>
         <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple hidden>
       </div>
       <div class="tips">
@@ -1482,8 +1552,10 @@ body.fs-mode .canvas-wrap img{box-shadow:0 12px 36px rgba(0,0,0,.45)}
     <div class="act-right-like">
       <button class="btn" id="pageExportBtn">按页导出</button>
       <button class="btn" id="moreBtn">更多 ▾</button>
-      <div class="more-pop" id="morePop" hidden>
+      <div class="more-pop" id="morePop" hidden style="max-height:72vh;overflow-y:auto">
         <button class="menu-item" id="mReset"><span class="menu-item-ic">↺</span><span><div class="menu-item-txt">重置到初始状态</div><div class="menu-item-sub">恢复软件自动打码完成那一刻</div></span></button>
+        <button class="menu-item" id="mTut"><span class="menu-item-ic">☝</span><span><div class="menu-item-txt">新手教程与手势</div><div class="menu-item-sub">带手形动画的分步跟做，不想学可随时跳过</div></span></button>
+        <button class="menu-item" id="mSample"><span class="menu-item-ic">▤</span><span><div class="menu-item-txt">打开示例 PDF</div><div class="menu-item-sub">两页虚构隐私数据，放心练习不碰真资料</div></span></button>
         <button class="menu-item" id="mBack"><span class="menu-item-ic">⇄</span><span><div class="menu-item-txt">重新选择文件</div><div class="menu-item-sub">换一份 PDF 继续处理</div></span></button>
         <button class="menu-item" id="mHw"><span class="menu-item-ic">✎</span><span><div class="menu-item-txt">手写体增强（实验）</div><div class="menu-item-sub">可选下载模型，再扫一遍手写内容</div></span></button>
       </div>
@@ -1492,6 +1564,25 @@ body.fs-mode .canvas-wrap img{box-shadow:0 12px 36px rgba(0,0,0,.45)}
   </div>
 </div>
 
+<div id="tutRoot" hidden>
+  <div id="tutRealTag" hidden></div>
+  <div id="tutCard" role="region" aria-label="新手教程">
+    <div class="tut-top">
+      <span class="tut-pill" id="tutPill">第 1 / 8 步</span>
+      <div class="tut-title" id="tutTitle">新手引导</div>
+      <button class="tut-skip" id="tutSkip" type="button">跳过</button>
+    </div>
+    <div class="tut-bar"><i id="tutBarFill" style="width:12%"></i></div>
+    <div id="tutStage"></div>
+    <div class="tut-desc" id="tutDesc"></div>
+    <div class="tut-hint" id="tutHint"></div>
+    <div class="tut-foot">
+      <button class="tut-prev" id="tutPrev" type="button">上一步</button>
+      <span class="grow"></span>
+      <button class="btn primary" id="tutNext" type="button" disabled>下一步</button>
+    </div>
+  </div>
+</div>
 <button id="resetBtn" hidden></button><button id="backBtn" hidden></button><button id="hwBtn" hidden></button>
 <div class="overlay" id="overlay" hidden>
   <div class="jobp" id="jobPanel">
@@ -1571,7 +1662,9 @@ body.fs-mode .canvas-wrap img{box-shadow:0 12px 36px rgba(0,0,0,.45)}
       <div class="thanks-cap">点下面的按钮保存这张码</div>
       <div class="thanks-save-row"><button class="btn" id="thanksSave">保存赞赏码</button></div>
     </div>
-    <div class="about-actions">
+    <div class="about-actions" style="flex-wrap:wrap">
+      <button class="btn" id="aboutTutBtn">新手教程与手势</button>
+      <button class="btn" id="aboutSampleBtn">示例 PDF</button>
       <button class="btn" id="aboutLicBtn">第三方开源组件与许可</button>
       <button class="btn" id="aboutLogBtn">查看运行日志</button>
       <button class="btn primary" id="aboutOk">知道了</button>
@@ -5231,6 +5324,283 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
   if($('workView')) obs.observe($('workView'),{attributes:true,attributeFilter:['hidden']});
   window.addEventListener('resize', ()=>{ if(!document.body.classList.contains('fs-mode')) { /* 保持用户缩放 */ } });
   setInterval(()=>{ const st=$('sumTotal'); if(st && S && S.findings) st.textContent=S.findings.length; },300);
+})();
+
+/* ===== 新手手势教程（手形动画 + 亲手跟做 + 只首次自动弹一次） ===== */
+(function(){
+  const HAND_SVG = '<svg viewBox="0 0 24 24" width="38" height="38" fill="none"><path d="M9 11.5V4.6a1.5 1.5 0 0 1 3 0v5.4m0-1.6a1.5 1.5 0 0 1 3 0V11m0-1.2a1.5 1.5 0 0 1 3 0v4.7c0 3.4-2.4 6-6 6h-1.4c-2.3 0-3.8-1-5-2.8l-2.4-3.6a1.55 1.55 0 0 1 2.5-1.85L9 14.2" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const STEPS = [
+    {key:'start', zh:'欢迎使用新手引导', en:'Welcome to the guide'},
+    {key:'tap', zh:'手势 1：轻点勾选 / 取消', en:'Gesture 1: tap to select'},
+    {key:'pinch', zh:'手势 2：缩放查看', en:'Gesture 2: zoom'},
+    {key:'box', zh:'手势 3：拖动框选', en:'Gesture 3: drag to box'},
+    {key:'realTap', zh:'上手 1：轻点方框', en:'Practice 1: tap a box'},
+    {key:'realStyle', zh:'上手 2：换打码效果', en:'Practice 2: mask style'},
+    {key:'realPage', zh:'上手 3：翻到第 2 页', en:'Practice 3: page 2'},
+    {key:'finish', zh:'最后两个小技巧与导出', en:'Last tips & export'}
+  ];
+  const TUT = {open:false, step:0, done:false, poller:null, timer:null, baseZ:1, z:1, pts:{}, lastDist:0, loadedSample:false, baseline:null, autoStarted:false};
+  const root = $('tutRoot'), stage = $('tutStage'), desc = $('tutDesc'), hint = $('tutHint'),
+        nextBtn = $('tutNext'), prevBtn = $('tutPrev'), realTag = $('tutRealTag'), tutCard = $('tutCard');
+
+  function clearTimers(){
+    if(TUT.poller){ clearInterval(TUT.poller); TUT.poller = null; }
+    if(TUT.timer){ clearTimeout(TUT.timer); TUT.timer = null; }
+  }
+  function markDone(){
+    CFG.tutorialDone = true;
+    try{ localStorage.setItem('pdfmask_tutorial_done', '1'); }catch(e){}
+    api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({tutorialDone:true})}).catch(()=>{});
+  }
+  function closeTut(skipped){
+    clearTimers();
+    TUT.open = false;
+    root.hidden = true;
+    realTag.hidden = true;
+    markDone();
+    toast(skipped
+      ? T('已跳过引导，以后升级也不会自动弹出；想重看可在「更多」或「关于」里点开', 'Tutorial skipped. Replay anytime from More or About.')
+      : T('引导完成！示例 PDF 可以继续随便练习，看完或跳过都不会再自动弹', 'Tutorial done! You can keep practicing on the sample PDF.'), false);
+  }
+  function completeStep(){
+    if(TUT.done) return;
+    TUT.done = true;
+    if(TUT.poller){ clearInterval(TUT.poller); TUT.poller = null; }
+    hint.className = 'tut-hint ok';
+    hint.textContent = T('✓ 跟做完成！即将进入下一步…（也可直接点「下一步」）', '✓ Done! Moving to next step…');
+    nextBtn.disabled = false;
+    TUT.timer = setTimeout(()=>{
+      TUT.timer = null;
+      if(TUT.open && TUT.step < STEPS.length - 1) enterStep(TUT.step + 1);
+    }, 1000);
+  }
+  async function loadSampleDoc(force){
+    if(TUT.loadingSample) return false;
+    if(!force && TUT.loadedSample && S.docId) return true;
+    TUT.loadingSample = true;
+    hint.className = 'tut-hint';
+    hint.textContent = T('正在载入两页虚构示例 PDF 并本地识别…', 'Loading 2-page sample PDF…');
+    try{
+      const d = await api('/api/sample', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+      applyDoc(d);
+      TUT.loadedSample = true;
+      return true;
+    }catch(e){
+      toast(T('载入示例失败：', 'Failed to load sample: ') + (e.message || e), true);
+      return false;
+    }finally{ TUT.loadingSample = false; }
+  }
+  function selSig(){
+    return Array.from(S.sel || new Set()).slice().sort().join(',');
+  }
+
+  function bindStartStage(){
+    stage.innerHTML = '<button class="tut-mini-btn" id="tutMiniBtn" type="button">点我试一下</button>'
+      + '<div class="tut-ring"></div><div class="tut-hand h1">' + HAND_SVG + '</div>';
+    $('tutMiniBtn').addEventListener('click', function(){
+      this.classList.add('ok'); this.textContent = '✓ 很好！';
+      completeStep();
+    });
+    desc.textContent = T('接下来我用手形演示教你 3 个手势，并在两页示例 PDF（全是虚构信息）上带你亲手练一遍。每一步亲手跟做后才会进入下一步；不想学随时点右上角「跳过」。',
+      'A hand icon will demo 3 gestures, then we practice on a 2-page fictional sample PDF. Do each step yourself to advance; tap Skip anytime.');
+  }
+  function bindTapStage(){
+    stage.innerHTML = '<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:0 12px">'
+      + '<span class="tut-box" data-p="0">138****1234</span><span class="tut-box" data-p="1">张*</span><span class="tut-box" data-p="2">1101********0011</span></div>'
+      + '<div class="tut-ring"></div><div class="tut-hand h1" style="animation-name:tutMoveTap"></div>';
+    stage.querySelectorAll('.tut-box').forEach(b=>b.addEventListener('click', ()=>{
+      b.classList.toggle('picked');
+      completeStep();
+    }));
+    desc.textContent = T('照着手的样子，在上面练习区里轻点任意一个红色方框，看它变成选中状态。正式文档里也是点方框或左侧列表勾选框来勾选/取消。',
+      'Tap any red box in the practice area like the hand shows. In real documents, tap a box or its list checkbox to select/unselect.');
+  }
+  function bindPinchStage(){
+    TUT.z = 1; TUT.pts = {}; TUT.lastDist = 0;
+    stage.style.display = 'block';
+    stage.innerHTML = '<div class="tut-zoom-doc" id="tutZoomDoc" style="margin:18px auto 0">'
+      + '<b>练习页</b><br>138 1234 5678<br>双指捏合或滚轮缩放<br><br>看这里变大变小</div>'
+      + '<div class="tut-hand hpinch-l">' + HAND_SVG + '</div><div class="tut-hand hpinch-r">' + HAND_SVG + '</div>'
+      + '<div class="tut-zoom-btns"><button id="tutZmOut" type="button">−</button><button id="tutZmIn" type="button">+</button></div>';
+    const doc = $('tutZoomDoc');
+    const applyZ = nz => {
+      TUT.z = Math.max(0.55, Math.min(2.2, nz));
+      doc.style.transform = 'scale(' + TUT.z.toFixed(2) + ')';
+      if(Math.abs(TUT.z - 1) >= 0.15) completeStep();
+    };
+    stage.onwheel = e => { e.preventDefault(); applyZ(TUT.z * (e.deltaY < 0 ? 1.2 : 0.82)); };
+    $('tutZmIn').addEventListener('click', ()=>applyZ(TUT.z + 0.25));
+    $('tutZmOut').addEventListener('click', ()=>applyZ(TUT.z - 0.25));
+    stage.addEventListener('pointerdown', e=>{ TUT.pts[e.pointerId] = {x:e.clientX, y:e.clientY}; });
+    stage.addEventListener('pointermove', e=>{
+      if(!TUT.pts[e.pointerId]) return;
+      TUT.pts[e.pointerId] = {x:e.clientX, y:e.clientY};
+      const ids = Object.keys(TUT.pts);
+      if(ids.length >= 2){
+        const a = TUT.pts[ids[0]], b = TUT.pts[ids[1]];
+        const d = Math.hypot(a.x-b.x, a.y-b.y);
+        if(TUT.lastDist > 0) applyZ(TUT.z * (d / TUT.lastDist));
+        TUT.lastDist = d;
+      }
+    });
+    const up = e=>{ delete TUT.pts[e.pointerId]; if(Object.keys(TUT.pts).length < 2) TUT.lastDist = 0; };
+    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+    desc.textContent = T('双指捏合可放大/缩小，两指一起移动可看四周。电脑上用触摸板双指（或 Ctrl+滚轮）；也可以直接把鼠标放练习区滚轮缩放，或点右下角 −/+。',
+      'Pinch with two fingers to zoom, or two-finger pan. On desktop use trackpad pinch / Ctrl+wheel / mouse wheel over this area, or −/+ buttons.');
+  }
+  function bindBoxStage(){
+    stage.style.display = 'block';
+    stage.innerHTML = '<div style="position:absolute;left:26px;top:24px;color:#475569;font-size:12px;line-height:1.9">收货人：王小明<br>电话：13900001111</div>'
+      + '<div class="tut-hand hdrag">' + HAND_SVG + '</div>';
+    let stPt = null, live = null;
+    stage.addEventListener('pointerdown', e=>{
+      const r = stage.getBoundingClientRect();
+      stPt = {x:e.clientX - r.left, y:e.clientY - r.top};
+      live = document.createElement('div'); live.className = 'tut-live-rect';
+      stage.appendChild(live);
+      try{ stage.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    stage.addEventListener('pointermove', e=>{
+      if(!stPt || !live) return;
+      const r = stage.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      live.style.left = Math.min(stPt.x, x) + 'px'; live.style.top = Math.min(stPt.y, y) + 'px';
+      live.style.width = Math.abs(x - stPt.x) + 'px'; live.style.height = Math.abs(y - stPt.y) + 'px';
+    });
+    const endDrag = e=>{
+      if(!stPt) return;
+      const r = stage.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      const w = Math.abs(x - stPt.x), h = Math.abs(y - stPt.y);
+      if(live){ live.remove(); live = null; }
+      if(w >= 36 && h >= 14){
+        const b = document.createElement('div'); b.className = 'tut-box picked';
+        b.style.position = 'absolute'; b.style.left = Math.min(stPt.x, x) + 'px'; b.style.top = Math.min(stPt.y, y) + 'px';
+        b.style.width = w + 'px'; b.style.height = h + 'px'; b.style.padding = '0';
+        stage.appendChild(b);
+        completeStep();
+      }
+      stPt = null;
+    };
+    stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', ()=>{ if(live){live.remove(); live=null;} stPt=null; });
+    desc.textContent = T('识别漏掉的内容时，照着手的样子在练习区按住拖出一个方框（约一截文字大小）。正式文档里底部「框选」模式下拖画；长按再拖也可以。',
+      'Drag across the practice area to draw a box like the hand. In real documents use Box mode (or long-press drag).');
+  }
+
+  async function enterStep(i){
+    clearTimers();
+    TUT.step = i; TUT.done = false;
+    const st = STEPS[i];
+    $('tutPill').textContent = T('第 ' + (i+1) + ' / ' + STEPS.length + ' 步', 'Step ' + (i+1) + ' of ' + STEPS.length);
+    $('tutTitle').textContent = T(st.zh, st.en);
+    $('tutBarFill').style.width = Math.round(((i+1)/STEPS.length)*100) + '%';
+    prevBtn.style.visibility = i === 0 ? 'hidden' : 'visible';
+    nextBtn.disabled = false;
+    nextBtn.textContent = (i === STEPS.length - 1) ? T('完成引导', 'Finish') : T('下一步', 'Next');
+    stage.className = ''; stage.style.display = 'flex'; stage.onwheel = null;
+    hint.className = 'tut-hint'; hint.textContent = T('完成本步动作后自动进入下一步；点「跳过」直接结束并不再弹出。', 'Do the step to continue automatically. Skip exits anytime.');
+    realTag.hidden = true;
+    tutCard.classList.toggle('tut-strip', i === 4 || i === 5 || i === 6);
+
+    if(i === 0){ nextBtn.disabled = true; bindStartStage(); }
+    else if(i === 1){ nextBtn.disabled = true; bindTapStage(); }
+    else if(i === 2){ nextBtn.disabled = true; bindPinchStage(); }
+    else if(i === 3){ nextBtn.disabled = true; bindBoxStage(); }
+    else if(i === 4){
+      stage.classList.add('compact');
+      stage.innerHTML = '<span class="tut-box">138****1234</span><div class="tut-hand h1">' + HAND_SVG + '</div>';
+      desc.textContent = T('已为你打开两页虚构示例 PDF。请点下方预览里的任意方框，或在侧边列表勾掉/勾上一处复选框。',
+        'Loaded the 2-page fictional sample. Tap a box below (or toggle a checkbox in the side list).');
+      nextBtn.disabled = true;
+      const ok = await loadSampleDoc(false);
+      if(!ok){ hint.textContent = T('示例载入未成功，可点下方「下一步」重试或点跳过。', 'Sample failed to load. Click Next to retry or Skip.'); nextBtn.disabled = false; return; }
+      TUT.baseline = selSig();
+      hint.className = 'tut-hint';
+      hint.textContent = T('请动手点一个方框试试（未完成前「下一步」锁定）', 'Tap a box to unlock Next');
+      TUT.poller = setInterval(()=>{ if(selSig() !== TUT.baseline) completeStep(); }, 350);
+    }
+    else if(i === 5){
+      stage.classList.add('compact');
+      stage.innerHTML = '<span style="background:#2f6bff;color:#fff;border-radius:99px;padding:4px 12px;font-size:12px">像素 ▾</span><div class="tut-hand h1">' + HAND_SVG + '</div>';
+      desc.textContent = T('点顶部「像素」效果胶囊或底部最右侧「圆点」胶囊，切换成模糊、擦色或圆点看看效果。',
+        'Tap the top style pill or bottom-right effect pill to try Blur, Smear or Dots.');
+      nextBtn.disabled = true;
+      const baseStyle = S.maskStyle || 'pixel';
+      TUT.poller = setInterval(()=>{ if((S.maskStyle || 'pixel') !== baseStyle) completeStep(); }, 350);
+    }
+    else if(i === 6){
+      stage.classList.add('compact');
+      stage.innerHTML = '<span style="font-size:13px;color:#334155;font-weight:600">‹ 1 / 2 ›</span><div class="tut-hand h1">' + HAND_SVG + '</div>';
+      desc.textContent = T('示例共 2 页：点底部翻页条的「›」右箭头（或按键盘右方向键）翻到第 2 页。',
+        'Sample has 2 pages: tap the › arrow in the bottom page bar (or Right arrow key).');
+      nextBtn.disabled = true;
+      const basePage = S.page || 0;
+      TUT.poller = setInterval(()=>{ if((S.page || 0) !== basePage) completeStep(); }, 350);
+    }
+    else {
+      stage.classList.add('compact');
+      stage.innerHTML = '<span class="tut-box picked" style="text-decoration:line-through">双击取消</span><div class="tut-hand hdbl">' + HAND_SVG + '</div>';
+      hint.textContent = T('看完点「完成引导」，以后不会再自动弹出；入口保留在「更多」「关于」和首页。', 'Click Finish — never auto-pops again.');
+      desc.textContent = T('1) 双击方框：取消/恢复该处打码（橡皮模式下双击撤销最后一笔）。\n2) 右上角方框放大按钮：进全屏核对，Esc 退出。\n3) 底部「效果预览」：看打码后真实效果；右下角「生成打码 PDF」正式导出（原文件永不改动）。',
+        '1) Double-click a box to unmask/re-mask it. 2) Fullscreen button top-right (Esc to exit). 3) Preview toggle shows real masked result; "Mask PDF" bottom-right exports without modifying the original.');
+      desc.style.whiteSpace = 'pre-line';
+    }
+    if(i !== STEPS.length - 1) desc.style.whiteSpace = '';
+  }
+
+  function openTutorial(){
+    $('aboutMask').hidden = true;
+    $('hintTopPop') && ($('hintTopPop').hidden = true);
+    TUT.open = true;
+    root.hidden = false;
+    enterStep(0);
+  }
+
+  nextBtn.addEventListener('click', ()=>{
+    if(!TUT.done && (TUT.step === 4 || TUT.step === 5 || TUT.step === 6)){
+      enterStep(TUT.step);
+      return;
+    }
+    clearTimers();
+    if(TUT.step >= STEPS.length - 1){ closeTut(false); return; }
+    enterStep(TUT.step + 1);
+  });
+  prevBtn.addEventListener('click', ()=>{
+    clearTimers();
+    enterStep(Math.max(0, TUT.step - 1));
+  });
+  $('tutSkip').addEventListener('click', ()=>closeTut(true));
+
+  if($('tutDropBtn')) $('tutDropBtn').addEventListener('click', openTutorial);
+  if($('aboutTutBtn')) $('aboutTutBtn').addEventListener('click', openTutorial);
+  if($('mTut')) $('mTut').addEventListener('click', ()=>{ $('morePop').hidden = true; openTutorial(); });
+  const openSampleOnly = async ()=>{
+    if(await loadSampleDoc(true)) toast(T('已打开两页示例 PDF（全部为虚构数据），随便练！', 'Opened 2-page sample PDF (all fictional). Have fun!'));
+  };
+  if($('sampleDropBtn')) $('sampleDropBtn').addEventListener('click', openSampleOnly);
+  if($('aboutSampleBtn')) $('aboutSampleBtn').addEventListener('click', ()=>{ $('aboutMask').hidden = true; openSampleOnly(); });
+  if($('mSample')) $('mSample').addEventListener('click', ()=>{ $('morePop').hidden = true; openSampleOnly(); });
+
+  // 首次安装只自动弹这一次：看完或点跳过都会把 tutorialDone=true 写进设置文件（localStorage 兜底）。
+  // 以后升级更新版本号变化也不会再弹；若启动时有其他弹窗（快捷方式/更新）先等它们关掉再弹。
+  function maybeAutoTut(){
+    let lsDone = false;
+    try{ lsDone = localStorage.getItem('pdfmask_tutorial_done') === '1'; }catch(e){}
+    if((CFG && CFG.tutorialDone) || lsDone || TUT.autoStarted) return;
+    let tries = 0;
+    const iv = setInterval(()=>{
+      tries++;
+      if(TUT.autoStarted || (CFG && CFG.tutorialDone)){ clearInterval(iv); return; }
+      const busy = ['scMask','autoUpdMask','aboutMask','saveMask','setMask','styleMask'].some(id=>{ const el=$(id); return el && !el.hidden; });
+      if(!busy && document.visibilityState !== 'hidden'){
+        clearInterval(iv);
+        TUT.autoStarted = true;
+        openTutorial();
+      }else if(tries > 40){ clearInterval(iv); }
+    }, 1500);
+  }
+  setTimeout(maybeAutoTut, 1800);
 })();
 </script>
 </body>
