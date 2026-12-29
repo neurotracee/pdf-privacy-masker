@@ -1,6 +1,6 @@
-# 1.4.14.0（2026-12-29）
+# 1.4.13.2（2026-12-29）
 
-**中文** | [English](#14140)
+**中文** | [English](#14132)
 
 更新级别：建议（新增带手形演示的全端新手引导与两页示例 PDF）
 
@@ -24,21 +24,21 @@
 
 - 两页示例 PDF（`assets/tutorial_sample.pdf`，约 15 KB）已打入 Windows 便携 exe、微软商店 MSIX、Linux AppImage、macOS 便携包（Apple Silicon / Intel）和 Android APK（APK 内置 assets，不联网下载）。
 - Linux AppImage 继续只由 GitHub CI（ubuntu-22.04）从 tag 干净源码构建；Gitee 附件策略优化为「只完整保留最新一版六包」，配合 1 GB 附件配额自动清理与 3 线程并发上传，避免旧版附件占满配额导致新版只传上去一部分或卡住。
-- Windows 便携 exe、微软商店 MSIX（1.4.1400.0）、Linux AppImage、Android APK、WinGet 清单与 macOS 便携包统一为 1.4.14.0。
+- Windows 便携 exe、微软商店 MSIX（1.4.1302.0）、Linux AppImage、Android APK、WinGet 清单与 macOS 便携包统一为 1.4.13.2。
 
 ## 安装包与校验
 
-- Windows 便携版：`PDFPrivacyMasker-1.4.14.0.exe`
-- Windows 商店包：`PDFPrivacyMasker_1.4.1400.0_x64.msix`
-- Linux：`PDFPrivacyMasker-1.4.14.0-x86_64.AppImage`
-- Android：`PDFPrivacyMasker-1.4.14.0-arm64.apk`
-- macOS（Apple Silicon）：`PDFPrivacyMasker-1.4.14.0-macos-arm64.zip`
-- macOS（Intel）：`PDFPrivacyMasker-1.4.14.0-macos-x64.zip`
+- Windows 便携版：`PDFPrivacyMasker-1.4.13.2.exe`
+- Windows 商店包：`PDFPrivacyMasker_1.4.1302.0_x64.msix`
+- Linux：`PDFPrivacyMasker-1.4.13.2-x86_64.AppImage`
+- Android：`PDFPrivacyMasker-1.4.13.2-arm64.apk`
+- macOS（Apple Silicon）：`PDFPrivacyMasker-1.4.13.2-macos-arm64.zip`
+- macOS（Intel）：`PDFPrivacyMasker-1.4.13.2-macos-x64.zip`
 - 校验值：`SHA256SUMS.txt`（Linux 另有 `SHA256SUMS-linux.txt`）
 
 ---
 
-<a id="14140"></a>
+<a id="14132"></a>
 # Release Notes
 
 Update level: recommended (adds hand-animated, follow-along gesture tutorial and a two-page sample PDF on all platforms)
@@ -63,16 +63,16 @@ Update level: recommended (adds hand-animated, follow-along gesture tutorial and
 
 - The bundled sample PDF (`assets/tutorial_sample.pdf`, ~15 KB) is packaged into Windows exe, Store MSIX, Linux AppImage, both macOS zips and Android APK (built-in assets, no network fetch).
 - Linux AppImage is built solely by GitHub CI on Ubuntu 22.04 from the clean tag; Gitee sync now keeps full 6-package attachments for the latest release only (within Gitee's 1 GB cap), auto-pruning old assets and uploading with 3 parallel threads to prevent partial uploads.
-- Windows portable exe, Microsoft Store MSIX (1.4.1400.0), Linux AppImage, Android APK, WinGet manifests and macOS packages are all aligned at 1.4.14.0.
+- Windows portable exe, Microsoft Store MSIX (1.4.1302.0), Linux AppImage, Android APK, WinGet manifests and macOS packages are all aligned at 1.4.13.2.
 
 ## Packages and checksums
 
-- Windows portable: `PDFPrivacyMasker-1.4.14.0.exe`
-- Windows Store package: `PDFPrivacyMasker_1.4.1400.0_x64.msix`
-- Linux: `PDFPrivacyMasker-1.4.14.0-x86_64.AppImage`
-- Android: `PDFPrivacyMasker-1.4.14.0-arm64.apk`
-- macOS (Apple Silicon): `PDFPrivacyMasker-1.4.14.0-macos-arm64.zip`
-- macOS (Intel): `PDFPrivacyMasker-1.4.14.0-macos-x64.zip`
+- Windows portable: `PDFPrivacyMasker-1.4.13.2.exe`
+- Windows Store package: `PDFPrivacyMasker_1.4.1302.0_x64.msix`
+- Linux: `PDFPrivacyMasker-1.4.13.2-x86_64.AppImage`
+- Android: `PDFPrivacyMasker-1.4.13.2-arm64.apk`
+- macOS (Apple Silicon): `PDFPrivacyMasker-1.4.13.2-macos-arm64.zip`
+- macOS (Intel): `PDFPrivacyMasker-1.4.13.2-macos-x64.zip`
 - Checksums: `SHA256SUMS.txt` (plus `SHA256SUMS-linux.txt` for Linux)
 
 
