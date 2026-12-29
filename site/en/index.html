@@ -547,27 +547,28 @@
       <div class="sec-head">
         <span class="kicker" data-i18n="platforms.kicker">SCREENS</span>
         <h2 data-i18n="platforms.h2">What it looks like</h2>
-        <p data-i18n="platforms.lead">Same detection rules and version number on all four platforms. All screenshots are real app screens; status and gesture bars removed, frames and shadows composited.</p>
+        <p data-i18n="platforms.lead">Same detection rules and version number on all four platforms. Screens are real app captures; frames and shadows are composited for display.</p>
       </div>
       <div class="plat">
         <article class="pwrap">
           <div class="pbody">
-            <div class="top"><h3>Windows</h3><span class="badge" data-i18n="platforms.tagWin">Recommended</span></div>
-            <p data-i18n="platforms.wd">Hits listed on the left, mosaic preview on the right, page-by-page export at the bottom — uncheck anything you want to keep. Single-file exe, no install; the output stays searchable. Windows users can also install from the <a href='https://apps.microsoft.com/detail/9MZ3NMPZW0WB' target='_blank' rel='noopener'>Microsoft Store</a>.</p>
+            <div class="top"><h3 data-i18n="platforms.computer">Desktop</h3><span class="badge" data-i18n="platforms.tagWin">Recommended</span></div>
+            <span class="psub" data-i18n="platforms.computerSub">Windows · Linux · macOS — same codebase, identical features</span>
+            <p data-i18n="platforms.wd">Hits listed on the left, mosaic preview on the right, page-by-page export at the bottom — uncheck anything you want to keep. Single-file exe, no install; Windows users can also install from the <a href='https://apps.microsoft.com/detail/9MZ3NMPZW0WB' target='_blank' rel='noopener'>Microsoft Store</a>.</p>
           </div>
           <div class="shot"><img src="../assets/platform-windows-en.webp" data-dark data-i18n-alt="img.win" alt="Windows work screen: detected items listed on the left, document preview with mosaic on the right, page-by-page export at the bottom" loading="lazy"></div>
         </article>
         <article class="pwrap">
           <div class="pbody">
             <div class="top"><h3>Android</h3><span class="badge g" data-i18n="platforms.tagAnd">Mobile</span></div>
-            <p data-i18n="platforms.ad">Home screen, actual masking result, and page-by-page export — all three screens at a glance. Output is image-based PDF, so the text layer cannot be recovered.</p>
+            <p data-i18n="platforms.ad">Home screen, actual masking result and page-by-page export in one view. Output is image-based PDF: the text layer cannot be recovered.</p>
           </div>
           <div class="shot"><img src="../assets/platform-android-en.webp" data-dark data-i18n-alt="img.android" alt="Android: home screen, masked work area, and page-by-page export" loading="lazy"></div>
         </article>
       </div>
-      <p class="pnote" data-i18n="platforms.linux">Linux: single-file AppImage (Ubuntu 22.04+, x86_64), download it from the Linux button above; exactly the same detection rules as the other three platforms.</p>
-      <p class="pnote" data-i18n="platforms.mac">macOS: portable zip (macOS 11+; separate Apple Silicon and Intel builds, ~75 MB each). Unzip and drag "PDF隐私打码工具.app" into Applications. It is not signed or notarized with an Apple Developer ID: on first launch, right-click (or Control-click) → Open → Open again; after that it launches with a normal double-click. Updates go through Check for updates in the app, which downloads a new zip and replaces the old .app.</p>
-      <p class="pnote" data-i18n="platforms.macEngine">Intel Mac note (PDF engine): PyMuPDF officially ships prebuilt wheels for macOS x86_64 only up to 1.28.2; versions 2.0–2.3 ship Apple Silicon (arm64) wheels only. So the Intel build uses PyMuPDF 1.28.2 — the highest officially supported version on Intel — while the Apple Silicon build uses 2.3. Recognition rules and UI features are identical across platforms.</p>
+      <p class="pnote" data-i18n="platforms.linux">Linux: single-file AppImage (Ubuntu 22.04+, x86_64) via the Linux download button; same detection rules as the other desktop builds.</p>
+      <p class="pnote" data-i18n="platforms.mac">macOS: portable zip (macOS 11+; separate Apple Silicon and Intel builds). Not developer-signed: on first launch right-click → Open → Open again; after that a normal double-click works. Updates go through Check for updates in the app.</p>
+      <p class="pnote" data-i18n="platforms.macEngine">Intel note: because PyMuPDF no longer ships Intel prebuilt wheels past 1.28.2, the Intel build uses 1.28.2 (Apple Silicon uses 2.3); detection rules and UI features are identical.</p>
     </section>
   </div>
 
@@ -577,26 +578,29 @@
       <div class="sec-head">
         <span class="kicker" data-i18n="core.kicker">AUTO DETECT · OFFLINE · AUTO BATCH</span>
         <h2 data-i18n="core.h2">Auto-detect private data · offline · automatic batch</h2>
-        <p data-i18n="core.lead">Built-in rules with no setup: auto-detect on drop, files kept offline on your device, and many PDFs processed in one pass.</p>
+        <p data-i18n="core.lead">Built-in rules, zero setup: auto-detect on drop, files stay on your device, many PDFs in one pass.</p>
       </div>
       <div class="edge-grid">
         <div class="mcard primary">
           <span class="lead-tag" data-i18n="core.c1tag">Top priority · AUTO DETECT</span>
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/><path d="M8.5 11l1.8 1.8 3.4-3.8"/></svg></span>
-          <h3 data-i18n="core.c1t">Auto-detect privacy-sensitive data: zero rules to add</h3>
-          <p data-i18n="core.c1d">Built-in rules and validators for phone numbers, IDs (with checksum), bank cards (Luhn), emails, names, addresses, birth dates and a dozen+ types — plus local OCR on scans running the same rules. Drop a file and items are listed automatically, with no regex, rule editing or keyword entry required. Optional whitelist keywords and manual box redaction are just extras.</p>
+          <h3 data-i18n="core.c1t">Auto-detect private data, no rules to add</h3>
+          <p data-i18n="core.c1d">Built-in rules for phone numbers, IDs, bank cards, emails, names, addresses and more — scans run through local OCR. Drop a file and hits are marked automatically: no regex, no keyword lists.</p>
+          <div class="mtags" data-i18n="core.c1tags"><span class='mtag'>Phone numbers</span><span class='mtag'>ID + checksum</span><span class='mtag'>Bank card + Luhn</span><span class='mtag'>Email / address / name</span><span class='mtag'>Scans via OCR</span><span class='mtag'>Optional whitelist / box</span></div>
         </div>
         <div class="mcard primary">
-          <span class="lead-tag" data-i18n="core.c2tag">Offline · OFFLINE</span>
+          <span class="lead-tag" data-i18n="core.c2tag">Offline · NO UPLOAD</span>
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3l8 3.5v5c0 5-3.4 8.2-8 9.5-4.6-1.3-8-4.5-8-9.5v-5L12 3z"/><path d="M9 12l2 2 4-4"/></svg></span>
-          <h3 data-i18n="core.c2t">Offline: works unplugged, files stay on your device</h3>
-          <p data-i18n="core.c2d">Opening, rule detection, local PP-OCRv4, redaction and saving all run on your own device. The only network call is an optional version check, silently skipped offline. Contracts, court rulings, medical records and intranet files never go to an online site or cloud AI.</p>
+          <h3 data-i18n="core.c2t">Offline: files never leave your device</h3>
+          <p data-i18n="core.c2d">Detection, OCR, masking and saving all happen locally. The only optional network call is a version check, skipped silently offline.</p>
+          <div class="mtags" data-i18n="core.c2tags"><span class='mtag'>No upload</span><span class='mtag'>Works offline</span><span class='mtag'>Local PP-OCRv4</span><span class='mtag'>Contracts / medical / intranet</span></div>
         </div>
         <div class="mcard primary">
-          <span class="lead-tag" data-i18n="core.c3tag">Auto batch · AUTO BATCH</span>
+          <span class="lead-tag" data-i18n="core.c3tag">Auto batch · ONE PASS</span>
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="8" y="8" width="13" height="12" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h11"/><path d="M12 14l2 2 4-4"/></svg></span>
-          <h3 data-i18n="core.c3t">Auto batch: drop many PDFs, auto-detect and export</h3>
-          <p data-i18n="core.c3d">Multi-select or drag in multiple PDFs to have each detected, redacted and exported to your save folder — no clicking Generate per file. A summary panel reports succeeded/failed counts and total hits, and clicking any row switches back to review or re-redact. Files share one replacement ledger, and --cli with a shell loop can batch-process a whole folder.</p>
+          <h3 data-i18n="core.c3t">Auto batch: drop many, run once</h3>
+          <p data-i18n="core.c3d">Select or drop several PDFs: each is detected, masked and exported automatically. A summary panel lets you click any row to review or re-mask.</p>
+          <div class="mtags" data-i18n="core.c3tags"><span class='mtag'>Success / failure summary</span><span class='mtag'>Shared replacement ledger</span><span class='mtag'>Same alias across files</span><span class='mtag'>CLI --cli</span></div>
         </div>
       </div>
     </section>
@@ -608,7 +612,7 @@
       <div class="sec-head">
         <span class="kicker" data-i18n="feat.kicker">FEATURES</span>
         <h2 data-i18n="feat.h2">Main features at a glance</h2>
-        <p data-i18n="feat.lead">Three screens you use most: open the app, auto-redact, export selected pages. Captured on a real Android phone — only the phone shell and bezel framing them are AI-composited.</p>
+        <p data-i18n="feat.lead">Three screens you use most: open the app, auto-redact, export selected pages. All captured on a real Android phone.</p>
       </div>
       <div class="feat">
         <article class="fcard">
@@ -624,7 +628,7 @@
           <div class="fshot"><img src="../assets/feature-export.webp" data-dark data-i18n-alt="feat.f3img" alt="Page-by-page export: pick the pages to export" loading="lazy"></div>
         </article>
       </div>
-      <p class="pnote" data-i18n="feat.note">All three are real captures from an Android phone: everything inside the screen is the app actually running. Only the phone shell, rounded bezel and shadow around them are AI-composited display framing — not a photograph of real hardware. The page-export screen is the same on Windows, Linux and macOS, with identical rules and version numbers across all four platforms.</p>
+      <p class="pnote" data-i18n="feat.note">All three are real Android captures: everything on screen is the app actually running. Only the phone shell, rounded bezel and shadow are AI-composited display framing.</p>
     </section>
   </div>
 
@@ -647,27 +651,30 @@
       <div class="sec-head">
         <span class="kicker" data-i18n="edge.kicker">THREE STRENGTHS</span>
         <h2 data-i18n="edge.h2">Offline first, light and undemanding</h2>
-        <p data-i18n="edge.lead">For people who care about privacy, need offline processing and don't want to fuss with setup: download and run, even on an ordinary PC.</p>
+        <p data-i18n="edge.lead">For privacy-minded people who need offline processing and zero environment setup: download and run.</p>
       </div>
       <div class="edge-grid">
         <div class="mcard primary">
           <span class="lead-tag" data-i18n="edge.t1">Core feature</span>
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3l8 3.5v5c0 5-3.4 8.2-8 9.5-4.6-1.3-8-4.5-8-9.5v-5L12 3z"/><path d="M9 12l2 2 4-4"/></svg></span>
           <h3 data-i18n="edge.c1t">Fully offline</h3>
-          <p data-i18n="edge.c1d">Detection, redaction and file generation all run on your own machine — no network, no upload, no online service. Works with the internet unplugged. Ideal for contracts, court rulings, medical records and ID documents, or air-gapped settings such as corporate intranets and flights.</p>
+          <p data-i18n="edge.c1d">Detection, masking and saving all run locally: no upload, works offline.</p>
+          <div class="mtags" data-i18n="edge.c1tags"><span class='mtag'>No upload</span><span class='mtag'>Works offline</span><span class='mtag'>Intranet / air-gapped</span></div>
         </div>
         <div class="mcard">
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg></span>
           <h3 data-i18n="edge.c2t">Lightweight deployment</h3>
-          <p data-i18n="edge.c2d">Single-file Windows exe, Linux AppImage, Android apk and macOS portable zip — download and run. No installation, no Python, no environment setup, no server. Handy for occasional use on someone else's PC or carrying on a USB stick.</p>
+          <p data-i18n="edge.c2d">Single file or zip on every platform — download and run. No install, no Python, no server.</p>
+          <div class="mtags" data-i18n="edge.c2tags"><span class='mtag'>Windows exe</span><span class='mtag'>Linux AppImage</span><span class='mtag'>Android apk</span><span class='mtag'>macOS zip</span></div>
         </div>
         <div class="mcard">
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 10h10"/></svg></span>
           <h3 data-i18n="edge.c3t">Runs on low specs</h3>
-          <p data-i18n="edge.c3d">Local CPU is enough — no discrete GPU, no online AI model. Windows 10/11 64-bit, Ubuntu 22.04+, Android arm64 and macOS 11+ (Apple Silicon / Intel); older office machines, thin laptops without a GPU and phones all work.</p>
+          <p data-i18n="edge.c3d">Runs on a local CPU — no GPU, no cloud model. Old office PCs are fine.</p>
+          <div class="mtags" data-i18n="edge.c3tags"><span class='mtag'>No GPU</span><span class='mtag'>Old PCs OK</span><span class='mtag'>Win 10+</span><span class='mtag'>Ubuntu 22.04+</span><span class='mtag'>macOS 11+</span><span class='mtag'>Android arm64</span></div>
         </div>
       </div>
-      <p class="pnote" data-i18n="edge.note">Note: "lightweight" refers to deployment and daily use — download and run, no environment setup. The installer bundles detection and local OCR together.</p>
+      <p class="pnote" data-i18n="edge.note">"Lightweight" means download and run, no environment setup; detection and local OCR are bundled in the installer.</p>
     </section>
   </div>
 
@@ -707,7 +714,7 @@
         <li><b data-i18n="lg.s3t">English detection accuracy improved</b><span data-i18n="lg.s3d">planned · expected by March 2027</span></li>
         <li><b data-i18n="lg.s4t">Other languages (UI first, features later)</b><span data-i18n="lg.s4d">planning only, not decided · if started, 2027/06/03 – 2027/12/03</span></li>
       </ol>
-      <p class="pnote" data-i18n="lg.foot">All dates above are estimates made on 2026/12/03. Other languages are at the planning stage only; whether we do it, and which ones, depends on how things stand at the time and on the author's own decision. If we do go ahead, within the next six months to a year we would support the higher-share languages among the world's top five by number of speakers, likely in the same shape as English — the app can switch to that language, which does not mean features and results are supported yet; those would be filled in step by step. No start date has been set.</p>
+      <p class="pnote" data-i18n="lg.foot">All dates above are estimates made on 2026/12/03. Other languages are at the planning stage only; whether we do it, and which ones, is undecided. Even if work starts, it only means the UI can switch language — detection quality and features would follow step by step.</p>
     </section>
   </div>
 
@@ -1198,7 +1205,7 @@
         <span class="kicker">SUPPORT</span>
         <h2 data-i18n="sup.h2">Found it useful? Give the project a star</h2>
       </div>
-      <p class="sup-lead" data-i18n="sup.lead">Stars are the most direct way an open-source project gets seen — the more people follow it, the easier it is for anyone searching for this tool to find it. Both platforms host the same code, so either one counts.</p>
+      <p class="sup-lead" data-i18n="sup.lead">A star helps more people find this tool. Both repositories hold the same code — either one counts.</p>
       <div class="sup-grid">
         <a class="sup-card" href="https://github.com/neurotracee/pdf-privacy-masker" target="_blank" rel="noopener">
           <svg class="sup-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 015 0c1.9-1.3 2.74-1.03 2.74-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0012 2z"/></svg>
@@ -1207,7 +1214,7 @@
           <span class="sup-tag">GitHub</span>
         </a>
         <a class="sup-card" href="https://gitee.com/bio234/pdf-privacy-masker" target="_blank" rel="noopener">
-          <svg class="sup-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3.5 6.5h9.5a3 3 0 013 3v0a3 3 0 01-3 3H9.5"/><circle cx="8.5" cy="12.5" r="2.6"/><path d="M14 17.5h6.5"/></svg>
+          <img class="sup-ico" src="../assets/repo-gitee.png" width="24" height="24" alt="" loading="lazy" decoding="async">
           <b data-i18n="sup.gitee">Star on Gitee</b>
           <span class="sup-url">gitee.com/bio234/pdf-privacy-masker</span>
           <span class="sup-tag">Gitee</span>
@@ -1217,7 +1224,7 @@
           <figcaption data-i18n="sup.qr">Scan with WeChat<br>voluntary tip</figcaption>
         </figure>
       </div>
-      <p class="sup-note" data-i18n="sup.note">If this tool saved you some trouble, a star on GitHub or Gitee is the simplest way to help others find it. The WeChat code above is for optional tips only — it never unlocks or affects any feature.</p>
+      <p class="sup-note" data-i18n="sup.note">The WeChat tip code is optional and never unlocks or changes any feature.</p>
     </section>
   </div>
 </main>
@@ -1231,7 +1238,7 @@
       <p data-i18n="foot.credit3"><b>This page:</b> Built and polished with AI assistance.</p>
       <details class="model-note">
         <summary data-i18n="foot.model.sum">Model usage & change log</summary>
-        <p data-i18n="foot.model.detail"><b>Details:</b> Recorded in AI-MODELS.md in the repository. <a href="https://neurotracee.github.io/pdf-privacy-masker/models.html" style="color:inherit;text-decoration:underline">Click to auto-pick an accessible mirror</a> (chooses among four hosts by region and connectivity).</p>
+        <p data-i18n="foot.model.detail"><b>Details:</b> Recorded in AI-MODELS.md in the repository. <a href="https://neurotracee.github.io/pdf-privacy-masker/models.html" style="color:inherit;text-decoration:underline">Click to auto-pick a smoother mirror</a> (probes the four hosts and picks one that looks smoother by region and connectivity).</p>
       </details>
       <p style="margin-top:12px" data-i18n="foot.lic2">Maintained in personal spare time; all code public — fork it freely.</p>
     </div>

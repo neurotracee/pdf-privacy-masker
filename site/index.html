@@ -541,27 +541,28 @@
       <div class="sec-head">
         <span class="kicker" data-i18n="platforms.kicker">SCREENS</span>
         <h2 data-i18n="platforms.h2">界面长这样</h2>
-        <p data-i18n="platforms.lead">四平台共用同一套识别规则、同一个版本号。截图均为程序真实运行画面；手机已去掉状态栏与底部手势横条，外壳与投影为合成效果。</p>
+        <p data-i18n="platforms.lead">四平台共用同一套识别规则和同一个版本号；截图为程序真实运行画面，外壳与投影为展示合成。</p>
       </div>
       <div class="plat">
         <article class="pwrap">
           <div class="pbody">
-            <div class="top"><h3>Windows</h3><span class="badge" data-i18n="platforms.tagWin">推荐</span></div>
-            <p data-i18n="platforms.wd">左边逐条列出识别结果，右边预览马赛克效果，不想涂的取消勾选即可。单文件 exe 免安装，打码后仍可搜索、复制。Windows 用户也可以直接到 <a href="https://apps.microsoft.com/detail/9MZ3NMPZW0WB" target="_blank" rel="noopener">微软商店</a> 安装。</p>
+            <div class="top"><h3 data-i18n="platforms.computer">电脑端</h3><span class="badge" data-i18n="platforms.tagWin">推荐</span></div>
+            <span class="psub" data-i18n="platforms.computerSub">Windows · Linux · macOS，同一套代码，功能一致</span>
+            <p data-i18n="platforms.wd">左边列出识别结果，右边预览马赛克，底部按页导出，不想涂的取消勾选即可。单文件 exe 免安装；Windows 用户也可从 <a href='https://apps.microsoft.com/detail/9MZ3NMPZW0WB' target='_blank' rel='noopener'>微软商店</a> 安装。</p>
           </div>
           <div class="shot"><img src="assets/platform-windows.webp" data-dark data-i18n-alt="img.win" alt="Windows 工作区：左侧识别结果列表，右侧文档预览与马赛克，底部可按页导出" loading="lazy"></div>
         </article>
         <article class="pwrap">
           <div class="pbody">
             <div class="top"><h3>Android</h3><span class="badge g" data-i18n="platforms.tagAnd">移动端</span></div>
-            <p data-i18n="platforms.ad">打开应用的主界面、打码实际效果与按页导出，三屏一次看全。输出为图片型 PDF，文字层彻底不可恢复。</p>
+            <p data-i18n="platforms.ad">打开主界面、打码实际效果、按页导出，三屏一次看全。输出为图片型 PDF，文字层不可恢复。</p>
           </div>
           <div class="shot"><img src="assets/platform-android.webp" data-dark data-i18n-alt="img.android" alt="安卓端打开应用主界面、打码实际效果与按页导出三屏示意（手机外壳为 AI 模拟合成）" loading="lazy"></div>
         </article>
       </div>
-      <p class="pnote" data-i18n="platforms.linux">Linux：AppImage 单文件（Ubuntu 22.04 及以上，x86_64），点上方「Linux 下载」即可，识别规则与另外三个平台完全一致。</p>
-      <p class="pnote" data-i18n="platforms.mac">macOS：便携 zip（macOS 11 及以上；Apple Silicon 与 Intel 各一份，各约 75 MB），解压后把「PDF隐私打码工具.app」拖进「应用程序」。未做 Apple 开发者签名与公证，首次打开请右键（或 Control 点按）→「打开」→ 再点「打开」，之后正常双击即可；更新走程序内「检查更新」，下载新 zip 替换旧 .app。</p>
-      <p class="pnote" data-i18n="platforms.macEngine">Intel 版（macOS x86_64）说明：PyMuPDF 官方从 2.0 起只提供 macOS Apple Silicon（arm64）预编译包，不再提供 Intel（x86_64）预编译包，Intel 官方支持的最高版本为 1.28.2。因此 Intel 包已使用官方支持的最高内核 1.28.2（Apple Silicon 包为 2.3），识别规则、界面功能与其余各端完全一致。</p>
+      <p class="pnote" data-i18n="platforms.linux">Linux：AppImage 单文件（Ubuntu 22.04+，x86_64），点上方「Linux 下载」即可；识别规则与其他电脑端一致。</p>
+      <p class="pnote" data-i18n="platforms.mac">macOS：便携 zip（macOS 11+；Apple Silicon / Intel 各一份）。未做开发者签名，首次打开请右键→「打开」→ 再点「打开」；之后双击即可，程序内「检查更新」可升级。</p>
+      <p class="pnote" data-i18n="platforms.macEngine">Intel 版说明：受 PyMuPDF 官方预编译包限制，Intel 包使用 1.28.2（Apple Silicon 为 2.3），识别规则与界面功能完全一致。</p>
     </section>
   </div>
 
@@ -571,26 +572,29 @@
       <div class="sec-head">
         <span class="kicker" data-i18n="core.kicker">AUTO DETECT · OFFLINE · AUTO BATCH</span>
         <h2 data-i18n="core.h2">自动识别隐私敏感 · 离线 · 自动批量</h2>
-        <p data-i18n="core.lead">内置规则免配置，拖入即自动识别；文件留在本机（离线），多份一次跑完（自动批量）。</p>
+        <p data-i18n="core.lead">内置规则免配置，拖入即识；文件留在本机；多份一次跑完。</p>
       </div>
       <div class="edge-grid">
         <div class="mcard primary">
-          <span class="lead-tag" data-i18n="core.c1tag">第一核心 · AUTO DETECT</span>
+          <span class="lead-tag" data-i18n="core.c1tag">第一核心 · 自动识别</span>
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/><path d="M8.5 11l1.8 1.8 3.4-3.8"/></svg></span>
-          <h3 data-i18n="core.c1t">自动识别隐私敏感：免配规则与关键词</h3>
-          <p data-i18n="core.c1d">手机号、身份证（含校验位）、银行卡（Luhn 校验）、邮箱、姓名、地址、出生日期等十几类识别规则全部内置，扫描件由本机 OCR 自动认字后走同一套规则。拖入即自动列出该遮的位置——不用你写正则、配规则或一条条录入关键词；「不打码关键词」白名单和手动框选只是可选补充。</p>
+          <h3 data-i18n="core.c1t">自动识别隐私，免配规则</h3>
+          <p data-i18n="core.c1d">手机号、身份证、银行卡、邮箱、姓名、地址等十几类规则内置，扫描件由本机 OCR 认字。拖入就标出位置，不用写正则、配关键词。</p>
+          <div class="mtags" data-i18n="core.c1tags"><span class='mtag'>手机号</span><span class='mtag'>身份证·校验位</span><span class='mtag'>银行卡·Luhn</span><span class='mtag'>邮箱 / 地址 / 姓名</span><span class='mtag'>扫描件 OCR</span><span class='mtag'>可选白名单 / 手选</span></div>
         </div>
         <div class="mcard primary">
-          <span class="lead-tag" data-i18n="core.c2tag">离线 · OFFLINE</span>
+          <span class="lead-tag" data-i18n="core.c2tag">离线 · 零上传</span>
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3l8 3.5v5c0 5-3.4 8.2-8 9.5-4.6-1.3-8-4.5-8-9.5v-5L12 3z"/><path d="M9 12l2 2 4-4"/></svg></span>
-          <h3 data-i18n="core.c2t">离线：断网可用，文件不出本机</h3>
-          <p data-i18n="core.c2d">打开、规则识别、本机 PP-OCRv4、打码与保存全在你自己的设备上完成。唯一联网的只是可选的版本号检查，断网静默跳过。合同、判决书、病历与单位内网材料，都不必交给在线网站或云端 AI。</p>
+          <h3 data-i18n="core.c2t">离线运行，文件不出本机</h3>
+          <p data-i18n="core.c2d">识别、OCR、打码、保存全在本机完成；只有可选的版本检查会联网，断网自动跳过。</p>
+          <div class="mtags" data-i18n="core.c2tags"><span class='mtag'>零上传</span><span class='mtag'>断网可用</span><span class='mtag'>本机 PP-OCRv4</span><span class='mtag'>合同 / 病历 / 内网</span></div>
         </div>
         <div class="mcard primary">
-          <span class="lead-tag" data-i18n="core.c3tag">自动批量 · AUTO BATCH</span>
+          <span class="lead-tag" data-i18n="core.c3tag">自动批量 · 一次跑完</span>
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="8" y="8" width="13" height="12" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h11"/><path d="M12 14l2 2 4-4"/></svg></span>
-          <h3 data-i18n="core.c3t">自动批量：一次拖入多份，自动识别导出</h3>
-          <p data-i18n="core.c3d">多选或直接拖入多份 PDF，自动逐份识别、打码并导出到保存目录，不用一份份点「生成」。结束弹出汇总面板（成功/失败/共多少处），点任意一行可切回复核或补打；多份共用同一替换账本，同一名字跨文件换成同一假名。命令行 --cli 配合循环脚本也能批量处理整个文件夹。</p>
+          <h3 data-i18n="core.c3t">自动批量，多份一次跑完</h3>
+          <p data-i18n="core.c3d">多选或拖入多份 PDF，自动逐份识别、打码、导出。结束弹出汇总，点一行即可复核或补打。</p>
+          <div class="mtags" data-i18n="core.c3tags"><span class='mtag'>成功 / 失败汇总</span><span class='mtag'>共用替换账本</span><span class='mtag'>同名跨文件一致</span><span class='mtag'>命令行 --cli</span></div>
         </div>
       </div>
     </section>
@@ -602,7 +606,7 @@
       <div class="sec-head">
         <span class="kicker" data-i18n="feat.kicker">FEATURES</span>
         <h2 data-i18n="feat.h2">主要功能一览</h2>
-        <p data-i18n="feat.lead">挑三处最常用的界面给你看：打开应用、自动打码、按页导出。均为真机截图，已去掉状态栏与底部手势横条。</p>
+        <p data-i18n="feat.lead">三处最常用的界面：打开应用、自动打码、按页导出。均为安卓真机实截。</p>
       </div>
       <div class="feat">
         <article class="fcard">
@@ -618,7 +622,7 @@
           <div class="fshot"><img src="assets/feature-export.webp" data-dark data-i18n-alt="feat.f3img" alt="按页导出：勾选指定页面并导出（手机外壳为 AI 模拟合成）" loading="lazy"></div>
         </article>
       </div>
-      <p class="pnote" data-i18n="feat.note">这三屏来自安卓真机实截：屏幕里的界面都是程序真实运行画面；外面那层手机外壳、圆角边框与投影才是 AI 辅助合成的，只是展示用的外壳，不是真实机器外观。Windows、Linux 与 macOS 的按页导出界面一致，四平台规则与版本号相同。</p>
+      <p class="pnote" data-i18n="feat.note">三屏均为安卓真机实截：屏幕内是程序真实运行画面；外层手机壳、圆角与投影为 AI 辅助合成的展示外壳。</p>
     </section>
   </div>
 
@@ -641,27 +645,30 @@
       <div class="sec-head">
         <span class="kicker" data-i18n="edge.kicker">THREE STRENGTHS</span>
         <h2 data-i18n="edge.h2">离线优先，轻量不挑配置</h2>
-        <p data-i18n="edge.lead">给重视隐私、需要离线处理、又不想折腾环境的人：下载即用，普通电脑就能跑。</p>
+        <p data-i18n="edge.lead">给重视隐私、需要离线处理、又不想折腾环境的人：下载即用。</p>
       </div>
       <div class="edge-grid">
         <div class="mcard primary">
           <span class="lead-tag" data-i18n="edge.t1">核心特色</span>
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3l8 3.5v5c0 5-3.4 8.2-8 9.5-4.6-1.3-8-4.5-8-9.5v-5L12 3z"/><path d="M9 12l2 2 4-4"/></svg></span>
-          <h3 data-i18n="edge.c1t">完全离线</h3>
-          <p data-i18n="edge.c1d">识别、打码、生成文件都在你自己电脑上完成，文件不联网、不上传、不经过在线服务。断网也能正常工作。适合合同、判决书、病历、身份证件等敏感材料，以及内网、涉密或飞行途中等无网环境。</p>
+          <h3 data-i18n="edge.c1t"></h3>
+          <p data-i18n="edge.c1d">识别、打码、保存都在本机；文件不上传，断网照用。</p>
+          <div class="mtags" data-i18n="edge.c1tags"><span class='mtag'>零上传</span><span class='mtag'>断网可用</span><span class='mtag'>内网 / 涉密环境</span></div>
         </div>
         <div class="mcard">
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg></span>
-          <h3 data-i18n="edge.c2t">轻量部署</h3>
-          <p data-i18n="edge.c2d">Windows 单文件 exe、Linux AppImage、安卓 apk、macOS 便携 zip，下载即用。免安装、不装 Python、不配环境、不部署服务端；临时在别人电脑上用、U 盘随身携带都方便。</p>
+          <h3 data-i18n="edge.c2t"></h3>
+          <p data-i18n="edge.c2d">电脑、手机都是单文件或压缩包，下载即用，免安装、不装 Python、不配环境。</p>
+          <div class="mtags" data-i18n="edge.c2tags"><span class='mtag'>Windows exe</span><span class='mtag'>Linux AppImage</span><span class='mtag'>Android apk</span><span class='mtag'>macOS zip</span></div>
         </div>
         <div class="mcard">
           <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 10h10"/></svg></span>
-          <h3 data-i18n="edge.c3t">低配置可跑</h3>
-          <p data-i18n="edge.c3d">本地 CPU 即可运行，无需独立显卡、无需在线大模型。Windows 10/11 64 位、Ubuntu 22.04 及以上、安卓 arm64、macOS 11 及以上（Apple Silicon / Intel）；老旧办公机、无显卡轻薄本、手机端都能用。</p>
+          <h3 data-i18n="edge.c3t"></h3>
+          <p data-i18n="edge.c3d">本地 CPU 就能跑，无需独显和在线大模型，老旧办公机也行。</p>
+          <div class="mtags" data-i18n="edge.c3tags"><span class='mtag'>无需独显</span><span class='mtag'>老旧电脑</span><span class='mtag'>Win 10+</span><span class='mtag'>Ubuntu 22.04+</span><span class='mtag'>macOS 11+</span><span class='mtag'>Android arm64</span></div>
         </div>
       </div>
-      <p class="pnote" data-i18n="edge.note">说明：这里说的「轻量」指部署与使用方式——下载即用、不装环境；安装包已把识别与本地 OCR 能力一并打包。</p>
+      <p class="pnote" data-i18n="edge.note">「轻量」指下载即用、不装环境；识别与本地 OCR 已打包在安装包里。</p>
     </section>
   </div>
 
@@ -701,7 +708,7 @@
         <li><b data-i18n="lg.s3t">英语识别准确率提升</b><span data-i18n="lg.s3d">计划中 · 预计 2027 年 3 月前</span></li>
         <li><b data-i18n="lg.s4t">其他语言（先界面、后功能）</b><span data-i18n="lg.s4d">仅为计划，是否做未定 · 若开工，2027/06/03 – 2027/12/03</span></li>
       </ol>
-      <p class="pnote" data-i18n="lg.foot">以上时间是 2026/12/03 做出的预估。其他语言目前只在计划层面，做不做、做哪些要看当时的实际情况和作者本人的决定；如果决定开发，会在未来半年到一年内支持全球使用人数前五的语言中占比更高的其他语言，形式可能与英语相同——先让软件能切换到那个语言，不代表功能与效果也已支持，之后逐步补齐。开工日期暂未确定。</p>
+      <p class="pnote" data-i18n="lg.foot">以上时间为 2026/12/03 的预估。其他语言目前仅为计划，是否做、做哪些尚未确定；即使开工，也只是先让界面能切换，识别效果和功能会逐步补齐。</p>
     </section>
   </div>
 
@@ -1194,7 +1201,7 @@
         <span class="kicker">SUPPORT</span>
         <h2 data-i18n="sup.h2">觉得有用，就给个项目点个 Star</h2>
       </div>
-      <p class="sup-lead" data-i18n="sup.lead">Star 是开源项目最直接的曝光方式——关注的人越多，搜这个工具的人越容易看见它。两个平台是同一份代码，点哪个都算。</p>
+      <p class="sup-lead" data-i18n="sup.lead">Star 能让更多人搜到这个工具。两个仓库同一份代码，点哪个都算。</p>
       <div class="sup-grid">
         <a class="sup-card" href="https://github.com/neurotracee/pdf-privacy-masker" target="_blank" rel="noopener">
           <svg class="sup-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 015 0c1.9-1.3 2.74-1.03 2.74-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0012 2z"/></svg>
@@ -1203,7 +1210,7 @@
           <span class="sup-tag">GitHub</span>
         </a>
         <a class="sup-card" href="https://gitee.com/bio234/pdf-privacy-masker" target="_blank" rel="noopener">
-          <svg class="sup-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3.5 6.5h9.5a3 3 0 013 3v0a3 3 0 01-3 3H9.5"/><circle cx="8.5" cy="12.5" r="2.6"/><path d="M14 17.5h6.5"/></svg>
+          <img class="sup-ico" src="assets/repo-gitee.png" width="24" height="24" alt="" loading="lazy" decoding="async">
           <b data-i18n="sup.gitee">在 Gitee 点 Star</b>
           <span class="sup-url">gitee.com/bio234/pdf-privacy-masker</span>
           <span class="sup-tag">Gitee</span>
@@ -1213,7 +1220,7 @@
           <figcaption data-i18n="sup.qr">微信扫一扫<br>自愿赞赏</figcaption>
         </figure>
       </div>
-      <p class="sup-note" data-i18n="sup.note">如果你觉得这个工具帮着省了点事，在 GitHub 或 Gitee 点个 Star，就是让更多人找到它最简单的办法。上方的微信赞赏码完全自愿、金额随意，不会解锁或影响任何功能。</p>
+      <p class="sup-note" data-i18n="sup.note">微信赞赏完全自愿，金额随意，不会解锁或影响任何功能。</p>
     </section>
   </div>
 </main>
@@ -1227,7 +1234,7 @@
       <p data-i18n="foot.credit3"><b>本页面：</b>由 AI 辅助完成网页制作与校对。</p>
       <details class="model-note">
         <summary data-i18n="foot.model.sum">模型使用与变更记录</summary>
-        <p data-i18n="foot.model.detail"><b>模型明细：</b>统一记录在各平台仓库的 AI-MODELS.md 中。<a href="https://neurotracee.github.io/pdf-privacy-masker/models.html" style="color:inherit;text-decoration:underline">点击自动选择可访问平台查看</a>（按地区与网络从四个平台中挑选可访问源）。</p>
+        <p data-i18n="foot.model.detail"><b>模型明细：</b>统一记录在各平台仓库的 AI-MODELS.md 中。<a href="https://neurotracee.github.io/pdf-privacy-masker/models.html" style="color:inherit;text-decoration:underline">点击自动选择较顺平台查看</a>（按地区与网络探测结果，挑一个连接较顺的平台）。</p>
       </details>
       <p style="margin-top:12px" data-i18n="foot.lic2">个人业余时间维护，代码全部公开，欢迎 fork 自行改进。</p>
     </div>

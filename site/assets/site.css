@@ -217,6 +217,9 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .mcard .mi svg{width:19px;height:19px}
 .mcard h3{margin:0 0 6px;font-size:15.5px}
 .mcard p{margin:0;font-size:13px;line-height:1.75;color:var(--ink2)}
+.mtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+.mtag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;line-height:1.5;
+  background:#f2f5fa;border:1px solid #e2e8f1;color:var(--ink2);max-width:100%;white-space:normal;overflow-wrap:break-word}
 
 /* privacy */
 .privacy{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -246,6 +249,7 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
   background:#eef3ff;color:var(--accent-d);border:1px solid #dbe6ff}
 .badge.g{background:#eefaf4;color:#0b7a4d;border-color:#d4eee2}
 .pbody p{margin:0;font-size:13.5px;line-height:1.8;color:var(--ink2)}
+.pbody .psub{display:block;font-size:12.5px;line-height:1.55;color:var(--ink3);margin:-2px 0 11px;letter-spacing:.1px}
 
 /* feature columns：标题/副标题居中悬浮在手机上方，不再压在图片下方 */
 .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;align-items:stretch}
@@ -461,6 +465,8 @@ html:not([lang="en"]) .ms-badge-en{display:none}
   .mcard{padding:20px 18px}
   .mcard .mi{width:clamp(38px,5.6vw,56px);height:clamp(38px,5.6vw,56px)}
   .mcard h3{font-size:clamp(15.5px,2.9vw,32px)}
+  .mtag{font-size:clamp(11px,2vw,22px);padding:3px 9px}
+  .pbody .psub{font-size:clamp(12px,2.2vw,24px)}
   .pcard{padding:20px 18px;gap:14px}
   .pcard .pi{width:clamp(38px,5.6vw,56px);height:clamp(38px,5.6vw,56px)}
   .pcard h3,.pbody .top h3{font-size:clamp(15.5px,2.9vw,32px)}
@@ -745,6 +751,8 @@ html[data-theme="dark"] .sup-card:hover{border-color:#3f4858}
 html[data-theme="dark"] .step .ic{background:linear-gradient(140deg,rgba(47,107,255,.2),rgba(106,76,255,.18));border-color:rgba(123,163,255,.3)}
 html[data-theme="dark"] .dcard .di{background:rgba(47,107,255,.18);border-color:rgba(123,163,255,.28)}
 html[data-theme="dark"] .mcard .mi{background:rgba(106,76,255,.18);border-color:rgba(179,157,255,.3)}
+html[data-theme="dark"] .mtag{background:rgba(123,163,255,.10);border-color:rgba(123,163,255,.22);color:#b9c7e6}
+html[data-theme="dark"] .pbody .psub{color:#9aa7bd}
 html[data-theme="dark"] .pcard .pi{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.28);color:#5fe3ad}
 html[data-theme="dark"] .pill{background:#272d39;border-color:var(--line2)}
 html[data-theme="dark"] .pill.off{color:#6f7a8c}

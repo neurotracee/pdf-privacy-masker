@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f3f5f8">
 <meta name="robots" content="noindex">
-<title>AI 模型使用与变更记录 · 自动选择可访问仓库平台</title>
+<title>AI 模型使用与变更记录 · 自动选择较顺仓库平台</title>
 <link rel="canonical" href="https://neurotracee.github.io/pdf-privacy-masker/models.html">
 <script src="/pdf-privacy-masker/assets/theme.js"></script>
 <style>
@@ -60,12 +60,12 @@
 </button>
 <div class="card">
   <h1 data-en="AI model usage &amp; change log">AI 模型使用与变更记录</h1>
-  <p id="desc">正在根据你的语言/时区倾向与四个代码平台的<b>实时网络连通情况</b>，自动挑一个可访问的平台跳转。</p>
+  <p id="desc">正在根据你的语言/时区倾向与四个代码平台的<b>网络探测结果</b>，自动挑一个连接较顺的平台跳转。</p>
   <div class="status" id="bar">正在检测四个平台连通性…</div>
   <ul class="list" id="list"></ul>
   <p style="font-size:12.5px">如未自动跳转，请直接点击上方任一可打开的平台链接，即可查看该仓库里的 <code>AI-MODELS.md</code>（中英双语）。</p>
   <noscript><p>浏览器未启用 JavaScript，请点击上方任一平台链接直接查看。</p></noscript>
-  <p class="note">Model record · Tencent WorkBuddy (all code written by AI). 软件本体运行完全离线，不调用任何云端大模型。</p>
+  <p class="note">Model record · Tencent WorkBuddy &amp; Doubao Work (all code written by AI). 软件本体运行完全离线，不调用任何云端大模型。</p>
 </div>
 <script>
 (function () {
@@ -91,20 +91,23 @@
 
   var bar = document.getElementById("bar");
   var list = document.getElementById("list");
-  if (lang.indexOf("zh") !== 0) {
+  var english = lang.indexOf("zh") !== 0;
+  if (english) {
     document.querySelector("h1").textContent = "AI model usage & change log";
-    document.getElementById("desc").innerHTML = "Picking a reachable mirror automatically based on your region/language and live connectivity to the four repository hosts.";
+    document.getElementById("desc").innerHTML = "Picking a mirror automatically based on your region/language and a quick network probe of the four repository hosts. A probe can be wrong — if one link feels slow, just open another one.";
   }
-  bar.textContent = (isCn ? "国内优先（Gitee → CNB → AtomGit → GitHub）：" : "海外优先（GitHub 优先）：") + "正在检测连通性…";
+  bar.textContent = english
+    ? (isCn ? "China priority (Gitee → CNB → AtomGit → GitHub): " : "Global priority (GitHub first): ") + "probing network status…"
+    : (isCn ? "国内优先（Gitee → CNB → AtomGit → GitHub）：" : "海外优先（GitHub 优先）：") + "正在探测网络情况…";
 
   function render() {
     var html = "";
     order.forEach(function (k) {
       var st = state[k];
-      var tag = st === "ok" ? '<span class="tag ok">可访问</span>' :
-                st === "fail" ? '<span class="tag bad">当前网络不可达</span>' :
-                                '<span class="tag">检测中…</span>';
-      html += '<li><a href="' + SOURCES[k].page + '">' + k + ' 仓库查看 AI-MODELS.md ↗</a>' + tag + "</li>";
+      var tag = st === "ok" ? '<span class="tag ok">' + (english ? "Looks fine" : "连接较顺") + '</span>' :
+                st === "fail" ? '<span class="tag bad">' + (english ? "May be unstable" : "可能不稳定") + '</span>' :
+                                '<span class="tag">' + (english ? "Checking…" : "检测中…") + '</span>';
+      html += '<li><a href="' + SOURCES[k].page + '">' + k + (english ? ' · view AI-MODELS.md ↗' : ' 仓库查看 AI-MODELS.md ↗') + '</a>' + tag + "</li>";
     });
     list.innerHTML = html;
   }
@@ -113,7 +116,7 @@
   function go(k) {
     if (jumped) return;
     jumped = true;
-    bar.textContent = "已选择可访问平台：" + k + "，正在跳转…";
+    bar.textContent = english ? "Opening the faster mirror: " + k + " …" : "已选择连接较顺的平台：" + k + "，正在跳转…";
     window.location.replace(SOURCES[k].page);
   }
 
@@ -139,7 +142,7 @@
     });
   });
 
-  // 轮询决策：高优先级源给它 1800ms 机会；超时则先用已确认可访问的最靠前源
+  // 轮询决策：高优先级源给它 1800ms 机会；超时则先用探测响应正常的较靠前源
   var iv = setInterval(function () {
     if (jumped) { clearInterval(iv); return; }
     var elapsed = Date.now() - t0;
@@ -154,7 +157,9 @@
     }
     if (elapsed > 6000) {
       clearInterval(iv);
-      bar.textContent = "自动探测超时，请手动点击上方任一平台链接查看（通常国内选 Gitee/CNB/AtomGit，海外选 GitHub）。";
+      bar.textContent = english
+        ? "The probe timed out. Click any platform link above to open AI-MODELS.md manually (Gitee/CNB/AtomGit are usually faster in China; GitHub elsewhere)."
+        : "自动探测超时，请手动点击上方任一平台链接查看（通常国内选 Gitee/CNB/AtomGit，海外选 GitHub）。";
     }
   }, 80);
 })();
