@@ -550,7 +550,8 @@ def main():
     html = open(os.path.join(repo, "site", "index.html"), encoding="utf-8").read()
     stale = []
     for ref, rel in (("assets/site.css", "site/assets/site.css"),
-                     ("assets/site.js", "site/assets/site.js")):
+                     ("assets/site.js", "site/assets/site.js"),
+                     ("assets/theme.js", "site/assets/theme.js")):
         # 与 dev/stamp_assets.py 保持同一口径：先按 LF 归一化再算哈希，
         # 否则 Windows（CRLF 检出）与 Linux CI（LF 检出）得出的值不同会误报。
         hv = hashlib.sha1(open(os.path.join(repo, rel), "rb").read()

@@ -39,6 +39,7 @@ WINGET = sorted(glob.glob(os.path.join(ROOT, "dev", "distribution", "winget", "*
 ASSETS = [
     ("assets/site.css", "site/assets/site.css"),
     ("assets/site.js", "site/assets/site.js"),
+    ("assets/theme.js", "site/assets/theme.js"),
 ]
 
 # 版本号至少要两段点分数字；`?v=<哈希>` 这种纯十六进制不会误伤。
@@ -64,10 +65,77 @@ _V_TEXT = re.compile(r"(?<![A-Za-z0-9])v" + _VER)
 
 
 def digest(path):
-    # 按 LF 归一化后再算：仓库里存 LF，Windows 检出为 CRLF、Linux 为 LF，
+    # 文本（CSS/JS）按 LF 归一化后再算：仓库里存 LF，Windows 检出为 CRLF、Linux 为 LF，
     # 直接算字节哈希会让两端结果不同，CI 上的自检就会误报「哈希不一致」。
+    # 二进制（图标等）必须按原始字节算，绝不可做换行替换。
     with open(path, "rb") as f:
-        return hashlib.sha1(f.read().replace(b"\r\n", b"\n")).hexdigest()[:8]
+        raw = f.read()
+    if path.endswith((".css", ".js")):
+        raw = raw.replace(b"\r\n", b"\n")
+    return hashlib.sha1(raw).hexdigest()[:8]
+
+
+def _all_html_files():
+    return sorted(glob.glob(os.path.join(SITE, "**", "*.html"), recursive=True))
+
+
+_ICON_TAG_RE = re.compile(
+    r'<link\b(?=[^>]*\brel=["\'][^"\']*icon[^"\']*["\'])[^>]*>\s*', re.I)
+
+
+def icon_block():
+    """全站统一的真机应用图标链接（PNG + ICO + Apple 触控图标，均带内容哈希）。"""
+    png = digest(os.path.join(SITE, "assets", "app-icon.png"))
+    ico = digest(os.path.join(SITE, "assets", "favicon.ico"))
+    ap = digest(os.path.join(SITE, "assets", "apple-touch-icon.png"))
+    return (
+        '<link rel="icon" type="image/png" sizes="256x256" '
+        'href="/pdf-privacy-masker/assets/app-icon.png?v=%s">\n' % png +
+        '<link rel="shortcut icon" type="image/x-icon" '
+        'href="/pdf-privacy-masker/assets/favicon.ico?v=%s">\n' % ico +
+        '<link rel="apple-touch-icon" sizes="180x180" '
+        'href="/pdf-privacy-masker/assets/apple-touch-icon.png?v=%s">\n' % ap
+    )
+
+
+def sync_icons(check=False):
+    """所有 HTML 页统一带同一套真实 favicon；缺失或旧内嵌 data 图标自动替换。"""
+    changed = []
+    block = icon_block()
+    for path in _all_html_files():
+        src = io.open(path, encoding="utf-8").read()
+        clean = _ICON_TAG_RE.sub("", src)
+        m = re.search(r"<meta\s+charset=[^>]*>\s*", clean, re.I)
+        if m:
+            new = clean[:m.end()] + block + clean[m.end():]
+        else:
+            new = clean.replace("</head>", block + "</head>", 1)
+        if new != src:
+            changed.append(os.path.relpath(path, ROOT).replace(os.sep, "/"))
+            if not check:
+                io.open(path, "w", encoding="utf-8", newline="\n").write(new)
+    return changed
+
+
+def sync_asset_hashes(check=False):
+    """给全站所有 HTML（含英文页与子页）的 CSS / site.js / theme.js 打内容哈希。
+
+    以前只给 index.html 打哈希，theme.js 还没哈希，导致子页长期吃旧脚本缓存。
+    """
+    changed = []
+    for path in _all_html_files():
+        src = io.open(path, encoding="utf-8").read()
+        out = src
+        for ref, rel in ASSETS:
+            hv = digest(os.path.join(ROOT, rel))
+            pat = re.compile(r"((?:\.\./|/pdf-privacy-masker/)?)" + re.escape(ref)
+                             + r"(\?v=[0-9A-Za-z]+)?")
+            out = pat.sub(lambda m: m.group(1) + ref + "?v=" + hv, out)
+        if out != src:
+            changed.append(os.path.relpath(path, ROOT).replace(os.sep, "/"))
+            if not check:
+                io.open(path, "w", encoding="utf-8", newline="\n").write(out)
+    return changed
 
 
 def app_version():
@@ -246,31 +314,25 @@ def main():
     changed += sync_scoop_hash(version, check=check)
     changed += sync_winget_hashes(version, check=check)
 
-    # assets 内容哈希（只在真正写盘时更新）
-    stamped = []
-    if not check:
-        src = io.open(INDEX, encoding="utf-8").read()
-        out = src
-        for ref, rel in ASSETS:
-            hv = digest(os.path.join(ROOT, rel))
-            new = ref + "?v=" + hv
-            out = re.compile(re.escape(ref) + r"(\?v=[0-9a-zA-Z]+)?").sub(new, out)
-            if new not in src:
-                stamped.append(ref)
-        if out != src:
-            io.open(INDEX, "w", encoding="utf-8", newline="\n").write(out)
+    hash_changed = sync_asset_hashes(check=check)
+    icon_changed = sync_icons(check=check)
 
     if check:
-        if changed:
-            print("版本号未同步（%d 个文件需要更新）：" % len(changed))
-            for rel in changed:
-                print("  ✗ " + rel)
+        if changed or hash_changed or icon_changed:
+            if changed:
+                print("版本号未同步（%d 个文件需要更新）：" % len(changed))
+                for rel in changed:
+                    print("  ✗ " + rel)
+            if hash_changed:
+                print("资源 ?v= 哈希未更新：%s" % "、".join(hash_changed))
+            if icon_changed:
+                print("站点 favicon 链接未统一：%s" % "、".join(icon_changed))
             print("跑 python dev/stamp_assets.py 修好再提交")
             return 1
-        print("版本号已全部同步（%s）" % version)
+        print("版本号已全部同步（%s），资源哈希与 favicon 全站一致" % version)
         return 0
 
-    print("stamped: " + (", ".join(stamped) if stamped else "assets 已是最新")
+    print("stamped: 全站 HTML 资源哈希已同步（%d 个文件变动）" % len(hash_changed)
           + " (version %s)" % version)
     if changed:
         print("版本同步：%d 个文件、%d 处" % (len(changed), total))

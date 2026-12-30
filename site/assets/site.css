@@ -38,10 +38,9 @@ button{font-family:inherit}
   border-bottom:1px solid rgba(227,231,238,.85)}
 .nav-in{width:min(1180px,92vw);margin:0 auto;height:68px;display:flex;align-items:center;gap:18px}
 .brand{display:flex;align-items:center;gap:11px;text-decoration:none;flex:none}
-.logo{width:36px;height:36px;border-radius:11px;flex:none;
-  background:linear-gradient(140deg,#2f6bff,#6a4cff);
-  box-shadow:0 6px 16px -6px rgba(47,107,255,.75);display:grid;place-items:center}
-.logo svg{width:19px;height:19px}
+.logo{width:36px;height:36px;border-radius:9px;flex:none;display:block;
+  background:transparent;box-shadow:0 6px 16px -6px rgba(47,107,255,.45)}
+.logo img{width:100%;height:100%;display:block;border-radius:inherit}
 .brand-txt{display:flex;flex-direction:column;line-height:1.2}
 .brand-txt b{font-size:14.5px;letter-spacing:.2px}
 .brand-txt i{font-style:normal;font-size:10.5px;color:var(--ink3);letter-spacing:.6px;text-transform:uppercase}
@@ -240,8 +239,8 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .pwrap{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;
   display:flex;flex-direction:column;transition:transform .42s var(--ease),box-shadow .42s}
 .pwrap:hover{transform:translateY(-6px);box-shadow:0 28px 54px -38px rgba(16,26,46,.6)}
-.pwrap .shot{background:#eef1f6;border-top:1px solid var(--line2);padding:0 16px 16px}
-.pwrap .shot img{border-radius:0 0 10px 10px;width:100%;height:auto;object-fit:cover}
+.pwrap .shot{background:transparent;border-top:1px solid var(--line2);padding:0}
+.pwrap .shot img{border-radius:0;display:block;width:100%;height:auto;object-fit:cover}
 .pbody{padding:24px 24px 10px;text-align:center}
 .pbody .top{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px}
 .pbody .top h3{margin:0;font-size:18px}
@@ -260,7 +259,9 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .fcard .fshot{background:transparent;display:flex;justify-content:center;align-items:flex-start;
   padding:0;overflow:visible;height:clamp(280px,46vh,400px)}
 .fcard .fshot img{height:100%;width:auto;max-width:100%;display:block;object-fit:contain;
-  object-position:top center;border-radius:18px;box-shadow:0 26px 52px -34px rgba(16,26,46,.55)}
+  object-position:top center;border-radius:0;box-shadow:none;
+  filter:drop-shadow(0 22px 24px rgba(16,26,46,.20))}
+html[data-theme="dark"] .fcard .fshot img{filter:drop-shadow(0 22px 26px rgba(0,0,0,.55))}
 .fcard .fbody{padding:0 10px 18px;text-align:center;flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-start}
 .fcard .fbody h3{margin:0 0 8px;font-size:clamp(17px,1.55vw,20px);font-weight:800;letter-spacing:-.01em}
 .fcard .fbody p{margin:0 auto;font-size:13px;line-height:1.75;color:var(--ink3);max-width:31ch;min-height:5.4em}
@@ -471,7 +472,7 @@ html:not([lang="en"]) .ms-badge-en{display:none}
   .pcard .pi{width:clamp(38px,5.6vw,56px);height:clamp(38px,5.6vw,56px)}
   .pcard h3,.pbody .top h3{font-size:clamp(15.5px,2.9vw,32px)}
   .pnote{font-size:clamp(12.5px,2.3vw,26px);padding:12px 14px}
-  .pwrap .shot{padding:0 12px 12px}
+  .pwrap .shot{padding:0}
   .pbody{padding:20px 18px 8px}
   .feat{gap:20px}
   .fcard .fshot{height:auto}
@@ -675,7 +676,7 @@ html[data-theme="dark"] .theme-btn .ic-moon{display:block}
 }
 
 /* 暗色图片与页面主题同源切换：等图片源换成暗色版并加载好之前先隐藏，避免闪出亮色旧图 */
-html.theme-pending img[data-dark]{visibility:hidden}
+img.theme-img-wait{visibility:hidden}
 /* ---------- 暗色主题（html[data-theme="dark"]，由 assets/theme.js 设置） ---------- */
 html[data-theme="dark"]{
   color-scheme:dark;
@@ -764,7 +765,7 @@ html[data-theme="dark"] .ocr-chip::after{background-image:linear-gradient(rgba(2
 html[data-theme="dark"] .ocr-chip i{background:#465062}
 html[data-theme="dark"] .ocr-chip i.m{background:repeating-linear-gradient(90deg,#5b677d 0 4px,#2b3340 4px 8px)}
 html[data-theme="dark"] .pnote{background:rgba(33,38,48,.72);border-color:#3a4353}
-html[data-theme="dark"] .pwrap .shot{background:#1c212b;border-top-color:var(--line2)}
+html[data-theme="dark"] .pwrap .shot{background:transparent;border-top-color:var(--line2)}
 html[data-theme="dark"] .badge{background:rgba(47,107,255,.2);border-color:rgba(123,163,255,.34);color:#a3beff}
 html[data-theme="dark"] .badge.g{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.28);color:#5fe3ad}
 html[data-theme="dark"] .otile b{background:linear-gradient(120deg,#8aadff,#b49dff);-webkit-background-clip:text;background-clip:text;color:transparent}

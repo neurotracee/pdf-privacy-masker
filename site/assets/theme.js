@@ -1,11 +1,13 @@
-/* 官网亮暗色主题切换。
-   在 <head> 里同步执行，先于首屏渲染设置 data-theme，避免暗色下闪白。
-   手动选择记在 localStorage['pm-theme']；从未手动选过时跟随系统 prefers-color-scheme。
-   带 data-dark 属性的图片会在暗色下换成同目录的「原文件名-dark.扩展名」暗色版。 */
+/* 官网亮暗色主题切换（单一事实来源：data-theme 与图片 src 始终同源）。
+   在 <head> 同步执行，先于首屏渲染设置 data-theme，避免暗色闪白。
+   规则：手动选择记在 localStorage['pm-theme']；未手动选过时跟随系统 prefers-color-scheme。
+   图片：img[data-dark] 的 data-light 是不可变亮色基准；换源只由 apply(theme) 统一计算，
+   绝不用「当前 src」反推亮色地址，避免浏览器恢复 DOM 后把暗图地址当成亮色基准。 */
 (function () {
   var KEY = 'pm-theme';
   var root = document.documentElement;
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var syncTimer = 0;
 
   function stored() {
     try {
@@ -16,57 +18,90 @@
   function systemTheme() {
     return mq && mq.matches ? 'dark' : 'light';
   }
+  function desiredTheme() {
+    return stored() || systemTheme();
+  }
   function current() {
     return root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   }
-  function darkSrcFor(src) {
-    var m = /^(.*?)(\.[a-zA-Z0-9]+)(\?.*)?$/.exec(src || '');
-    if (!m) return src;
-    return m[1] + '-dark' + m[2] + (m[3] || '');
+  function stripDark(url) {
+    return (url || '').replace(/-dark(?=\.[a-zA-Z0-9]+(\?|$))/, '');
   }
+  function darkSrcFor(src) {
+    return stripDark(src).replace(/(\.[a-zA-Z0-9]+)(\?.*)?$/, '-dark$1$2');
+  }
+  function targetFor(img, theme) {
+    var light = img.getAttribute('data-light');
+    if (!light) {
+      light = stripDark(img.getAttribute('src') || '');
+      if (light) img.setAttribute('data-light', light);
+    }
+    if (!light) return '';
+    return theme === 'dark' ? darkSrcFor(light) : light;
+  }
+  function absUrl(u) {
+    try { return new URL(u, document.baseURI).href; } catch (e) { return u; }
+  }
+  function cleanup(img) {
+    if (img.__pmLoad) {
+      img.removeEventListener('load', img.__pmLoad);
+      img.removeEventListener('error', img.__pmErr);
+      clearTimeout(img.__pmTimer);
+      img.__pmLoad = null;
+      img.__pmErr = null;
+    }
+  }
+
+  function syncOne(img, theme) {
+    var next = targetFor(img, theme);
+    if (!next) return;
+    var targetAbs = absUrl(next);
+
+    if (img.__pmTarget !== next) {
+      cleanup(img);
+      img.__pmTarget = next;
+      var onDone = function () {
+        if (img.__pmTarget !== next || img.getAttribute('src') !== next) return;
+        if (img.currentSrc && img.currentSrc !== targetAbs) return;
+        cleanup(img);
+        img.classList.remove('theme-img-wait');
+      };
+      var onErr = function () {
+        if (img.__pmTarget !== next) return;
+        cleanup(img);
+        img.classList.remove('theme-img-wait');
+      };
+      img.__pmLoad = onDone;
+      img.__pmErr = onErr;
+      img.addEventListener('load', onDone);
+      img.addEventListener('error', onErr);
+      img.__pmTimer = setTimeout(function () {
+        if (img.__pmTarget === next) {
+          cleanup(img);
+          img.classList.remove('theme-img-wait');
+        }
+      }, 4000);
+      // 只有 src 需要改、或浏览器已加载了另一套主题图时才隐藏；本来就对的懒加载图直接加载不隐藏
+      var needsHide = img.getAttribute('src') !== next || (img.complete && img.currentSrc && img.currentSrc !== targetAbs);
+      if (needsHide) img.classList.add('theme-img-wait');
+      if (img.getAttribute('src') !== next) img.setAttribute('src', next);
+    } else if (img.getAttribute('src') !== next) {
+      img.classList.add('theme-img-wait');
+      img.setAttribute('src', next);
+    }
+
+    // 目标图已就绪（含缓存命中）：直接显示
+    if (img.complete && img.naturalWidth > 0 && img.currentSrc === targetAbs) {
+      cleanup(img);
+      img.classList.remove('theme-img-wait');
+    }
+  }
+
   function swapImages(theme) {
     var imgs = document.querySelectorAll('img[data-dark]');
-    for (var i = 0; i < imgs.length; i++) {
-      var img = imgs[i];
-      if (!img.__pmLightSrc) img.__pmLightSrc = img.getAttribute('src') || '';
-      var light = img.__pmLightSrc;
-      if (!light) continue;
-      var next = theme === 'dark' ? darkSrcFor(light) : light;
-      if (img.getAttribute('src') !== next) img.setAttribute('src', next);
-    }
+    for (var i = 0; i < imgs.length; i++) syncOne(imgs[i], theme);
   }
-  var waitSeq = 0;
-  function waitImagesAndShow() {
-    var all = document.querySelectorAll('img[data-dark]');
-    if (!all.length) { root.classList.remove('theme-pending'); return; }
-    var list = [];
-    for (var i = 0; i < all.length; i++) {
-      var img = all[i];
-      var isLazy = img.getAttribute('loading') === 'lazy';
-      var nearView = img.getBoundingClientRect && img.getBoundingClientRect().top < (window.innerHeight || 900) + 700;
-      if (!isLazy || img.complete || nearView) list.push(img);
-    }
-    if (!list.length) { root.classList.remove('theme-pending'); return; }
-    var seq = ++waitSeq;
-    var left = list.length;
-    function oneDone() {
-      if (seq !== waitSeq) return;
-      left--;
-      if (left <= 0) root.classList.remove('theme-pending');
-    }
-    for (var j = 0; j < list.length; j++) {
-      (function (im) {
-        if (im.complete) { oneDone(); return; }
-        function h() {
-          im.removeEventListener('load', h);
-          im.removeEventListener('error', h);
-          oneDone();
-        }
-        im.addEventListener('load', h);
-        im.addEventListener('error', h);
-      })(list[j]);
-    }
-  }
+
   function apply(theme) {
     root.setAttribute('data-theme', theme);
     root.style.colorScheme = theme;
@@ -78,9 +113,37 @@
     }
     swapImages(theme);
   }
+
+  // 解析期微任务即时换源：img 一插入 DOM 就在首次绘制前同步 src，不等 DOMContentLoaded。
+  var observer = null;
+  function handleAdded(node) {
+    if (node.nodeType !== 1) return;
+    var theme = current();
+    if (node.tagName === 'IMG' && node.hasAttribute('data-dark')) syncOne(node, theme);
+    var list = node.querySelectorAll ? node.querySelectorAll('img[data-dark]') : [];
+    for (var i = 0; i < list.length; i++) syncOne(list[i], theme);
+  }
+  if ('MutationObserver' in window) {
+    observer = new MutationObserver(function (records) {
+      var drift = false;
+      for (var i = 0; i < records.length; i++) {
+        var r = records[i];
+        if (r.type === 'childList') {
+          for (var j = 0; j < r.addedNodes.length; j++) handleAdded(r.addedNodes[j]);
+        } else if (r.type === 'attributes' && r.target.tagName === 'IMG' && r.target.hasAttribute('data-dark')) {
+          if (r.target.getAttribute('src') !== targetFor(r.target, current())) drift = true;
+        }
+      }
+      if (drift) {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(function () { swapImages(current()); }, 0);
+      }
+    });
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  }
+
   function bind() {
-    apply(stored() || systemTheme());
-    if (root.classList.contains('theme-pending')) waitImagesAndShow();
+    apply(desiredTheme());
     var btns = document.querySelectorAll('[data-theme-toggle]');
     for (var i = 0; i < btns.length; i++) {
       (function (btn) {
@@ -89,28 +152,26 @@
         btn.addEventListener('click', function () {
           var next = current() === 'dark' ? 'light' : 'dark';
           try { localStorage.setItem(KEY, next); } catch (e) {}
-          root.classList.add('theme-pending');
           apply(next);
-          waitImagesAndShow();
         });
       })(btns[i]);
     }
   }
 
-  var initialTheme = stored() || systemTheme();
-  apply(initialTheme);
-  if (initialTheme === 'dark') root.classList.add('theme-pending');
+  // 首屏同步确定主题（早于 body 与 CSS 绘制）
+  apply(desiredTheme());
+
   if (mq) {
-    var onSysChange = function () {
-      if (!stored()) {
-        root.classList.add('theme-pending');
-        apply(systemTheme());
-        if (document.readyState !== 'loading') waitImagesAndShow();
-      }
-    };
+    var onSysChange = function () { if (!stored()) apply(systemTheme()); };
     if (mq.addEventListener) mq.addEventListener('change', onSysChange);
     else if (mq.addListener) mq.addListener(onSysChange);
   }
+  // bfcache / 标签页恢复后强制重新对齐主题与图片，避免「亮色页面配暗图」
+  window.addEventListener('pageshow', function () { apply(desiredTheme()); });
+  window.addEventListener('storage', function (ev) {
+    if (!ev.key || ev.key === KEY) apply(desiredTheme());
+  });
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
   else bind();
 })();

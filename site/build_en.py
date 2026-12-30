@@ -222,7 +222,7 @@ class Translator(HTMLParser):
     def _fix(self, raw: str, attrs=None) -> str:
         for zh, en in ASSET_EN.items():
             raw = raw.replace('"%s"' % zh, '"%s"' % en.replace("assets/", "../assets/", 1))
-        raw = re.sub(r'(src|href)="assets/', r'\1="../assets/', raw)
+        raw = re.sub(r'(src|href|data-light)="assets/', r'\1="../assets/', raw)
         # 详情页入口按语言分流：英文页只能链到英文详情页
         for page in ("limits.html", "faq.html", "redact-text-layer.html",
                      "offline.html", "id-card.html"):
