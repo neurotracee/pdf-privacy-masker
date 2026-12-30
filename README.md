@@ -128,13 +128,19 @@
 
 <h3 align="center">安卓端，该有的都有</h3>
 
-<p align="center">首页选文件、工作区手动框选与橡皮擦、设置里切换语言与主题；识别规则与电脑端逐条对齐——同一份测试文档在两端跑，452 条识别结果全部一致。</p>
+<p align="center">首页选文件与批量导入、新工作台的查看 / 框选 / 橡皮 / 撤回工具坞、新版「更多」四卡片菜单；识别规则与电脑端逐条对齐——同一份测试文档在两端跑，452 条识别结果全部一致。</p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/phone-feature-zh-dark.webp">
-    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/phone-feature-zh-light.webp" width="100%" alt="安卓端：打开应用主界面、打码实际效果与按页导出">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/phone-feature-zh-light.webp" width="100%" alt="安卓端：打开应用主界面、新工作台与新版「更多」菜单">
   </picture>
+</p>
+
+<p align="center">打码效果也能直接在手机上挑：像素、模糊、擦色、圆点四种样式收进底部圆标面板，选中项白圈高亮（截图已去掉系统状态栏通知与手势横条）。</p>
+
+<p align="center">
+  <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/phone-effect-zh-light.webp" width="260" alt="安卓端打码效果圆标面板：像素、模糊、擦色与圆点">
 </p>
 
 <p align="center"><a href="#下载与安装"><b>👉 点击可跳转：下载与安装</b></a></p>

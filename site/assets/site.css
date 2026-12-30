@@ -251,7 +251,7 @@ h2{font-size:clamp(28px,3vw,42px);line-height:1.18;letter-spacing:-.02em;margin:
 .pbody .psub{display:block;font-size:12.5px;line-height:1.55;color:var(--ink3);margin:-2px 0 11px;letter-spacing:.1px}
 
 /* feature columns：标题/副标题居中悬浮在手机上方，不再压在图片下方 */
-.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;align-items:stretch}
+.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;align-items:stretch}
 .fcard{background:transparent;border:0;border-radius:0;overflow:visible;min-width:0;
   display:flex;flex-direction:column;transition:transform .42s var(--ease)}
 .fcard:hover{transform:translateY(-5px)}
