@@ -61,6 +61,7 @@ import com.neurotracee.pdfmask.ui.GreenTag
 import com.neurotracee.pdfmask.ui.SaveTargetDialog
 import com.neurotracee.pdfmask.ui.SettingsDialog
 import com.neurotracee.pdfmask.ui.TutorialOverlay
+import com.neurotracee.pdfmask.ui.openTutorialSample
 import com.neurotracee.pdfmask.ui.T
 import com.neurotracee.pdfmask.ui.WorkScreen
 import com.neurotracee.pdfmask.ui.rememberFold
@@ -325,6 +326,10 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
             onOpenTutorial = {
                 showSettings = false
                 showTutorial = true
+            },
+            onOpenSample = {
+                showSettings = false
+                openTutorialSample(ctx, vm)
             }
         )
     }

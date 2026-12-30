@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -199,6 +200,12 @@ fun WorkScreen(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
                         Text(T("按页导出", "Export"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                if (onSettings != null) {
+                    IconButton(onClick = { onSettings.invoke() }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Filled.Settings, T("设置", "Settings"), modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 IconButton(onClick = { moreOpen = true }, modifier = Modifier.size(38.dp)) {
@@ -478,11 +485,7 @@ fun WorkScreen(
                 vm = vm,
                 onDismiss = { moreOpen = false },
                 onHandwrite = { moreOpen = false; onHandwrite() },
-                onExport = { moreOpen = false; onExport() },
                 onEffect = { moreOpen = false; vm.loadEffectPreview(); effectOpen = true },
-                onFull = { moreOpen = false; openFullPreview() },
-                onSettings = { moreOpen = false; onSettings?.invoke() },
-                onAbout = { moreOpen = false; onAbout?.invoke() },
                 onTutorial = { moreOpen = false; onTutorial() }
             )
         }
@@ -666,16 +669,11 @@ private fun MoreSheet(
     vm: AppViewModel,
     onDismiss: () -> Unit,
     onHandwrite: () -> Unit,
-    onExport: () -> Unit,
     onEffect: () -> Unit,
-    onFull: () -> Unit,
-    onSettings: () -> Unit,
-    onAbout: () -> Unit,
     onTutorial: () -> Unit
 ) {
     val msgReset = T("已恢复到初始状态", "Back to the initial state")
     val msgAlready = T("当前就是初始状态", "Already at the initial state")
-    val sheetCtx = LocalContext.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().clickable(onClick = onDismiss), contentAlignment = Alignment.BottomCenter) {
             Surface(
@@ -683,29 +681,31 @@ private fun MoreSheet(
                 shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
                 color = MaterialTheme.colorScheme.surface, shadowElevation = 16.dp
             ) {
-                Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp)) {
+                Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp)) {
                     Box(Modifier.align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).clip(RoundedCornerShape(99.dp))
-                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)))
-                    Spacer(Modifier.height(14.dp))
-                    Text(T("更多功能", "More"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    MoreRow(T("手写体增强（实验）", "Handwriting (beta)"), T("可选下载模型，再扫一遍手写内容", "Optional model to catch handwriting")) { onHandwrite() }
-                    MoreRow(T("查看效果", "Preview result"), T("真实渲染打码后的成品效果", "Render the masked result")) { onEffect() }
-                    MoreRow(T("全屏查看", "Full screen"), T("放大查看当前页，仍可编辑", "View larger, still editable")) { onFull() }
-                    MoreRow(T("新手教程与手势", "Gesture tutorial"), T("带手形演示的分步跟做，不想学可跳过", "Hand-animated tutorial, skippable anytime")) { onTutorial() }
-                    MoreRow(T("打开示例 PDF", "Open sample PDF"), T("两页虚构隐私数据，专门用来练习", "Two-page fictional PDF for practice")) {
-                        openTutorialSample(sheetCtx, vm); onDismiss()
-                    }
-                    MoreRow(T("重置到初始状态", "Reset to initial"), T("重新勾选全部、清掉手动框和擦除", "Restore auto result and clear edits")) {
-                        val changed = vm.restoreDefaults(); vm.toast(if (changed) msgReset else msgAlready); onDismiss()
-                    }
-                    MoreRow(T("按页导出", "Export pages"), T("选择页面导出为 PDF 或图片", "Pick pages, export PDF or images")) { onExport() }
-                    if (vm.stage == Stage.READY) {
-                        MoreRow(T("设置", "Settings"), T("语言、主题、打码规则与更新", "Language, theme, rules and updates")) { onSettings() }
-                        MoreRow(T("关于", "About"), T("版本、开源协议、日志与致谢", "Version, licence, logs and credits")) { onAbout() }
+                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)))
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(T("更多", "More"), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        IconButton(onClick = onDismiss, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Filled.Close, T("关闭", "Close"), modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                     Spacer(Modifier.height(6.dp))
-                    TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(T("关闭", "Close")) }
+                    // 按图5精简：只保留 查看效果 / 手写体增强（实验）+ 新增 新手教程与手势，重置项放分隔线下方
+                    MoreRow(T("查看效果", "Preview result"), T("渲染打码后的真实成品效果", "Render the real masked result"),
+                        icon = "eye") { onEffect() }
+                    MoreRow(T("手写体增强", "Handwriting"), T("下载小模型补扫手写内容", "Download the small model to scan handwriting"),
+                        icon = "pencil", badge = T("实验", "Beta")) { onHandwrite() }
+                    MoreRow(T("新手教程与手势", "Gesture tutorial"), T("带手形演示的分步跟做，可单步跳过", "Step-by-step hand demo, skippable per step"),
+                        icon = "hand") { onTutorial() }
+                    Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), modifier = Modifier.padding(vertical = 6.dp))
+                    MoreRow(T("重置到初始状态", "Reset to initial"), T("清除手动框与擦除，恢复全选", "Clear manual boxes and erasures, re-select all"),
+                        icon = "undo", danger = true) {
+                        val changed = vm.restoreDefaults(); vm.toast(if (changed) msgReset else msgAlready); onDismiss()
+                    }
+                    Spacer(Modifier.height(6.dp))
                 }
             }
         }
@@ -713,11 +713,45 @@ private fun MoreSheet(
 }
 
 @Composable
-private fun MoreRow(title: String, sub: String, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 9.dp)) {
-        Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-        Spacer(Modifier.height(2.dp))
-        Text(sub, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun MoreRow(
+    title: String,
+    sub: String,
+    icon: String,
+    badge: String? = null,
+    danger: Boolean = false,
+    onClick: () -> Unit
+) {
+    val accent = if (danger) Color(0xFFDC2626) else Color(0xFF2563EB)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 2.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
+                .background(if (danger) Color(0xFFFEF2F2) else Color(0xFFEBF2FF)),
+            contentAlignment = Alignment.Center
+        ) {
+            WbSvg(icon, Modifier.size(22.dp), accent)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontSize = 15.5.sp, fontWeight = FontWeight.Bold,
+                    color = if (danger) Color(0xFFDC2626) else MaterialTheme.colorScheme.onSurface)
+                if (badge != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                        Text(badge, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(8.dp))
+        WbSvg("chevR", Modifier.size(16.dp), MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -1811,10 +1845,11 @@ private fun FullPreviewDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        // 对齐定稿 renderOverlay：#0B0F14 深底、#111925 顶/底栏，无四胶囊无左右大圆钮
-        Surface(Modifier.fillMaxSize(), color = Color(0xFF0B0F14)) {
+        // 折中配色：深灰蓝画布 #2E3A4D + 顶/底栏 #232D3D + 深灰蓝控制台 #42516A，
+        // 不再用纯黑 #0B0F14 配纯白控制台，柔和不刺眼且整套全屏一致。
+        Surface(Modifier.fillMaxSize(), color = Color(0xFF2E3A4D)) {
             Column(Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxWidth().background(Color(0xFF111925)).statusBarsPadding()) {
+                Column(Modifier.fillMaxWidth().background(Color(0xFF232D3D)).statusBarsPadding()) {
                     Row(
                         Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1836,52 +1871,52 @@ private fun FullPreviewDialog(
                         Surface(
                             onClick = onClose,
                             shape = RoundedCornerShape(10.dp),
-                            color = Color(0x14FFFFFF),
-                            border = BorderStroke(1.dp, Color(0x24FFFFFF)),
+                            color = Color(0xFF35445B),
+                            border = BorderStroke(1.dp, Color(0x26FFFFFF)),
                             modifier = Modifier.size(36.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                WbSvg("close", Modifier.size(18.dp), Color.White)
+                                WbSvg("close", Modifier.size(18.dp), Color(0xFFE2E8F0))
                             }
                         }
                     }
                 }
                 Box(
-                    Modifier.weight(1f).fillMaxWidth().background(Color(0xFF0B0F14))
+                    Modifier.weight(1f).fillMaxWidth().background(Color(0xFF2E3A4D))
                 ) {
                     PreviewPane(
                         vm, Modifier.fillMaxSize(), editMode, onExpand = {},
                         zoomState = fullZoom, padTop = 58.dp, padBottom = 22.dp,
-                        bgColor = Color(0xFF0B0F14)
+                        bgColor = Color(0xFF2E3A4D)
                     )
-                    // 顶部水平缩放胶囊：− → 100% → +（HTML .zoom-rail）
+                    // 顶部水平缩放胶囊：− → 100% → +（与全屏工具坞同套深灰蓝控制台色）
                     Surface(
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = 10.dp).height(36.dp),
                         shape = RoundedCornerShape(12.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.dp, Color(0xFFE1E7F0)),
+                        color = Color(0xFF42516A),
+                        border = BorderStroke(1.dp, Color(0xFF5A6B88)),
                         shadowElevation = 4.dp
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 Modifier.size(width = 36.dp, height = 30.dp).clickable { fullZoom.step(0.8f) },
                                 contentAlignment = Alignment.Center
-                            ) { WbSvg("minus", Modifier.size(15.dp), Color(0xFF334155)) }
+                            ) { WbSvg("minus", Modifier.size(15.dp), Color(0xFFE2E8F0)) }
                             Text(
                                 "${(fullZoom.zoom * 100).roundToInt()}%",
-                                fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = Color(0xFF475569),
+                                fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = Color(0xFFE2E8F0),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 modifier = Modifier.widthIn(min = 56.dp).clickable { fullZoom.reset() }
                             )
                             Box(
                                 Modifier.size(width = 36.dp, height = 30.dp).clickable { fullZoom.step(1.25f) },
                                 contentAlignment = Alignment.Center
-                            ) { WbSvg("plus", Modifier.size(15.dp), Color(0xFF334155)) }
+                            ) { WbSvg("plus", Modifier.size(15.dp), Color(0xFFE2E8F0)) }
                         }
                     }
                 }
                 Column(
-                    Modifier.fillMaxWidth().background(Color(0xFF111925))
+                    Modifier.fillMaxWidth().background(Color(0xFF232D3D))
                         .navigationBarsPadding()
                         .padding(horizontal = 10.dp).padding(top = 6.dp, bottom = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1889,8 +1924,8 @@ private fun FullPreviewDialog(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF1D293B),
-                        border = BorderStroke(1.dp, Color(0x1AFFFFFF))
+                        color = Color(0xFF35445B),
+                        border = BorderStroke(1.dp, Color(0x26FFFFFF))
                     ) {
                         Row(
                             Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -1921,7 +1956,7 @@ private fun FullPreviewDialog(
                             }
                         }
                     }
-                    WorkbenchToolDock(vm = vm, editMode = editMode, onMode = onEditMode)
+                    WorkbenchToolDock(vm = vm, editMode = editMode, onMode = onEditMode, inFullscreen = true)
                 }
             }
         }

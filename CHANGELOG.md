@@ -1,3 +1,80 @@
+# 1.4.13.4（2026-12-30）
+
+**中文** | [English](#14134)
+
+更新级别：建议（跳过逻辑、底栏图标、全屏配色与更多菜单四项统一修整）
+
+> **一句话**：新手教程「跳过本步」只跳过当前这一步；底栏按钮还原手掌、虚线框、斜橡皮与弧形撤回图标；全屏改柔和深灰蓝配色；更多菜单精简为四项。
+
+> 装之前请看 [安装前须知](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md)：为什么安卓会提示「开发者身份未验证」、为什么提示「信息将被第三方收集」、Windows 为什么会提示「已保护你的电脑」，以及本程序唯一的联网行为。
+
+## 1. 跳过只跳过当前这一步（Windows + 安卓）
+
+- 新手教程右上按钮改为「跳过本步」：点击后只跳过正在学的这一步并进入下一步，教程继续保留，也不再提前写入「已完成教程」标记。
+- 只有亲手做完所有步骤，或在最后一步点「结束教程」，才算真正结束新手教程。安卓与桌面五包行为一致。
+
+## 2. 底部工具坞五个按钮按原型还原（Windows + 安卓）
+
+- 底栏依次是「查看（蓝色手掌）」「框选（虚线方框）」「橡皮（斜放橡皮擦）」加分隔线，再接两个弧形箭头的撤回与恢复按钮，不再用直箭头或变形的勾子图标。
+- 安卓端修好了手掌与橡皮矢量图标志位挤在一起被错误读成一个数字的问题，手掌和橡皮擦轮廓现在完整清晰；桌面端同步替换为同一套原型图标，文字统一叫「查看」。
+
+## 3. 全屏查看页改用折中配色（Windows + 安卓）
+
+- 画布底色从近纯黑改为柔和深灰蓝，顶栏与底栏用稍深的同色阶，底部工具坞、缩放胶囊和页码胶囊统一为同一深灰蓝卡片色，选中态用蓝色高亮。
+- 不再出现纯黑背景配刺眼纯白控制台和纯白缩放条的强反差，电脑与手机观感一致。
+
+## 4. 更多菜单精简，其余功能收进设置（Windows + 安卓）
+
+- 「更多」菜单按原型改为卡片式四项：查看效果、手写体增强（带「实验」标）、新手教程与手势，以及红色警示的重置到初始状态（副标题标明清除手动框与擦除、恢复全选）。
+- 更多菜单里不再放全屏查看和按页导出两个重复入口（页面上原有的全屏图标与顶栏「按页导出」按钮照常保留），也不再平铺设置与关于。
+- 安卓端把「打开示例 PDF」收进设置弹窗，设置弹窗原本就有新手教程、运行日志与关于入口，并在工作台顶栏右侧新增齿轮图标，一步直达设置；电脑端同样把示例、重选文件与教程收进设置弹窗，右上角原有的设置与关于入口保留。
+
+## 安装包与校验
+
+- Windows 便携版：`PDFPrivacyMasker-1.4.13.4.exe`
+- Windows 商店包：`PDFPrivacyMasker_1.4.1304.0_x64.msix`
+- Linux：`PDFPrivacyMasker-1.4.13.4-x86_64.AppImage`
+- Android：`PDFPrivacyMasker-1.4.13.4-arm64.apk`
+- macOS（Apple Silicon）：`PDFPrivacyMasker-1.4.13.4-macos-arm64.zip`
+- macOS（Intel）：`PDFPrivacyMasker-1.4.13.4-macos-x64.zip`
+- 校验值：`SHA256SUMS.txt`（Linux 另有 `SHA256SUMS-linux.txt`）
+
+---
+
+<a id="14134"></a>
+# Release Notes
+
+Update level: recommended (four unified polish items across tutorial, dock, full screen and More menu)
+
+> **In one line**: Skip only skips the current tutorial step, dock icons match the prototype, full screen uses soft slate colors, and More is trimmed to 4 items.
+
+> Before installing, see [Before you install](https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/before-install.md) for Android unverified-developer / third-party-data prompts, Windows SmartScreen, and the app's only network behavior.
+
+## 1. Skip only skips the current step (Windows + Android)
+
+- The tutorial button now says Skip step and moves to the next step only, without closing the whole tutorial or marking the tutorial as done early. Only finishing every step or pressing Finish tutorial on the last step marks it complete.
+
+## 2. Bottom dock buttons restored to the prototype (Windows + Android)
+
+- The dock shows the blue hand for View, dashed box for Box, tilted eraser for Erase, a divider, and two curved undo/redo arrows. On Android the packed SVG arc flags that mangled the hand and eraser are fixed; desktop uses the exact same icon paths.
+
+## 3. Softer slate palette in full-screen view (Windows + Android)
+
+- The stage changes from near-black to a muted slate blue, bars use a slightly darker slate, and the dock, zoom pill and page pill share one matching dark-slate surface instead of stark white on pitch black.
+
+## 4. Streamlined More menu with extras in Settings (Windows + Android)
+
+- More now holds four card-style rows: Preview result, Handwriting (with a Beta tag), Gesture tutorial, and a red Reset to initial row. Duplicate Full screen and Export pages rows are removed from More while their original page buttons remain.
+- Open sample PDF moves into Settings on Android, which already contains tutorial, logs and About, and a gear icon is added to the workbench top bar so Settings stays one tap away. Desktop likewise moves sample and re-pick-file actions into its Settings dialog.
+
+## Packages and checksums
+
+- Windows portable: `PDFPrivacyMasker-1.4.13.4.exe`
+- Windows store package: `PDFPrivacyMasker_1.4.1304.0_x64.msix`
+- Linux: `PDFPrivacyMasker-1.4.13.4-x86_64.AppImage`
+- Android: `PDFPrivacyMasker-1.4.13.4-arm64.apk`
+- macOS (Apple Silicon): `PDFPrivacyMasker-1.4.13.4-macos-arm64.zip`
+- macOS (Intel): `PDFPrivacyMasker-1.4.13.4-macos-x64.zip`
 # 1.4.13.3（2026-12-29）
 
 **中文** | [English](#14133)

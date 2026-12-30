@@ -888,8 +888,8 @@ table.form-table td.lab2 { background: #F8FAFC; }
 /* ===== 全屏模式 ===== */
 body.fs-mode .app-top, body.fs-mode .side, body.fs-mode .actionbar { display: none !important; }
 body.fs-mode .v-top-left { top: 62px; }
-body.fs-mode .viewer { position: fixed; inset: 0; z-index: 120; background-color: #0F172A; background-image: none; }
-.fs-topbar { display: none; position: absolute; top: 0; left: 0; right: 0; height: 52px; z-index: 15; background: rgba(15,23,42,.92); color: #E2E8F0; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
+body.fs-mode .viewer { position: fixed; inset: 0; z-index: 120; background-color: #2E3A4D; background-image: none; }
+.fs-topbar { display: none; position: absolute; top: 0; left: 0; right: 0; height: 52px; z-index: 15; background: rgba(35,45,61,.95); color: #E2E8F0; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
 body.fs-mode .fs-topbar { display: flex; }
 body.fs-mode .zoom-pill { top: 62px; }
 .style-entry-chip { color: var(--ink); }
@@ -1247,8 +1247,36 @@ main{flex:1 1 auto;min-height:0;display:flex;position:relative;overflow:hidden}
 .v-float .pg-label{height:30px;padding:0 8px;border:0;background:transparent;border-radius:7px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 .v-float .pg-label:hover{background:#F1F5F9;color:var(--accent)}
 .v-float #pgNum2{display:none}
-body.fs-mode .canvas-wrap{padding:110px 32px 86px;background:#0F172A}
+body.fs-mode .canvas-wrap{padding:110px 32px 86px;background:#2E3A4D}
 body.fs-mode .canvas-wrap img{box-shadow:0 12px 36px rgba(0,0,0,.45)}
+/* 全屏折中配色：画布 #2E3A4D、控制台/缩放/顶部胶囊统一 #42516A 深灰蓝，避免纯黑配纯白刺眼反差 */
+body.fs-mode .v-float{background:#42516A;border-color:#5A6B88;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+body.fs-mode .v-float .tool-b{color:#E2E8F0}
+body.fs-mode .v-float .tool-b:hover{background:#4D5E7A;color:#FFFFFF}
+body.fs-mode .v-float .tool-b.active{background:#2563EB;color:#FFFFFF}
+body.fs-mode .v-float .pg-label,body.fs-mode .v-float .pg-num,body.fs-mode .v-float #pgNum{color:#E2E8F0}
+body.fs-mode .v-float .pg-label:hover{background:#4D5E7A;color:#FFFFFF}
+body.fs-mode .v-float .pg-btn{color:#E2E8F0}
+body.fs-mode .v-float .pg-btn:hover{background:#4D5E7A;color:#FFFFFF}
+body.fs-mode .v-float .fb-sep{background:#5A6B88}
+body.fs-mode .v-float .switch{color:#E2E8F0}
+body.fs-mode .v-zoom{background:#42516A;border-color:#5A6B88;color:#E2E8F0;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+body.fs-mode .v-zoom .zoom-btn,body.fs-mode .v-zoom .zoom-val{color:#E2E8F0}
+body.fs-mode .v-zoom .zoom-btn:hover{background:#4D5E7A}
+body.fs-mode .v-top-left .pill-icon-btn,body.fs-mode .v-top-right .pill-icon-btn{background:#42516A;border-color:#5A6B88;color:#E2E8F0}
+/* 更多菜单（图5样式）：图标色块 + 标题/副标题 + 右箭头 */
+#morePop{width:300px;padding:8px}
+#morePop .menu-item{display:flex;align-items:center;gap:11px;padding:10px 9px;border-radius:11px}
+#morePop .menu-item:hover{background:#F1F5F9}
+#morePop .m-ic{width:40px;height:40px;border-radius:12px;background:#EBF2FF;color:#2563EB;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+#morePop .m-ic.danger{background:#FEF2F2;color:#DC2626}
+#morePop .m-body{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+#morePop .m-ttl{font-size:13.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:7px}
+#morePop .m-ttl.danger{color:#DC2626}
+#morePop .m-sub{font-size:11.5px;color:var(--muted);line-height:1.35}
+#morePop .m-chev{color:#94A3B8;font-size:16px;font-weight:600;flex:0 0 auto}
+#morePop .m-tag{font-size:10.5px;font-weight:500;color:#64748B;background:#F1F5F9;border-radius:6px;padding:1px 6px}
+.menu-divider{height:1px;background:var(--line);margin:5px 6px}
 
 /* ===== 定稿 OPPO 圆标效果条（与桌面定稿 HTML 类名/参数一致） ===== */
 .oppo-bar{position:absolute;bottom:62px;left:50%;transform:translateX(-50%);z-index:28;width:min(336px,calc(100% - 20px));background:rgba(23,27,35,.96);color:#fff;border-radius:20px;padding:12px 12px 8px;box-shadow:0 14px 34px rgba(0,0,0,.32);backdrop-filter:blur(8px)}
@@ -1524,22 +1552,23 @@ body.fs-mode #tutCard { bottom: 70px; }
           </div>
           <span class="fb-sep"></span>
           <div class="fb-group">
-            <button class="tool-b active" id="panBtn" title="选择（左键拖动平移纸面，不画框）">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5m0-6a1.5 1.5 0 0 1 3 0v6m0-4a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v5c0 4-2.5 6-6 6-3 0-4.5-1.5-6-4l-2-3a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg><span>选择</span>
+            <button class="tool-b active" id="panBtn" title="查看：左键拖动平移纸面，双击方框取消或恢复打码">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0 -1.5v-6a1.5 1.5 0 0 1 3 0V12m0 -1.5a1.5 1.5 0 0 1 3 0V13m0 -1a1.5 1.5 0 0 1 3 0v4.5c0 3.5-2.5 5.5-6 5.5h-1.5c-2 0-3.2-.8-4.5-2.5L5.5 15a1.6 1.6 0 0 1 2.5-2L10 15"/></svg><span>查看</span>
             </button>
             <button class="tool-b" id="drawBtn" title="按住鼠标拖出一个要打码的区域">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2" stroke-dasharray="4 3"/><path d="M4 5h4"/></svg><span>框选</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="4 3"/></svg><span>框选</span>
             </button>
             <button class="tool-b" id="eraseBtn" title="按住鼠标擦掉误框的一小块">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l9-10 7 6-6 7H7l-3-3z"/><path d="M9 20h11"/></svg><span>橡皮</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20l-4-4a2 2 0 0 1 0-2.8L12.2 4a2 2 0 0 1 2.8 0l5 5a2 2 0 0 1 0 2.8L13 18.8H8.5M7 20h14M8.5 8.5l7 7"/></svg><span>橡皮</span>
             </button>
           </div>
+          <span class="fb-sep"></span>
           <div class="fb-group">
             <button class="tool-b icon-only" id="undoBtn" title="撤销（Ctrl+Z）" disabled>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h10a5 5 0 0 1 0 10h-3"/><path d="M8 5L4 9l4 4"/></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3L4 8l5 5M4 8h10a6 6 0 0 1 0 12"/></svg>
             </button>
             <button class="tool-b icon-only" id="redoBtn" title="恢复（Ctrl+Y）" disabled>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9H10a5 5 0 0 0 0 10h3"/><path d="M16 5l4 4-4 4"/></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3l5 5-5 5M20 8H10a6 6 0 0 0 0 12"/></svg>
             </button>
           </div>
           <span class="fb-sep"></span>
@@ -1560,12 +1589,12 @@ body.fs-mode #tutCard { bottom: 70px; }
     <div class="act-right-like">
       <button class="btn" id="pageExportBtn">按页导出</button>
       <button class="btn" id="moreBtn">更多 ▾</button>
-      <div class="more-pop" id="morePop" hidden style="max-height:72vh;overflow-y:auto">
-        <button class="menu-item" id="mReset"><span class="menu-item-ic">↺</span><span><div class="menu-item-txt">重置到初始状态</div><div class="menu-item-sub">恢复软件自动打码完成那一刻</div></span></button>
-        <button class="menu-item" id="mTut"><span class="menu-item-ic">☝</span><span><div class="menu-item-txt">新手教程与手势</div><div class="menu-item-sub">带手形动画的分步跟做，不想学可随时跳过</div></span></button>
-        <button class="menu-item" id="mSample"><span class="menu-item-ic">▤</span><span><div class="menu-item-txt">打开示例 PDF</div><div class="menu-item-sub">两页虚构隐私数据，放心练习不碰真资料</div></span></button>
-        <button class="menu-item" id="mBack"><span class="menu-item-ic">⇄</span><span><div class="menu-item-txt">重新选择文件</div><div class="menu-item-sub">换一份 PDF 继续处理</div></span></button>
-        <button class="menu-item" id="mHw"><span class="menu-item-ic">✎</span><span><div class="menu-item-txt">手写体增强（实验）</div><div class="menu-item-sub">可选下载模型，再扫一遍手写内容</div></span></button>
+      <div class="more-pop" id="morePop" hidden>
+        <button class="menu-item" id="mEffect"><span class="m-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="m-body"><span class="m-ttl">查看效果</span><span class="m-sub">渲染打码后的真实成品效果</span></span><span class="m-chev">›</span></button>
+        <button class="menu-item" id="mHw"><span class="m-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4L7 21H3v-4L17 3zM15 5l4 4"/></svg></span><span class="m-body"><span class="m-ttl">手写体增强<span class="m-tag">实验</span></span><span class="m-sub">下载小模型补扫手写内容</span></span><span class="m-chev">›</span></button>
+        <button class="menu-item" id="mTut"><span class="m-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0 -1.5v-6a1.5 1.5 0 0 1 3 0V12m0 -1.5a1.5 1.5 0 0 1 3 0V13m0 -1a1.5 1.5 0 0 1 3 0v4.5c0 3.5-2.5 5.5-6 5.5h-1.5c-2 0-3.2-.8-4.5-2.5L5.5 15a1.6 1.6 0 0 1 2.5-2L10 15"/></svg></span><span class="m-body"><span class="m-ttl">新手教程与手势</span><span class="m-sub">带手形演示的分步跟做，可单步跳过</span></span><span class="m-chev">›</span></button>
+        <div class="menu-divider"></div>
+        <button class="menu-item" id="mReset"><span class="m-ic danger"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3L4 8l5 5M4 8h10a6 6 0 0 1 0 12"/></svg></span><span class="m-body"><span class="m-ttl danger">重置到初始状态</span><span class="m-sub">清除手动框与擦除，恢复全选</span></span><span class="m-chev">›</span></button>
       </div>
       <button class="btn primary" id="goBtn">生成打码 PDF</button>
     </div>
@@ -2018,6 +2047,16 @@ body.fs-mode #tutCard { bottom: 70px; }
         <button class="btn" id="setLogBtn">查看日志</button>
       </div>
       <div class="modal-note" style="margin-top:8px">打开应用即在后台记录运行过程，崩溃时会留下现场。日志只记事件，不含 PDF 内容、文件名或证件号。遇到问题时导出给作者看，定位会快很多。</div>
+    </div>
+
+    <div class="set-sec">
+      <label class="field-label">文档与帮助（从「更多」菜单收纳至此）</label>
+      <div class="ver-row" style="gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn" id="setSampleBtn">打开示例 PDF</button>
+        <button type="button" class="btn" id="setBackBtn">重新选择文件</button>
+        <button type="button" class="btn" id="setTutBtn">新手教程与手势</button>
+      </div>
+      <div class="modal-note" style="margin-top:8px">示例为两页虚构数据，不触碰真实资料；教程也保留在「更多」菜单里，单步可点「跳过本步」。</div>
     </div>
 
     <div class="modal-actions">
@@ -4059,6 +4098,25 @@ $('setBtn').addEventListener('click', async ()=>{
 });
 $('setBrowse').addEventListener('click', ()=>pickDir('setPath'));
 $('setMask').addEventListener('click', e=>{ if(e.target === $('setMask')) $('setMask').hidden = true; });
+if($('setSampleBtn')) $('setSampleBtn').addEventListener('click', ()=>{
+  $('setMask').hidden = true;
+  const b = $('sampleDropBtn'); if(b) b.click();
+});
+if($('setBackBtn')) $('setBackBtn').addEventListener('click', ()=>{
+  $('setMask').hidden = true;
+  const b = $('backBtn'); if(b) b.click();
+});
+if($('setTutBtn')) $('setTutBtn').addEventListener('click', ()=>{
+  $('setMask').hidden = true;
+  const b = $('mTut'); if(b) b.click();
+});
+if($('mEffect')) $('mEffect').addEventListener('click', ()=>{
+  const mp = $('morePop'); if(mp) mp.hidden = true;
+  const chk = $('maskPreview'); if(chk) chk.checked = true;
+  S.mask = true;
+  refreshPreview();
+  toast(T('已开启效果预览：正在查看打码后的真实成品效果（取消勾选「效果预览」可核对原文）', 'Result preview enabled (uncheck Preview to compare original text)'), false);
+});
 $('setOk').addEventListener('click', async ()=>{
   const v = ($('setPath').value || '').trim();
   const ask = $('setAsk').checked;
@@ -5422,8 +5480,20 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
     realTag.hidden = true;
     markDone();
     toast(skipped
-      ? T('已跳过引导，以后升级也不会自动弹出；想重看可在「更多」或「关于」里点开', 'Tutorial skipped. Replay anytime from More or About.')
+      ? T('已跳过最后一步，新手教程已结束，以后升级也不会自动弹出；想重看可在「更多」里点开', 'Finished on the last step. Tutorial will not auto-pop; replay anytime from More.')
       : T('引导完成！示例 PDF 可以继续随便练习，看完或跳过都不会再自动弹', 'Tutorial done! You can keep practicing on the sample PDF.'), false);
+  }
+  // 「跳过本步」只跳过当前这一步进入下一步，不关闭整个教程、不写入 tutorialDone；最后一步跳过即结束教程
+  function skipOneStep(){
+    clearTimers();
+    if(TUT.step < STEPS.length - 1){
+      const cur = TUT.step;
+      enterStep(cur + 1);
+      toast(T('已跳过第 ' + (cur + 1) + ' 步，进入第 ' + (cur + 2) + ' 步（新手教程继续，不会结束）',
+        'Skipped step ' + (cur + 1) + ' only; moving to step ' + (cur + 2)), false);
+    }else{
+      closeTut(true);
+    }
   }
   function completeStep(){
     if(TUT.done) return;
@@ -5575,12 +5645,14 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
     const st = STEPS[i];
     $('tutPill').textContent = T('第 ' + (i+1) + ' / ' + STEPS.length + ' 步', 'Step ' + (i+1) + ' of ' + STEPS.length);
     $('tutTitle').textContent = T(st.zh, st.en);
+    const skBtn = $('tutSkip');
+    if(skBtn) skBtn.textContent = (i === STEPS.length - 1) ? T('结束教程', 'Finish tutorial') : T('跳过本步', 'Skip step');
     $('tutBarFill').style.width = Math.round(((i+1)/STEPS.length)*100) + '%';
     prevBtn.style.visibility = i === 0 ? 'hidden' : 'visible';
     nextBtn.disabled = false;
     nextBtn.textContent = (i === STEPS.length - 1) ? T('完成引导', 'Finish') : T('下一步', 'Next');
     stage.className = ''; stage.style.display = 'flex'; stage.onwheel = null;
-    hint.className = 'tut-hint'; hint.textContent = T('完成本步动作后自动进入下一步；点「跳过」直接结束并不再弹出。', 'Do the step to continue automatically. Skip exits anytime.');
+    hint.className = 'tut-hint'; hint.textContent = T('完成本步动作后自动进入下一步；点右上「跳过本步」只跳过当前这一步，不会结束全部教学。', 'Finish the action to advance; "Skip step" only skips this step and keeps the tutorial open.');
     realTag.hidden = true;
     tutCard.classList.toggle('tut-strip', i === 4 || i === 5 || i === 6);
 
@@ -5695,7 +5767,7 @@ if($('aboutLogBtn')) $('aboutLogBtn').addEventListener('click', ()=>{
     clearTimers();
     enterStep(Math.max(0, TUT.step - 1));
   });
-  $('tutSkip').addEventListener('click', ()=>closeTut(true));
+  $('tutSkip').addEventListener('click', skipOneStep);
 
   if($('tutDropBtn')) $('tutDropBtn').addEventListener('click', openTutorial);
   if($('aboutTutBtn')) $('aboutTutBtn').addEventListener('click', openTutorial);

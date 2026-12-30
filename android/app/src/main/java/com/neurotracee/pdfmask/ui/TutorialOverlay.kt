@@ -221,9 +221,19 @@ fun TutorialOverlay(vm: AppViewModel, onDone: (Boolean) -> Unit) {
 
     fun complete() { taskDone = true }
     fun close(skipped: Boolean) {
-        // 看完或点跳过都记一次完成：以后应用更新也绝不自动弹（与版本号无关的持久键）
+        // 完整看完、在最后一步点结束/跳过或按返回关闭时记一次完成，以后升级绝不自动弹出
         AppPrefs.updateTutorialDone(true)
         onDone(skipped)
+    }
+    // 「跳过本步」只跳过当前这一步，不关闭整个新手教程、不写入 tutorialDone；最后一步跳过即结束教程
+    fun skipCurrentStep() {
+        if (step < 7) {
+            TutGuide.reset()
+            pickedBoxes = emptySet()
+            step = step + 1
+        } else {
+            close(false)
+        }
     }
 
     // 教程结束 / 被关闭时把引导蓝框全部清掉，不在真实界面上残留
@@ -314,7 +324,7 @@ fun TutorialOverlay(vm: AppViewModel, onDone: (Boolean) -> Unit) {
         T("小技巧与导出", "Tips & export")
     )
     val descs = listOf(
-        T("下面用手形演示 3 个核心手势，再用两页虚构示例 PDF（不含真实信息）带你练一遍。每步亲手跟做后才进下一步；不想学随时点「跳过」。",
+        T("下面用手形演示 3 个核心手势，再用两页虚构示例 PDF（不含真实信息）带你练一遍。每步亲手跟做后才进下一步；某一步不想练可点「跳过本步」只跳过当前步。",
           "Hand demos of 3 gestures plus a 2-page fictional sample PDF. Do each action to advance; tap Skip anytime."),
         T("照着手的样子，在上面练习区里「双击」任意一个红色方框（快速点两下）：双击一次 = 取消打码，再双击 = 恢复。正式文档的纸面方框也是双击取消/恢复，列表复选框才是单击。",
           "Follow the hand: double-click (two quick taps) a red box to unmask it, double-click again to re-mask. Real document boxes work the same way; list checkboxes are single-tap."),
@@ -364,8 +374,9 @@ fun TutorialOverlay(vm: AppViewModel, onDone: (Boolean) -> Unit) {
                     Text(titles[step], fontSize = 13.5.sp, fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
                         modifier = Modifier.weight(1f))
-                    TextButton(onClick = { close(true) }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)) {
-                        Text(T("跳过", "Skip"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { skipCurrentStep() }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)) {
+                        Text(if (step < 7) T("跳过本步", "Skip step") else T("结束教程", "Finish tutorial"),
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.height(5.dp))
@@ -487,7 +498,7 @@ fun TutorialOverlay(vm: AppViewModel, onDone: (Boolean) -> Unit) {
                 Text(
                     text = if (step == 7) T("完成后不再自动弹出；入口保留在「设置」和「更多」菜单。", "Never auto-pops again; replay in Settings or More.")
                         else if (taskDone) T("✓ 跟做完成！即将进入下一步…", "✓ Done! Moving on…")
-                        else T("亲手完成上面的动作后继续（也可直接跳过）。", "Perform the action above to continue."),
+                        else T("亲手完成上面的动作后继续；点右上「跳过本步」只跳过这一步。", "Perform the action above to continue, or Skip step to jump past only this step."),
                     fontSize = 11.sp,
                     color = if (taskDone) Color(0xFF16A34A) else MaterialTheme.colorScheme.onSurfaceVariant
                 )

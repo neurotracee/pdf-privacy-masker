@@ -53,15 +53,17 @@ private val WB_PATHS = mapOf(
     "chevDown" to "M6 9l6 6 6-6",
     "close" to "M18 6L6 18M6 6l12 12",
     "expand" to "M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5",
-    "hand" to "M8 13V5.5a1.5 1.5 0 013 0V12m0-1.5v-6a1.5 1.5 0 013 0V12m0-1.5a1.5 1.5 0 013 0V13m0-1a1.5 1.5 0 013 0v4.5c0 3.5-2.5 5.5-6 5.5h-1.5c-2 0-3.2-.8-4.5-2.5L5.5 15a1.6 1.6 0 012.5-2L10 15",
-    "eraser" to "M7 20l-4-4a2 2 0 010-2.8L12.2 4a2 2 0 012.8 0l5 5a2 2 0 010 2.8L13 18.8H8.5M7 20h14M8.5 8.5l7 7",
+    // 注意：弧线标志位必须与坐标用空格分开（如 "0 0 1 3 0"），不能写成紧凑的 "013"——
+    // 浏览器 SVG 能拆单字符标志位，但 Compose PathParser 会把 "013" 整体读成一个数，导致手掌/橡皮变形。
+    "hand" to "M8 13V5.5a 1.5 1.5 0 0 1 3 0V12m0 -1.5v-6a 1.5 1.5 0 0 1 3 0V12m0 -1.5a 1.5 1.5 0 0 1 3 0V13m0 -1a 1.5 1.5 0 0 1 3 0v4.5c0 3.5-2.5 5.5-6 5.5h-1.5c-2 0-3.2-.8-4.5-2.5L5.5 15a 1.6 1.6 0 0 1 2.5-2L10 15",
+    "eraser" to "M7 20l-4-4a 2 2 0 0 1 0 -2.8L12.2 4a 2 2 0 0 1 2.8 0l5 5a 2 2 0 0 1 0 2.8L13 18.8H8.5M7 20h14M8.5 8.5l7 7",
     "user" to "M12 12a4 4 0 100-8 4 4 0 000 8M4.5 21a7.5 7.5 0 0115 0",
     "shield" to "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4",
     "swap" to "M7 4v16m0-16L3 8m4-4l4 4M17 20V4m0 16l4-4m-4 4l-4-4",
     "plus" to "M12 5v14M5 12h14",
     "minus" to "M5 12h14",
-    "undo" to "M9 3L4 8l5 5M4 8h10a6 6 0 010 12",
-    "redo" to "M15 3l5 5-5 5M20 8H10a6 6 0 000 12"
+    "undo" to "M9 3L4 8l5 5M4 8h10a 6 6 0 0 1 0 12",
+    "redo" to "M15 3l5 5-5 5M20 8H10a 6 6 0 0 0 0 12"
 )
 
 /** 定稿 HTML ICON_PATHS 同款线性图标：viewBox 24、stroke 1.8、round cap/join */
@@ -95,6 +97,13 @@ fun WbSvg(kind: String, modifier: Modifier = Modifier, color: Color = Color(0xFF
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 3f))
                         )
                     )
+                }
+                "eye" -> {
+                    drawPath(wbPath("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"), color, style = st)
+                    drawCircle(color, radius = 3f, center = Offset(12f, 12f), style = st)
+                }
+                "pencil" -> {
+                    drawPath(wbPath("M17 3l4 4L7 21H3v-4L17 3zM15 5l4 4"), color, style = st)
                 }
                 "grid" -> {
                     for (pt in listOf(3f to 3f, 14f to 3f, 3f to 14f, 14f to 14f)) {
@@ -148,37 +157,57 @@ class PreviewZoom {
 }
 
 @Composable
-private fun DockBtn(label: String, icon: String, active: Boolean, onClick: () -> Unit) {
-    val fg = if (active) Color(0xFF1D4ED8) else Color(0xFF334155)
+private fun DockBtn(
+    label: String,
+    icon: String,
+    active: Boolean,
+    inFullscreen: Boolean = false,
+    onClick: () -> Unit
+) {
+    val fg = if (active) {
+        if (inFullscreen) Color.White else Color(0xFF2563EB)
+    } else {
+        if (inFullscreen) Color(0xFFE2E8F0) else Color(0xFF475569)
+    }
+    val bg = if (active) {
+        if (inFullscreen) Color(0xFF2563EB) else Color(0xFFEBF2FF)
+    } else Color.Transparent
     Row(
         modifier = Modifier
             .height(38.dp)
-            .widthIn(min = 52.dp)
-            .background(if (active) Color(0xFFEBF2FF) else Color.Transparent, RoundedCornerShape(10.dp))
+            .widthIn(min = 54.dp)
+            .background(bg, RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        WbSvg(icon, Modifier.size(17.dp), fg)
+        WbSvg(icon, Modifier.size(18.dp), fg)
         Spacer(Modifier.width(5.dp))
         Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1)
     }
 }
 
-/** 横排白底工具坞：查看 / 框选 / 橡皮 + 分隔线 + 纯图标撤销恢复（主界面与全屏共用） */
+/**
+ * 横排工具坞：查看（手掌）/ 框选（虚线框）/ 橡皮（斜橡皮）+ 分隔线 + 弧形撤销/恢复（主界面与全屏共用）。
+ * 主界面沿用 HTML 原型白底圆角悬浮卡片；全屏使用折中的深灰蓝控制台色，避免纯黑底配纯白卡片的刺眼反差。
+ */
 @Composable
 fun WorkbenchToolDock(
     vm: AppViewModel,
     editMode: Int,
     onMode: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inFullscreen: Boolean = false
 ) {
+    val surfaceBg = if (inFullscreen) Color(0xFF42516A) else Color.White
+    val borderCol = if (inFullscreen) Color(0xFF5A6B88) else Color(0xFFE2E8F0)
+    val undoFg = if (inFullscreen) Color(0xFFE2E8F0) else Color(0xFF475569)
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = Color.White,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        color = surfaceBg,
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderCol),
         shadowElevation = 6.dp
     ) {
         Row(
@@ -186,11 +215,11 @@ fun WorkbenchToolDock(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            DockBtn(T("查看", "View"), "hand", editMode == 0) { onMode(0) }
-            DockBtn(T("框选", "Box"), "box", editMode == 1) { onMode(1) }
-            DockBtn(T("橡皮", "Erase"), "eraser", editMode == 2) { onMode(2) }
+            DockBtn(T("查看", "View"), "hand", editMode == 0, inFullscreen) { onMode(0) }
+            DockBtn(T("框选", "Box"), "box", editMode == 1, inFullscreen) { onMode(1) }
+            DockBtn(T("橡皮", "Erase"), "eraser", editMode == 2, inFullscreen) { onMode(2) }
             Spacer(Modifier.width(3.dp))
-            Box(Modifier.width(1.dp).height(20.dp).background(Color(0xFFE2E8F0)))
+            Box(Modifier.width(1.dp).height(20.dp).background(borderCol))
             Spacer(Modifier.width(3.dp))
             val undoEnabled = vm.undoDepth > 0
             val redoEnabled = vm.redoDepth > 0
@@ -200,7 +229,7 @@ fun WorkbenchToolDock(
                     .clickable(enabled = undoEnabled) { vm.undo() },
                 contentAlignment = Alignment.Center
             ) {
-                WbSvg("undo", Modifier.size(17.dp), Color(0xFF334155).copy(alpha = if (undoEnabled) 1f else 0.36f))
+                WbSvg("undo", Modifier.size(18.dp), undoFg.copy(alpha = if (undoEnabled) 1f else 0.34f))
             }
             Box(
                 Modifier
@@ -208,7 +237,7 @@ fun WorkbenchToolDock(
                     .clickable(enabled = redoEnabled) { vm.redo() },
                 contentAlignment = Alignment.Center
             ) {
-                WbSvg("redo", Modifier.size(17.dp), Color(0xFF334155).copy(alpha = if (redoEnabled) 1f else 0.36f))
+                WbSvg("redo", Modifier.size(18.dp), undoFg.copy(alpha = if (redoEnabled) 1f else 0.34f))
             }
         }
     }
