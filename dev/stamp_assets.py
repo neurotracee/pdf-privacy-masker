@@ -301,6 +301,51 @@ def sync_winget_hashes(version, check=False):
     return changed
 
 
+
+
+_IMG_TAG_RE = re.compile(r"<img\b[^>]*\bdata-dark\b[^>]*>", re.I)
+
+
+def _img_local_path(html_path, url):
+    base = url.split("?", 1)[0]
+    if base.startswith("/pdf-privacy-masker/"):
+        rel = base[len("/pdf-privacy-masker/"):]
+    else:
+        rel = os.path.relpath(os.path.normpath(os.path.join(os.path.dirname(html_path), base)), SITE)
+    return os.path.join(SITE, rel)
+
+
+def _bump_url(url, html_path):
+    local = _img_local_path(html_path, url)
+    if not os.path.isfile(local):
+        return url
+    clean = url.split("?", 1)[0]
+    return clean + "?v=" + digest(local)
+
+
+def sync_dark_image_hashes(check=False):
+    """给所有带 data-dark 的亮暗配图 src 与 data-light 打内容哈希。
+
+    网页截图资源同名更新，GitHub Pages 默认 max-age=600；不打哈希时刚发版后
+    用户浏览器仍可能用缓存里的旧截图（例如旧的假图标合成图），最长滞后 10 分钟。
+    """
+    changed = []
+    for path in _all_html_files():
+        src = io.open(path, encoding="utf-8").read()
+        def fix_tag(m):
+            tag = m.group(0)
+            def repl(am):
+                attr, u = am.group(1), am.group(2)
+                return '%s="%s"' % (attr, _bump_url(u, path))
+            return re.sub(r'\b(src|data-light)="([^"]+)"', repl, tag)
+        out = _IMG_TAG_RE.sub(fix_tag, src)
+        if out != src:
+            changed.append(os.path.relpath(path, ROOT).replace(os.sep, "/"))
+            if not check:
+                io.open(path, "w", encoding="utf-8", newline="\n").write(out)
+    return changed
+
+
 def main():
     argv = sys.argv[1:]
     check = "--check" in argv
@@ -315,6 +360,7 @@ def main():
     changed += sync_winget_hashes(version, check=check)
 
     hash_changed = sync_asset_hashes(check=check)
+    hash_changed += sync_dark_image_hashes(check=check)
     icon_changed = sync_icons(check=check)
 
     if check:
