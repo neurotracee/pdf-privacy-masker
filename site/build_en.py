@@ -28,6 +28,7 @@ import io
 import json
 import os
 import re
+import hashlib
 import sys
 from html.parser import HTMLParser
 
@@ -59,6 +60,10 @@ ASSET_EN = {
     "assets/hero-app.webp": "assets/hero-app-en.webp",
     "assets/platform-windows.webp": "assets/platform-windows-en.webp",
     "assets/platform-android.webp": "assets/platform-android-en.webp",
+    "assets/feature-home.webp": "assets/feature-home-en.webp",
+    "assets/feature-mask.webp": "assets/feature-mask-en.webp",
+    "assets/feature-export.webp": "assets/feature-export-en.webp",
+    "assets/feature-effect.webp": "assets/feature-effect-en.webp",
     "assets/wipe-before.jpg": "assets/wipe-before-en.jpg",
     "assets/wipe-after.jpg": "assets/wipe-after-en.jpg",
     "assets/demo-doc.png": "assets/demo-doc-en.png",
@@ -221,7 +226,17 @@ class Translator(HTMLParser):
     # ---- 输出小工具 ----
     def _fix(self, raw: str, attrs=None) -> str:
         for zh, en in ASSET_EN.items():
-            raw = raw.replace('"%s"' % zh, '"%s"' % en.replace("assets/", "../assets/", 1))
+            # 兼容 src/data-light 尾部的 ?v=<内容哈希>，不能要求 .webp 后紧跟右引号；
+            # 映射到 -en 文件时按目标文件本身算内容哈希（与 stamp_assets 的 sha1[:8] 一致）
+            target = en.replace("assets/", "../assets/", 1)
+            local_en = os.path.join(os.path.dirname(os.path.abspath(__file__)), en)
+            ver = ("?v=" + hashlib.sha1(open(local_en, "rb").read()).hexdigest()[:8]
+                   if os.path.isfile(local_en) else None)
+            def _sub_en(m, _t=target, _v=ver):
+                if _v is not None:
+                    return m.group(1) + _t + _v + m.group(3)
+                return m.group(1) + _t + (m.group(2) or "") + m.group(3)
+            raw = re.sub(r'(["\'])' + re.escape(zh) + r'(\?[^"\']*)?(["\'])', _sub_en, raw)
         raw = re.sub(r'(src|href|data-light)="assets/', r'\1="../assets/', raw)
         # 详情页入口按语言分流：英文页只能链到英文详情页
         for page in ("limits.html", "faq.html", "redact-text-layer.html",

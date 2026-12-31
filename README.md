@@ -805,12 +805,12 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** 
 
 <h3 align="center">On Android, everything is there</h3>
 
-<p align="center">Pick a file on the home screen, draw boxes or erase them in the work screen, switch language and theme in Settings — the detection rules line up with the desktop build: the same test document, run on both sides, yields the same 452 results.</p>
+<p align="center">Pick a file on the home screen, draw boxes or erase them in the work screen, and switch masking styles (pixelate, blur, smear, dots) on the fly — screenshots below are the real English interface.</p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/phone-feature-en-dark.webp">
-    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/phone-feature-en-light.webp" width="100%" alt="Android: home screen, masked work area, and page-by-page export">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/phone-feature-en-light.webp" width="100%" alt="Android English interface: home screen, new work screen, and masking style picker">
   </picture>
 </p>
 
