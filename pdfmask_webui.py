@@ -3829,8 +3829,8 @@ function hwPaint(){
   const mb = ((st.size||0)/1048576).toFixed(1);
   $('hwInfo').innerHTML = esc(T('模型：', 'Model: ')) + esc(st.name||'') +
     ' · ' + T('体积约 ', 'about ') + mb + ' MB · ' + esc(st.license||'Apache-2.0') +
-    '<br>' + T('来源：GitHub / Gitee 公开 Release（只下载模型，不上传文档）；存放在用户数据目录，应用升级不会丢失。',
-                'Source: public GitHub / Gitee release (downloads the model only, never uploads your document); kept in the user data folder so app updates do not lose it.') +
+    '<br>' + T('来源：GitHub、Gitee、CNB、AtomGit 公开 Release（只下载模型，不上传文档）；存放在用户数据目录，应用升级不会丢失。',
+                'Source: public GitHub / Gitee / CNB / AtomGit releases (downloads the model only, never uploads your document); kept in the user data folder so app updates do not lose it.') +
     '<br>' + T('当前存放位置：', 'Storage: ') + esc(st.dir||'');
   const dl = $('hwDlWrap');
   if(st.ready){
@@ -4504,6 +4504,8 @@ function renderStoreUpdate(r){
   box.className = 'upd-box new';
   const sv = (CFG.storeVersion || '') ? ('v' + CFG.storeVersion) : '—';
   const gv = r.giteeVersion ? ('v' + r.giteeVersion) : '—';
+  const cv = r.cnbVersion ? ('v' + r.cnbVersion) : '—';
+  const av = r.atomgitVersion ? ('v' + r.atomgitVersion) : '—';
   const hv = r.githubVersion ? ('v' + r.githubVersion) : '—';
   txt.textContent =
     T('你安装的是微软商店特供版，更新由 Microsoft Store 托管。下面的版本号只作参考，'
@@ -4511,8 +4513,8 @@ function renderStoreUpdate(r){
       'You are using the Microsoft Store edition; updates are managed by Microsoft Store. '
       + 'The version numbers below are for reference only — this app never downloads a package '
       + 'or replaces the installed version automatically.\n')
-    + T('当前商店版：' + sv + '　·　Gitee 最新：' + gv + '　·　GitHub 最新：' + hv + '\n',
-        'Current Store build: ' + sv + '  ·  Gitee latest: ' + gv + '  ·  GitHub latest: ' + hv + '\n')
+    + T('当前商店版：' + sv + '　·　Gitee 最新：' + gv + '　·　CNB 最新：' + cv + '　·　AtomGit 最新：' + av + '　·　GitHub 最新：' + hv + '\n',
+        'Current Store build: ' + sv + '  ·  Gitee latest: ' + gv + '  ·  CNB latest: ' + cv + '  ·  AtomGit latest: ' + av + '  ·  GitHub latest: ' + hv + '\n')
     + T('这里只是把云端仓库的版本号和你的商店版做了比对，不代表 Microsoft Store 已经上架了新版。'
         + '商店版更新由微软商店审核分发，可能比 Release 页面晚一些，具体以 Microsoft Store 页面显示为准。\n',
         'This only compares the version number in the cloud repository with your Store build; it does not '
@@ -4548,7 +4550,7 @@ function renderStoreUpdate(r){
   $('updCopy').onclick = ()=>{
     const go = confirm(T('要在浏览器里打开 Release 页面吗？（只查看，不下载）',
                          'Open the release page in your browser? (view only, no download)'));
-    if(go) openUpdateUrl(r.giteePage || r.githubPage || '');
+    if(go) openUpdateUrl(r.giteePage || r.cnbPage || r.atomgitPage || r.githubPage || '');
   };
   acts.hidden = false;
 }
@@ -4656,7 +4658,7 @@ $('checkBtn').addEventListener('click', async ()=>{
   $('updBox').className = 'upd-box';
   // 这里必须写实际要连的那个源：以前写死「正在连接 GitHub」，而默认源是
   // Gitee，于是出现「先说 GitHub，最后又说本次从 Gitee 读取」的自相矛盾。
-  const _srcName = (CFG && CFG.resolvedSource === 'github') ? 'GitHub' : 'Gitee';
+  const _srcName = ({gitee:'Gitee', cnb:'CNB', atomgit:'AtomGit', github:'GitHub'})[CFG && CFG.resolvedSource] || 'Gitee';
   $('updText').textContent = T('正在连接 ' + _srcName + ' 查询最新版本…',
                                'Contacting ' + _srcName + ' for the latest release…');
   $('updUrl').hidden = true; $('updActions').hidden = true; $('updHelp').hidden = true;
@@ -4814,7 +4816,7 @@ function autoUpdChecking(){
   if (!autoUpdOpen()) return;
   AUTO.state = 'check';
   // 同上：说实际要连的那个源，别把 GitHub / Gitee 写死
-  const src = (CFG && CFG.resolvedSource === 'github') ? 'GitHub' : 'Gitee';
+  const src = ({gitee:'Gitee', cnb:'CNB', atomgit:'AtomGit', github:'GitHub'})[CFG && CFG.resolvedSource] || 'Gitee';
   $('autoUpdClose').textContent = T('关闭', 'Close');
   $('autoUpdTitle').textContent = T('正在检查更新', 'Checking for updates');
   $('autoUpdText').textContent = T(
@@ -4858,14 +4860,16 @@ function autoUpdStoreNew(r){
                                     'Update available · use Microsoft Store');
   const sv = (CFG.storeVersion || '') ? ('v' + CFG.storeVersion) : '—';
   const gv = r.giteeVersion ? ('v' + r.giteeVersion) : '—';
+  const cv = r.cnbVersion ? ('v' + r.cnbVersion) : '—';
+  const av = r.atomgitVersion ? ('v' + r.atomgitVersion) : '—';
   const hv = r.githubVersion ? ('v' + r.githubVersion) : '—';
   $('autoUpdText').textContent =
     T('你安装的是微软商店特供版，更新由 Microsoft Store 托管。'
       + '本程序不会自动下载安装包，也不会覆盖或替换当前版本。\n',
       'You are using the Microsoft Store edition; updates are managed by Microsoft Store. '
       + 'This app never downloads a package or replaces the installed version.\n')
-    + T('当前商店版：' + sv + '　·　Gitee 最新：' + gv + '　·　GitHub 最新：' + hv + '\n',
-        'Current Store build: ' + sv + '  ·  Gitee latest: ' + gv + '  ·  GitHub latest: ' + hv + '\n')
+    + T('当前商店版：' + sv + '　·　Gitee 最新：' + gv + '　·　CNB 最新：' + cv + '　·　AtomGit 最新：' + av + '　·　GitHub 最新：' + hv + '\n',
+        'Current Store build: ' + sv + '  ·  Gitee latest: ' + gv + '  ·  CNB latest: ' + cv + '  ·  AtomGit latest: ' + av + '  ·  GitHub latest: ' + hv + '\n')
     + T('这里只是把云端仓库的版本号和你的商店版做了比对，不代表 Microsoft Store 已经上架了新版。'
         + '商店版更新由微软商店审核分发，可能比 Release 页面晚一些，具体以 Microsoft Store 页面显示为准。\n',
         'This only compares the version number in the cloud repository with your Store build; it does not '

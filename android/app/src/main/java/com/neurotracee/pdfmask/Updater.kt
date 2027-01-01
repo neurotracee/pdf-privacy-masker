@@ -119,7 +119,7 @@ object Updater {
         val detail: String = "",
         /** 强烈建议：发布正文里标了「更新级别：强烈建议」。仍然可以关掉，只是关的时候多劝一句 */
         val strong: Boolean = false,
-        /** 这次结果来自哪个通道：Gitee / GitHub */
+        /** 这次结果来自哪个通道：Gitee / CNB / AtomGit / GitHub */
         val channel: String = "",
         /** 发布正文拆出来的弹窗文案：一行摘要 + 按平台归类的详细条目 */
         val digest: ReleaseDigest.Digest? = null,

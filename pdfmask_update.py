@@ -5,7 +5,7 @@
 # This file is part of PDF 隐私打码工具 (PDF Privacy Masker) and is distributed
 # under the GNU Affero General Public License v3.0 or later. See LICENSE.
 
-"""检查更新：双通道（Gitee / GitHub）。
+"""检查更新：四源通道（Gitee / CNB / AtomGit / GitHub）。
 
 安全约定（v1.4.3 起）
 ----------------------
@@ -18,7 +18,7 @@
 
 通道选择（v1.4.12.17 起：多维综合判定，默认国内优先）
 ----------------------------------------------------
-用户在设置里可以自己指定更新源（Gitee / GitHub），也可以留在「自动」：
+用户在设置里可以自己指定更新源（gitee / cnb / atomgit / github），也可以留在「自动」：
 默认国内优先（Gitee），再按四个维度加权评分——系统语言、系统地区、
 时区（UTC+8 为主）、公网 IP 归属（只查国家/地区，12 小时缓存），
 任一维度取不到记 0 分，全部取不到仍默认 Gitee。只有多维信号综合指向海外
@@ -1171,7 +1171,7 @@ def parse_releases(data, suffix, page_fallback):
 
 
 def reference_versions(current, suffix, t, ui_lang=None, order=None):
-    """商店特供版专用：只查两个通道的最新版本号，不返回任何下载链接。
+    """商店特供版专用：只查四个通道的最新版本号，不返回任何下载链接。
 
     与 check_update 的区别（商店版必须走这里，不能走 check_update）：
     - 只取 ``ver_text``（版本号字符串），不构造 asset / url / urls；
@@ -1204,6 +1204,8 @@ def reference_versions(current, suffix, t, ui_lang=None, order=None):
     known = [ver_tuple(v) for v in versions.values() if ver_tuple(v)]
     latest = ver_text(max(known)) if known else ""
     gitee = versions.get("Gitee", "")
+    cnb = versions.get("CNB", "")
+    atomgit = versions.get("AtomGit", "")
     github = versions.get("GitHub", "")
     return {
         "ok": bool(known),
@@ -1211,8 +1213,12 @@ def reference_versions(current, suffix, t, ui_lang=None, order=None):
         "latest": latest,
         "hasUpdate": bool(known and max(known) > cur),
         "giteeVersion": gitee,
+        "cnbVersion": cnb,
+        "atomgitVersion": atomgit,
         "githubVersion": github,
         "giteePage": pages.get("Gitee", GITEE_PAGE),
+        "cnbPage": pages.get("CNB", CNB_REPO_PAGE),
+        "atomgitPage": pages.get("AtomGit", ATOMGIT_REPO_PAGE),
         "githubPage": pages.get("GitHub", GITHUB_PAGE),
         "strong": False,             # 商店版不做「强烈建议」，只中性提示
         "errors": errors,
@@ -1352,9 +1358,9 @@ def check_update(current, suffix, t, ui_lang=None, source=None, order=None):
     return {
         "ok": False,
         "current": current,
-        "error": t("连不上 Gitee 和 GitHub，可能是网络、代理或安全软件拦住了。",
-                   "Cannot reach Gitee or GitHub — network, proxy or security "
-                   "software may be blocking it."),
+        "error": t("连不上任何下载源（Gitee / CNB / AtomGit / GitHub），可能是网络、代理或安全软件拦住了。",
+                   "Cannot reach any download source (Gitee / CNB / AtomGit / GitHub) — network, proxy "
+                   "or security software may be blocking it."),
         "detail": " | ".join(errors),
         "url": GITHUB_PAGE,
         "releasesUrl": GITHUB_PAGE,

@@ -275,15 +275,17 @@ fun AboutPanel(
                 T(
                     "不申请存储权限：选文件和保存都走系统文件选择器，只在你当场挑中的那一个文件上有临时读写权，" +
                         "存到哪个文件夹由你决定。网络权限只用在检查更新：默认启动时自动查一次，" +
-                        "也可以在设置里改成纯手动，那样只有你点「检查更新」才联网。联网时只向 Gitee（国内默认）" +
-                        "或 GitHub 读一个公开的版本号，不传文件、不传任何个人信息。断网时直接跳过，不会卡住也不会提示。" +
+                        "也可以在设置里改成纯手动，那样只有你点「检查更新」才联网。联网时按下载源顺序只向 Gitee、CNB、" +
+                        "AtomGit、GitHub 四个开源仓库之一读一个公开的版本号（默认国内优先 Gitee，海外优先 GitHub），" +
+                        "不传文件、不传任何个人信息。断网时直接跳过，不会卡住也不会提示。" +
                         "识别和打码全程本地完成。",
                     "No storage permission. Files are picked and saved through the system picker, so the app only " +
                         "gets temporary access to the one file you chose, and you decide where output goes. " +
                         "Network access is used for the update check only — once at launch by default, or only when " +
-                        "you tap Check for updates if you switch to manual in Settings. It just reads one public " +
-                        "version number from Gitee (the default in mainland China) or GitHub: no files, no personal " +
-                        "data. Offline, the check is skipped silently. Detection and masking always run on-device."
+                        "you tap Check for updates if you switch to manual in Settings. It reads one public version " +
+                        "number from whichever of Gitee, CNB, AtomGit or GitHub comes first in the download-source " +
+                        "order (Gitee first in mainland China, GitHub first abroad): no files, no personal data. " +
+                        "Offline, the check is skipped silently. Detection and masking always run on-device."
                 )
             },
             fontSize = 11.5.sp,

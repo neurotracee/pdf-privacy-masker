@@ -70,7 +70,7 @@ from pdfengine import (
 from PIL import Image
 import numpy as np
 
-import pdfmask_update as _upd       # 检查更新：Gitee / GitHub 双通道
+import pdfmask_update as _upd       # 检查更新：四源通道（Gitee / CNB / AtomGit / GitHub）
 import pdfmask_log as _log          # 运行日志：启动即记、崩溃留痕、按天存档 365 天
 from pdfmask_webui import HTML_UI   # 首页 HTML（含 CSS/JS），与逻辑代码分开放
 from thanks_asset import QR_PNG_B64  # 赞赏码图片（base64 内嵌，单文件打包不丢）
@@ -7646,7 +7646,7 @@ def selfupdate_apply(src):
 
 # ---------------------------------------------------------------------------
 # 检查更新：只读公开的版本号，不发送任何本地文件或个人信息
-# 通道（Gitee / GitHub）由设置决定，默认按系统语言选
+# 通道（Gitee / CNB / AtomGit / GitHub）由设置决定，默认按系统语言选
 # ---------------------------------------------------------------------------
 
 def check_update():

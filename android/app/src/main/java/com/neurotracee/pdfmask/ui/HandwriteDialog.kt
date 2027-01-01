@@ -44,10 +44,10 @@ fun HandwriteDialog(vm: AppViewModel, onClose: () -> Unit) {
                 Text(
                     T(
                         "模型：PP-OCRv6_small 手写增强模型（约 24.9 MB，Apache-2.0）。\n" +
-                            "来源：GitHub / Gitee 公开 Release，只下载模型、不上传文档；" +
+                            "来源：GitHub、Gitee、CNB、AtomGit 公开 Release，只下载模型、不上传文档；" +
                             "存放于应用私有目录，升级不会丢失。",
                         "Model: PP-OCRv6_small handwritten pack (~24.9 MB, Apache-2.0).\n" +
-                            "Source: public GitHub / Gitee release; downloads the model only, never uploads your document; " +
+                            "Source: public GitHub / Gitee / CNB / AtomGit releases; downloads the model only, never uploads your document; " +
                             "stored in app-private storage so updates do not lose it."
                     ),
                     fontSize = 12.sp,
