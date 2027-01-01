@@ -27,7 +27,7 @@
 | `pdfmask_ocr.py` | 本地 OCR（扫描件 / 图片型 PDF）：模型加载、文字检测、识别、逐字框换算 |
 | `assets/ocr/` | OCR 模型与字典、许可原文、出处与 SHA-256（安卓端直接引用这一份，不另外存） |
 | `pdfmask_webui.py` | 首页界面（一整页 HTML + CSS + JS，字符串形式） |
-| `pdfmask_update.py` | 检查更新：Gitee / GitHub 双通道、发布正文解析 |
+| `pdfmask_update.py` | 检查更新：四源通道（Gitee / CNB / AtomGit / GitHub）、发布正文解析 |
 | `thanks_asset.py` | 赞赏码图片（base64 内嵌，单文件打包不丢） |
 | `version_info.txt` | exe 的文件属性（版本号写在这里） |
 | `android/` | 安卓工程（Kotlin + Compose，Gradle 工程完整可构建） |

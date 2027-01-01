@@ -33,14 +33,14 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "inLanguage": "zh-CN",
-  "dateModified": "2026-12-30",
+  "dateModified": "2027-01-01",
   "mainEntity": [
     { "@type": "Question", "name": "Windows 提示「已保护你的电脑」，还能用吗？",
       "acceptedAnswer": { "@type": "Answer", "text": "能用。程序没有购买代码签名证书，点「更多信息 → 仍要运行」即可，不影响任何功能。" } },
     { "@type": "Question", "name": "双击 exe 之后什么都没发生？",
       "acceptedAnswer": { "@type": "Answer", "text": "界面是在浏览器里打开的，不是弹一个独立窗口。看任务栏浏览器的标签页，地址应为 127.0.0.1 开头；浏览器没起来就手动把这个地址粘进浏览器。首次启动要等 1–2 秒，单文件程序需要先自解压。" } },
     { "@type": "Question", "name": "安卓提示「开发者身份未验证」，仍然安装按钮是灰的？",
-      "acceptedAnswer": { "@type": "Answer", "text": "这是国内手机厂商自 2026 年 11 月起对侧载应用做的开发者实名校验，核对开发者是否实名、包名与签名是否登记，与安装包是否安全无关。项目从 Gitee 与 GitHub 直接分发、未在国内应用商店上架，因此必然是「未验证」。勾选「已知悉应用风险」，按钮才会亮，再点「仍然安装」。" } },
+      "acceptedAnswer": { "@type": "Answer", "text": "这是国内手机厂商自 2026 年 11 月起对侧载应用做的开发者实名校验，核对开发者是否实名、包名与签名是否登记，与安装包是否安全无关。项目从 Gitee、CNB、AtomGit、GitHub 直接分发、未在国内应用商店上架，因此必然是「未验证」。勾选「已知悉应用风险」，按钮才会亮，再点「仍然安装」。" } },
     { "@type": "Question", "name": "macOS 提示「无法验证开发者」或打不开？",
       "acceptedAnswer": { "@type": "Answer", "text": "macOS 版是未做 Apple 签名与公证的便携 zip，需要 macOS 11 及以上。解压后把「PDF隐私打码工具.app」拖进「应用程序」，首次打开请右键（或 Control 点按）→「打开」→ 再点「打开」，之后正常双击即可。Apple Silicon（M 系列）选 arm64，Intel 选 x64；更新走程序内「检查更新」，下载新 zip 替换旧 .app。" } },
     { "@type": "Question", "name": "扫描件一个字都没识别出来？",
@@ -185,7 +185,7 @@ html[data-theme="dark"] .btn.p:hover{background:#1f4fd8;color:#fff}
 <p>只支持 arm64-v8a 机型，近几年的手机基本都是。旧 32 位机型装不上属正常，不是安装包损坏。</p>
 
 <h3>安卓提示「开发者身份未验证」，仍然安装按钮是灰的？</h3>
-<p>这是国内手机厂商自 2026 年 11 月起对侧载应用做的开发者实名校验，核对的是「开发者是否实名 + 包名是否登记 + 签名是否登记」，与安装包是否安全无关。项目从 Gitee 与 GitHub 直接分发、未在国内应用商店上架，因此必然是「未验证」。灰色按钮几乎总是因为上面的「已知悉应用风险」没勾——勾上，按钮就亮了，再点「仍然安装」；部分系统会再要一次锁屏密码或指纹，属正常二次确认。每次装新版本都会再提示一次。</p>
+<p>这是国内手机厂商自 2026 年 11 月起对侧载应用做的开发者实名校验，核对的是「开发者是否实名 + 包名是否登记 + 签名是否登记」，与安装包是否安全无关。项目从 Gitee、CNB、AtomGit、GitHub 直接分发、未在国内应用商店上架，因此必然是「未验证」。灰色按钮几乎总是因为上面的「已知悉应用风险」没勾——勾上，按钮就亮了，再点「仍然安装」；部分系统会再要一次锁屏密码或指纹，属正常二次确认。每次装新版本都会再提示一次。</p>
 
 <h3>安卓安装时提示「应用可能收集您的信息」？</h3>
 <p>这是手机自带安装器对所有非应用商店来源安装包的模板文案，与本程序无关，程序里也改不掉。本程序没有第三方 SDK：不统计、不埋点、不放广告、不做崩溃上报、不需要登录。</p>
@@ -246,10 +246,12 @@ html[data-theme="dark"] .btn.p:hover{background:#1f4fd8;color:#fff}
 <h3>想要闭源商用？</h3>
 <p>需要<strong>同时</strong>取得版权所有人就本项目原创部分的另行授权与 PyMuPDF 版权方 Artifex 的商业许可，两条缺一不可。见仓库 COPYRIGHT.md 与 NOTICE.md。</p>
 
-<div class="note">这一页没有写的细节，去<a href="/pdf-privacy-masker/limits.html">识别规则与限制</a>看：12 类信息怎么认、姓名判断的五条规则、扫描件为什么会漏、马赛克为什么不可还原。</div>
+<div class="note">这一页没有写的细节，去<a href="/pdf-privacy-masker/limits.html">识别规则与限制</a>看：15 类信息怎么认、姓名判断的五条规则、扫描件为什么会漏、马赛克为什么不可还原。</div>
 
 <div class="more">
   <a class="btn p" href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">下载（Gitee，国内更快）</a>
+  <a class="btn" href="https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases">下载（CNB 镜像）</a>
+  <a class="btn" href="https://atomgit.com/neurotracee/pdf-privacy-masker/releases">下载（AtomGit 镜像）</a>
   <a class="btn" href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest">GitHub Releases</a>
   <a class="btn" href="/pdf-privacy-masker/">返回首页</a>
 </div>

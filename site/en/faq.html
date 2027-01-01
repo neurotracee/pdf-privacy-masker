@@ -99,7 +99,7 @@ html[data-theme="dark"] .btn.p:hover{background:#1f4fd8;color:#fff}
     {
       "@type": "FAQPage",
       "inLanguage": "en",
-      "dateModified": "2026-12-30",
+      "dateModified": "2027-01-01",
       "mainEntity": [
         {
           "@type": "Question",
@@ -122,7 +122,7 @@ html[data-theme="dark"] .btn.p:hover{background:#1f4fd8;color:#fff}
           "name": "Android says \"Developer identity unverified\" and the Install button is grey?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee and GitHub and is not listed in Chinese app stores, so \"unverified\" is expected. A grey button almost always means the \"I am aware of the risks\" box above is unchecked — tick it and the button lights up, then tap \"Install anyway\"."
+            "text": "Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee, CNB, AtomGit and GitHub and is not listed in Chinese app stores, so \"unverified\" is expected. A grey button almost always means the \"I am aware of the risks\" box above is unchecked — tick it and the button lights up, then tap \"Install anyway\"."
           }
         },
         {
@@ -260,7 +260,7 @@ html[data-theme="dark"] .btn.p:hover{background:#1f4fd8;color:#fff}
 <p>Only arm64-v8a devices are supported — nearly all recent phones. Older 32-bit devices cannot install it; the package is not corrupt.</p>
 
 <h3>Android says "Developer identity unverified" and the Install button is grey?</h3>
-<p>Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee and GitHub and is not listed in Chinese app stores, so "unverified" is expected. A grey button almost always means the "I am aware of the risks" box above is unchecked — tick it and the button lights up, then tap "Install anyway". Some systems ask for your lock-screen password or fingerprint once more; that is normal confirmation. You will see the prompt again on every new version.</p>
+<p>Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee, CNB, AtomGit and GitHub and is not listed in Chinese app stores, so "unverified" is expected. A grey button almost always means the "I am aware of the risks" box above is unchecked — tick it and the button lights up, then tap "Install anyway". Some systems ask for your lock-screen password or fingerprint once more; that is normal confirmation. You will see the prompt again on every new version.</p>
 
 <h3>Android warns "This app may collect your information"?</h3>
 <p>That is the stock installer's generic wording for any package from outside an app store. It has nothing to do with this program and cannot be changed from inside it. No third-party SDKs: no analytics, no telemetry, no ads, no crash reporting, no login.</p>
@@ -321,10 +321,12 @@ html[data-theme="dark"] .btn.p:hover{background:#1f4fd8;color:#fff}
 <h3>What about closed-source commercial use?</h3>
 <p>You need <strong>both</strong> a separate licence from the Project Owner for the project's original parts and a commercial licence from Artifex, the PyMuPDF copyright holder; neither alone is enough. See COPYRIGHT.md and NOTICE.md in the repository.</p>
 
-<div class="note">Anything not covered here is explained on the <a href="/pdf-privacy-masker/en/limits.html">Detection rules & limits</a> page: how the 12 categories are recognised, the five name rules, why scans are missed and why the mosaic cannot be reversed.</div>
+<div class="note">Anything not covered here is explained on the <a href="/pdf-privacy-masker/en/limits.html">Detection rules & limits</a> page: how the 15 categories are recognised, the five name rules, why scans are missed and why the mosaic cannot be reversed.</div>
 
 <div class="more">
   <a class="btn p" href="https://gitee.com/bio234/pdf-privacy-masker/releases/latest">Download (Gitee — faster in China)</a>
+  <a class="btn" href="https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases">Download (CNB mirror)</a>
+  <a class="btn" href="https://atomgit.com/neurotracee/pdf-privacy-masker/releases">Download (AtomGit mirror)</a>
   <a class="btn" href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest">GitHub Releases</a>
   <a class="btn" href="/pdf-privacy-masker/en/">Back to home</a>
 </div>

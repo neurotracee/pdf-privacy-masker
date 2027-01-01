@@ -14,7 +14,7 @@
   <sub>Gitee 仓库：<a href="https://gitee.com/bio234/pdf-privacy-masker">gitee.com/bio234/pdf-privacy-masker</a>（首次创建：2026年11月6日）</sub><br>
   <sub>CNB 仓库：<a href="https://cnb.cool/neurotracee/pdf-privacy-masker">cnb.cool/neurotracee/pdf-privacy-masker</a>（首次创建：2026年12月21日）</sub><br>
   <sub>AtomGit 仓库：<a href="https://atomgit.com/neurotracee/pdf-privacy-masker">atomgit.com/neurotracee/pdf-privacy-masker</a>（首次创建：2026年12月21日）</sub><br>
-  <sub>以上时间均为北京时间</sub>
+  <sub>以上时间均为北京时间；正文所述版本号与安装包文件名请以实际最新 Release 为准</sub>
 </p>
 
 <p align="center">
@@ -74,9 +74,9 @@
   <a href="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml"><img alt="selfcheck" src="https://github.com/neurotracee/pdf-privacy-masker/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
-> **本项目先在 GitHub 发布，后于 2026/11/7 首次同步至国内开源平台 Gitee（<https://gitee.com/bio234/pdf-privacy-masker>）。**
+> **本项目先在 GitHub 发布，后于 2026/11/7 首次同步至国内开源平台 Gitee（<https://gitee.com/bio234/pdf-privacy-masker>），又于 2026/12/21 同步至 CNB（<https://cnb.cool/neurotracee/pdf-privacy-masker>）与 AtomGit（<https://atomgit.com/neurotracee/pdf-privacy-masker>）。**
 >
-> 注：两个仓库由同一名开发者维护，GitHub 建得更早。写这句是为了避免有人误以为其中一个是抄来的副本。
+> 注：四个仓库由同一名开发者维护，GitHub 建得最早，Gitee、CNB、AtomGit 为同步镜像。写这句是为了避免有人误以为其中哪一个是抄来的副本。
 
 ---
 
@@ -152,7 +152,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-settings-zh-dark.webp">
-    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-settings-zh-light.webp" width="100%" alt="设置面板：保存位置、界面语言、更新检查方式，版本号 1.4.11.5">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-settings-zh-light.webp" width="100%" alt="设置面板：保存位置、界面语言、更新检查方式与更新源选择">
   </picture>
 </p>
 
@@ -195,7 +195,7 @@
 
 ![打码前后对比](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison.png)
 
-> 左侧是原始扫描件，右侧是打码后的结果。原图 2064×1432，网页里会被缩小显示——**[点这里打开原图放大看细节](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison.png)**（Gitee / GitHub 页面里也可以直接点上面的图放大）。
+> 左侧是原始扫描件，右侧是打码后的结果。原图 2064×1432，网页里会被缩小显示——**[点这里打开原图放大看细节](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison.png)**（Gitee、CNB、AtomGit、GitHub 页面里也可以直接点上面的图放大）。
 
 <a id="core-offline-batch"></a>
 
@@ -607,7 +607,7 @@ macOS 便携包（.app）：需在 macOS 上执行 `pip install -r requirements.
 
 - 程序只监听 `127.0.0.1`，不对外暴露端口。
 - **没有任何第三方 SDK**：不统计、不埋点、不投放广告、不做崩溃上报、不需要登录账号。
-- **联网只发生在检查更新时**：向 Gitee 或 GitHub 读一次公开发布的版本号（下载安装包时才有文件传输），不上传任何文件或个人信息。默认启动时查一次，也可改成只手动查。
+- **联网只发生在检查更新时**：向 Gitee、CNB、AtomGit、GitHub 四个开源仓库之一读一次公开发布的版本号（下载安装包时才有文件传输），不上传任何文件或个人信息。默认启动时查一次，也可改成只手动查。
 - 处理全程在本机内存与临时目录完成，退出时清理临时文件。
 - 输出的 PDF 会清空元数据，不写入工具名、不写时间戳。
 - 文档方面，唯一会写文件的地方：你指定的输出路径。
@@ -749,9 +749,9 @@ by the Free Software Foundation, either version 3 of the License, or
 
 <br>
 
-> **This project was first published on GitHub, then mirrored to Gitee (https://gitee.com/bio234/pdf-privacy-masker), the domestic open-source platform, on 2026/11/7.**
+> **This project was first published on GitHub, then mirrored to Gitee (https://gitee.com/bio234/pdf-privacy-masker) on 2026/11/7, and to CNB (https://cnb.cool/neurotracee/pdf-privacy-masker) and AtomGit (https://atomgit.com/neurotracee/pdf-privacy-masker) on 2026/12/21.**
 >
-> Note: both repositories are owned by the same developer, and GitHub was created first — stated here so nobody mistakes one for a copy of the other.
+> Note: all four repositories are owned by the same developer; GitHub was created first, and Gitee, CNB and AtomGit are synced mirrors — stated here so nobody mistakes one for a copy of the other.
 
 ---
 
@@ -825,7 +825,7 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-settings-en-dark.webp">
-    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-settings-en-light.webp" width="100%" alt="Settings panel: save folder, language, update checking, version 1.4.11.5">
+    <img src="https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/shot/win-settings-en-light.webp" width="100%" alt="Settings panel: save folder, language, update checking and update source">
   </picture>
 </p>
 
@@ -866,7 +866,7 @@ Available for **Windows** (single-file exe), **Android** (arm64 apk), **Linux** 
 
 ![Before / After comparison](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison-en.png)
 
-> Left is the original form, right is the redacted result. Full size is 2064x1432; pages shrink it to fit — **[open the full-size image](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison-en.png)** to zoom into details (on Gitee/GitHub you can also click the image above). Phone numbers, emails and bank cards are masked; dates, job titles, addresses and other ordinary info stay readable.
+> Left is the original form, right is the redacted result. Full size is 2064x1432; pages shrink it to fit — **[open the full-size image](https://cnb.cool/neurotracee/pdf-privacy-masker/-/git/raw/main/docs/img/comparison-en.png)** to zoom into details (on Gitee, CNB, AtomGit or GitHub you can also click the image above). Phone numbers, emails and bank cards are masked; dates, job titles, addresses and other ordinary info stay readable.
 
 ---
 
@@ -1241,7 +1241,7 @@ This project chooses AGPL-3.0 precisely because the core PDF library PyMuPDF is 
 
 - The app only listens on `127.0.0.1`, no external ports.
 - **No third-party SDKs at all**: no analytics, no tracking, no ads, no crash reporting, no account login.
-- **Network use is limited to update checks**: one public version number is read from Gitee or GitHub (plus the installer itself if you choose to update); nothing is uploaded. One check at launch by default, or manual-only if you switch it in Settings; offline it is skipped silently.
+- **Network use is limited to update checks**: one public version number is read from one of the four open-source repositories (Gitee, CNB, AtomGit or GitHub) (plus the installer itself if you choose to update); nothing is uploaded. One check at launch by default, or manual-only if you switch it in Settings; offline it is skipped silently.
 - Processing happens entirely in local memory and temp files; temp files are cleaned on exit.
 - Output PDF metadata is stripped — no tool name, no timestamp written.
 - As for your documents, the only file written is your specified output path (plus the small preference file below).

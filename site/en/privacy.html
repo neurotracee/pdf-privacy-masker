@@ -39,7 +39,7 @@
       "description": "Files are processed locally and never uploaded; settings and logs stay on the device; the only network call reads a public version number; no analytics, ads or third-party SDKs.",
       "inLanguage": "en",
       "datePublished": "2026-12-10",
-      "dateModified": "2026-12-30",
+      "dateModified": "2027-01-01",
       "author": {"@type": "Person", "name": "neurotracee", "url": "https://github.com/neurotracee"},
       "publisher": {"@type": "Organization", "name": "PDF Privacy Masker", "url": "https://neurotracee.github.io/pdf-privacy-masker/en/"},
       "mainEntityOfPage": {"@type": "WebPage", "@id": "https://neurotracee.github.io/pdf-privacy-masker/en/privacy.html"}
@@ -109,7 +109,7 @@
 
 <h2>4. The only network call: update check</h2>
 <p>By default the app silently reads a public version number at startup to decide whether a newer release exists. That request reads only version and release information; no document or device data is uploaded. You can switch the check mode to manual in Settings, or deny network access in your system firewall. Offline, timed-out and blocked checks are silently skipped and every redaction feature keeps working.</p>
-<p>The request is served by code-hosting platforms, so your IP address is handled under those platforms' own privacy policies. The project itself keeps no access logs. The platforms are GitHub and Gitee.</p>
+<p>The request is served by code-hosting platforms, so your IP address is handled under those platforms' own privacy policies. The project itself keeps no access logs. The platforms are GitHub, Gitee, CNB and AtomGit.</p>
 
 <h2>5. Permissions</h2>
 <p>The regular downloadable Android build requests only two permissions: <code>INTERNET</code> for the version check above, and <code>REQUEST_INSTALL_PACKAGES</code>, used only when you actively choose the in-app update and install a new APK. The Microsoft Store build requests neither: updates are handled by the store, with no external update check, APK download or installer launch. No build requests contacts, SMS, phone, location, camera, microphone or background autostart access. The local interface binds only to <code>127.0.0.1</code>, so other devices on the same network cannot reach it.</p>
@@ -122,12 +122,14 @@
 <p>This tool is intended for general office and personal use, not for children, and we do not knowingly collect information from anyone under 14. If you find such information, please let us know through the channels below and we will remove it.</p>
 
 <h2>8. Changes and contact</h2>
-<p>This policy is updated when the app's behaviour changes; the update date appears at the top of this page and in its structured data. For questions, open an issue in the GitHub or Gitee repository. Please do not post real ID numbers, phone numbers or home addresses in a public issue.</p>
+<p>This policy is updated when the app's behaviour changes; the update date appears at the top of this page and in its structured data. For questions, open an issue in the GitHub, Gitee, CNB or AtomGit repository. Please do not post real ID numbers, phone numbers or home addresses in a public issue.</p>
 
 <div class="note">For the exact network behaviour, see <a href="/pdf-privacy-masker/en/offline.html">online or offline</a>; detection rules and limits are on the <a href="/pdf-privacy-masker/en/limits.html">dedicated page</a>.</div>
 
 <div class="more">
   <a class="btn p" href="https://github.com/neurotracee/pdf-privacy-masker/releases/latest">Download (GitHub)</a>
+  <a class="btn" href="https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases">CNB Releases</a>
+  <a class="btn" href="https://atomgit.com/neurotracee/pdf-privacy-masker/releases">AtomGit Releases</a>
   <a class="btn" href="/pdf-privacy-masker/en/">Back to home</a>
 </div>
 </main>

@@ -15,7 +15,8 @@ META = {
         "title": "PDF redaction: detection rules and known limits — PDF Privacy Masker",
         "desc": ("How PDF Privacy Masker recognises the 15 categories — phone numbers, ID numbers, "
                  "bank cards, email addresses, landlines, addresses, postcodes, plate numbers, names, "
-                 "dates of birth, gender and age; why surnames are kept, why scans are missed, why the "
+                 "dates of birth, gender, age, outpatient numbers, inpatient numbers and bed numbers; "
+                 "why surnames are kept, why scans are missed, why the "
                  "mosaic is irreversible, and eight known limits with manual workarounds."),
         "og_desc": ("15 categories of private data, five name rules, eight known limits — and why "
                     "manual redaction is just as irreversible."),
@@ -37,7 +38,7 @@ FAQ_LD = [
     ("Double-clicking the exe does nothing?",
      "The interface opens in a browser rather than a separate window. Check your browser tabs in the taskbar; the address should start with 127.0.0.1. If the browser did not open, paste that address into a browser yourself. First launch takes 1–2 seconds because the single-file build must unpack into a temporary directory."),
     ("Android says \"Developer identity unverified\" and the Install button is grey?",
-     "Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee and GitHub and is not listed in Chinese app stores, so \"unverified\" is expected. A grey button almost always means the \"I am aware of the risks\" box above is unchecked — tick it and the button lights up, then tap \"Install anyway\"."),
+     "Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee, CNB, AtomGit and GitHub and is not listed in Chinese app stores, so \"unverified\" is expected. A grey button almost always means the \"I am aware of the risks\" box above is unchecked — tick it and the button lights up, then tap \"Install anyway\"."),
     ("macOS says \"the developer cannot be verified\" or the app will not open?",
      "The macOS build is an unsigned, unnotarized portable zip and requires macOS 11 or later. Unzip it, drag \"PDF隐私打码工具.app\" into Applications, then right-click (or Control-click) → Open → Open the first time; after that a normal double-click works. Choose arm64 for Apple Silicon (M series) and x64 for Intel. Updates go through Check for updates in the app: download the new zip and replace the old .app."),
     ("Nothing was detected on a scanned page?",
@@ -85,6 +86,8 @@ TEXTS = {
     "常见问题": "FAQ",
     "下载": "Download",
     "下载（Gitee，国内更快）": "Download (Gitee — faster in China)",
+    "下载（CNB 镜像）": "Download (CNB mirror)",
+    "下载（AtomGit 镜像）": "Download (AtomGit mirror)",
     "返回首页": "Back to home",
     "PDF 隐私打码工具": "PDF Privacy Masker",
     "（PDF Privacy Masker）· 本地离线 · Windows / Android / Linux / macOS · AGPL-3.0": "· local and offline · Windows / Android / Linux / macOS · AGPL-3.0",
@@ -247,7 +250,7 @@ TEXTS = {
     "安卓装不上、提示「应用未安装」？": "Android refuses to install and says \"App not installed\"?",
     "只支持 arm64-v8a 机型，近几年的手机基本都是。旧 32 位机型装不上属正常，不是安装包损坏。": "Only arm64-v8a devices are supported — nearly all recent phones. Older 32-bit devices cannot install it; the package is not corrupt.",
     "安卓提示「开发者身份未验证」，仍然安装按钮是灰的？": "Android says \"Developer identity unverified\" and the Install button is grey?",
-    "这是国内手机厂商自 2026 年 11 月起对侧载应用做的开发者实名校验，核对的是「开发者是否实名 + 包名是否登记 + 签名是否登记」，与安装包是否安全无关。项目从 Gitee 与 GitHub 直接分发、未在国内应用商店上架，因此必然是「未验证」。灰色按钮几乎总是因为上面的「已知悉应用风险」没勾——勾上，按钮就亮了，再点「仍然安装」；部分系统会再要一次锁屏密码或指纹，属正常二次确认。每次装新版本都会再提示一次。": "Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee and GitHub and is not listed in Chinese app stores, so \"unverified\" is expected. A grey button almost always means the \"I am aware of the risks\" box above is unchecked — tick it and the button lights up, then tap \"Install anyway\". Some systems ask for your lock-screen password or fingerprint once more; that is normal confirmation. You will see the prompt again on every new version.",
+    "这是国内手机厂商自 2026 年 11 月起对侧载应用做的开发者实名校验，核对的是「开发者是否实名 + 包名是否登记 + 签名是否登记」，与安装包是否安全无关。项目从 Gitee、CNB、AtomGit、GitHub 直接分发、未在国内应用商店上架，因此必然是「未验证」。灰色按钮几乎总是因为上面的「已知悉应用风险」没勾——勾上，按钮就亮了，再点「仍然安装」；部分系统会再要一次锁屏密码或指纹，属正常二次确认。每次装新版本都会再提示一次。": "Since November 2026, Chinese phone vendors verify developer identity for sideloaded apps: whether the developer is verified, and whether the package name and signature are registered. This says nothing about whether the package is safe. The project is distributed directly from Gitee, CNB, AtomGit and GitHub and is not listed in Chinese app stores, so \"unverified\" is expected. A grey button almost always means the \"I am aware of the risks\" box above is unchecked — tick it and the button lights up, then tap \"Install anyway\". Some systems ask for your lock-screen password or fingerprint once more; that is normal confirmation. You will see the prompt again on every new version.",
     "安卓安装时提示「应用可能收集您的信息」？": "Android warns \"This app may collect your information\"?",
     "macOS 提示「无法验证开发者」或打不开？": "macOS says \"the developer cannot be verified\" or the app will not open?",
     "macOS 版是未做 Apple 签名与公证的便携 zip，需要 macOS 11 及以上。解压后把「PDF隐私打码工具.app」拖进「应用程序」；首次打开请右键（或 Control 点按）→「打开」→ 再点「打开」，之后正常双击即可。Apple Silicon（M 系列）选 arm64，Intel 选 x64；更新走程序内「检查更新」，下载新 zip 替换旧 .app。": "The macOS build is an unsigned, unnotarized portable zip and requires macOS 11 or later. Unzip it, drag \"PDF隐私打码工具.app\" into Applications, then right-click (or Control-click) → Open → Open the first time; after that a normal double-click works. Choose arm64 for Apple Silicon (M series) and x64 for Intel. Updates go through Check for updates in the app: download the new zip and replace the old .app.",
@@ -292,7 +295,7 @@ TEXTS = {
     "同时": "both",
     "取得版权所有人就本项目原创部分的另行授权与 PyMuPDF 版权方 Artifex 的商业许可，两条缺一不可。见仓库 COPYRIGHT.md 与 NOTICE.md。": " a separate licence from the Project Owner for the project's original parts and a commercial licence from Artifex, the PyMuPDF copyright holder; neither alone is enough. See COPYRIGHT.md and NOTICE.md in the repository.",
     "这一页没有写的细节，去": "Anything not covered here is explained on the ",
-    "看：12 类信息怎么认、姓名判断的五条规则、扫描件为什么会漏、马赛克为什么不可还原。": " page: how the 12 categories are recognised, the five name rules, why scans are missed and why the mosaic cannot be reversed.",
+    "看：15 类信息怎么认、姓名判断的五条规则、扫描件为什么会漏、马赛克为什么不可还原。": " page: how the 15 categories are recognised, the five name rules, why scans are missed and why the mosaic cannot be reversed.",
     "本页与程序实际行为保持一致；遇到本页没覆盖的问题，可以在代码仓库提 issue。": "This page matches the program's actual behaviour; for anything not covered, open an issue in the repository.",
     # ---- 三个长尾问答页的交叉链接（2026-12-09 新增） ----
     "都不能。打码时把该区域的文字层一并删掉了，像素也已重采样，与原文不再有对应关系。为什么「画个白块盖住」达不到这个效果，见": "Neither. The text layer of that area is deleted during redaction and pixels are resampled, so there is no correspondence with the original. For why covering it with a white box does not achieve this, see ",

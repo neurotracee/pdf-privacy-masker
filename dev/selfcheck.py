@@ -479,7 +479,7 @@ def main():
           and "已知悉应用风险" in readme_txt)
     check("README 英文段链到安装前须知", "Before You Install" in readme_txt
           and "Install anyway" in readme_txt)
-    check("README 写明只连两个仓库", "gitee.com" in readme_txt and "github.com" in readme_txt)
+    check("README 写明只连四个开源仓库", all(k in readme_txt for k in ("gitee.com", "github.com", "cnb.cool", "atomgit.com")))
     # 2026-12-08 用户要求：那段「安装前须知」不再每次抄进发布正文，改成一句话 + 一个
     # 指向 docs/before-install.md 的链接（正文里重抄只会把更新内容挤掉）。
     # 所以这里守两件事：①那份独立文件本身必须讲全；②正文只留一句链接话术。
@@ -488,7 +488,7 @@ def main():
           "已知悉应用风险" in bi_txt and "安装未知应用" in bi_txt
           and "信息将被第三方收集" in bi_txt and "已保护你的电脑" in bi_txt
           and "不上传" in bi_txt and "Install anyway" in bi_txt)
-    check("安装前须知里写明只连两个仓库", "Gitee" in bi_txt and "GitHub" in bi_txt)
+    check("安装前须知里写明只连四个开源仓库", all(k in bi_txt for k in ("Gitee", "GitHub", "CNB", "AtomGit")))
     # 发布正文放在 release/<版本>/RELEASE-NOTES.md，而 release/ 是发版暂存目录（不进仓库），
     # CI 上取不到这个文件；写死版本号还会在下次升版后悄悄查旧正文。所以分两路：
     #   本机有正文 → 正文必须是「一句话 + 链接」形态，且必须真的链到那份文件

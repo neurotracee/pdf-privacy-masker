@@ -1,13 +1,17 @@
-PDF 隐私打码工具 · 使用说明  v1.4.12.7（Windows具体以实际Release最新版本号为准）
+PDF 隐私打码工具 · 使用说明  v1.4.13.4（Windows）
 ================================================
+（文中涉及的具体版本号与安装包文件名，请以实际最新 Release 为准）
 
-完整说明、版本更新记录、常见问题都在开源仓库：
-https://github.com/neurotracee/pdf-privacy-masker
+完整说明、版本更新记录、常见问题都在开源仓库（四个平台同步）：
+· GitHub： https://github.com/neurotracee/pdf-privacy-masker
+· Gitee：  https://gitee.com/bio234/pdf-privacy-masker
+· CNB：    https://cnb.cool/neurotracee/pdf-privacy-masker
+· AtomGit：https://atomgit.com/neurotracee/pdf-privacy-masker
 本文件只讲最常用的部分。
 
 
 【一、开始用】
-1. 双击 PDFPrivacyMasker-(具体以实际Release最新版本号为准）.exe。
+1. 双击 PDFPrivacyMasker-1.4.13.4.exe（具体版本号以实际最新 Release 为准）。
 2. 界面会自己在浏览器里打开（地址 127.0.0.1 的随机端口，只有本机能访问）。
 3. 把 PDF 拖进虚线框，或点「选择 PDF 文件」。
 4. 等 1-2 秒，识别结果逐条列在左边，右边是页面预览（扫描件慢一些，每页约 1 秒）。
@@ -80,6 +84,7 @@ https://github.com/neurotracee/pdf-privacy-masker
 版权：代码版权归项目所有者单独持有；外部贡献只接受不涉及版权转让的小补丁（提交即授权、不成为共同版权人），详见仓库 COPYRIGHT.md / CONTRIBUTING.md。
 开源协议：AGPL-3.0-or-later（附第 7 条 b 项附加条款）
 原项目地址：https://github.com/neurotracee/pdf-privacy-masker
+其他仓库：  https://gitee.com/bio234/pdf-privacy-masker ｜ https://cnb.cool/neurotracee/pdf-privacy-masker ｜ https://atomgit.com/neurotracee/pdf-privacy-masker
 
 · 二次开发、fork、商用都可以，不需要问作者，也不要钱。
 · 但必须保留上面的作者署名，并在你的程序里标注原项目地址，让使用者看得见
@@ -91,7 +96,7 @@ https://github.com/neurotracee/pdf-privacy-masker
 
 
 【九、文件位置】
-程序本体：PDFPrivacyMasker-1.4.12.5.exe（就在这个文件夹里；
-          若已被改名为「PDF隐私打码工具.exe」，那是同一个文件，具体版本号以实际Release最新版本号为准）
+程序本体：PDFPrivacyMasker-1.4.13.4.exe（就在这个文件夹里；
+          若已被改名为「PDF隐私打码工具.exe」，那是同一个文件。具体版本号以实际最新 Release 为准）
 整个文件夹可以拷到别处或 U 盘直接用，换电脑也不需要安装。
 （挪动位置后，桌面快捷方式要右键→属性→重新指向新的 exe）

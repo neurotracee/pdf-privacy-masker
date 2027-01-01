@@ -39,7 +39,7 @@
 <meta name="author" content="neurotracee">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
 <!-- 页面版本：1.4.13.4 —— 发版时同步更新 hero.meta 里的版本号 -->
-<link rel="stylesheet" href="../assets/site.css?v=70858a1d">
+<link rel="stylesheet" href="../assets/site.css?v=4851decf">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -51,7 +51,7 @@
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Windows, Android, Linux, macOS",
   "softwareVersion": "1.4.13.4",
-  "dateModified": "2026-12-31",
+  "dateModified": "2027-01-01",
   "downloadUrl": "https://gitee.com/bio234/pdf-privacy-masker/releases/latest",
   "installUrl": "https://gitee.com/bio234/pdf-privacy-masker/releases/latest",
   "screenshot": "https://neurotracee.github.io/pdf-privacy-masker/og-cover.png",
@@ -723,7 +723,7 @@
     <section class="sec rv" id="detect">
       <div class="sec-head">
         <span class="kicker" data-i18n="detect.kicker">DETECTION</span>
-        <h2 data-i18n="detect.h2">12 categories, found for you</h2>
+        <h2 data-i18n="detect.h2">15 categories, found for you</h2>
         <p data-i18n="detect.lead">Every number is checksum-validated (ID check digit, bank-card Luhn). Anything uncertain is skipped — better to miss than to redact the body text.</p>
       </div>
       <div class="detect">
@@ -909,12 +909,12 @@
       <div class="sec-head">
         <span class="kicker" data-i18n="oss.kicker">OPEN SOURCE</span>
         <h2 data-i18n="oss.h2">Open source, so checkable</h2>
-        <p data-i18n="oss.lead">All code public; both platforms point at the same commit. AGPL-3.0 isn't a slogan — the core library PyMuPDF is AGPL, so bundling it means the whole app must be open.</p>
+        <p data-i18n="oss.lead">All code public; all four platforms point at the same commit. AGPL-3.0 isn't a slogan — the core library PyMuPDF is AGPL, so bundling it means the whole app must be open.</p>
       </div>
       <div class="oss">
         <div class="otile"><b>AGPL-3.0</b><span data-i18n="oss.s1l">additional terms keep author credit and URLs</span></div>
         <div class="otile"><b>18</b><span data-i18n="oss.s2l">end-to-end checks on every push</span></div>
-        <div class="otile"><b>2</b><span data-i18n="oss.s3l">repos: GitHub primary + Gitee mirror</span></div>
+        <div class="otile"><b>4</b><span data-i18n="oss.s3l">repos: GitHub primary + Gitee / CNB / AtomGit mirrors</span></div>
         <div class="otile"><b>0</b><span data-i18n="oss.s4l">outbound requests while processing</span></div>
       </div>
     </section>
@@ -1138,7 +1138,7 @@
         <span class="kicker">DETAIL</span>
         <h2 data-i18n="deep.h2">More detail on these pages</h2>
       </div>
-      <p style="color:var(--ink2);max-width:52em" data-i18n="deep.lead">The FAQ runs through install, detection, saving, updating and licensing in that order. The detection-rules page explains how the 12 categories are recognised, why a name keeps its surname, why scans get missed, and lists the eight known limits. Three further pages answer whether the text can still be copied, whether anything is uploaded, and how ID numbers are redacted.</p>
+      <p style="color:var(--ink2);max-width:52em" data-i18n="deep.lead">The FAQ runs through install, detection, saving, updating and licensing in that order. The detection-rules page explains how the 15 categories are recognised, why a name keeps its surname, why scans get missed, and lists the eight known limits. Three further pages answer whether the text can still be copied, whether anything is uploaded, and how ID numbers are redacted.</p>
       <div class="deep-btns" style="margin-top:14px">
         <a class="btn" href="/pdf-privacy-masker/en/limits.html" data-i18n="deep.limits">Detection rules and known limits</a>
         <a class="btn" href="/pdf-privacy-masker/en/faq.html" data-i18n="deep.faq">FAQ, 21 questions</a>
@@ -1205,7 +1205,7 @@
         <span class="kicker">SUPPORT</span>
         <h2 data-i18n="sup.h2">Found it useful? Give the project a star</h2>
       </div>
-      <p class="sup-lead" data-i18n="sup.lead">A star helps more people find this tool. Both repositories hold the same code — either one counts.</p>
+      <p class="sup-lead" data-i18n="sup.lead">A star helps more people find this tool. All four repositories hold the same code — any of them counts.</p>
       <div class="sup-grid">
         <a class="sup-card" href="https://github.com/neurotracee/pdf-privacy-masker" target="_blank" rel="noopener">
           <svg class="sup-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 015 0c1.9-1.3 2.74-1.03 2.74-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0012 2z"/></svg>
@@ -1218,6 +1218,18 @@
           <b data-i18n="sup.gitee">Star on Gitee</b>
           <span class="sup-url">gitee.com/bio234/pdf-privacy-masker</span>
           <span class="sup-tag">Gitee</span>
+        </a>
+        <a class="sup-card" href="https://cnb.cool/neurotracee/pdf-privacy-masker" target="_blank" rel="noopener">
+          <img class="sup-ico" src="../assets/repo-cnb.svg" width="24" height="24" alt="" loading="lazy" decoding="async">
+          <b data-i18n="sup.cnb">Star on CNB</b>
+          <span class="sup-url">cnb.cool/neurotracee/pdf-privacy-masker</span>
+          <span class="sup-tag">CNB</span>
+        </a>
+        <a class="sup-card" href="https://atomgit.com/neurotracee/pdf-privacy-masker" target="_blank" rel="noopener">
+          <img class="sup-ico" src="../assets/repo-atomgit.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+          <b data-i18n="sup.atomgit">Star on AtomGit</b>
+          <span class="sup-url">atomgit.com/neurotracee/pdf-privacy-masker</span>
+          <span class="sup-tag">AtomGit</span>
         </a>
         <figure class="sup-qr">
           <img src="../assets/wechat-donate.png" data-i18n-alt="img.wechat" alt="WeChat tip code: scan in WeChat to leave an optional tip; the amount is up to you and no feature is affected" width="150" height="150" loading="lazy" decoding="async">
@@ -1275,6 +1287,6 @@
 </footer>
 
 
-<script src="../assets/site.js?v=247d83a4"></script>
+<script src="../assets/site.js?v=c205efdc"></script>
 <script src="../assets/dl.js"></script></body>
 </html>

@@ -24,13 +24,13 @@
 - 更新与下载源：默认「自动（按规则）」按系统语言/地区/时区/IP 归属综合评分（国内 Gitee → CNB → AtomGit → GitHub，海外 GitHub → Gitee → CNB → AtomGit）；设置可强制指定任一源，失败按顺序回退
 - 隐私与追踪：无广告、无统计埋点、无第三方 SDK、不做崩溃上报、不需登录；输出文件清空元数据，不留工具名与时间戳
 - 许可：AGPL-3.0（商用与二次开发需保留作者署名与原项目地址）
-- 当前版本：1.4.12.21（2026-12-24）
+- 当前版本：1.4.13.4（2026-12-30；具体以实际最新 Release 为准）
 
 ## 页面
 
 - 官网首页：https://neurotracee.github.io/pdf-privacy-masker/
-- 下载：https://gitee.com/bio234/pdf-privacy-masker/releases/latest ｜ https://github.com/neurotracee/pdf-privacy-masker/releases/latest
-- 全量镜像（更早版本）：https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases ｜ https://atomgit.com/neurotracee/pdf-privacy-masker/releases
+- 下载（四个平台同一份文件）：https://gitee.com/bio234/pdf-privacy-masker/releases/latest ｜ https://cnb.cool/neurotracee/pdf-privacy-masker/-/releases ｜ https://atomgit.com/neurotracee/pdf-privacy-masker/releases ｜ https://github.com/neurotracee/pdf-privacy-masker/releases/latest
+- 全量镜像（含更早版本）：CNB 与 AtomGit 保留全部历史版本，Gitee 只保留最近两版
 - 源码：https://github.com/neurotracee/pdf-privacy-masker
 - 识别规则与已知限制：https://github.com/neurotracee/pdf-privacy-masker/blob/main/docs/03-识别规则与已知限制.md
 - 打码后能否还原／复制原文：https://neurotracee.github.io/pdf-privacy-masker/redact-text-layer.html （英文：https://neurotracee.github.io/pdf-privacy-masker/en/redact-text-layer.html ）
@@ -40,7 +40,7 @@
 
 ## 常见问题（简答）
 
-- 最新版是什么？1.4.12.21（2026-12-24），六端同步发布。
+- 最新版是什么？1.4.13.4（2026-12-30），六端同步发布；版本号以实际最新 Release 为准。
 - 支持哪些平台？Windows（便携 exe / 微软商店 MSIX / WinGet）、Android（arm64 apk）、Linux（x86_64 AppImage）、macOS（arm64 / x64 便携 zip）。
 - 要联网吗？不要。断网可用；唯一联网是可选的检查更新。
 - 会上传 PDF 吗？不会。

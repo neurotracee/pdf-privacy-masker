@@ -12,7 +12,7 @@
 
 从 2026 年 11 月起，OPPO / vivo / 小米 / 荣耀四家在大陆对**侧载安装**的 apk 做开发者实名校验（ADV，四家结果互认），核对三件事：开发者是否实名、包名是否登记、签名是否登记。
 
-本项目从 Gitee / GitHub 直接分发、没有在国内应用商店上架，因此**必然是「未验证」**。
+本项目从 Gitee、CNB、AtomGit、GitHub 四个开源平台直接分发、没有在国内应用商店上架，因此**必然是「未验证」**。
 
 **怎么装：**
 
@@ -40,9 +40,9 @@
 
 程序不是弹独立窗口，而是在默认浏览器里打开 `127.0.0.1:某端口` 的页面。看任务栏浏览器的标签页；如果浏览器没起来，手动把这个地址粘进浏览器。第一次启动要等 1–2 秒自解压，属正常。
 
-### ⑤ 唯一的联网行为：检查更新，只连两个仓库
+### ⑤ 唯一的联网行为：检查更新，只连开源镜像站
 
-只访问 **Gitee** 与 **GitHub**，且只读**公开发布的版本号与安装包本身**；**不上传任何文件、文档内容、设备信息或个人信息**。断网静默跳过，打码功能完全不依赖网络。
+只访问 **Gitee、CNB、AtomGit、GitHub** 四个开源仓库（按下载源顺序择一访问），且只读**公开发布的版本号与安装包本身**；**不上传任何文件、文档内容、设备信息或个人信息**。断网静默跳过，打码功能完全不依赖网络。
 
 所有打码都在本机 CPU 上完成，PDF 内容不会离开你的电脑（或手机）。
 
@@ -69,7 +69,7 @@
 
 Since November 2026, OPPO / vivo / Xiaomi / HONOR in mainland China require real-identity verification (ADV) for **sideloaded** APKs — developer identity, package name and signing certificate must all be registered, and a pass from any one of the four is accepted by the others.
 
-This project is distributed directly from Gitee / GitHub and is not listed on any mainland app store, so it will **always** show as "unverified".
+This project is distributed directly from four open-source platforms — Gitee, CNB, AtomGit and GitHub — and is not listed on any mainland app store, so it will **always** show as "unverified".
 
 **How to install:**
 
@@ -97,9 +97,9 @@ Click "More info → Run anyway". A personal project has no code-signing certifi
 
 There is no separate app window: it opens `127.0.0.1:<port>` in your default browser. Check the browser tabs; if the browser did not open, paste the address in manually. The first launch takes 1–2 seconds to self-extract — normal.
 
-### 5. The only network activity is update checking, to two repositories
+### 5. The only network activity is update checking, to the open-source mirrors
 
-Only **Gitee** and **GitHub** are contacted, and only to read **publicly released version numbers and the installer files themselves**. **No files, document contents, device information or personal data are ever uploaded.** Offline, the check is skipped silently, and masking works fully without any network.
+Only **Gitee, CNB, AtomGit and GitHub** are contacted (whichever comes first in the download-source order), and only to read **publicly released version numbers and the installer files themselves**. **No files, document contents, device information or personal data are ever uploaded.** Offline, the check is skipped silently, and masking works fully without any network.
 
 All masking runs on the local CPU. Your PDF never leaves your computer (or phone).
 
